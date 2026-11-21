@@ -182,6 +182,20 @@ jobs:
       - name: Assemble and validate SPA artifact
         run: yarn assemble
 
+      - name: Install Chromium for the clinical selectors
+        run: yarn playwright install --with-deps --only-shell chromium
+
+      - name: Verify CRED and maternal form selectors at five widths
+        run: node e2e/visual/clinical-selectors.mjs
+
+      - name: Upload synthetic screenshots for visual review
+        uses: actions/upload-artifact@v7
+        with:
+          name: clinical-selectors-responsive
+          path: artifacts/clinical-selectors/*.png
+          if-no-files-found: error
+          retention-days: 7
+
   styles:
     runs-on: ubuntu-latest
     # Cold browser setup and both style contract commands share this budget.

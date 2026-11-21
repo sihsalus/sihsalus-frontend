@@ -43,6 +43,9 @@ it.each([
         />
       </I18nextProvider>,
     );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      language === 'es' ? 'No hay formularios disponibles para esta atención.' : 'No forms are available for this visit.',
+    );
     expect(screen.getByRole('button', { name: label })).toBeVisible();
     expect(screen.queryByRole('button', { name: /firmar|sign|save|guardar/i })).not.toBeInTheDocument();
   },

@@ -82,6 +82,17 @@ $actionPanelOffset: layout.$spacing-09;
   }
 }
 
+// Keep patient-chart shortcuts readable when the entire rail is narrower than a tablet.
+:global(.omrs-breakpoint-lt-tablet) .container[data-extension-slot-name='patient-chart'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr));
+  align-items: start;
+
+  > [data-extension-id]:empty {
+    display: none;
+  }
+}
+
 .divider {
   background-color: $text-03;
   margin: layout.$spacing-04 0;

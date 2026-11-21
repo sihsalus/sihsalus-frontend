@@ -179,6 +179,13 @@ export const wellchildControlsworkspace = getAsyncLifecycle(
   () => import('./well-child-care/workspace/well-child-control/well-child-controls-form.workspace'),
   options,
 );
+export const wellChildControlsWindow = getAsyncLifecycle(
+  async () => {
+    const { CREDControlsWindow } = await import('./well-child-care/workspace/well-child-control/well-child-controls-form.workspace');
+    return { default: CREDControlsWindow };
+  },
+  options,
+);
 export const conditionsFilterWorkspace = getAsyncLifecycle(
   () => import('./ui/conditions-filter/conditions-form.workspace'),
   options,

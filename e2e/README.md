@@ -291,3 +291,22 @@ corrida; cada prueba sigue siendo responsable de anular sus propios recursos.
 Al crear datos desde un script, anularlos al terminar. Ojo: `DELETE
 /ws/rest/v1/patient/{uuid}` responde **200 sin anular nada** si no se pasa
 `?reason=`; con `reason` responde 204 y sí anula.
+
+## Revisión visual de CRED y Gestantes
+
+El job `build` abre ambos selectores sobre la SPA ensamblada en Chromium con
+pacientes sintéticos, en español, a 375, 768, 1024, 1280 y 1440 px. Comprueba
+el acceso con clics, las acciones visibles, el ancho del formulario y la
+recuperación de la lista después de una búsqueda sin coincidencias. Guarda
+las diez capturas en el artefacto `clinical-selectors-responsive`.
+
+Para repetir la prueba sobre una compilación local actualizada:
+
+```sh
+yarn playwright install --only-shell chromium
+node e2e/visual/clinical-selectors.mjs
+```
+
+Antes de dar por terminado un cambio visual en estos selectores, entrega solo
+los diez PNG a una segunda IA para que los revise sin ver el diff. Revisa sus
+hallazgos y repite la captura y la revisión de las vistas que cambien.

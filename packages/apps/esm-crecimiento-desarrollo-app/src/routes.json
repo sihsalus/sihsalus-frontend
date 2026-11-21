@@ -461,7 +461,7 @@
     },
     {
       "name": "wellchild-control-form",
-      "component": "wellchildControlsworkspace",
+      "component": "wellChildControlsWindow",
       "window": "patient-chart-well-child-care-forms",
       "privileges": ["app:hoja.clinica.crecimientoDesarrollo", "app:hoja.clinica.crecimientoDesarrollo.editar"]
     }

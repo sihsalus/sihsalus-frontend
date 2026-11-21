@@ -264,6 +264,11 @@ the selected patient UUID. The native runtime retains a compatible open parent
 and its patient/visit context; a newly opened parent also receives the patient.
 They must not open a second legacy workspace over the native window.
 
+The selector filters available forms by name as the user types, ignoring case,
+accents and surrounding spaces. Clearing the search restores the available forms
+in their original order. An empty catalog, a search without matches and a failed
+request each have a distinct message.
+
 Closing this selector invokes the consumer callback and closes the workspace. It
 does not save or sign a clinical record: each form owns its confirmed submission.
 CRED refreshes its history on close; the maternal selector supplies no separate

@@ -1,9 +1,9 @@
 import { DataTableSkeleton } from '@carbon/react';
 import { formatDatetime, ResponsiveWrapper, useLayoutType } from '@openmrs/esm-framework';
-import { debounce } from 'lodash-es';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ErrorState } from '../error-state';
 import styles from './forms-list.scss';
 import FormsTable from './forms-table.component';
 import type { CompletedFormInfo, Form } from './types';
@@ -15,32 +15,35 @@ export type FormsListProps = {
   handleFormOpen: (form: Form, encounterUuid: string) => void;
 };
 
+const normalizeSearch = (value: string) => value.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+
 const FormsList: React.FC<FormsListProps> = ({ completedForms, error, sectionName = 'forms', handleFormOpen }) => {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const isTablet = useLayoutType() === 'tablet';
 
-  const handleSearch = useMemo(() => debounce((searchTerm) => setSearchTerm(searchTerm), 300), []);
+  const sectionTitle = sectionName === 'forms' ? t('availableForms', 'Formularios disponibles') : t(sectionName);
 
   const filteredForms = useMemo(() => {
-    if (!searchTerm) {
+    const query = normalizeSearch(searchTerm);
+    if (!query) {
       return completedForms;
     }
 
     return completedForms?.filter((formInfo) => {
       const formName = formInfo.form.display ?? formInfo.form.name;
-      return formName.toLowerCase().includes(searchTerm.toLowerCase());
+      return normalizeSearch(formName).includes(query);
     });
   }, [completedForms, searchTerm]);
 
   const tableHeaders = useMemo(() => {
     return [
       {
-        header: t('formName', 'Nombre del Formulario (A-Z)'),
+        header: t('formName', 'Formulario'),
         key: 'formName',
       },
       {
-        header: t('lastCompleted', 'Última Vez Completado'),
+        header: t('lastFormRecord', 'Último registro'),
         key: 'lastCompleted',
       },
     ];
@@ -61,48 +64,35 @@ const FormsList: React.FC<FormsListProps> = ({ completedForms, error, sectionNam
     [filteredForms],
   );
 
-  if (!completedForms && !error) {
-    return <DataTableSkeleton role="progressbar" />;
+  if (error) {
+    return <ErrorState error={error} headerTitle={sectionTitle} />;
   }
 
-  if (completedForms?.length === 0) {
-    return (
-      <ResponsiveWrapper>
+  if (!completedForms) {
+    return <DataTableSkeleton role="progressbar" aria-label={sectionTitle} />;
+  }
+
+  return (
+    <ResponsiveWrapper>
+      {(sectionName !== 'forms' || completedForms.length === 0) && (
         <div className={isTablet ? styles.tabletHeading : styles.desktopHeading}>
-          <h4>{t(sectionName)}</h4>
+          <h4>{sectionTitle}</h4>
         </div>
-      </ResponsiveWrapper>
-    );
-  }
-
-  if (sectionName === 'forms') {
-    return (
-      <ResponsiveWrapper>
+      )}
+      {completedForms.length === 0 ? (
+        <p role="status">{t('noAvailableFormsForVisit', 'No hay formularios disponibles para esta atención.')}</p>
+      ) : (
         <FormsTable
           tableHeaders={tableHeaders}
           tableRows={tableRows}
           isTablet={isTablet}
-          handleSearch={handleSearch}
+          handleSearch={setSearchTerm}
+          searchTerm={searchTerm}
           handleFormOpen={handleFormOpen}
         />
-      </ResponsiveWrapper>
-    );
-  } else {
-    return (
-      <ResponsiveWrapper>
-        <div className={isTablet ? styles.tabletHeading : styles.desktopHeading}>
-          <h4>{t(sectionName)}</h4>
-        </div>
-        <FormsTable
-          tableHeaders={tableHeaders}
-          tableRows={tableRows}
-          isTablet={isTablet}
-          handleSearch={handleSearch}
-          handleFormOpen={handleFormOpen}
-        />
-      </ResponsiveWrapper>
-    );
-  }
+      )}
+    </ResponsiveWrapper>
+  );
 };
 
 export default FormsList;

@@ -38,6 +38,9 @@ parentesco de conceptos compartidos ni copia datos maternos al niño. La
 aceptación en QLTY requiere comprobar el mapeo canónico, los perfiles backend y
 el recorrido bilateral con pacientes sintéticos.
 
+El panel de inicio CRED usa la ventana nativa de la historia para que el botón
+**Empezar control** quede al alcance en el móvil mientras se desplazan los campos.
+
 **Abrir formularios del control** reutiliza el workspace y la comprobación de
 consulta activa existentes. **Consultas anteriores** conserva el permiso de
 visitas y abre el historial del mismo paciente sin cambiar la consulta activa.

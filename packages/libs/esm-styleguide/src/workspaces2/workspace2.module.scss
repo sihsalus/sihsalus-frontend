@@ -19,7 +19,7 @@ $extraWideWorkspaceWidth: 48.25rem;
     --workspaceWidth: #{$widerWorkspaceWidth};
   }
   &.extraWideWorkspace {
-    --workspaceWidth: #{$extraWideWorkspaceWidth};
+    --workspaceWidth: var(--extra-wide-workspace-width, #{$extraWideWorkspaceWidth});
   }
 
   width: var(--workspaceWidth);

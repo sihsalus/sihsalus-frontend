@@ -13,6 +13,11 @@
     position: relative;
   }
 
+  // Leave room for the patient summary between the side navigation and a wide form.
+  :global(.omrs-breakpoint-gt-tablet) &[data-workspace-group='patient-chart']:not(.overlay) {
+    --extra-wide-workspace-width: clamp(26.25rem, calc(100vw - var(--sihsalus-left-nav-width, 16rem) - 3rem - 26rem), 48.25rem);
+  }
+
   // When any workspace is maximized, remove containment to allow fixed positioning
   &.hasMaximizedWindow {
     contain: none !important;

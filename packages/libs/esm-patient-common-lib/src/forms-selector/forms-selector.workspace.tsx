@@ -81,7 +81,7 @@ export default function FormsSelectorWorkspace({
       <Form className={styles.form}>
         <div className={styles.grid}>
           {/* Back button */}
-          {!isTablet && (
+          {backWorkspace && (
             <div>
               <Button
                 iconDescription={t('backToPrevious', 'Volver')}
@@ -97,17 +97,16 @@ export default function FormsSelectorWorkspace({
 
           {/* Header info */}
           <div>
-            <div className={styles.sectionTitle}>{title || t('formsSelection', 'Selección de Formularios')}</div>
             {shouldShowControlInfo && (
               <div className={styles.controlInfoRow}>
                 {patientAge && (
                   <span>
-                    {t('patientAge', 'Edad del paciente')}: {patientAge}
+                    {t('selectorPatientAge', 'Edad')}: {patientAge}
                   </span>
                 )}
                 {controlNumber > 0 && (
                   <span>
-                    {t('controlNumber', 'Control #')}: {controlNumber}
+                    {t('selectorCheckupNumber', 'Control')}: {controlNumber}
                   </span>
                 )}
               </div>

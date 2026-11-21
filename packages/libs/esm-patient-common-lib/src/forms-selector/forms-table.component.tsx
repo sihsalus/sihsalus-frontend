@@ -32,6 +32,7 @@ interface FormsTableProps {
   }>;
   isTablet: boolean;
   handleSearch: (search: string) => void;
+  searchTerm?: string;
   handleFormOpen?: (form: Form, encounterUuid: string) => void;
 }
 
@@ -40,9 +41,11 @@ const FormsTable = ({
   tableRows,
   isTablet,
   handleSearch,
+  searchTerm,
   handleFormOpen,
 }: FormsTableProps): JSX.Element => {
   const { t } = useTranslation();
+  const searchLabel = t('searchForms', 'Buscar formularios');
   return (
     <DataTable rows={tableRows} headers={tableHeaders} size={isTablet ? 'lg' : 'sm'} useZebraStyles>
       {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
@@ -52,17 +55,20 @@ const FormsTable = ({
               <TableToolbar className={styles.tableToolbar}>
                 <TableToolbarContent>
                   <TableToolbarSearch
-                    className={styles.search}
+                    persistent
                     expanded
+                    labelText={searchLabel}
+                    closeButtonLabelText={t('clearFormSearch', 'Borrar búsqueda')}
+                    defaultValue={searchTerm}
                     onChange={(_, value) => handleSearch(value ?? '')}
-                    placeholder={t('searchThisList', 'Buscar en esta lista')}
+                    placeholder={searchLabel}
                     size="sm"
                   />
                 </TableToolbarContent>
               </TableToolbar>
             </div>
-            {rows.length > 0 && (
-              <Table aria-label="forms" {...getTableProps()} className={styles.table}>
+            {rows.length > 0 ? (
+              <Table {...getTableProps()} aria-label={t('availableForms', 'Formularios disponibles')} className={styles.table}>
                 <TableHead>
                   <TableRow>
                     {headers.map((header) => {
@@ -98,13 +104,17 @@ const FormsTable = ({
                           </Link>
                         </TableCell>
                         <TableCell className={styles.editCell}>
-                          <label>{row.cells[1].value ?? t('never', 'Nunca')}</label>
+                          {row.cells[1].value ?? t('noFormRecord', 'Sin registro')}
                         </TableCell>
                       </TableRow>
                     );
                   })}
                 </TableBody>
               </Table>
+            ) : (
+              <p className={styles.emptyContainer} role="status">
+                {t('noMatchingForms', 'Ningún formulario coincide con la búsqueda.')}
+              </p>
             )}
           </TableContainer>
         </>

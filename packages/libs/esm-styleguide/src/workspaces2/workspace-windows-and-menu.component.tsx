@@ -124,6 +124,7 @@ function WorkspaceWindowsAndMenu() {
 
   return (
     <div
+      data-workspace-group={group.name}
       className={classNames(styles.workspaceWindowsAndMenuContainer, {
         [styles.overlay]: group.overlay,
         [styles.hasMaximizedWindow]: hasMaximizedWindow,

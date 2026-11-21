@@ -9,6 +9,7 @@ import {
   useLayoutType,
   usePatient,
   useVisit,
+  Workspace2,
 } from '@openmrs/esm-framework';
 import { ErrorState } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
@@ -570,5 +571,14 @@ const CREDControlsWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
     </RequirePrivilege>
   );
 };
+
+export function CREDControlsWindow(props: DefaultPatientWorkspaceProps) {
+  const { t } = useTranslation('@sihsalus/esm-cred-app');
+  return (
+    <Workspace2 title={t('credStartControlTitle', 'Iniciar control CRED')}>
+      <CREDControlsWorkspace {...props} />
+    </Workspace2>
+  );
+}
 
 export default CREDControlsWorkspace;

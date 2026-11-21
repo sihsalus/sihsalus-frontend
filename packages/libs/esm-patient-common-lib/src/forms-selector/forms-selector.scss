@@ -7,11 +7,6 @@
   @include type.type-style("heading-03");
 }
 
-.sectionTitle {
-  @include type.type-style("heading-compact-02");
-  color: colors.$gray-70;
-  margin: 0 0 layout.$spacing-03 0;
-}
 .title {
   @extend .productiveHeading03;
   margin: 0 layout.$spacing-03 layout.$spacing-03 0;
@@ -21,12 +16,14 @@
   color: $danger;
 }
 
-.button {
+.form .button {
   height: layout.$spacing-10;
   display: flex;
   align-content: flex-start;
   align-items: baseline;
-  min-width: 50%;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding-inline: layout.$spacing-05;
 }
 
 .tablet {
@@ -37,6 +34,13 @@
 
 .desktop {
   padding: 0;
+}
+
+.form .desktop,
+.form .tablet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-shrink: 0;
 }
 
 .form {
@@ -62,10 +66,6 @@
   overflow-y: auto;
 }
 
-.desktop,
-.tablet {
-  flex-shrink: 0;
-}
 
 .row {
   margin: layout.$spacing-03 0 0;
@@ -92,15 +92,9 @@
 
 .controlInfoRow {
   display: flex;
-  flex-direction: row;
-  gap: layout.$spacing-05;
-  margin: layout.$spacing-03 0;
-  align-items: flex-start;
-
-  @media (max-width: 672px) {
-    flex-direction: column;
-    gap: layout.$spacing-03;
-  }
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-05;
+  margin-block: layout.$spacing-03;
 }
 
 .tooltipButton {

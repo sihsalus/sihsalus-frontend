@@ -3,9 +3,12 @@ import { mkdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
-import semver from "semver";
+import { createRequire } from "node:module";
 import { cases, fixtureResponse } from "./clinical-selector-fixtures.mjs";
 
+const semver = createRequire(
+  new URL("../../packages/tooling/openmrs/package.json", import.meta.url),
+)("semver");
 const widths = [375, 768, 1024, 1280, 1440];
 const root = fileURLToPath(new URL("../../dist/spa/", import.meta.url));
 const artifactDirectory = path.resolve(
@@ -144,10 +147,18 @@ async function capture(browser, scenario, width) {
     await expect(
       page.getByText("Modo sin conexión no disponible", { exact: true }),
     ).toHaveCount(0);
-    await rows.last().scrollIntoViewIfNeeded();
-    await expect(rows.last()).toBeInViewport();
-    await expect(close).toBeInViewport({ ratio: 1 });
-    await search.scrollIntoViewIfNeeded();
+    if (width >= 1024) {
+      const identifier = page.getByText("DEMO", { exact: true }).first();
+      await expect(identifier).toBeVisible();
+      assert.ok(
+        await identifier.evaluate((value) => {
+          const frame = value.closest("header").getBoundingClientRect();
+          const text = value.getBoundingClientRect();
+          return text.left >= frame.left && text.right <= frame.right + 1;
+        }),
+        "Patient identifier clipped at " + width,
+      );
+    }
     const target = path.join(
       artifactDirectory,
       scenario.name + "-" + width + ".png",
@@ -156,6 +167,10 @@ async function capture(browser, scenario, width) {
     assert.equal(png.readUInt32BE(16), width);
     assert.equal(png.readUInt32BE(20), viewport.height);
     assert.equal((await stat(target)).size, png.length);
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(rows.last()).toBeInViewport();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await search.scrollIntoViewIfNeeded();
     await search.fill("xyzsincoincidencias");
     await expect(
       page

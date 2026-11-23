@@ -3,6 +3,7 @@
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .container {
+  container: patient-header / inline-size;
   border-top: 0.063rem solid $ui-03;
   border-bottom: 0.063rem solid $ui-03;
   background-color: $ui-01;
@@ -143,6 +144,37 @@
 @media (max-width: $breakpoint-tablet-max) {
   .patientTagsSlot {
     flex-basis: 100%;
+  }
+}
+
+@container patient-header (max-width: 24rem) {
+  .patientBanner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'avatar actions' 'identity identity';
+  }
+
+  .patientAvatar {
+    grid-area: avatar;
+    margin-block-end: 0;
+  }
+
+  .buttonCol {
+    grid-area: actions;
+    align-self: start;
+  }
+
+  .patientInfo {
+    grid-area: identity;
+    padding-inline: layout.$spacing-05;
+  }
+
+  .plainIdentifier,
+  .highlightedIdentifier {
+    max-inline-size: 100%;
+    white-space: normal;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }
 

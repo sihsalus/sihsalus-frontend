@@ -1389,6 +1389,8 @@ export function useLayoutType() {
   return layout;
 }
 export const getCoreTranslation = key => key;
+export const getUserFacingErrorMessage = (_error, fallback) => fallback;
+export const logError = () => {};
 export const CloseIcon = () => null;
 export const ArrowRightIcon = () => null;
 export const ArrowLeftIcon = () => null;
@@ -1460,7 +1462,7 @@ onFormLaunch={(form, encounter, submitted)=>{(window.opened??=[]).push(form.uuid
                         ...loader.options,
                         modules: {
                           ...loader.options.modules,
-                          auto: (resource) => /\.module\.scss$|forms-(selector|list|table)\.scss$/.test(resource),
+                          auto: (resource) => /\.module\.scss$|(forms-(selector|list|table)|error-state)\.scss$/.test(resource),
                         },
                       },
                     }

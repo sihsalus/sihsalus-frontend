@@ -44,6 +44,70 @@
   text-align: center;
 }
 
+.observationForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: layout.$spacing-03;
+}
+
+.observationTextArea {
+  width: 100%;
+}
+
+.observationList {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-03;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.observationEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: layout.$spacing-03;
+  padding: layout.$spacing-03;
+  border: 1px solid var(--cds-border-subtle-01);
+  border-radius: 4px;
+  background: var(--cds-layer-01);
+}
+
+.inactiveObservation {
+  opacity: 0.55;
+}
+
+.observationText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.observationMetadata {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-04;
+  color: var(--cds-text-secondary);
+  @include type.type-style('label-01');
+}
+
+.observationEdit,
+.observationActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-03;
+}
+
+.observationActions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  flex-direction: row;
+  gap: layout.$spacing-01;
+}
+
 // Historial modal styles
 .historialList {
   list-style: none;

@@ -170,6 +170,11 @@
       "privileges": "app:home.fua"
     },
     {
+      "name": "fua-observaciones-modal",
+      "component": "fuaObservacionesModal",
+      "privileges": "app:home.fua"
+    },
+    {
       "name": "fua-accreditation-warning-modal",
       "component": "fuaAccreditationWarningModal",
       "privileges": "app:home.fua"

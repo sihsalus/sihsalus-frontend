@@ -83,8 +83,15 @@ Este microfrontend espera que el backend (OMOD FUA) exponga endpoints compatible
 - `PUT /ws/module/fua/estado/update/{fuaId}` — actualización de estado.
 - `POST /ws/module/fua/visitInfo/{visitUuid}/generator/{format}` — render del HTML del FUA.
 - `GET /ws/module/fua/estado/list` — catálogo de estados disponibles.
+- `GET /ws/module/fua/observacion/{fuaUuid}` — observaciones de una solicitud FUA; la UI muestra todas y permite filtrar completadas (`activo: false`) y no completadas (`activo: true`), atenuando visualmente las completadas.
+- `POST /ws/module/fua/observacion/{fuaUuid}` — registra `{ "observacion": "...", "usuario": "..." }`. La UI toma `usuario` del nombre mostrado de la sesión autenticada.
+- `PUT /ws/module/fua/observacion/editar/{observacionUuid}` — actualiza `{ "observacion": "...", "usuario": "..." }`. La UI toma `usuario` de la sesión autenticada y envía las ediciones en borrador al pulsar «Guardar cambios».
+- `PUT /ws/module/fua/observacion/completar/{observacionUuid}` — completa una observación sin body; el backend cambia `activo` de `true` a `false`. La acción queda pendiente hasta pulsar «Guardar cambios».
 
 Consulta la documentación del OMOD para detalles de parámetros y autenticación.
+El backend debe autorizar lectura y escritura de observaciones. El frontend no
+impone un límite de longitud hasta verificar el límite y la unidad de conteo
+aceptados por la versión del OMOD FUA; el backend debe validar la persistencia.
 
 ## Estado QLTY 2026-07-04
 

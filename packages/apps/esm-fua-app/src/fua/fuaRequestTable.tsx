@@ -20,7 +20,7 @@ import {
   Tile,
   Tooltip,
 } from '@carbon/react';
-import { Download, EventSchedule, Renew, View } from '@carbon/react/icons';
+import { AddComment, Download, EventSchedule, Renew, View } from '@carbon/react/icons';
 import {
   formatDate,
   getUserFacingErrorMessage,
@@ -111,6 +111,7 @@ interface FuaActionsCellProps {
   fuaRequest: FuaRequest;
   onView: (fuaRequest: FuaRequest) => void;
   onViewHistory: (fuaRequest: FuaRequest) => void;
+  onViewObservations: (fuaRequest: FuaRequest) => void;
   onDownload: (fuaRequest: FuaRequest) => void;
   isDownloading: boolean;
   t: (key: string, defaultValue: string) => string;
@@ -120,6 +121,7 @@ const FuaActionsCell: React.FC<FuaActionsCellProps> = ({
   fuaRequest,
   onView,
   onViewHistory,
+  onViewObservations,
   onDownload,
   isDownloading,
   t,
@@ -141,6 +143,15 @@ const FuaActionsCell: React.FC<FuaActionsCellProps> = ({
       iconDescription={t('viewHistory', 'Ver historial')}
       hasIconOnly
       onClick={() => onViewHistory(fuaRequest)}
+      tooltipPosition="left"
+    />
+    <Button
+      kind="ghost"
+      size="sm"
+      renderIcon={AddComment}
+      iconDescription={t('fuaObservations', 'Observaciones del FUA')}
+      hasIconOnly
+      onClick={() => onViewObservations(fuaRequest)}
       tooltipPosition="left"
     />
     <Button
@@ -391,6 +402,13 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     });
   }, []);
 
+  const handleViewObservations = useCallback((fuaRequest: FuaRequest) => {
+    const dispose = showModal('fua-observaciones-modal', {
+      fuaRequest,
+      closeModal: () => dispose(),
+    });
+  }, []);
+
   const handleExport = useCallback(() => {
     void exportFuasToExcel(filteredData);
   }, [filteredData]);
@@ -538,6 +556,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
                               fuaRequest={fuaRequest}
                               onView={handleViewFua}
                               onViewHistory={handleViewHistorial}
+                              onViewObservations={handleViewObservations}
                               onDownload={handleDownloadFua}
                               isDownloading={Boolean(
                                 fuaRequest.visitUuid && downloadingVisitUuids.has(fuaRequest.visitUuid),

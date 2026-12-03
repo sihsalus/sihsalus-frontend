@@ -14,6 +14,7 @@ import {
   MAX_PATIENT_SEARCH_CHARACTERS,
 } from '../patient-search-constants';
 import { PatientSearchContext } from '../patient-search-context';
+import { CompactPatientSearchStatus } from '../ui-components/patient-search-status.component';
 
 import styles from './compact-patient-search.scss';
 
@@ -145,6 +146,7 @@ const CompactPatientSearchComponent: React.FC<CompactPatientSearchProps> = ({
           {t('search', 'Search')}
         </Button>
       </form>
+      <CompactPatientSearchStatus active={shouldSearch} response={patientSearchResponse} />
       {shouldSearch && (
         <PatientSearchContext.Provider
           value={{

@@ -109,3 +109,5 @@ de infraestructura ni la aceptación clínica. Consultar
 [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/)
 
 Copyright (c) Pontificia Universidad Catolica del Peru (PUCP), Grupo de Investigacion y Desarrollo de Ingenieria de Software (GIDIS).
+
+This project is tested with BrowserStack.

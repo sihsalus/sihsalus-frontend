@@ -8,5 +8,6 @@ export default defineConfig({
   ...base,
   // Playwright's video and trace do not work over BrowserStack's remote sessions.
   use: { ...base.use, trace: 'off' },
+  globalSetup: './e2e/browserstack-setup.ts',
   projects: [{ name: 'browserstack' }],
 });

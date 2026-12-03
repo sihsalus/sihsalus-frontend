@@ -4,7 +4,8 @@
 FROM node:26-alpine AS dependencies
 WORKDIR /app
 RUN apk upgrade --no-cache
-RUN corepack enable && corepack prepare yarn@4.18.1 --activate
+# Node 25+ no longer bundles Corepack, so it comes from npm first.
+RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare yarn@4.18.1 --activate
 
 # Copy root manifests first
 COPY package.json yarn.lock .yarnrc.yml ./

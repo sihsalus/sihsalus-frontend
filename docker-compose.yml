@@ -2,7 +2,7 @@ services:
   frontend:
     image: node:26-alpine
     working_dir: /app
-    command: sh -c "corepack enable && yarn install --immutable --immutable-cache --check-cache && yarn build:apps && yarn assemble && yarn start"
+    command: sh -c "npm install -g corepack@0.36.0 && corepack enable && yarn install --immutable --immutable-cache --check-cache && yarn build:apps && yarn assemble && yarn start"
     volumes:
       - .:/app
       - /app/node_modules

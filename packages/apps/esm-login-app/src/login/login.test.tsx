@@ -102,12 +102,15 @@ describe('Login', () => {
     // build-info.json trae el SHA completo; la UI muestra solo los 7 primeros.
     expect(await screen.findByText('v1.2.3 · abc1234')).toBeInTheDocument();
     expect(screen.queryByText(/abc1234def5678/)).not.toBeInTheDocument();
-    screen.getByRole('textbox', { name: /Username/i });
+    const usernameInput = screen.getByRole('textbox', { name: /Username/i });
+    expect(usernameInput).toHaveAttribute('autocapitalize', 'none');
+    expect(usernameInput).toHaveAttribute('autocorrect', 'off');
+    expect(usernameInput).toHaveAttribute('spellcheck', 'false');
     screen.getByRole('button', { name: /Continue/i });
   });
 
-  it('renders the login artwork', () => {
-    const { container } = renderWithRouter(
+  it('provides the default artwork as a CSS background with an AVIF source and PNG fallback', () => {
+    renderWithRouter(
       Login,
       {},
       {
@@ -115,7 +118,9 @@ describe('Login', () => {
       },
     );
 
-    expect(container.querySelector('picture')).toBeInTheDocument();
+    const { style } = screen.getByTestId('login-container');
+    expect(style.getPropertyValue('--login-bg-image')).toBe('url("/openmrs/spa/login.png")');
+    expect(style.getPropertyValue('--login-bg-image-set')).toContain('url("/openmrs/spa/login.avif") type("image/avif")');
   });
 
   it('redirects an authenticated session with a location away from the login page', async () => {
@@ -621,7 +626,7 @@ describe('Login', () => {
   it('interpolates relative background image paths into CSS custom properties', () => {
     mockUseConfig.mockReturnValue({
       ...mockConfig,
-      background: { image: `${openmrsSpaBasePlaceholder}/assets/bg.jpg`, color: '' },
+      background: { image: `${openmrsSpaBasePlaceholder}/assets/bg.jpg`, color: '#0066cc' },
     });
 
     renderWithRouter(
@@ -636,7 +641,8 @@ describe('Login', () => {
     const bgImage = root.style.getPropertyValue('--login-bg-image');
     expect(bgImage).toContain('/openmrs/spa/assets/bg.jpg');
     expect(bgImage).not.toContain(openmrsSpaBasePlaceholder);
-    expect(root.className).toMatch(/containerWithImage/);
+    expect(root.style.getPropertyValue('--login-bg-color')).toBe('');
+    expect(root.style.getPropertyValue('--login-bg-image-set')).toBe('');
   });
 
   it('applies a configured background color when no background image is configured', () => {
@@ -656,7 +662,6 @@ describe('Login', () => {
 
     expect(root.style.getPropertyValue('--login-bg-color')).toBe('#0066cc');
     expect(root.style.getPropertyValue('--login-bg-image')).toBe('');
-    expect(root.className).toMatch(/containerWithColor/);
-    expect(root.className).not.toMatch(/containerWithImage/);
+    expect(root.style.getPropertyValue('--login-bg-image-set')).toBe('');
   });
 });

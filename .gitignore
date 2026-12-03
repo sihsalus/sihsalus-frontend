@@ -81,3 +81,8 @@ verify.log
 .commandcode/
 packages/tooling/configs/vitest-config.js.map
 packages/tooling/configs/vitest-config.d.ts.map
+
+# BrowserStack SDK and Local logs
+log/
+local.log
+browserstack-*.log

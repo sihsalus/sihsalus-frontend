@@ -20,6 +20,10 @@ env:
   E2E_API_BASE_URL: ${{ vars.E2E_API_BASE_URL }}
   E2E_GATE_TARGET: ${{ vars.E2E_GATE_TARGET }}
   E2E_LOGIN_DEFAULT_LOCATION_UUID: ${{ vars.E2E_LOGIN_DEFAULT_LOCATION_UUID }}
+  # The gate's preflight (e2e/utils/e2e-gate-config.ts) asks for these even
+  # when no spec here reads a patient.
+  E2E_PATIENT_UUID: ${{ vars.E2E_PATIENT_UUID }}
+  E2E_APPOINTMENTS_PATIENT_UUID: ${{ vars.E2E_APPOINTMENTS_PATIENT_UUID }}
   E2E_USER_ADMIN_USERNAME: ${{ secrets.E2E_USER_ADMIN_USERNAME }}
   E2E_USER_ADMIN_PASSWORD: ${{ secrets.E2E_USER_ADMIN_PASSWORD }}
   SIHSALUS_BACKEND_URL: ${{ vars.E2E_API_BASE_URL }}

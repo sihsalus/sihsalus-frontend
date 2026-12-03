@@ -24,8 +24,8 @@ platforms:
     browserVersion: latest
   # Real devices. iOS has no multi-context support on BrowserStack, so a test
   # that opens a second browser context fails there by design.
-  - deviceName: iPhone 12 Pro
-    osVersion: 14
+  - deviceName: iPhone 15 Pro Max
+    osVersion: 17
     browserName: safari
   - deviceName: Samsung Galaxy S25 Ultra
     osVersion: 15.0

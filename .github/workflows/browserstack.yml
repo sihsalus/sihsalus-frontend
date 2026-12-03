@@ -16,16 +16,26 @@ env:
   IBM_TELEMETRY_DISABLED: "true"
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
-  E2E_BASE_URL: http://127.0.0.1:8080/openmrs/spa
+  # bs-local.com resolves to 127.0.0.1 here and is how BrowserStack Local
+  # reaches the runner from real iOS devices, where localhost does not.
+  E2E_BASE_URL: http://bs-local.com:8080/openmrs/spa
   E2E_API_BASE_URL: ${{ vars.E2E_API_BASE_URL }}
   E2E_GATE_TARGET: ${{ vars.E2E_GATE_TARGET }}
   E2E_LOGIN_DEFAULT_LOCATION_UUID: ${{ vars.E2E_LOGIN_DEFAULT_LOCATION_UUID }}
+  # The gate's preflight (e2e/utils/e2e-gate-config.ts) asks for these even
+  # when no spec here reads a patient.
+  E2E_PATIENT_UUID: ${{ vars.E2E_PATIENT_UUID }}
+  E2E_APPOINTMENTS_PATIENT_UUID: ${{ vars.E2E_APPOINTMENTS_PATIENT_UUID }}
   E2E_USER_ADMIN_USERNAME: ${{ secrets.E2E_USER_ADMIN_USERNAME }}
   E2E_USER_ADMIN_PASSWORD: ${{ secrets.E2E_USER_ADMIN_PASSWORD }}
   SIHSALUS_BACKEND_URL: ${{ vars.E2E_API_BASE_URL }}
   BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
   BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
   BUILD_NUMBER: ${{ github.run_number }}
+  # Serve the assembled SPA (yarn package:spa) through the one proxy port. By
+  # default yarn start hot-reloads apps on random localhost ports whose dev
+  # servers answer 403 to the remote browsers coming in through the tunnel.
+  SIHSALUS_DEV_APPS: none
 
 permissions:
   contents: read
@@ -60,5 +70,5 @@ jobs:
       - name: Run read-only specs on BrowserStack
         run: >-
           npx --yes browserstack-node-sdk@1.81.1 playwright test
+          --config=playwright.browserstack.config.ts
           e2e/tests/smoke.spec.ts e2e/tests/accessibility.spec.ts e2e/tests/social-preview.spec.ts
-          --project=desktop

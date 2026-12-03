@@ -30,6 +30,10 @@ env:
   BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
   BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
   BUILD_NUMBER: ${{ github.run_number }}
+  # Serve the assembled SPA (yarn package:spa) through the one proxy port. By
+  # default yarn start hot-reloads apps on random localhost ports whose dev
+  # servers answer 403 to the remote browsers coming in through the tunnel.
+  SIHSALUS_DEV_APPS: none
 
 permissions:
   contents: read

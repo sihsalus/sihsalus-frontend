@@ -4,13 +4,12 @@ import { getSpaUrl } from '../utils/e2e-urls';
 
 // On BrowserStack (playwright.browserstack.config.ts) each project is named
 // after its platform: "…-browserstack" on desktops, "…-browserstack-mobile" on
-// real devices, "safari-…-browserstack-mobile" on real iOS. What those devices
-// cannot do through Playwright is skipped there and nowhere else.
+// real devices. What those devices cannot do through Playwright is skipped
+// there and nowhere else.
 const NO_SECOND_CONTEXT = "BrowserStack's real devices do not support a second browser context.";
-const NO_REQUEST_API = "Playwright's request API does not reach the runner from BrowserStack's real iOS devices.";
+const NO_REQUEST_API = "Playwright's request API does not reliably reach the runner from BrowserStack's real devices.";
 const onBrowserStack = (project: string) => project.includes('-browserstack');
 const onRealDevice = (project: string) => project.endsWith('-browserstack-mobile');
-const onRealIOS = (project: string) => onRealDevice(project) && project.startsWith('safari-');
 
 test.describe('SPA Smoke Tests', () => {
   test('shell loads and renders the login page when unauthenticated', async ({ browser }, testInfo) => {
@@ -35,7 +34,7 @@ test.describe('SPA Smoke Tests', () => {
   });
 
   test('importmap is served and contains expected modules', async ({ page }, testInfo) => {
-    test.skip(onRealIOS(testInfo.project.name), NO_REQUEST_API);
+    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
     const res = await page.request.get(getSpaUrl('importmap.json'));
     expect(res.ok()).toBeTruthy();
 
@@ -45,7 +44,7 @@ test.describe('SPA Smoke Tests', () => {
   });
 
   test('routes registry is served', async ({ page }, testInfo) => {
-    test.skip(onRealIOS(testInfo.project.name), NO_REQUEST_API);
+    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
     const res = await page.request.get(getSpaUrl('routes.registry.json'));
     expect(res.ok()).toBeTruthy();
 

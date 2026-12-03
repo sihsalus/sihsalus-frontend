@@ -16,7 +16,9 @@ env:
   IBM_TELEMETRY_DISABLED: "true"
   TURBO_TELEMETRY_DISABLED: "1"
   DO_NOT_TRACK: "1"
-  E2E_BASE_URL: http://127.0.0.1:8080/openmrs/spa
+  # bs-local.com resolves to 127.0.0.1 here and is how BrowserStack Local
+  # reaches the runner from real iOS devices, where localhost does not.
+  E2E_BASE_URL: http://bs-local.com:8080/openmrs/spa
   E2E_API_BASE_URL: ${{ vars.E2E_API_BASE_URL }}
   E2E_GATE_TARGET: ${{ vars.E2E_GATE_TARGET }}
   E2E_LOGIN_DEFAULT_LOCATION_UUID: ${{ vars.E2E_LOGIN_DEFAULT_LOCATION_UUID }}

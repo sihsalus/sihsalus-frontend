@@ -4614,7 +4614,7 @@ __metadata:
     jsep: "npm:^1.6.0"
     lodash-es: "npm:^4.17.23"
     react-hook-form: "npm:^7.90.0"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     swr: "npm:2.x"
     uuid: "npm:^14.0.3"
     vite: "npm:8.3.4"
@@ -4781,7 +4781,7 @@ __metadata:
     geopattern: "npm:^1.2.3"
     lodash-es: "npm:^4.17.21"
     react-aria-components: "npm:^1.22.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     sass-embedded: "npm:1.105.2"
     sass-loader: "npm:17.0.1"
     vitest: "npm:^5.0.5"
@@ -6810,7 +6810,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
     single-spa: "npm:^6.0.3"
@@ -6911,7 +6911,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
@@ -6951,7 +6951,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^16.0.0"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass-embedded: "npm:1.105.2"
     sass-loader: "npm:17.0.1"
@@ -6990,7 +6990,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -7072,7 +7072,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
@@ -7118,7 +7118,7 @@ __metadata:
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
     single-spa: "npm:^6.0.3"
@@ -7192,7 +7192,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
@@ -7299,7 +7299,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     semver: "npm:^7.8.5"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
@@ -7344,7 +7344,7 @@ __metadata:
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
     single-spa: "npm:^6.0.3"
@@ -7396,7 +7396,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-markdown: "npm:^10.1.0"
     react-mde: "npm:^11.5.0"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
     turbo: "npm:^2.11.9"
@@ -7642,7 +7642,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
@@ -7709,7 +7709,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7740,7 +7740,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.3.4"
@@ -7797,7 +7797,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.3.4"
@@ -8469,7 +8469,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -8501,7 +8501,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.105.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -8616,7 +8616,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.105.2"
     single-spa: "npm:^6.0.3"
@@ -8748,7 +8748,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.90.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
@@ -8806,7 +8806,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.105.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -8836,7 +8836,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.105.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -8877,7 +8877,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-joyride: "npm:^2.8.2"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
     turbo: "npm:^2.11.9"
@@ -18640,7 +18640,7 @@ __metadata:
     pacote: "npm:^21.0.1"
     rimraf: "npm:^6.0.1"
     semver: "npm:^7.8.5"
-    tar: "npm:^7.5.22"
+    tar: "npm:^7.5.24"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -20149,21 +20149,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router-dom@npm:7.18.4":
-  version: 7.18.4
-  resolution: "react-router-dom@npm:7.18.4"
+"react-router-dom@npm:7.18.5":
+  version: 7.18.5
+  resolution: "react-router-dom@npm:7.18.5"
   dependencies:
-    react-router: "npm:7.18.4"
+    react-router: "npm:7.18.5"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/b337acffb669fd977423e3ef2a0551a5d68c2447c718942b232cae367fd599723525e412b4ad0d08607189f962571dfc7ef0373d47fcf0ae301a860510e5e1f1
+  checksum: 10c0/9e19ccb3fa061d86ad90eb906657cab6b2e4313b4eb02882f7515493c3d61c978a383ee0954854f2a9238ac013bdd03c526a5de14819c8ecaae62b5280774030
   languageName: node
   linkType: hard
 
-"react-router@npm:7.18.4":
-  version: 7.18.4
-  resolution: "react-router@npm:7.18.4"
+"react-router@npm:7.18.5":
+  version: 7.18.5
+  resolution: "react-router@npm:7.18.5"
   dependencies:
     cookie: "npm:^1.0.1"
     set-cookie-parser: "npm:^2.6.0"
@@ -20173,7 +20173,7 @@ __metadata:
   peerDependenciesMeta:
     react-dom:
       optional: true
-  checksum: 10c0/352d103f9d738c7bf56cbb135c0d3d44e6325d15e360f58b6e844c1f5f8cbcd4ccb2de347f14e53984683fc237505a045633e9cb92c5457a1162dae054e08a32
+  checksum: 10c0/dbed9b4d0019873615028e2fe7bf7782ab4f41d9f287595b9a82f4a6d619dc5d3b88449fb3e717282f9f558312f29f88325372a7bb67355472703291607f9280
   languageName: node
   linkType: hard
 
@@ -22140,16 +22140,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:7.5.22":
-  version: 7.5.22
-  resolution: "tar@npm:7.5.22"
+"tar@npm:7.5.24":
+  version: 7.5.24
+  resolution: "tar@npm:7.5.24"
   dependencies:
     "@isaacs/fs-minipass": "npm:^4.0.0"
     chownr: "npm:^3.0.0"
     minipass: "npm:^7.1.2"
     minizlib: "npm:^3.1.0"
     yallist: "npm:^5.0.0"
-  checksum: 10c0/1311f6be85a8157ac4c9147bae43e13923d2a1aae15e4aa1bd5239e4e03d2cf53cfe103dde7f35832fbb4c938b042856bc8e9a0afd29abd05e2d1608788c4fea
+  checksum: 10c0/6e9b955e6af05fdabf0400cd166f45795c7595657906a9afb1a86fe94a491936e1a7c1d068ec9ab8145db0fea66f0294db0a23f2e0183124d110df450f154275
   languageName: node
   linkType: hard
 
@@ -23864,9 +23864,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.21.0":
-  version: 8.21.0
-  resolution: "ws@npm:8.21.0"
+"ws@npm:8.23.0":
+  version: 8.23.0
+  resolution: "ws@npm:8.23.0"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -23875,7 +23875,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/ef4a243476283fc49bc7550966c4af4aa0eef56273837211e700de3b664e08604a760cdddcb5ba43c049140e74ccfec5b0ee0bb439e08c2adf9138902fdde5f9
+  checksum: 10c0/1de9b70701c03cdb1b22abd17a1488dc6d22b4dc36a8c32b173d955356ea3634e78aea8ec734a78201dbb34f5a402d9603df32ef267bd477228cd54ae158e2f8
   languageName: node
   linkType: hard
 

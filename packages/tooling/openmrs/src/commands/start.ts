@@ -235,7 +235,7 @@ export async function runStart(args: StartArgs) {
   const shouldServeSpaIndex = (requestPath: string) => isSpaIndexRequestPath(requestPath, spaPath);
 
   // Serve rewritten index.html for SPA routes (before static assets)
-  expressApp.get([spaPath, `${spaPath}/*`], (req, res, next) => {
+  expressApp.get([spaPath, `${spaPath}/*path`], (req, res, next) => {
     if (!shouldServeSpaIndex(req.originalUrl || req.path)) {
       return next();
     }

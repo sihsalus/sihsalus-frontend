@@ -55,7 +55,6 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   // The built-in encounter roles are a bounded catalog. Load it up front so
   // users can choose a role without having to guess its exact name.
   const usesRoleCatalog =
-    isSearchable &&
     field.questionOptions.rendering === 'encounter-role' &&
     (!dataSourceName || dataSourceName === 'encounter_role_datasource');
   const usesRemoteSearch = isSearchable && !usesRoleCatalog;
@@ -219,7 +218,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
             itemToString={(item?: SelectItem | null) => item?.display ?? ''}
             selectedItem={selectedItem}
             shouldFilterItem={
-              usesRoleCatalog
+              usesRoleCatalog && isSearchable
                 ? ({ item, inputValue }) =>
                     !inputValue ||
                     inputValue === selectedItem?.display ||
@@ -248,6 +247,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
               }
               if (
                 usesRoleCatalog &&
+                isSearchable &&
                 catalogStatus === 'failed' &&
                 !searchTerm &&
                 nextValue.trim() &&

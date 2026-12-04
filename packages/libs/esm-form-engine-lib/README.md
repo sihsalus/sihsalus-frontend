@@ -156,7 +156,8 @@ names locally. OpenMRS' `q` search can require an exact name. A failed or repeat
 page rejects the lookup rather than presenting an incomplete catalog. For the
 built-in searchable encounter role, typing again or using the retry button
 reloads that catalog. In edit and view mode a saved role missing from the active
-catalog is displayed by UUID lookup and excluded from the available choices.
+catalog is displayed by UUID lookup and excluded from the available choices,
+including when a schema uses a non-searchable or generated role field.
 
 ## Documentation
 

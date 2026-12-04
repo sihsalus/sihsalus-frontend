@@ -103,26 +103,31 @@ describe('UiSelectExtended', () => {
     // for the ComboBox to replace it.
     expect(await screen.findByRole('combobox')).toHaveValue('Consultorio actual');
   });
-  it('displays a saved role outside the active catalog without offering it as a new choice', async () => {
-    mockUseWatch.mockReturnValue('historical' as never);
-    mockUseFormProviderContext.mockReturnValue({ ...mockUseFormProviderContext(), sessionMode: 'edit' } as never);
-    const fetchData = vi.fn().mockResolvedValue([{ uuid: 'nurse', display: 'Enfermería' }]);
-    fetchSingleItem.mockResolvedValue({ uuid: 'historical', display: 'Rol anterior' });
-    mockGetRegisteredDataSource.mockResolvedValue({
-      fetchData,
-      fetchSingleItem,
-      toUuidAndDisplay: (item) => item,
-    } as never);
-    const setFieldValue = renderRole();
-    const user = userEvent.setup();
+  it.each([true, false])(
+    'preserves a historical role without offering it again when isSearchable is %s',
+    async (isSearchable) => {
+      mockUseWatch.mockReturnValue('historical' as never);
+      mockUseFormProviderContext.mockReturnValue({ ...mockUseFormProviderContext(), sessionMode: 'edit' } as never);
+      const fetchData = vi.fn().mockResolvedValue([{ uuid: 'nurse', display: 'Enfermería' }]);
+      fetchSingleItem.mockResolvedValue({ uuid: 'historical', display: 'Rol anterior' });
+      mockGetRegisteredDataSource.mockResolvedValue({
+        fetchData,
+        fetchSingleItem,
+        toUuidAndDisplay: (item) => item,
+      } as never);
+      const setFieldValue = renderRole(isSearchable);
+      const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('Rol anterior'));
-    expect(fetchSingleItem).toHaveBeenCalledWith('historical');
-    expect(setFieldValue).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: /open/i }));
-    expect(screen.getByRole('option', { name: 'Enfermería' })).toBeVisible();
-    expect(screen.queryByRole('option', { name: 'Rol anterior' })).not.toBeInTheDocument();
-  });
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('Rol anterior'));
+      expect(fetchSingleItem).toHaveBeenCalledWith('historical');
+      expect(setFieldValue).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: /open/i }));
+      expect(screen.getByRole('option', { name: 'Enfermería' })).toBeVisible();
+      expect(screen.queryByRole('option', { name: 'Rol anterior' })).not.toBeInTheDocument();
+      await user.tab();
+      expect(setFieldValue).not.toHaveBeenCalledWith(null);
+    },
+  );
 
   it('reads a saved role by UUID in view mode when the role catalog is offline', async () => {
     mockUseWatch.mockReturnValue('historical' as never);

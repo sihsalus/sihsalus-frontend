@@ -67,7 +67,7 @@ const testWorkspace2Props: PatientWorkspace2DefinitionProps<
 > = {
   closeWorkspace: vi.fn(),
   groupProps: {
-    patient: mockPatient as unknown as fhir.Patient,
+    patient: mockPatient as unknown as fhir4.Patient,
     patientUuid: mockPatient.id,
     visitContext: null,
     mutateVisitContext: null,

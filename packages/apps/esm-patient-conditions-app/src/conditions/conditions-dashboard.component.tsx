@@ -6,7 +6,7 @@ import ConditionsDetailedSummary from './conditions-detailed-summary.component';
 // in installations that do not include that module.
 const antecedentsDashboardSlot = 'patient-chart-antecedents-slot';
 
-export default function ConditionsDashboard({ patient }: { patient: fhir.Patient }) {
+export default function ConditionsDashboard({ patient }: { patient: fhir4.Patient }) {
   const extensions = useAssignedExtensions(antecedentsDashboardSlot);
   const state = useMemo(() => ({ patient, patientUuid: patient.id }), [patient]);
 

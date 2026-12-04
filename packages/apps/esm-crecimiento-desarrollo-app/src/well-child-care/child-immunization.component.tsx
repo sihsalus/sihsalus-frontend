@@ -9,7 +9,7 @@ import { growthDevelopmentPrivilege, immunizationPrivilege } from '../constants'
 const translationNamespace = '@sihsalus/esm-cred-app';
 
 export interface ChildImmunizationProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 

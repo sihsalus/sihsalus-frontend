@@ -2,8 +2,8 @@ import { getDefaultsFromConfigSchema, useConfig, usePatient } from '@openmrs/esm
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useReactToPrint } from 'react-to-print';
-import { waitForLoadingToFinish } from 'test-utils';
-import { mockBill, mockPatient } from '../../test-utils/mocks/bills.mock';
+import { mockFhirPatient, waitForLoadingToFinish } from 'test-utils';
+import { mockBill } from '../../test-utils/mocks/bills.mock';
 import { useBill } from '../billing.resource';
 import { type BillingConfig, configSchema } from '../config-schema';
 import Invoice from './invoice.component';
@@ -97,7 +97,7 @@ describe('Invoice', () => {
     });
 
     mockUsePatient.mockReturnValue({
-      patient: mockPatient as UsePatientHookResult['patient'],
+      patient: mockFhirPatient,
       isLoading: false,
       error: null,
       patientUuid: 'patientUuid',
@@ -389,7 +389,7 @@ describe('Invoice', () => {
     });
 
     mockUsePatient.mockReturnValue({
-      patient: mockPatient as UsePatientHookResult['patient'],
+      patient: mockFhirPatient,
       isLoading: false,
       error: null,
       patientUuid: 'patientUuid',

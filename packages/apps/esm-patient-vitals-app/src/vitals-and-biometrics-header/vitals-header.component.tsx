@@ -34,7 +34,7 @@ interface VitalsHeaderProps {
    */
   hideLinks?: boolean;
 
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   visitContext?: Visit;
   launchCustomVitalsForm?: () => void;
 }

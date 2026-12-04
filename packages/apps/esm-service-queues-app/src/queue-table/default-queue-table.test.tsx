@@ -452,7 +452,11 @@ describe('DefaultQueueTable', () => {
 
   it('renders a tabular overview of visit queue entry data when available', async () => {
     mockQueueLocations.mockReturnValue({
-      queueLocations: [mockLocationSurgery, mockLocationTriage],
+      queueLocations: [mockLocationSurgery, mockLocationTriage].map(({ uuid, name }) => ({
+        resourceType: 'Location',
+        id: uuid,
+        name,
+      })),
       isLoading: false,
       error: null,
     });

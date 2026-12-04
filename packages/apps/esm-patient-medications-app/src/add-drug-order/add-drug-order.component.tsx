@@ -47,7 +47,7 @@ export interface AddDrugOrderProps {
    */
   orderToEditOrdererUuid?: string;
 
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
   visitContext: Visit;
   closeWorkspace: Workspace2DefinitionProps['closeWorkspace'];

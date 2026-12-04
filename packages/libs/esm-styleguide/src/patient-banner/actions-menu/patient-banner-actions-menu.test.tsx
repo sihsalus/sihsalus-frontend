@@ -17,7 +17,7 @@ const mockUseLayoutType = vi.mocked(useLayoutType);
 const mockUseOnClickOutside = vi.mocked(useOnClickOutside);
 
 const patientUuid = 'patient-uuid';
-const patient = { id: patientUuid, resourceType: 'Patient' } as fhir.Patient;
+const patient = { id: patientUuid, resourceType: 'Patient' } as fhir4.Patient;
 
 describe('PatientBannerActionsMenu', () => {
   beforeEach(() => {

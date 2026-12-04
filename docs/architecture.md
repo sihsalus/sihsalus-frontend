@@ -37,7 +37,7 @@ e2e/                                    # Playwright E2E tests
 - **single-spa** orchestrates microfrontend modules at runtime via import maps
 - **Rspack** (Webpack-compatible) is the bundler; Module Federation enables shared deps
 - **Carbon Design System** (v11) is the primary UI framework
-- **FHIR R4** preferred for data access (`/ws/fhir2/R4/`)
+- **FHIR R4** preferred for data access (`/ws/fhir2/R4/`). TypeScript consumers use the versioned `fhir4` namespace from `@types/fhir`.
 - **Service worker** enables offline-first operation
 
 ## SIH Salus Module Overrides

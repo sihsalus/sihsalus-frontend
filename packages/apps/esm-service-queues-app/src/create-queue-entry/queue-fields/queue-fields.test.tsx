@@ -63,7 +63,7 @@ const mockGetSisFinancingState = vi.mocked(getSisFinancingState);
 const queueLocations = [
   { id: '1', name: 'Location 1' },
   { id: 'obstetric-location', name: 'UPSS - CENTRO OBSTÉTRICO' },
-] as Array<fhir.Location>;
+] as Array<fhir4.Location>;
 const queues = [
   {
     uuid: 'e2ec9cf0-ec38-4d2b-af6c-59c82fa30b90',

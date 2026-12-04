@@ -18,7 +18,7 @@ import RxIcon from './rx-icon.component';
  * Designs: https://app.zeplin.io/project/60d59321e8100b0324762e05/screen/62c6bb9500e7671a618efa56
  */
 export interface DrugOrderBasketPanelExtensionProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   launchDrugOrderForm?: (order?: DrugOrderBasketItem) => void;
   launchAddDrugOrder?: (order?: DrugOrderBasketItem) => void;
   canCreateOrders?: boolean;

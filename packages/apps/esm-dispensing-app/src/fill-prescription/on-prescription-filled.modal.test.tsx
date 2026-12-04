@@ -42,7 +42,7 @@ const patient = {
   resourceType: 'Patient',
   id: 'synthetic-patient',
   name: [{ given: ['Paciente'], family: 'Sintético' }],
-} as fhir.Patient;
+} as fhir4.Patient;
 
 const createMedicationRequestBundle = (id: string, display: string) =>
   ({

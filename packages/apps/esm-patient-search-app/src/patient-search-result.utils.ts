@@ -1,7 +1,7 @@
-import { formatPersonName } from '@openmrs/esm-utils';
+import { formatPersonName, toFhirAdministrativeGender } from '@openmrs/esm-utils';
 import { type SearchedPatient } from './types';
 
-type MappedSearchedPatient = fhir.Patient & { id: string };
+type MappedSearchedPatient = fhir4.Patient & { id: string };
 
 export function getCompactSearchResultCount(loadedCount: number, totalResults: number, hasMore: boolean) {
   if (loadedCount > 0 && totalResults > 0) {
@@ -57,26 +57,6 @@ export function isValidSearchedPatient(patient: unknown): patient is SearchedPat
   );
 }
 
-function mapGender(gender: unknown): fhir.Patient['gender'] {
-  switch (gender) {
-    case 'M':
-      return 'male';
-    case 'F':
-      return 'female';
-    case 'O':
-      return 'other';
-    case 'U':
-      return 'unknown';
-    case 'male':
-    case 'female':
-    case 'other':
-    case 'unknown':
-      return gender;
-    default:
-      return undefined;
-  }
-}
-
 export function mapSearchedPatientToFhir(patient: SearchedPatient): MappedSearchedPatient {
   const addresses = Array.isArray(patient.person?.addresses) ? patient.person.addresses : [];
   const preferredAddress = addresses.find((address) => isObject(address) && address.preferred);
@@ -105,7 +85,7 @@ export function mapSearchedPatientToFhir(patient: SearchedPatient): MappedSearch
     birthDate: getNonEmptyString(patient.person.birthdate),
     deceasedBoolean: Boolean(patient.person.dead),
     deceasedDateTime: getNonEmptyString(patient.person.deathDate),
-    gender: mapGender(patient.person.gender),
+    gender: toFhirAdministrativeGender(patient.person.gender),
     identifier: identifiers.flatMap((identifier) => {
       if (!isObject(identifier)) {
         return [];

@@ -314,7 +314,7 @@ export interface TestOrderBasketItem extends OrderBasketItem {
 }
 
 export interface OrderBasketExtensionProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   launchDrugOrderForm?(order?: DrugOrderBasketItem): void;
   launchLabOrderForm?(orderTypeUuid: string, order?: TestOrderBasketItem): void;
   launchGeneralOrderForm?(orderTypeUuid: string, order?: OrderBasketItem): void;
@@ -330,7 +330,7 @@ export interface ExportedOrderBasketWindowProps extends OrderBasketWindowProps {
   drugOrderWorkspaceName: string;
   labOrderWorkspaceName: string;
   generalOrderWorkspaceName: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
   visitContext: Visit;
   mutateVisitContext: () => void;

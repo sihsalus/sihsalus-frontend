@@ -1,4 +1,8 @@
-import { fetchCurrentPatient, getDynamicOfflineDataEntries, getSynchronizationItems } from '@openmrs/esm-framework';
+import {
+  fetchCurrentPatient,
+  getDynamicOfflineDataEntries,
+  getOfflineRegistrationPatients,
+} from '@openmrs/esm-framework';
 import merge from 'lodash-es/merge';
 import { useMemo } from 'react';
 import useSWR, { type SWRResponse } from 'swr';
@@ -11,9 +15,11 @@ function useDynamicOfflineDataEntries(type: string) {
   );
 }
 
-function useSynchronizationItems<T>(type: string) {
+function useQueuedPatients() {
   const ownerId = useOfflineOwnerId();
-  return useSWR(ownerId ? ['syncQueue/items', ownerId, type] : null, () => getSynchronizationItems<T>(type));
+  return useSWR(ownerId ? ['offlineTools/registrationPatients', ownerId] : null, () =>
+    getOfflineRegistrationPatients(),
+  );
 }
 
 function useFhirPatients(ids: Array<string>) {
@@ -26,45 +32,40 @@ function useFhirPatients(ids: Array<string>) {
 
 export function useOfflineRegisteredPatients() {
   const offlinePatientsSwr = useDynamicOfflineDataEntries('patient');
-  const patientSyncItemsSwr = useSynchronizationItems<{
-    fhirPatient?: fhir.Patient;
-  }>('patient-registration');
+  const queuedPatientsSwr = useQueuedPatients();
 
-  return useMergedSwr(() => {
-    return patientSyncItemsSwr.data
-      .filter((patientRegistrationItem) => {
-        const isNewlyRegistered =
-          patientRegistrationItem.fhirPatient &&
-          !offlinePatientsSwr.data.find(
-            (offlinePatientEntry) => offlinePatientEntry.identifier === patientRegistrationItem.fhirPatient.id,
-          );
-        return isNewlyRegistered;
-      })
-      .map((item) => item.fhirPatient);
-  }, [offlinePatientsSwr, patientSyncItemsSwr]);
+  return useMergedSwr(
+    () =>
+      queuedPatientsSwr.data.filter(
+        (patient) => !offlinePatientsSwr.data.some((entry) => entry.identifier === patient.id),
+      ),
+    [offlinePatientsSwr, queuedPatientsSwr],
+  );
 }
 
 export function useOfflinePatientsWithEntries() {
   const offlinePatientsSwr = useDynamicOfflineDataEntries('patient');
-  const patientSyncItemsSwr = useSynchronizationItems<{
-    fhirPatient?: fhir.Patient;
-  }>('patient-registration');
+  const queuedPatientsSwr = useQueuedPatients();
   const fhirPatientsSwr = useFhirPatients(offlinePatientsSwr.data?.map((entry) => entry.identifier) ?? []);
 
   return useMergedSwr(() => {
     return offlinePatientsSwr.data.map((offlinePatientEntry) => {
-      const matchingFhirPatient = fhirPatientsSwr.data.find((patient) => patient.id === offlinePatientEntry.identifier);
-      const offlineUpdates = patientSyncItemsSwr.data
-        .filter((syncItem) => syncItem.fhirPatient.id === offlinePatientEntry.identifier)
-        .map((item) => item.fhirPatient);
-      const finalPatient = merge(matchingFhirPatient, ...offlineUpdates) as fhir.Patient;
+      const matchingFhirPatient = fhirPatientsSwr.data.find(
+        (patient) => patient?.id === offlinePatientEntry.identifier,
+      );
+      const offlineUpdates = queuedPatientsSwr.data.filter((patient) => patient.id === offlinePatientEntry.identifier);
+      const finalPatient = merge(
+        { resourceType: 'Patient', id: offlinePatientEntry.identifier } satisfies fhir4.Patient,
+        matchingFhirPatient,
+        ...offlineUpdates,
+      );
 
       return {
         patient: finalPatient,
         entry: offlinePatientEntry,
       };
     });
-  }, [offlinePatientsSwr, patientSyncItemsSwr, fhirPatientsSwr]);
+  }, [offlinePatientsSwr, queuedPatientsSwr, fhirPatientsSwr]);
 }
 
 export function useOfflinePatientStats() {

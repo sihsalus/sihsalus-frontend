@@ -16,7 +16,7 @@ import FormView from './form-view.component';
 
 void React;
 
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 const mockLaunchPatientWorkspace = launchPatientWorkspace as Mock;
 const mockLaunchStartVisitPrompt = launchStartVisitPrompt as Mock;
 const mockShowModal = vi.mocked(showModal);

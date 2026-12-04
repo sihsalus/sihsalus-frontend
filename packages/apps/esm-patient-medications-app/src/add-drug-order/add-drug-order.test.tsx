@@ -63,7 +63,7 @@ const usePatientOrdersMock = vi.fn();
 const mockPatientB = {
   ...mockFhirPatient,
   id: 'patient-b-uuid',
-} as fhir.Patient;
+} as fhir4.Patient;
 const prepareIdentityPostData = ((order) => order) as unknown as PostDataPrepFunction;
 
 mockUseSession.mockReturnValue(mockSessionDataResponse.data);
@@ -826,7 +826,7 @@ function renderAddDrugOrderWorkspace({
 }: {
   order?: DrugOrderBasketItem | null;
   orderToEditOrdererUuid?: string | null;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 } = {}) {
   return render(getAddDrugOrderWorkspaceElement({ order, orderToEditOrdererUuid, patient }));
 }
@@ -839,7 +839,7 @@ function getAddDrugOrderWorkspaceElement({
 }: {
   order?: DrugOrderBasketItem | null;
   orderToEditOrdererUuid?: string | null;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   returnToOrderBasket?: boolean;
 } = {}) {
   return (
@@ -875,7 +875,7 @@ function renderExportedAddDrugOrderWorkspace({
 }: {
   order?: DrugOrderBasketItem | null;
   orderToEditOrdererUuid?: string | null;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 } = {}) {
   return render(
     getExportedAddDrugOrderWorkspaceElement({
@@ -893,7 +893,7 @@ function getExportedAddDrugOrderWorkspaceElement({
 }: {
   order?: DrugOrderBasketItem | null;
   orderToEditOrdererUuid?: string | null;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 } = {}) {
   return (
     <ExportedAddDrugOrderWorkspace

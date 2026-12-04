@@ -616,7 +616,7 @@ export function useInitialPatientIdentifiers(patientUuid: string): {
   return result;
 }
 
-function useInitialEncounters(patientUuid: string, patientToEdit?: fhir.Patient) {
+function useInitialEncounters(patientUuid: string, patientToEdit?: fhir4.Patient) {
   const { registrationObs } = useConfig() as RegistrationConfig;
   const { data, error, isLoading } = useSWR<FetchResponse<{ results: Array<Encounter> }>>(
     patientToEdit && registrationObs?.encounterTypeUuid

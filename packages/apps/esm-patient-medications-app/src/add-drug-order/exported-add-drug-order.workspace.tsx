@@ -17,7 +17,7 @@ export default function ExportedAddDrugOrderWorkspace({
   closeWorkspace,
 }: Workspace2DefinitionProps<
   AddDrugOrderWorkspaceAdditionalProps,
-  { patient: fhir.Patient; patientUuid: string; visitContext: import('@openmrs/esm-framework').Visit }
+  { patient: fhir4.Patient; patientUuid: string; visitContext: import('@openmrs/esm-framework').Visit }
 >) {
   return (
     <AddDrugOrder

@@ -18,7 +18,7 @@ beforeEach(() => {
   window.spaBase = '/openmrs/spa';
   vi.mocked(useSession).mockReturnValue(mockSession.data);
   vi.mocked(usePatient).mockReturnValue({
-    patient: mockPatient as unknown as fhir.Patient,
+    patient: mockPatient as unknown as fhir4.Patient,
     patientUuid: mockPatient.id,
     isLoading: false,
     error: null,
@@ -89,7 +89,7 @@ function renderEnrollmentWorkflow(action: 'complete' | 'delete') {
               closeWorkspace={closeWorkspace}
               groupProps={{
                 patientUuid: mockPatient.id,
-                patient: mockPatient as unknown as fhir.Patient,
+                patient: mockPatient as unknown as fhir4.Patient,
                 visitContext: null,
                 mutateVisitContext: null,
               }}

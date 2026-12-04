@@ -59,8 +59,8 @@ describe('AddProviderQueueRoom', () => {
 
     mockUseQueueLocations.mockReturnValue({
       queueLocations: [
-        { id: '1GHI12', name: 'Location 1' },
-        { id: '1GHI45', name: 'Location 2' },
+        { resourceType: 'Location', id: '1GHI12', name: 'Location 1' },
+        { resourceType: 'Location', id: '1GHI45', name: 'Location 2' },
       ],
       isLoading: false,
       error: undefined,

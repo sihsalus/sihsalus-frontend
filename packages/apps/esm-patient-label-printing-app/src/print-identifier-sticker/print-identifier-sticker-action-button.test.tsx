@@ -46,7 +46,7 @@ describe('PrintIdentifierStickerOverflowMenuItem', () => {
   });
 
   it('does not render the button when patient ID is missing', () => {
-    const patientWithoutId = { ...mockFhirPatient, id: undefined } as fhir.Patient;
+    const patientWithoutId = { ...mockFhirPatient, id: undefined } as fhir4.Patient;
 
     renderWithSwr(<PrintIdentifierStickerOverflowMenuItem patient={patientWithoutId} />);
 

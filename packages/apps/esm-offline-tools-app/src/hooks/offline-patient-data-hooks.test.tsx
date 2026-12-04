@@ -2,12 +2,17 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { SWRConfig, type SWRResponse } from 'swr';
 
-import { useLastSyncStateOfPatient, useMergedSwr, useOfflinePatientsWithEntries } from './offline-patient-data-hooks';
+import {
+  useLastSyncStateOfPatient,
+  useMergedSwr,
+  useOfflinePatientsWithEntries,
+  useOfflineRegisteredPatients,
+} from './offline-patient-data-hooks';
 
 const mocks = vi.hoisted(() => ({
   fetchCurrentPatient: vi.fn(),
   getDynamicOfflineDataEntries: vi.fn(),
-  getSynchronizationItems: vi.fn(),
+  getOfflineRegistrationPatients: vi.fn(),
   session: {
     authenticated: true,
     sessionId: 'session-a',
@@ -22,7 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@openmrs/esm-framework', () => ({
   fetchCurrentPatient: mocks.fetchCurrentPatient,
   getDynamicOfflineDataEntries: mocks.getDynamicOfflineDataEntries,
-  getSynchronizationItems: mocks.getSynchronizationItems,
+  getOfflineRegistrationPatients: mocks.getOfflineRegistrationPatients,
   useSession: () => mocks.session,
 }));
 
@@ -71,7 +76,7 @@ describe('offline patient data hooks', () => {
         ? Promise.resolve([{ identifier: 'patient-a', syncState: lastSyncState }])
         : userBDynamicData.promise,
     );
-    mocks.getSynchronizationItems.mockImplementation(() =>
+    mocks.getOfflineRegistrationPatients.mockImplementation(() =>
       mocks.session.user?.uuid === 'user-a' ? Promise.resolve([]) : userBQueue.promise,
     );
     mocks.fetchCurrentPatient.mockResolvedValue({
@@ -119,6 +124,35 @@ describe('offline patient data hooks', () => {
     await waitFor(() => expect(result.current.lastSync.error).toBe(dynamicError));
     expect(result.current.patients.data).toBeNull();
     expect(result.current.lastSync.data).toBeUndefined();
+  });
+
+  it('overlays queued demographics on downloaded patients and lists new registrations separately', async () => {
+    const serverPatient = Object.freeze({
+      resourceType: 'Patient',
+      id: 'existing',
+      gender: 'male',
+      birthDate: '2000-01-01',
+    });
+    const localUpdate = Object.freeze({ resourceType: 'Patient', id: 'existing', gender: 'other' });
+    const newRegistration = Object.freeze({ resourceType: 'Patient', id: 'new', gender: 'female' });
+    mocks.getDynamicOfflineDataEntries.mockResolvedValue([{ identifier: 'existing' }]);
+    mocks.fetchCurrentPatient.mockResolvedValue(serverPatient);
+    mocks.getOfflineRegistrationPatients.mockResolvedValue([localUpdate, newRegistration]);
+
+    const { result } = renderHook(
+      () => ({ downloaded: useOfflinePatientsWithEntries(), registered: useOfflineRegisteredPatients() }),
+      {
+        wrapper: createWrapper(),
+      },
+    );
+
+    await waitFor(() =>
+      expect(result.current.downloaded.data?.[0]?.patient).toEqual({ ...serverPatient, gender: 'other' }),
+    );
+    expect(result.current.registered.data).toEqual([newRegistration]);
+    expect(serverPatient.gender).toBe('male');
+    expect(localUpdate).not.toHaveProperty('birthDate');
+    expect(mocks.fetchCurrentPatient).toHaveBeenCalledWith('existing', undefined, false);
   });
 
   it('waits for every merged refresh and rejects with one fixed error after a child fails', async () => {

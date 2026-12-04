@@ -102,7 +102,7 @@ const patient = {
   identifier: [{ value: '00000000', type: { text: 'DNI' } }],
   birthDate: '1990-01-01',
   gender: 'female',
-} as fhir.Patient;
+} as fhir4.Patient;
 
 const scheduledAppointment = {
   uuid: 'appointment-uuid',

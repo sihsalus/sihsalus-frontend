@@ -13,7 +13,7 @@ const mockUsePatient = vi.mocked(usePatient);
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 const mockUseLayoutType = vi.mocked(useLayoutType);
 const mockUseGetManyObstreeData = vi.mocked(useGetManyObstreeData);
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 
 vi.mock('../panel-timeline/helpers', async () => ({
   ...(await vi.importActual('../panel-timeline/helpers')),

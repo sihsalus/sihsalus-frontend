@@ -9,7 +9,7 @@ import styles from './action-button.scss';
 
 interface MarkPatientDeceasedOverflowMenuItemProps {
   patientUuid?: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 }
 
 const MarkPatientDeceasedOverflowMenuItem: React.FC<MarkPatientDeceasedOverflowMenuItemProps> = ({ patient }) => {

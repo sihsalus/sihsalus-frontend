@@ -10,7 +10,7 @@ import FormEntryWorkspace from './form-entry.workspace';
 
 void React;
 
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 const mockExtensionSlot = vi.mocked(ExtensionSlot);
 const mockUseVisitOrOfflineVisit = useVisitOrOfflineVisit as Mock;
 const mockUsePatient = vi.mocked(usePatient);

@@ -61,7 +61,7 @@ export interface MedicationsDetailsTableProps {
   showDiscontinueButton: boolean;
   showModifyButton: boolean;
   showRenewButton: boolean;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const MedicationsDetailsTable: React.FC<MedicationsDetailsTableProps> = ({
@@ -398,7 +398,7 @@ function OrderBasketItemActions({
   setItems,
   canEdit,
 }: {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   showDiscontinueButton: boolean;
   showModifyButton: boolean;
   showRenewButton: boolean;

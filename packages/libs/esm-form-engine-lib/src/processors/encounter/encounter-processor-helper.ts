@@ -126,7 +126,7 @@ export function preparePatientIdentifiers(fields: FormField[], _encounterLocatio
     .filter(isPatientIdentifierValue);
 }
 
-export function savePatientIdentifiers(patient: fhir.Patient, identifiers: PatientIdentifier[]): Promise<unknown>[] {
+export function savePatientIdentifiers(patient: fhir4.Patient, identifiers: PatientIdentifier[]): Promise<unknown>[] {
   return identifiers.map((patientIdentifier) => {
     return savePatientIdentifier(patientIdentifier, patient.id);
   });
@@ -139,14 +139,14 @@ export function preparePersonAttributes(fields: FormField[]): PersonAttribute[] 
     .filter(isPersonAttributeValue);
 }
 
-export function savePersonAttributes(patient: fhir.Patient, attributes: PersonAttribute[]): Promise<unknown>[] {
+export function savePersonAttributes(patient: fhir4.Patient, attributes: PersonAttribute[]): Promise<unknown>[] {
   return attributes.map((personAttribute) => {
     return savePersonAttribute(personAttribute, patient.id);
   });
 }
 
 export async function hasDuplicatePatientIdentifiers(
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   identifiers: PatientIdentifier[],
 ): Promise<boolean> {
   const identifierEntries = identifiers
@@ -205,7 +205,7 @@ function isPersonAttributeValue(value: unknown): value is PersonAttribute {
 
 export function preparePatientPrograms(
   fields: FormField[],
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   currentPatientPrograms: Array<PatientProgram>,
 ): Array<PatientProgramPayload> {
   const programStateFields = fields.filter((field) => field.type === 'programState' && hasSubmission(field));

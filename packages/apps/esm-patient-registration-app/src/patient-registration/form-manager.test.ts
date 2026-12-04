@@ -1850,7 +1850,9 @@ describe('FormManager', () => {
   describe('mapPatientToFhirPatient', () => {
     it('maps a sparse patient without person details', () => {
       expect(FormManager.mapPatientToFhirPatient({ uuid: 'patient-uuid' })).toMatchObject({
+        resourceType: 'Patient',
         id: 'patient-uuid',
+        gender: undefined,
         address: undefined,
         deceasedBoolean: undefined,
       });
@@ -1877,7 +1879,9 @@ describe('FormManager', () => {
         config,
       );
 
-      expect(FormManager.mapPatientToFhirPatient(patient, config).telecom).toEqual([
+      const summary = FormManager.mapPatientToFhirPatient(patient, config);
+      expect(summary.gender).toBe('female');
+      expect(summary.telecom).toEqual([
         {
           system: 'phone',
           use: 'home',

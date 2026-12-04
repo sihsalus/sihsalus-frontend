@@ -12,7 +12,6 @@ import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import useSWRImmutable from 'swr/immutable';
 import { type Config } from '../config-schema';
-import { type CarePlan } from '../types';
 
 export interface Assignee {
   uuid: string;
@@ -36,7 +35,7 @@ export function getPriorityLabel(priority: Priority, t: TFunction): string {
 export interface Task {
   uuid: string;
   name: string;
-  status?: string;
+  status?: fhir4.CarePlanActivityDetail['status'];
   dueDate?: TaskDueDate;
   createdDate: Date;
   rationale?: string;
@@ -71,7 +70,7 @@ export interface TaskInput {
 
 export interface FHIRCarePlanResponse {
   entry: Array<{
-    resource: CarePlan;
+    resource: fhir4.CarePlan;
   }>;
 }
 
@@ -88,12 +87,6 @@ export interface ProviderRoleSearchResponse {
     name: string;
   }>;
 }
-
-type TaskExtension = fhir.Extension & {
-  valueCode?: string;
-  valueString?: string;
-  valueReference?: fhir.Reference;
-};
 
 const carePlanEndpoint = `${restBaseUrl}/tasks/careplan`;
 
@@ -161,7 +154,7 @@ export function setTaskStatusCompleted(patientUuid: string, task: Task, complete
 
 export function useTask(taskUuid: string) {
   const swrKey = taskUuid ? `${carePlanEndpoint}/${taskUuid}` : null;
-  const { data, isLoading, error, mutate } = useSWR<{ data: CarePlan }>(swrKey, openmrsFetch);
+  const { data, isLoading, error, mutate } = useSWR<{ data: fhir4.CarePlan }>(swrKey, openmrsFetch);
 
   const task = useMemo(() => {
     if (!data?.data) {
@@ -180,7 +173,7 @@ export function deleteTask(patientUuid: string, task: Task) {
   });
 }
 
-function createTaskFromCarePlan(carePlan: CarePlan): Task {
+function createTaskFromCarePlan(carePlan: fhir4.CarePlan): Task {
   const activity = carePlan?.activity?.[0];
   const detail = activity?.detail;
 
@@ -245,7 +238,7 @@ function extractSystemTaskUuid(instantiatesCanonical?: string[]): string | undef
 }
 
 function buildCarePlan(patientUuid: string, task: Partial<Task>) {
-  const performer: Array<fhir.Reference> = [];
+  const performer: Array<fhir4.Reference> = [];
 
   if (task.assignee?.type === 'role' && task.assignee?.uuid) {
     performer.push({
@@ -259,7 +252,7 @@ function buildCarePlan(patientUuid: string, task: Partial<Task>) {
     });
   }
 
-  const detail: fhir.CarePlanActivityDetail = {
+  const detail: fhir4.CarePlanActivityDetail = {
     status: task.status ?? 'not-started',
     description: task.name,
   };
@@ -313,7 +306,7 @@ function buildCarePlan(patientUuid: string, task: Partial<Task>) {
     });
   }
 
-  const carePlan: CarePlan = {
+  const carePlan: fhir4.CarePlan = {
     resourceType: 'CarePlan',
     status: task.completed ? 'completed' : 'active',
     intent: 'plan',
@@ -339,7 +332,7 @@ function buildCarePlan(patientUuid: string, task: Partial<Task>) {
 }
 
 function parseAssignment(
-  performer: fhir.Reference,
+  performer: fhir4.Reference,
 ): { type: 'provider'; value: Assignee } | { type: 'providerRole'; value: Assignee } | undefined {
   if (!performer) {
     return undefined;
@@ -374,7 +367,7 @@ function parseAssignment(
   return undefined;
 }
 
-function extractDueDate(detail?: fhir.CarePlanActivityDetail): {
+function extractDueDate(detail?: fhir4.CarePlanActivityDetail): {
   dueDate?: Date;
   dueDateType?: DueDateType;
   referenceVisitUuid?: string;
@@ -390,8 +383,7 @@ function extractDueDate(detail?: fhir.CarePlanActivityDetail): {
   if (detail.extension) {
     for (const ext of detail.extension) {
       if (ext.url === 'http://openmrs.org/fhir/StructureDefinition/activity-dueKind') {
-        const taskExtension = ext as TaskExtension;
-        const value = taskExtension.valueCode ?? taskExtension.valueString;
+        const value = ext.valueCode ?? ext.valueString;
         if (value === 'this-visit') {
           dueDateType = 'THIS_VISIT';
         } else if (value === 'next-visit') {
@@ -400,7 +392,7 @@ function extractDueDate(detail?: fhir.CarePlanActivityDetail): {
           dueDateType = 'DATE';
         }
       } else if (ext.url === 'http://hl7.org/fhir/StructureDefinition/encounter-associatedEncounter') {
-        const ref = (ext as TaskExtension).valueReference?.reference;
+        const ref = ext.valueReference?.reference;
         if (ref && ref.startsWith('Encounter/')) {
           referenceVisitUuid = ref.substring('Encounter/'.length);
         }
@@ -428,14 +420,14 @@ function extractDueDate(detail?: fhir.CarePlanActivityDetail): {
   };
 }
 
-function extractPriority(detail?: fhir.CarePlanActivityDetail): Priority | undefined {
+function extractPriority(detail?: fhir4.CarePlanActivityDetail): Priority | undefined {
   if (!detail?.extension) {
     return undefined;
   }
   return extractExtensionPriority(detail.extension);
 }
 
-function extractExtensionPriority(extensions: Array<TaskExtension>): Priority | undefined {
+function extractExtensionPriority(extensions: Array<fhir4.Extension>): Priority | undefined {
   for (const ext of extensions) {
     if (ext.url === 'http://openmrs.org/fhir/StructureDefinition/activity-priority') {
       const value = ext.valueCode || ext.valueString;
@@ -481,7 +473,7 @@ export interface PlanDefinition {
   id: string;
   name?: string;
   title?: string;
-  status?: string;
+  status?: fhir4.CarePlanActivityDetail['status'];
   description?: string;
   action?: Array<{
     title?: string;

@@ -7,7 +7,7 @@ import RecentlyViewedPatientTracker from './recently-viewed-patient-tracker.comp
 import { useRecentlyViewedPatients } from './recently-viewed-patients.store';
 
 const patientUuid = 'synthetic-chart-patient';
-const patient: fhir.Patient = { resourceType: 'Patient', id: patientUuid };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: patientUuid };
 const sessionStore = getSessionStore();
 const chartPrivileges = [
   { uuid: 'synthetic-chart-privilege', name: 'app:hoja.clinica', display: 'app:hoja.clinica', links: [] },

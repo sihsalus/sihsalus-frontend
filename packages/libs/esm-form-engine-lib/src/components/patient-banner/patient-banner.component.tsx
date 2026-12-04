@@ -3,7 +3,7 @@ import React, { useContext } from 'react';
 import styles from './patient-banner.scss';
 
 interface PatientBannerProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   hideActionsOverflow?: boolean;
 }
 

@@ -10,7 +10,7 @@ describe('evaluateShowWhenExpression', () => {
   });
 
   it('evaluates patient fields', () => {
-    const patient = { id: 'patient-uuid', gender: 'female' } as fhir.Patient;
+    const patient = { id: 'patient-uuid', gender: 'female' } as fhir4.Patient;
 
     expect(evaluateShowWhenExpression('patient.gender === "female"', patient, [])).toBe(true);
     expect(evaluateShowWhenExpression('patient.gender === "male"', patient, [])).toBe(false);

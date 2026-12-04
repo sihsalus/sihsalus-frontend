@@ -11,7 +11,7 @@ import styles from './patient-banner-actions-menu.module.scss';
 const actionItemSelector = '[role="menuitem"], button, a[href]';
 
 export interface PatientBannerActionsMenuProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
   actionsSlotName: string;
   /**

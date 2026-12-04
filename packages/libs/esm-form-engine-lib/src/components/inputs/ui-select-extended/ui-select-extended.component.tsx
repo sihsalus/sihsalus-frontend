@@ -1,4 +1,4 @@
-import { ComboBox, DropdownSkeleton, InlineLoading, Layer } from '@carbon/react';
+import { Button, ComboBox, DropdownSkeleton, InlineLoading, Layer } from '@carbon/react';
 import { type OpenmrsResource } from '@openmrs/esm-framework/src/internal';
 import { debounce } from 'lodash-es';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +25,13 @@ const toSelectItem = (item: OpenmrsResource): SelectItem => ({
   display: typeof item.display === 'string' ? item.display : undefined,
 });
 
+const normalizeRoleName = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
+
 const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>> = ({
   field,
   errors,
@@ -33,7 +40,10 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
 }) => {
   const { t } = useTranslation();
   const [items, setItems] = useState<SelectItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isResolvingValue, setIsResolvingValue] = useState(false);
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'retrying' | 'ready' | 'failed'>('loading');
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const [savedRole, setSavedRole] = useState<SelectItem | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const isProcessingSelection = useRef(false);
@@ -41,6 +51,13 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   const [config, setConfig] = useState<Record<string, unknown>>({});
   const dataSourceDependentValue = useDataSourceDependentValue(field);
   const isSearchable = isTrue(field.questionOptions.isSearchable);
+  const dataSourceName = field.questionOptions.datasource?.name;
+  // The built-in encounter roles are a bounded catalog. Load it up front so
+  // users can choose a role without having to guess its exact name.
+  const usesRoleCatalog =
+    field.questionOptions.rendering === 'encounter-role' &&
+    (!dataSourceName || dataSourceName === 'encounter_role_datasource');
+  const usesRemoteSearch = isSearchable && !usesRoleCatalog;
   const {
     layoutType,
     sessionMode,
@@ -58,10 +75,13 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
     return false;
   }, [sessionMode, field.readonly, field.inlineRendering, layoutType, workspaceLayout]);
 
-  const selectedItem = useMemo<SelectItem | null>(
+  const catalogItem = useMemo<SelectItem | null>(
     () => items.find((item) => item.uuid === value) ?? null,
     [items, value],
   );
+
+  const selectedItem = catalogItem ?? (usesRoleCatalog && savedRole?.uuid === value ? savedRole : null);
+  const retryCatalog = () => setCatalogAttempt((attempt) => attempt + 1);
 
   const debouncedSearch = useMemo(
     () =>
@@ -97,35 +117,33 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   );
 
   useEffect(() => {
-    const dataSourceName = field.questionOptions?.datasource?.name;
     setConfig(
       dataSourceName
         ? field.questionOptions.datasource?.config
         : (getControlTemplate(field.questionOptions.rendering)?.datasource?.config ?? {}),
     );
     void getRegisteredDataSource(dataSourceName ?? field.questionOptions.rendering).then((ds) => setDataSource(ds));
-  }, [field.questionOptions?.datasource, field.questionOptions.rendering]);
+  }, [dataSourceName, field.questionOptions.datasource, field.questionOptions.rendering]);
 
   useEffect(() => {
     let ignore = false;
 
-    // If not searchable, preload the items
-    if (dataSource && !isSearchable) {
+    if (dataSource && !usesRemoteSearch) {
       setItems([]);
-      setIsLoading(true);
+      setCatalogStatus(catalogAttempt === 0 ? 'loading' : 'retrying');
 
       void dataSource
         .fetchData(null, { ...config, referencedValue: dataSourceDependentValue })
         .then((dataItems) => {
           if (!ignore) {
             setItems(dataItems.map((item) => toSelectItem(dataSource.toUuidAndDisplay(item))));
-            setIsLoading(false);
+            setCatalogStatus('ready');
           }
         })
         .catch((err: unknown) => {
           if (!ignore) {
             console.error(err);
-            setIsLoading(false);
+            setCatalogStatus('failed');
             setItems([]);
           }
         });
@@ -134,33 +152,41 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
     return (): void => {
       ignore = true;
     };
-  }, [config, dataSource, dataSourceDependentValue, isSearchable]);
+  }, [catalogAttempt, config, dataSource, dataSourceDependentValue, usesRemoteSearch]);
 
   useEffect(() => {
-    if (dataSource && isSearchable && !isEmpty(searchTerm) && !searchTermHasMatchingItem(searchTerm)) {
+    if (dataSource && usesRemoteSearch && !isEmpty(searchTerm) && !searchTermHasMatchingItem(searchTerm)) {
       debouncedSearch(searchTerm, dataSource);
     }
-  }, [dataSource, debouncedSearch, isSearchable, searchTerm, searchTermHasMatchingItem]);
+  }, [dataSource, debouncedSearch, searchTerm, searchTermHasMatchingItem, usesRemoteSearch]);
 
+  const needsValueLookup = usesRoleCatalog
+    ? (catalogStatus === 'ready' || catalogStatus === 'failed') && !catalogItem
+    : usesRemoteSearch && !items.length;
+  const lookupUuid = !isDirty && needsValueLookup ? value : null;
   useEffect(() => {
     let ignore = false;
-    if (value && !isDirty && dataSource && isSearchable && !items.length) {
-      // Search-based fields only load options after typing. Resolve an initial
-      // value explicitly so encounter defaults are visible in create mode and
-      // previously saved values remain visible in edit mode.
-      setIsLoading(true);
+    if (lookupUuid && dataSource) {
+      // A saved encounter role can be absent from the active catalog. Keep its
+      // display label separate from the options available for a new selection.
+      setIsResolvingValue(true);
       void dataSource
-        .fetchSingleItem(value)
+        .fetchSingleItem(lookupUuid)
         .then((item) => {
           if (!ignore) {
-            setItems(item ? [toSelectItem(dataSource.toUuidAndDisplay(item))] : []);
-            setIsLoading(false);
+            const resolved = item ? toSelectItem(dataSource.toUuidAndDisplay(item)) : null;
+            if (usesRoleCatalog) {
+              setSavedRole(resolved);
+            } else {
+              setItems(resolved ? [resolved] : []);
+            }
+            setIsResolvingValue(false);
           }
         })
         .catch((error: unknown) => {
           if (!ignore) {
             console.error(error);
-            setIsLoading(false);
+            setIsResolvingValue(false);
           }
         });
     }
@@ -168,16 +194,16 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
     return (): void => {
       ignore = true;
     };
-  }, [dataSource, isDirty, isSearchable, items.length, value]);
+  }, [dataSource, lookupUuid, usesRoleCatalog]);
 
-  if (isLoading) {
+  if ((isResolvingValue && lookupUuid) || (!usesRemoteSearch && catalogStatus === 'loading')) {
     return <DropdownSkeleton />;
   }
 
   return isViewMode(sessionMode) || isTrue(field.readonly) ? (
     <FieldValueView
       label={t(field.label)}
-      value={value ? items.find((item) => item.uuid === value)?.display : value}
+      value={value ? selectedItem?.display : value}
       conceptName={field.meta?.concept?.display}
       isInline={isInline}
     />
@@ -191,10 +217,21 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
             items={items}
             itemToString={(item?: SelectItem | null) => item?.display ?? ''}
             selectedItem={selectedItem}
+            shouldFilterItem={
+              usesRoleCatalog && isSearchable
+                ? ({ item, inputValue }) =>
+                    !inputValue ||
+                    inputValue === selectedItem?.display ||
+                    normalizeRoleName(item.display ?? '').includes(normalizeRoleName(inputValue))
+                : undefined
+            }
             placeholder={isSearchable ? t('search', 'Search') + '...' : null}
             onChange={({ selectedItem }) => {
               isProcessingSelection.current = true;
-              setFieldValue(selectedItem?.uuid ?? null);
+              const nextUuid = selectedItem?.uuid ?? null;
+              if (!usesRoleCatalog || nextUuid !== (value ?? null)) {
+                setFieldValue(nextUuid);
+              }
             }}
             disabled={field.isDisabled}
             readOnly={isTrue(field.readonly)}
@@ -208,7 +245,17 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
                 isProcessingSelection.current = false;
                 return;
               }
-              if (field.questionOptions.isSearchable) {
+              if (
+                usesRoleCatalog &&
+                isSearchable &&
+                catalogStatus === 'failed' &&
+                !searchTerm &&
+                nextValue.trim() &&
+                nextValue !== selectedItem?.display
+              ) {
+                retryCatalog();
+              }
+              if (isSearchable) {
                 setSearchTerm(nextValue);
               }
             }}
@@ -216,11 +263,16 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
               // Notes:
               // There is an issue with the onBlur event where the value is not persistently set to null when the user clears the input field.
               // This is a workaround to ensure that the value is set to null when the user clears the input field.
-              if (!event.target.value) {
+              if (!event.target.value && (!usesRoleCatalog || !value || selectedItem)) {
                 setFieldValue(null);
               }
             }}
           />
+          {usesRoleCatalog && catalogStatus === 'failed' && (
+            <Button type="button" kind="ghost" size="sm" disabled={field.isDisabled} onClick={retryCatalog}>
+              {t('retryLoadingRoles', 'Retry loading roles')}
+            </Button>
+          )}
           {isSearching && <InlineLoading className={styles.loader} description={t('searching', 'Searching') + '...'} />}
         </Layer>
       </div>

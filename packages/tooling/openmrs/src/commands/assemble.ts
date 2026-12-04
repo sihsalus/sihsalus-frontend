@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
-import { Readable } from 'node:stream';
 
 import { prompt, type Question } from 'inquirer';
 import merge from 'lodash/merge';
@@ -211,8 +210,7 @@ async function downloadPackage(
 
 async function extractFiles(buffer: Buffer, targetDir: string): Promise<[string, string]> {
   const packageRoot = 'package';
-  const rs = Readable.from(buffer);
-  const files = await untar(rs);
+  const files = await untar(buffer);
   const packageJson = JSON.parse(files[`${packageRoot}/package.json`].toString('utf8'));
   const version = (packageJson.version as string) ?? '0.0.0';
   const entryModule = packageJson.browser ?? packageJson.module ?? packageJson.main;

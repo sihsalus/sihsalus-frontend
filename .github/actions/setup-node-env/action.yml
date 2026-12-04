@@ -8,7 +8,7 @@ inputs:
   node-version:
     description: Node.js version to install
     required: false
-    default: '24'
+    default: '26'
 
 runs:
   using: composite
@@ -20,7 +20,8 @@ runs:
 
     - name: Enable Corepack
       shell: bash
-      run: corepack enable
+      # Node 25+ no longer bundles Corepack.
+      run: npm install -g corepack@0.36.0 && corepack enable
 
     - name: Get yarn cache directory
       id: yarn-cache

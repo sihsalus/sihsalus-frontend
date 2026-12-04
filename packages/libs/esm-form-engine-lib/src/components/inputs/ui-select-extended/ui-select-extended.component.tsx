@@ -41,7 +41,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   const { t } = useTranslation();
   const [items, setItems] = useState<SelectItem[]>([]);
   const [isResolvingValue, setIsResolvingValue] = useState(false);
-  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [catalogStatus, setCatalogStatus] = useState<'loading' | 'retrying' | 'ready' | 'failed'>('loading');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [savedRole, setSavedRole] = useState<SelectItem | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -131,7 +131,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
 
     if (dataSource && !usesRemoteSearch) {
       setItems([]);
-      setCatalogStatus('loading');
+      setCatalogStatus(catalogAttempt === 0 ? 'loading' : 'retrying');
 
       void dataSource
         .fetchData(null, { ...config, referencedValue: dataSourceDependentValue })
@@ -162,7 +162,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   }, [dataSource, debouncedSearch, searchTerm, searchTermHasMatchingItem, usesRemoteSearch]);
 
   const needsValueLookup = usesRoleCatalog
-    ? catalogStatus !== 'loading' && !catalogItem
+    ? (catalogStatus === 'ready' || catalogStatus === 'failed') && !catalogItem
     : usesRemoteSearch && !items.length;
   const lookupUuid = !isDirty && needsValueLookup ? value : null;
   useEffect(() => {
@@ -197,7 +197,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
     };
   }, [dataSource, lookupUuid, usesRoleCatalog]);
 
-  if ((isResolvingValue && lookupUuid) || (!usesRemoteSearch && catalogStatus === 'loading' && catalogAttempt === 0)) {
+  if ((isResolvingValue && lookupUuid) || (!usesRemoteSearch && catalogStatus === 'loading')) {
     return <DropdownSkeleton />;
   }
 
@@ -229,7 +229,10 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
             placeholder={isSearchable ? t('search', 'Search') + '...' : null}
             onChange={({ selectedItem }) => {
               isProcessingSelection.current = true;
-              setFieldValue(selectedItem?.uuid ?? null);
+              const nextUuid = selectedItem?.uuid ?? null;
+              if (!usesRoleCatalog || nextUuid !== (value ?? null)) {
+                setFieldValue(nextUuid);
+              }
             }}
             disabled={field.isDisabled}
             readOnly={isTrue(field.readonly)}

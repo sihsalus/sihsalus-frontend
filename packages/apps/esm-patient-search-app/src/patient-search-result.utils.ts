@@ -3,6 +3,13 @@ import { type SearchedPatient } from './types';
 
 type MappedSearchedPatient = fhir.Patient & { id: string };
 
+export function getCompactSearchResultCount(loadedCount: number, totalResults: number, hasMore: boolean) {
+  if (loadedCount > 0 && totalResults > 0) {
+    return totalResults;
+  }
+  return hasMore ? undefined : loadedCount;
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object';
 }

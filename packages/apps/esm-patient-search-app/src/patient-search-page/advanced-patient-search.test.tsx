@@ -182,7 +182,32 @@ describe('AdvancedPatientSearchComponent', () => {
 
   it('displays search results correctly', () => {
     renderComponent();
-    expect(screen.getByText(/2 search result/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /2 search result/ })).toBeInTheDocument();
+  });
+
+  it('announces settled results, empty results, and safe errors in one status region', () => {
+    mockUseInfinitePatientSearch.mockReturnValue({ ...mockSearchResults, hasMore: true });
+    const { rerender } = render(<AdvancedPatientSearchComponent query="Jos" />, { wrapper: Wrapper });
+    const status = screen.getByRole('status');
+
+    expect(status).toBeEmptyDOMElement();
+    expect(status).toHaveAttribute('aria-atomic', 'true');
+
+    mockUseInfinitePatientSearch.mockReturnValue(mockSearchResults);
+    rerender(<AdvancedPatientSearchComponent query="Jos" />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent(/2 search result/);
+    expect(status).not.toHaveTextContent(mockAdvancedSearchResults[0].person.personName.display);
+
+    mockUseInfinitePatientSearch.mockReturnValue({ ...mockSearchResults, data: [], totalResults: 0 });
+    rerender(<AdvancedPatientSearchComponent query="No match" />);
+    expect(status).toHaveTextContent(/no patient charts were found/i);
+
+    mockUseInfinitePatientSearch.mockReturnValue({ ...mockSearchResults, fetchError: new Error('SQL timeout') });
+    rerender(<AdvancedPatientSearchComponent query="No match" />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent(/sorry, there was an error/i);
+    expect(status).not.toHaveTextContent('SQL timeout');
   });
 
   it('uses the configured deceased-patient search policy', () => {
@@ -227,7 +252,7 @@ describe('AdvancedPatientSearchComponent', () => {
 
     renderComponent();
 
-    expect(screen.getByText(/no patient charts were found/i)).toBeInTheDocument();
+    expect(screen.getByText(/no patient charts were found/i, { selector: 'p' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /add patient/i })).not.toBeInTheDocument();
   });
 
@@ -248,7 +273,7 @@ describe('AdvancedPatientSearchComponent', () => {
       await user.click(screen.getByRole('tab', { name: /female/i }));
       await user.click(screen.getByRole('button', { name: /search/i }));
 
-      expect(screen.getByText(/0 search result/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /0 search result/ })).toBeInTheDocument();
     });
 
     it('filters exact patient age in completed years', async () => {
@@ -331,7 +356,7 @@ describe('AdvancedPatientSearchComponent', () => {
       await user.click(screen.getByRole('option', { name: 'Fusionado con registro existente' }));
       await user.click(screen.getByRole('button', { name: /search/i }));
 
-      expect(screen.getByText(/2 search result/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /2 search result/ })).toBeInTheDocument();
       expect(screen.getAllByRole('banner')).toHaveLength(2);
     });
 

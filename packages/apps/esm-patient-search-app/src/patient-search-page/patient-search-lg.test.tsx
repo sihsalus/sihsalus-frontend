@@ -40,6 +40,8 @@ describe('PatientSearchComponent', () => {
     });
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it.each([
     ['more server pages remain', { hasMore: true }],
     ['another page is validating', { isValidating: true }],
@@ -88,13 +90,14 @@ describe('PatientSearchComponent', () => {
     expect(mockUsePagination).toHaveBeenCalledWith([], 10);
   });
 
-  it('scrolls to the result heading after changing page', async () => {
+  it.each([
+    [false, 'smooth'],
+    [true, 'instant'],
+  ])('respects reduced motion = %s when scrolling after changing page', async (reduceMotion, behavior) => {
     const user = userEvent.setup();
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-    });
+    const scrollIntoView = vi.mocked(HTMLElement.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: reduceMotion } as MediaQueryList);
     mockUsePagination.mockReturnValue({
       currentPage: 1,
       goTo,
@@ -116,7 +119,8 @@ describe('PatientSearchComponent', () => {
     await user.click(screen.getByRole('button', { name: /next page/i }));
 
     expect(goTo).toHaveBeenCalledWith(2);
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior, block: 'start' });
   });
 
   it.each([

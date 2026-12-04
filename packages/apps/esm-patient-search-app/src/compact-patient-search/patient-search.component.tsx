@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useLogPatientSearchError } from '../hooks/useLogPatientSearchError';
+import { getCompactSearchResultCount } from '../patient-search-result.utils';
 import { type PatientSearchResponse } from '../types';
 import EmptyDataIllustration from '../ui-components/empty-data-illustration.component';
 
@@ -82,14 +83,13 @@ const PatientSearch = React.forwardRef<HTMLDivElement, PatientSearchProps>(
     }
 
     if (searchResults?.length) {
+      const count = getCompactSearchResultCount(searchResults.length, totalResults, hasMore);
       return (
         <div className={styles.searchResultsContainer}>
           <div className={styles.searchResults}>
-            <p className={styles.resultsText}>
-              {t('searchResultsCount', '{{count}} search result', {
-                count: totalResults,
-              })}
-            </p>
+            {count !== undefined && (
+              <p className={styles.resultsText}>{t('searchResultsCount', '{{count}} search result', { count })}</p>
+            )}
             <CompactPatientBanner patients={searchResults} ref={ref} />
             {hasMore && (
               <div className={styles.loadingIcon} ref={loadingIconRef}>

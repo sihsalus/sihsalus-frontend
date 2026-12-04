@@ -1464,23 +1464,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@carbon/charts-react@npm:^1.27.21":
-  version: 1.27.21
-  resolution: "@carbon/charts-react@npm:1.27.21"
+"@carbon/charts-react@npm:^1.27.27":
+  version: 1.27.27
+  resolution: "@carbon/charts-react@npm:1.27.27"
   dependencies:
-    "@carbon/charts": "npm:1.27.21"
+    "@carbon/charts": "npm:1.27.27"
     "@carbon/icons-react": "npm:^11.64.0"
     "@ibm/telemetry-js": "npm:^1.9.1"
   peerDependencies:
     react: ^16.8.6 || ^17.0.1 || ^18.2.0 || ^19.0.0
     react-dom: ^16.8.6 || ^17.0.1 || ^18.2.0 || ^19.0.0
-  checksum: 10c0/f0f5d2406e5fa1fee68c2066e89fa8ffe02f1fb13a71922e64853cd33a881bed74004c9ab3488350beeb8c255b4e9fb78f7d08890645498f456de2e7526be228
+  checksum: 10c0/c9d5d20b63f0e3cc597e39ed0121db4c12d2f43f84bcd558e76665e2e2215547e2947b94f9275c655fcb9c119c705d525f37d138886ab88006418a5645a53458
   languageName: node
   linkType: hard
 
-"@carbon/charts@npm:1.27.21, @carbon/charts@npm:^1.27.21":
-  version: 1.27.21
-  resolution: "@carbon/charts@npm:1.27.21"
+"@carbon/charts@npm:1.27.27, @carbon/charts@npm:^1.27.27":
+  version: 1.27.27
+  resolution: "@carbon/charts@npm:1.27.27"
   dependencies:
     "@carbon/colors": "npm:^11.37.0"
     "@carbon/utils-position": "npm:^1.3.0"
@@ -1491,12 +1491,12 @@ __metadata:
     d3-cloud: "npm:^1.2.7"
     d3-sankey: "npm:^0.12.3"
     date-fns: "npm:^4.1.0"
-    dompurify: "npm:^3.4.14"
+    dompurify: "npm:^3.4.16"
     html-to-image: "npm:1.11.11"
     lodash-es: "npm:^4.18.0"
     topojson-client: "npm:^3.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/1ebde1b89cc1d2672b34a0fa5a5c3153e47582ffd012a3e5b1a3a20bcd0e5e20f2b5b8cbf001b6ae6c7567417c4674c390711591459dcf47d2ae5593c354a813
+  checksum: 10c0/26c5d0e18f7b2bd083be44462b4ee18e3d103aacef66f753b0d7dbfff1ec3bca3e80e79b31429f5281738887027d0bad3af1ef0dec0782dabfd8eb817f7cd78f
   languageName: node
   linkType: hard
 
@@ -1536,6 +1536,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@carbon/feature-flags@npm:^1.12.0":
+  version: 1.12.0
+  resolution: "@carbon/feature-flags@npm:1.12.0"
+  dependencies:
+    "@ibm/telemetry-js": "npm:^1.5.0"
+  checksum: 10c0/123443bf4696069cdcb4aa7c1600fb188eca75ac1f629e3073587ce7a0d2ed7ba2f1015bf32bb3b6611545de4cd48606e3a563383e22b7f5bdb0b96ff3b48e82
+  languageName: node
+  linkType: hard
+
 "@carbon/grid@npm:^11.64.0":
   version: 11.64.0
   resolution: "@carbon/grid@npm:11.64.0"
@@ -1555,12 +1564,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@carbon/icon-helpers@npm:^10.84.0":
-  version: 10.84.0
-  resolution: "@carbon/icon-helpers@npm:10.84.0"
+"@carbon/icon-helpers@npm:^10.85.0":
+  version: 10.85.0
+  resolution: "@carbon/icon-helpers@npm:10.85.0"
   dependencies:
     "@ibm/telemetry-js": "npm:^1.5.0"
-  checksum: 10c0/a2759d761cc7dcb7785179b8fdf384320c5c993a4cb6cb9d688736244dfe50a57234c7c5ff90e743e9086a476d7e195cf05a2e9b01327d8f14b27a0c32bc84d7
+  checksum: 10c0/108480acde5ff6a52441185b4fdebf637fe5a4068653d6d70ce0eb9c760304e431debc0459109da2e3746a3bf0d81552f2d32734ea6f914a9f6e1ec439f469be
   languageName: node
   linkType: hard
 
@@ -1577,16 +1586,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@carbon/icons-react@npm:^11.90.0":
-  version: 11.90.0
-  resolution: "@carbon/icons-react@npm:11.90.0"
+"@carbon/icons-react@npm:^11.92.0":
+  version: 11.92.0
+  resolution: "@carbon/icons-react@npm:11.92.0"
   dependencies:
-    "@carbon/icon-helpers": "npm:^10.84.0"
+    "@carbon/icon-helpers": "npm:^10.85.0"
     "@ibm/telemetry-js": "npm:^1.5.0"
     prop-types: "npm:^15.8.1"
   peerDependencies:
     react: ">=16"
-  checksum: 10c0/0c455398ff6c19aa20074a91e49bccaa54e6004984b2e3c9b0380895ff57ae0d563f8b563f8fccb9cd900a6949f9486c2804dc32937793737ce2d83cd30fd0b3
+  checksum: 10c0/bcf44e3076e3b75ca2669f6924cea83deb40fbd592dd4a839a1f2c27e4cd9cbb1667925037fd7e1b17318408334268dd50b695b3b208a94244c0b801c35fef8d
   languageName: node
   linkType: hard
 
@@ -1608,6 +1617,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@carbon/layout@npm:^11.63.0":
+  version: 11.63.0
+  resolution: "@carbon/layout@npm:11.63.0"
+  dependencies:
+    "@ibm/telemetry-js": "npm:^1.5.0"
+  checksum: 10c0/35cf037bc50a7150d2f52ec81d65d895be25da5087de3352f917a4b52b48224efb6b9c91d9ea07de56118c9d50ac6263169fbc42eedfce8b95e4c279cc6689c6
+  languageName: node
+  linkType: hard
+
 "@carbon/motion@npm:^11.54.0":
   version: 11.54.0
   resolution: "@carbon/motion@npm:11.54.0"
@@ -1617,17 +1635,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@carbon/react@npm:^1.118.0":
-  version: 1.118.0
-  resolution: "@carbon/react@npm:1.118.0"
+"@carbon/motion@npm:^11.57.0":
+  version: 11.57.0
+  resolution: "@carbon/motion@npm:11.57.0"
+  dependencies:
+    "@ibm/telemetry-js": "npm:^1.5.0"
+  checksum: 10c0/4367aa680d6c57e93f7c80d0944a793a29762de18e07905a494e884aacb301ceb8d0e639fd66eaed1289aa9e5233b20623133af6d19d61cd89e33db61a9ad928
+  languageName: node
+  linkType: hard
+
+"@carbon/react@npm:^1.121.0":
+  version: 1.121.0
+  resolution: "@carbon/react@npm:1.121.0"
   dependencies:
     "@babel/runtime": "npm:^8.0.0"
-    "@carbon/feature-flags": "npm:^1.10.0"
-    "@carbon/icons-react": "npm:^11.90.0"
-    "@carbon/layout": "npm:^11.61.0"
-    "@carbon/motion": "npm:^11.54.0"
-    "@carbon/styles": "npm:^1.117.0"
-    "@carbon/utilities": "npm:^0.27.0"
+    "@carbon/feature-flags": "npm:^1.12.0"
+    "@carbon/icons-react": "npm:^11.92.0"
+    "@carbon/layout": "npm:^11.63.0"
+    "@carbon/motion": "npm:^11.57.0"
+    "@carbon/styles": "npm:^1.120.0"
+    "@carbon/utilities": "npm:^0.30.0"
     "@floating-ui/react": "npm:^0.27.4"
     "@ibm/telemetry-js": "npm:^1.5.0"
     classnames: "npm:2.5.1"
@@ -1645,7 +1672,10 @@ __metadata:
     react-dom: ^16.8.6 || ^17.0.1 || ^18.2.0 || ^19.0.0
     react-is: ^16.13.1 || ^17.0.2 || ^18.3.1 || ^19.0.0
     sass: ^1.33.0
-  checksum: 10c0/ae3068284ece307667bc923ff38c28405bc047f48a6a1f4439f29557f020af7bba606d8edd73e21f17bd0a1280ebabef4405ff0c506b61b189805d613dd4b2a1
+  peerDependenciesMeta:
+    sass:
+      optional: true
+  checksum: 10c0/e86d8b022641560e8801deb1d30956acae3348a71120ffa9ce4fbe680396898ec52f44b00af563bbb0145fe604c3194588ca79d5726ed4833d0982684e6da86f
   languageName: node
   linkType: hard
 
@@ -1743,14 +1773,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@carbon/utilities@npm:^0.27.0":
-  version: 0.27.0
-  resolution: "@carbon/utilities@npm:0.27.0"
+"@carbon/utilities@npm:^0.30.0":
+  version: 0.30.0
+  resolution: "@carbon/utilities@npm:0.30.0"
   dependencies:
     "@ibm/telemetry-js": "npm:^1.6.1"
     "@internationalized/number": "npm:^3.6.1"
     temporal-polyfill: "npm:^1.0.4"
-  checksum: 10c0/2fd74aa1f0474b71f83d4e8f9018493806bc5ac18fa652d2066e64bb15b34fdb96bf53c372693012d664d52207c52702a2822fe3a32a4a111ed641a0dc4fa1e0
+  checksum: 10c0/1f73dee5d4de99a6d45b4fdf85d13c2e5256f6a7c0ae92c5223b1bcbfd986bb576288003e892acbe5220e97d25364d23d6bc146ff625dac5cf1aff66cb5a2845
   languageName: node
   linkType: hard
 
@@ -2180,36 +2210,36 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@formatjs/bigdecimal@npm:0.2.7":
-  version: 0.2.7
-  resolution: "@formatjs/bigdecimal@npm:0.2.7"
-  checksum: 10c0/9583a4d615553d1353284d0f66d30b6d7ab54b8d57c50f14d42db5fa48029b01c26ac7705b493c4bde716fcffbaee4d2f3cfcb6550d6c111e3a33bcc61cc719a
+"@formatjs/bigdecimal@npm:0.2.12":
+  version: 0.2.12
+  resolution: "@formatjs/bigdecimal@npm:0.2.12"
+  checksum: 10c0/a081b546a81606d9047cbef8fd4d0a8b5d9286860c0289ff5b2544dabe0908f246cda69926e5d71ffe8162b6124b5d53085d08acecf68a338c39f384c42f6f31
   languageName: node
   linkType: hard
 
-"@formatjs/fast-memoize@npm:3.1.7":
-  version: 3.1.7
-  resolution: "@formatjs/fast-memoize@npm:3.1.7"
-  checksum: 10c0/dee801f82eda1f6fdc166b0c907e8750c15e409e20b2006c215d9247fe0db720d84d53fcb2fb7559cec21a24932b69dda326c81ee2885aad2cde31bc25449fd0
+"@formatjs/fast-memoize@npm:3.1.8":
+  version: 3.1.8
+  resolution: "@formatjs/fast-memoize@npm:3.1.8"
+  checksum: 10c0/817b0b6541401bffb5d42da4bffbacd465083711aab294eee0af8da9aa8aff7ce3938e39a8267f73afb72c08c0eee8eceb74e0d35df9065edc8ec7fb3f8bbc08
   languageName: node
   linkType: hard
 
-"@formatjs/intl-durationformat@npm:^0.11.1":
-  version: 0.11.1
-  resolution: "@formatjs/intl-durationformat@npm:0.11.1"
+"@formatjs/intl-durationformat@npm:^0.13.2":
+  version: 0.13.2
+  resolution: "@formatjs/intl-durationformat@npm:0.13.2"
   dependencies:
-    "@formatjs/bigdecimal": "npm:0.2.7"
-    "@formatjs/intl-localematcher": "npm:0.9.0"
-  checksum: 10c0/f4fcd5d2c07a8a424e61d674386380154dcce7523b1bdc231f51799971ae4cbebe2e9f6a064dd891088811929e2381285d9f2d18eda16a33974ef8d45900c5ff
+    "@formatjs/bigdecimal": "npm:0.2.12"
+    "@formatjs/intl-localematcher": "npm:0.10.3"
+  checksum: 10c0/963bbfdf56a708bdb27509ae06ba9d5a33bae5dc6637080fb159832a4ddf166208acfbc143e325e7ff07cbe27134ea1da9868c7a479dd54795f970f82c36cbe9
   languageName: node
   linkType: hard
 
-"@formatjs/intl-localematcher@npm:0.9.0":
-  version: 0.9.0
-  resolution: "@formatjs/intl-localematcher@npm:0.9.0"
+"@formatjs/intl-localematcher@npm:0.10.3":
+  version: 0.10.3
+  resolution: "@formatjs/intl-localematcher@npm:0.10.3"
   dependencies:
-    "@formatjs/fast-memoize": "npm:3.1.7"
-  checksum: 10c0/02020d68e9295ac4fdde953f34b1496c030ac8e8a712779c1112257a3b90d0cd2dd44de0cba6719884133a64ff1bcb23cce71086473f2fb4778d8a690be0f343
+    "@formatjs/fast-memoize": "npm:3.1.8"
+  checksum: 10c0/93552c7884295c55642c1e8af579abb76adff70e6c7e7f9107426ac43c8a3808279da56bd4c6ee9b2328ebe382dfed5f964e583c47612289099215a8a177f05e
   languageName: node
   linkType: hard
 
@@ -2256,9 +2286,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hookform/resolvers@npm:^5.9.1":
-  version: 5.9.1
-  resolution: "@hookform/resolvers@npm:5.9.1"
+"@hookform/resolvers@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@hookform/resolvers@npm:6.0.0"
   dependencies:
     "@standard-schema/utils": "npm:^0.3.0"
   peerDependencies:
@@ -2270,11 +2300,11 @@ __metadata:
     ajv-errors: ^3.0.0
     ajv-formats: ^2.1.1
     arktype: ^2.0.0
-    ata-validator: ^1.2.0
+    ata-validator: ^1.23.0
     class-transformer: ">=0.4.0"
     class-validator: ">=0.12.0"
     computed-types: ^1.0.0
-    effect: ^3.10.3
+    effect: ^4.0.0
     fluentvalidation-ts: ^3.0.0
     fp-ts: ^2.7.0
     io-ts: ^2.0.0
@@ -2336,7 +2366,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/08d4e1455a072bea182468d878527e2e99c6d079fe56ffc5297e03a8219fe7544db092afcdf7a950e5421390d4dae3a21398c8ccd0b2c8639d0e0ff9e21410c2
+  checksum: 10c0/97ca7f437ae6ab810f9fa5189de3291a1a9542e5be5d89731a95db0a26a98554857f892c450065cbc033ee0b9327da61a044343dad9f135c405dbbd6e50b6543
   languageName: node
   linkType: hard
 
@@ -2764,33 +2794,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/cliui@npm:^8.0.2":
-  version: 8.0.2
-  resolution: "@isaacs/cliui@npm:8.0.2"
-  dependencies:
-    string-width: "npm:^5.1.2"
-    string-width-cjs: "npm:string-width@^4.2.0"
-    strip-ansi: "npm:^7.0.1"
-    strip-ansi-cjs: "npm:strip-ansi@^6.0.1"
-    wrap-ansi: "npm:^8.1.0"
-    wrap-ansi-cjs: "npm:wrap-ansi@^7.0.0"
-  checksum: 10c0/b1bf42535d49f11dc137f18d5e4e63a28c5569de438a221c369483731e9dac9fb797af554e8bf02b6192d1e5eba6e6402cf93900c3d0ac86391d00d04876789e
-  languageName: node
-  linkType: hard
-
-"@isaacs/cliui@npm:^9.0.0":
-  version: 9.0.0
-  resolution: "@isaacs/cliui@npm:9.0.0"
-  checksum: 10c0/971063b7296419f85053dacd0a0285dcadaa3dfc139228b23e016c1a9848121ad4aa5e7fcca7522062014e1eb6239a7424188b9f2cba893a79c90aae5710319c
-  languageName: node
-  linkType: hard
-
 "@isaacs/fs-minipass@npm:^4.0.0":
   version: 4.0.1
   resolution: "@isaacs/fs-minipass@npm:4.0.1"
   dependencies:
     minipass: "npm:^7.0.4"
   checksum: 10c0/c25b6dc1598790d5b55c0947a9b7d111cfa92594db5296c3b907e2f533c033666f692a3939eadac17b1c7c40d362d0b0635dc874cbfe3e70db7c2b07cc97a5d2
+  languageName: node
+  linkType: hard
+
+"@isaacs/nonrecursive-glob-match@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.0"
+  checksum: 10c0/89f8535f3d8147649360de992f58fba2b0e97b687e18cdc16c5b34a6c52afff4f474d05c5a0b6411708614f368cf19c41b037d3a1c6c6821e02aee967d888e98
   languageName: node
   linkType: hard
 
@@ -3454,107 +3470,107 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-core@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-core@npm:4.80.0"
+"@jsonjoy.com/fs-core@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-core@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
     thingies: "npm:^2.5.0"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/dddfc154fd16ab6bab67916794d91c0aed4d267a02f8e3a1d3062bc2966d727cade1648f550280ea3a9f044aee01dfd1ce56e449682f50a34075be724615cfaa
+  checksum: 10c0/d04f5aced4ea7c5c577b35afbb741504097d626c994bee3d77b8f4e6844481d8b07a0df10f3db27f235f19f3a35cbfc76c571f2217b452d8550730a74253a9e4
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-fsa@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-fsa@npm:4.80.0"
+"@jsonjoy.com/fs-fsa@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-fsa@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-core": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
+    "@jsonjoy.com/fs-core": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
     thingies: "npm:^2.5.0"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/fc5ddfccae167cb79ba1de4bee1636d73a8289c00fe6978950bfff09c2244a802063d19d55e9f27b6945e70a981b75dfede1efd9ca022c1ed6180653a41611fa
+  checksum: 10c0/0e478cf64efce60bf3be304444ee7dfe60874270187dd3cef8e4f2cff35fcabe6eae3f67ad557485ab1b2437509b35d7df869a87bf7cc199c28b09334defd6cb
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-node-builtins@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-node-builtins@npm:4.80.0"
+"@jsonjoy.com/fs-node-builtins@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-node-builtins@npm:4.80.1"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/9324295979e8be14f64cf8ce54d9b49fe50a42f3ade9301ac00d7c7841da26ff25aa0c37f02edd8ca3247b07b6791db9e68d76e7f0d5dc51e8c2da090c514b3d
+  checksum: 10c0/8a31b2ee95e4623237b711583834871e64270641ad1195019df8b45e8dfcf79836e35e76ba9b8132ede22330f52ec1cea82b0463dac0127547ca637926df3696
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-node-to-fsa@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-node-to-fsa@npm:4.80.0"
+"@jsonjoy.com/fs-node-to-fsa@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-node-to-fsa@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-fsa": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
+    "@jsonjoy.com/fs-fsa": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/53eebb78689e18c851f31dc1f9cea4f427225f3314eca41eefef55fcd894f40bfef829b400f1873675e9823edc67cc9f678da4812b40ae87efed13f215c350c8
+  checksum: 10c0/a0e37262b1c7afcbf77761de93f99028cb6175714f927e078d6a5b67625b6db4c4c25a5419511d899327bc436216d8f8eb638201c8d2a86563765e26feac52fd
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-node-utils@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-node-utils@npm:4.80.0"
+"@jsonjoy.com/fs-node-utils@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-node-utils@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
     glob-to-regex.js: "npm:^1.3.1"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/718465fd60009a32a76fae8582e7e88eff2047cc613c764c9ae0a6aa74ad4319b062e35849bb2325d24cfdc5e5ff2894027bbc0a4a647c8334437d1db1db9920
+  checksum: 10c0/2b9e513122c0246ab27a77f6156191bb80cf5696657815af2dccc8d52d567dc1533402dc2bc57dd6b6cae9f1bfdff43b85cac2a625167bf7688080ba2625dbbd
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-node@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-node@npm:4.80.0"
+"@jsonjoy.com/fs-node@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-node@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-core": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
-    "@jsonjoy.com/fs-print": "npm:4.80.0"
-    "@jsonjoy.com/fs-snapshot": "npm:4.80.0"
+    "@jsonjoy.com/fs-core": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
+    "@jsonjoy.com/fs-print": "npm:4.80.1"
+    "@jsonjoy.com/fs-snapshot": "npm:4.80.1"
     glob-to-regex.js: "npm:^1.3.1"
     thingies: "npm:^2.5.0"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/2b4583f2fb79643d6c6cb4d28b46d3ed2450e90b99d458c243d470d70446d16d967a63e4ea9a785cebe43c20f97fb0b2c522a2098c465e4817c6af8be848990c
+  checksum: 10c0/ef18ce7ecc8279530bf116ca774f753f1d4315dad6421c23203d39b808260f83b593b35a635a8bd3fa60b80f73a4df9efc0b86bcae5ce59f076d34184c0a421c
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-print@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-print@npm:4.80.0"
+"@jsonjoy.com/fs-print@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-print@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
     tree-dump: "npm:^1.1.0"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/e76a353fe65d4037bc2620e684f76c749f001e40faf25b836fda8264824fff6f5d5c4a8ce4e705bc38a72950826f9f44b6a52027f561a93fc1953f085c4aa73e
+  checksum: 10c0/1b34c5caf7149f20431801cc9b5a8b38b00cb6b96e6deac4398175e9aef3768569d7faff5888010fc65dab46c1831dcc57cd2a223f017db2d480faad9f99baf5
   languageName: node
   linkType: hard
 
-"@jsonjoy.com/fs-snapshot@npm:4.80.0":
-  version: 4.80.0
-  resolution: "@jsonjoy.com/fs-snapshot@npm:4.80.0"
+"@jsonjoy.com/fs-snapshot@npm:4.80.1":
+  version: 4.80.1
+  resolution: "@jsonjoy.com/fs-snapshot@npm:4.80.1"
   dependencies:
     "@jsonjoy.com/buffers": "npm:^17.65.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
     "@jsonjoy.com/json-pack": "npm:^17.65.0"
     "@jsonjoy.com/util": "npm:^17.65.0"
   peerDependencies:
     tslib: 2
-  checksum: 10c0/d8e75a5c2fd205b5fc839c3c2516b1f7be07fa6c467855c9c856605964b3f74e23b3d915876648f95041010c21750e639862e96af19e3a46dddd318f294f0926
+  checksum: 10c0/2e1c3b4ccc663315070a7cde18344163a562ffa35393bb99321d37bf9cabae989875959d1f5ec51b690f963f73e9abbdfdf6837cd098fdf8db04a1613769229f
   languageName: node
   linkType: hard
 
@@ -4167,7 +4183,7 @@ __metadata:
     "@openmrs/esm-navigation": "workspace:*"
     "@openmrs/esm-state": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4258,7 +4274,7 @@ __metadata:
     "@openmrs/esm-state": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/node": "npm:^26.6.5"
@@ -4297,7 +4313,7 @@ __metadata:
     "@openmrs/esm-globals": "workspace:*"
     "@openmrs/esm-translations": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4324,7 +4340,7 @@ __metadata:
     "@openmrs/esm-offline": "workspace:*"
     "@openmrs/esm-state": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4350,7 +4366,7 @@ __metadata:
   dependencies:
     "@openmrs/esm-globals": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4376,7 +4392,7 @@ __metadata:
     "@jsep-plugin/template": "npm:^1.1.0"
     "@jsep-plugin/ternary": "npm:^1.2.0"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4403,7 +4419,7 @@ __metadata:
     "@openmrs/esm-translations": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4434,7 +4450,7 @@ __metadata:
     "@openmrs/esm-globals": "workspace:*"
     "@openmrs/esm-state": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4452,10 +4468,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openmrs/esm-form-engine-app@workspace:packages/apps/esm-form-engine-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-form-engine-lib": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     cross-env: "npm:^10.1.0"
@@ -4500,7 +4516,7 @@ __metadata:
     "@openmrs/esm-utils": "workspace:*"
     "@openmrs/typedoc-plugin-file-categories": "npm:10.0.0"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4533,7 +4549,7 @@ __metadata:
   resolution: "@openmrs/esm-globals@workspace:packages/libs/esm-globals"
   dependencies:
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4554,7 +4570,7 @@ __metadata:
     "@openmrs/esm-globals": "workspace:*"
     "@openmrs/esm-state": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4585,7 +4601,7 @@ __metadata:
     "@openmrs/esm-state": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@types/uuid": "npm:^9.0.1"
@@ -4594,7 +4610,7 @@ __metadata:
     concurrently: "npm:^10.0.6"
     cross-env: "npm:^10.1.0"
     dayjs: "npm:^1.11.23"
-    dexie: "npm:^4.4.6"
+    dexie: "npm:^4.4.7"
     happy-dom: "npm:^21.0.3"
     i18next: "npm:^26.4.7"
     lodash-es: "npm:^4.17.21"
@@ -4617,8 +4633,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openmrs/esm-patient-common-lib@workspace:packages/libs/esm-patient-common-lib"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-extensions": "workspace:*"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
@@ -4627,8 +4643,8 @@ __metadata:
     dayjs: "npm:1.x"
     jsep: "npm:^1.6.0"
     lodash-es: "npm:^4.17.23"
-    react-hook-form: "npm:^7.90.0"
-    react-router-dom: "npm:7.18.4"
+    react-hook-form: "npm:^7.92.0"
+    react-router-dom: "npm:7.18.5"
     swr: "npm:2.x"
     uuid: "npm:^14.0.3"
     vite: "npm:8.3.4"
@@ -4661,7 +4677,7 @@ __metadata:
     "@openmrs/esm-translations": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4715,7 +4731,7 @@ __metadata:
     "@openmrs/esm-globals": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4746,7 +4762,7 @@ __metadata:
     "@openmrs/esm-globals": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4767,8 +4783,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openmrs/esm-styleguide@workspace:packages/libs/esm-styleguide"
   dependencies:
-    "@carbon/charts": "npm:^1.27.21"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/charts": "npm:^1.27.27"
+    "@carbon/react": "npm:^1.121.0"
     "@internationalized/date": "npm:^3.12.4"
     "@openmrs/esm-api": "workspace:*"
     "@openmrs/esm-config": "workspace:*"
@@ -4785,21 +4801,21 @@ __metadata:
     "@react-aria/datepicker": "npm:^3.17.1"
     "@react-aria/utils": "npm:^3.34.1"
     "@react-stately/datepicker": "npm:^3.17.1"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     clean-webpack-plugin: "npm:4.0.0"
     cross-env: "npm:^10.1.0"
     css-loader: "npm:7.1.5"
-    d3: "npm:^7.8.0"
+    d3: "npm:^7.9.2"
     geopattern: "npm:^1.2.3"
     lodash-es: "npm:^4.17.21"
     react-aria-components: "npm:^1.22.1"
-    react-router-dom: "npm:7.18.4"
-    sass-embedded: "npm:1.105.2"
-    sass-loader: "npm:17.0.1"
+    react-router-dom: "npm:7.18.5"
+    sass-embedded: "npm:1.108.2"
+    sass-loader: "npm:17.1.1"
     vitest: "npm:^5.0.5"
-    webpack-bundle-analyzer: "npm:5.4.0"
+    webpack-bundle-analyzer: "npm:5.4.3"
   peerDependencies:
     "@openmrs/esm-api": 10.x
     "@openmrs/esm-config": 10.x
@@ -4829,7 +4845,7 @@ __metadata:
   resolution: "@openmrs/esm-translations@workspace:packages/libs/esm-translations"
   dependencies:
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -4846,11 +4862,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openmrs/esm-utils@workspace:packages/libs/esm-utils"
   dependencies:
-    "@formatjs/intl-durationformat": "npm:^0.11.1"
+    "@formatjs/intl-durationformat": "npm:^0.13.2"
     "@internationalized/date": "npm:^3.12.4"
     "@openmrs/esm-globals": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/fhir": "npm:0.0.31"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/node": "npm:^26.6.5"
@@ -4865,7 +4881,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     rimraf: "npm:^6.1.3"
     rxjs: "npm:^7.8.2"
-    semver: "npm:^7.8.5"
+    semver: "npm:^7.8.6"
     timezone-mock: "npm:^1.4.3"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -4881,8 +4897,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@openmrs/rspack-config@workspace:packages/tooling/rspack-config"
   dependencies:
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/node": "npm:^26.6.5"
     "@types/semver": "npm:^7"
@@ -4892,13 +4908,13 @@ __metadata:
     copy-webpack-plugin: "npm:11.0.0"
     css-loader: "npm:7.1.5"
     lodash: "npm:4.18.1"
-    sass-embedded: "npm:1.105.2"
-    sass-loader: "npm:17.0.1"
-    semver: "npm:^7.8.5"
+    sass-embedded: "npm:1.108.2"
+    sass-loader: "npm:17.1.1"
+    semver: "npm:^7.8.6"
     style-loader: "npm:4.0.0"
-    ts-checker-rspack-plugin: "npm:1.7.1"
+    ts-checker-rspack-plugin: "npm:1.9.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    webpack-bundle-analyzer: "npm:5.4.0"
+    webpack-bundle-analyzer: "npm:5.4.3"
     webpack-stats-plugin: "npm:1.1.3"
   languageName: unknown
   linkType: soft
@@ -5852,13 +5868,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pkgjs/parseargs@npm:^0.11.0":
-  version: 0.11.0
-  resolution: "@pkgjs/parseargs@npm:0.11.0"
-  checksum: 10c0/5bd7576bb1b38a47a7fc7b51ac9f38748e772beebc56200450c4a817d712232b8f1d3ef70532c80840243c657d491cf6a6be1e3a214cff907645819fdc34aadd
-  languageName: node
-  linkType: hard
-
 "@playwright/test@npm:^1.64.1":
   version: 1.64.1
   resolution: "@playwright/test@npm:1.64.1"
@@ -6510,30 +6519,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rspack/dev-middleware@npm:^2.0.3":
-  version: 2.0.3
-  resolution: "@rspack/dev-middleware@npm:2.0.3"
+"@rspack/dev-middleware@npm:^2.0.6":
+  version: 2.0.6
+  resolution: "@rspack/dev-middleware@npm:2.0.6"
   peerDependencies:
     "@rspack/core": ^2.0.0
   peerDependenciesMeta:
     "@rspack/core":
       optional: true
-  checksum: 10c0/603d51113a793235a04cc344c4cc7d82c411f651b067e88024ce16870e61c09cfed59c9b7142506dde43f2168448460a2eb03eb519c15d6e408785e3db0ed41b
+  checksum: 10c0/f1ba53218a512b8c9bf3660542afc2c9cfcfe808702beac45d6bc5d02a65069fa8976a77279bdfec99ce23bb5254454575c44e0c8834dec8a4a5ca142183dc82
   languageName: node
   linkType: hard
 
-"@rspack/dev-server@npm:2.2.1":
-  version: 2.2.1
-  resolution: "@rspack/dev-server@npm:2.2.1"
+"@rspack/dev-server@npm:2.2.3":
+  version: 2.2.3
+  resolution: "@rspack/dev-server@npm:2.2.3"
   dependencies:
-    "@rspack/dev-middleware": "npm:^2.0.3"
+    "@rspack/dev-middleware": "npm:^2.0.6"
   peerDependencies:
     "@rspack/core": ^2.0.0
     selfsigned: ^5.0.0
   peerDependenciesMeta:
     selfsigned:
       optional: true
-  checksum: 10c0/8ee9d29d0f23d23e6ac8261e36ca4045bfb68317d42a1a7b48b391c2f17bb05a2086460b0966db4522e6b34748c8a46e943f63d7efe143843bf82e2606e5907e
+  checksum: 10c0/c59b554fd22b5ca311ddd1952f0e439135da24097ca59da55fd4b59e44a243628db77f072cb726fdfad716898df9586c693f58c9fb5fe8e88447c7ae1232e291
   languageName: node
   linkType: hard
 
@@ -6751,11 +6760,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-active-visits-app@workspace:packages/apps/esm-active-visits-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     lodash-es: "npm:^4.17.15"
@@ -6777,12 +6786,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-appointments-app@workspace:packages/apps/esm-appointments-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
@@ -6790,7 +6799,7 @@ __metadata:
     formik: "npm:^2.2.9"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     yup: "npm:^0.32.11"
@@ -6812,12 +6821,12 @@ __metadata:
   dependencies:
     "@carbon/colors": "npm:^11.60.0"
     "@carbon/layout": "npm:^11.61.0"
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-patient-conditions-app": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -6831,9 +6840,9 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -6875,16 +6884,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-bed-management-app@workspace:packages/apps/esm-bed-management-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -6902,15 +6911,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-billing-app@workspace:packages/apps/esm-billing-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
@@ -6920,7 +6929,7 @@ __metadata:
     concurrently: "npm:^10.0.6"
     d3-selection: "npm:^3.0.0"
     dayjs: "npm:^1.11.23"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     fuzzy: "npm:^0.1.3"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
@@ -6930,12 +6939,12 @@ __metadata:
     pinst: "npm:^3.0.0"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
     vite: "npm:8.3.4"
@@ -6957,11 +6966,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-blood-bank-app@workspace:packages/apps/esm-blood-bank-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.3.21"
@@ -6972,10 +6981,10 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^16.0.0"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass-embedded: "npm:1.105.2"
-    sass-loader: "npm:17.0.1"
+    sass-embedded: "npm:1.108.2"
+    sass-loader: "npm:17.1.1"
     style-loader: "npm:4.0.0"
     swc-loader: "npm:0.2.7"
     vitest: "npm:5.0.5"
@@ -6999,10 +7008,10 @@ __metadata:
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7011,7 +7020,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -7032,20 +7041,20 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-cohort-builder-app@workspace:packages/apps/esm-cohort-builder-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     dayjs: "npm:^1.11.23"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     lodash: "npm:^4.18.1"
@@ -7053,7 +7062,7 @@ __metadata:
     openmrs: "npm:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     turbo: "npm:^2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
@@ -7072,28 +7081,28 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-coststructure-app@workspace:packages/apps/esm-coststructure-app"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
@@ -7115,18 +7124,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-cred-app@workspace:packages/apps/esm-crecimiento-desarrollo-app"
   dependencies:
-    "@carbon/charts": "npm:^1.27.21"
-    "@carbon/charts-react": "npm:^1.27.21"
+    "@carbon/charts": "npm:^1.27.27"
+    "@carbon/charts-react": "npm:^1.27.27"
     "@carbon/colors": "npm:^11.60.0"
     "@carbon/layout": "npm:^11.61.0"
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
@@ -7136,12 +7145,12 @@ __metadata:
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -7169,9 +7178,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-devtools-app@workspace:packages/apps/esm-devtools-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@types/node": "npm:^26.6.5"
     "@typescript/native": "npm:typescript@7.0.2"
     fuzzy: "npm:^0.1.3"
@@ -7195,25 +7204,25 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-dispensing-app@workspace:packages/apps/esm-dispensing-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     dayjs: "npm:^1.11.23"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
@@ -7238,7 +7247,7 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
@@ -7265,8 +7274,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-emergency-app@workspace:packages/apps/esm-emergency-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
@@ -7276,7 +7285,7 @@ __metadata:
     cross-env: "npm:^7.0.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     swr: "npm:^2.5.1"
     uuid: "npm:^14.0.3"
     vite: "npm:8.3.4"
@@ -7298,30 +7307,30 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-fast-data-entry-app@workspace:packages/apps/esm-fast-data-entry-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc-node/loader": "npm:^1.7.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@types/testing-library__jest-dom": "npm:^5.14.9"
     "@typescript/native": "npm:typescript@7.0.2"
     concurrently: "npm:^10.0.6"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    playwright: "npm:^1.64.1"
+    playwright: "npm:^1.65.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
-    semver: "npm:^7.8.5"
+    react-router-dom: "npm:7.18.5"
+    semver: "npm:^7.8.6"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
@@ -7347,14 +7356,14 @@ __metadata:
   dependencies:
     "@carbon/colors": "npm:^11.60.0"
     "@carbon/layout": "npm:^11.61.0"
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     i18next: "npm:^26.4.7"
@@ -7362,12 +7371,12 @@ __metadata:
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -7378,7 +7387,7 @@ __metadata:
     "@openmrs/esm-framework": "*"
     "@openmrs/esm-patient-common-lib": "*"
     react: 18.x
-    react-hook-form: ^7.90.0
+    react-hook-form: ^7.92.0
     react-i18next: 17.x
     react-router-dom: ">=6.30.4 <8"
     swr: 2.x
@@ -7389,7 +7398,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-form-builder-app@workspace:packages/apps/esm-form-builder-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/modifiers": "npm:^6.0.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
@@ -7400,11 +7409,11 @@ __metadata:
     "@sihsalus/esm-form-engine-lib": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.2"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
-    ace-builds: "npm:^1.45.0"
+    ace-builds: "npm:^1.45.2"
     ajv: "npm:^8.20.0"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
@@ -7417,9 +7426,9 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-markdown: "npm:^10.1.0"
     react-mde: "npm:^11.5.0"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     turbo: "npm:^2.11.9"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7440,12 +7449,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-form-engine-lib@workspace:packages/libs/esm-form-engine-lib"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:^1.16.18"
+    "@swc/core": "npm:^1.16.22"
     "@types/lodash": "npm:^4.17.26"
     "@types/lodash-es": "npm:^4.17.12"
     "@types/react": "npm:^18.3.2"
@@ -7462,13 +7471,13 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-error-boundary: "npm:^6.1.6"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-markdown: "npm:^10.1.0"
     react-waypoint: "npm:^10.3.0"
     resize-observer-polyfill: "npm:^1.5.1"
     rimraf: "npm:^5.0.0"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
     vite: "npm:8.3.4"
@@ -7488,11 +7497,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-form-entry-react-app@workspace:packages/apps/esm-form-entry-react-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-form-engine-lib": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     cross-env: "npm:^10.1.0"
@@ -7520,10 +7529,10 @@ __metadata:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
-    dompurify: "npm:3.4.17"
+    dompurify: "npm:3.5.0"
     exceljs: "npm:^4.4.0"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
@@ -7547,11 +7556,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-generic-patient-widgets-app@workspace:packages/apps/esm-generic-patient-widgets-app"
   dependencies:
-    "@carbon/charts-react": "npm:^1.27.21"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/charts-react": "npm:^1.27.27"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
@@ -7572,9 +7581,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-help-menu-app@workspace:packages/apps/esm-help-menu-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "npm:*"
@@ -7619,11 +7628,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-implementer-tools-app@workspace:packages/apps/esm-implementer-tools-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
-    ace-builds: "npm:^1.45.0"
+    ace-builds: "npm:^1.45.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     react: "npm:^18.3.1"
@@ -7651,10 +7660,10 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7663,7 +7672,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
@@ -7686,8 +7695,8 @@ __metadata:
   resolution: "@sihsalus/esm-interconsultas-app@workspace:packages/apps/esm-interconsultas-app"
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
@@ -7713,13 +7722,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-laboratory-app@workspace:packages/apps/esm-laboratory-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7730,7 +7739,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7749,8 +7758,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-login-app@workspace:packages/apps/esm-login-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-api": "workspace:*"
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
@@ -7759,9 +7768,9 @@ __metadata:
     openmrs: "npm:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.3.4"
@@ -7783,8 +7792,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-odontologia-app@workspace:packages/apps/esm-odontologia-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
@@ -7806,10 +7815,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-offline-tools-app@workspace:packages/apps/esm-offline-tools-app"
   dependencies:
-    "@carbon/icons-react": "npm:^11.90.0"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/icons-react": "npm:^11.92.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@types/lodash-es": "npm:^4.17.12"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7818,7 +7827,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.3.4"
@@ -7839,7 +7848,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-openconceptlab-app@workspace:packages/apps/esm-openconceptlab-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7864,10 +7873,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-allergies-app@workspace:packages/apps/esm-patient-allergies-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
@@ -7889,13 +7898,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-attachments-app@workspace:packages/apps/esm-patient-attachments-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
-    linkify-react: "npm:^4.3.3"
-    linkifyjs: "npm:^4.3.3"
+    linkify-react: "npm:^4.4.0"
+    linkifyjs: "npm:^4.4.0"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7915,11 +7924,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-banner-app@workspace:packages/apps/esm-patient-banner-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
@@ -7948,7 +7957,7 @@ __metadata:
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@types/uuid": "npm:^9.0.4"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -7980,10 +7989,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-conditions-app@workspace:packages/apps/esm-patient-conditions-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
@@ -8005,10 +8014,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-flags-app@workspace:packages/apps/esm-patient-flags-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
@@ -8029,10 +8038,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-forms-app@workspace:packages/apps/esm-patient-forms-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     cross-env: "npm:^10.1.0"
     fuzzy: "npm:^0.1.3"
@@ -8056,19 +8065,19 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-imaging-app@workspace:packages/apps/esm-patient-imaging-app"
   dependencies:
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.2.14"
     "@types/react-dom": "npm:^18.2.6"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
@@ -8078,7 +8087,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     swc-loader: "npm:^0.2.3"
     swr: "npm:^2.x"
     ts-node: "npm:^10.9.2"
@@ -8104,17 +8113,17 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-immunizations-app@workspace:packages/apps/esm-patient-immunizations-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     openmrs: "workspace:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8134,9 +8143,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-label-printing-app@workspace:packages/apps/esm-patient-label-printing-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
@@ -8154,9 +8163,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-list-management-app@workspace:packages/apps/esm-patient-list-management-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
@@ -8178,10 +8187,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-lists-app@workspace:packages/apps/esm-patient-lists-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.4"
@@ -8202,16 +8211,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-medications-app@workspace:packages/apps/esm-patient-medications-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8233,7 +8242,7 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     html-entities: "npm:^2.5.2"
     lodash-es: "npm:^4.17.23"
@@ -8257,11 +8266,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-orders-app@workspace:packages/apps/esm-patient-orders-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
@@ -8283,15 +8292,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-procedures-app@workspace:packages/apps/esm-patient-procedures-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8311,10 +8320,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-programs-app@workspace:packages/apps/esm-patient-programs-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
@@ -8336,12 +8345,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-registration-app@workspace:packages/apps/esm-patient-registration-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-offline": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-form-engine-lib": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -8370,18 +8379,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-search-app@workspace:packages/apps/esm-patient-search-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     i18next: "npm:^26.4.7"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8398,14 +8407,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-task-list-app@workspace:packages/apps/esm-patient-task-list-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8425,11 +8434,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-tests-app@workspace:packages/apps/esm-patient-tests-app"
   dependencies:
-    "@carbon/charts-react": "npm:^1.27.21"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/charts-react": "npm:^1.27.27"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
@@ -8450,12 +8459,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-patient-vitals-app@workspace:packages/apps/esm-patient-vitals-app"
   dependencies:
-    "@carbon/charts-react": "npm:^1.27.21"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/charts-react": "npm:^1.27.27"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
@@ -8478,10 +8487,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-primary-navigation-app@workspace:packages/apps/esm-primary-navigation-app"
   dependencies:
-    "@carbon/icons-react": "npm:^11.90.0"
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/icons-react": "npm:^11.92.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-audit-logger": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -8490,7 +8499,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -8513,8 +8522,8 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     lodash-es: "npm:^4.17.21"
@@ -8522,8 +8531,8 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
-    sass: "npm:^1.105.2"
+    react-router-dom: "npm:7.18.5"
+    sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -8543,7 +8552,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-rbac@workspace:packages/libs/esm-rbac"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-audit-logger": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -8564,8 +8573,8 @@ __metadata:
   resolution: "@sihsalus/esm-referrals-app@workspace:packages/apps/esm-referrals-app"
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
@@ -8590,13 +8599,13 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-reports-app@workspace:packages/apps/esm-reports-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@datasert/cronjs-matcher": "npm:^1.2.0"
     "@datasert/cronjs-parser": "npm:^1.2.0"
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
-    cronstrue: "npm:^3.32.0"
+    cronstrue: "npm:^3.51.0"
     dayjs: "npm:^1.11.23"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
@@ -8617,16 +8626,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-salud-materna-app@workspace:packages/apps/esm-salud-materna-app"
   dependencies:
-    "@carbon/charts": "npm:^1.27.21"
-    "@carbon/charts-react": "npm:^1.27.21"
+    "@carbon/charts": "npm:^1.27.27"
+    "@carbon/charts-react": "npm:^1.27.27"
     "@carbon/colors": "npm:^11.60.0"
     "@carbon/layout": "npm:^11.61.0"
-    "@carbon/react": "npm:^1.118.0"
-    "@carbon/styles": "npm:^1.117.0"
+    "@carbon/react": "npm:^1.121.0"
+    "@carbon/styles": "npm:^1.120.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
@@ -8637,9 +8646,9 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    sass: "npm:^1.105.2"
+    sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
@@ -8669,7 +8678,7 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
@@ -8694,18 +8703,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-service-queues-app@workspace:packages/apps/esm-service-queues-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8723,10 +8732,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-staff-scheduling-app@workspace:packages/apps/esm-staff-scheduling-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-utils": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
@@ -8745,31 +8754,31 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-stock-management-app@workspace:packages/apps/esm-stock-management-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
-    "@hookform/resolvers": "npm:^5.9.1"
+    "@carbon/react": "npm:^1.121.0"
+    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/file-saver": "npm:^2.0.5"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
-    dompurify: "npm:3.4.17"
+    dompurify: "npm:3.5.0"
     file-saver: "npm:^2.0.5"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    parse5: "npm:8.0.1"
+    parse5: "npm:8.1.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
@@ -8793,7 +8802,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-system-admin-app@workspace:packages/apps/esm-system-admin-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -8820,15 +8829,15 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
-    sass: "npm:^1.105.2"
+    react-router-dom: "npm:7.18.5"
+    sass: "npm:^1.108.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
   peerDependencies:
@@ -8848,8 +8857,8 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     lodash-es: "npm:^4.17.21"
@@ -8857,8 +8866,8 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.4"
-    sass: "npm:^1.105.2"
+    react-router-dom: "npm:7.18.5"
+    sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -8878,18 +8887,18 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-user-onboarding-app@workspace:packages/apps/esm-user-onboarding-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.3.21"
     "@types/react-dom": "npm:^18.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
@@ -8898,7 +8907,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-joyride: "npm:^2.8.2"
-    react-router-dom: "npm:7.18.4"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
     turbo: "npm:^2.11.9"
@@ -8918,16 +8927,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/esm-ward-app@workspace:packages/apps/esm-ward-app"
   dependencies:
-    "@carbon/react": "npm:^1.118.0"
+    "@carbon/react": "npm:^1.121.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@rspack/cli": "npm:2.2.9"
+    "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    react-hook-form: "npm:^7.90.0"
+    react-hook-form: "npm:^7.92.0"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
@@ -8947,7 +8956,7 @@ __metadata:
     "@biomejs/biome": "npm:2.5.15"
     "@openmrs/esm-offline": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
-    "@swc/core": "npm:1.16.18"
+    "@swc/core": "npm:1.16.22"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^7.0.1"
     "@testing-library/react": "npm:^16.3.3"
@@ -8962,13 +8971,13 @@ __metadata:
     acorn: "npm:8.19.0"
     chalk: "npm:^4.1.2"
     cross-env: "npm:^10.1.0"
-    dotenv: "npm:^18.0.8"
+    dotenv: "npm:^18.0.10"
     eslint-scope: "npm:9.1.2"
     express: "npm:^4.22.0"
     express-rate-limit: "npm:8.7.1"
     fake-indexeddb: "npm:^4.0.2"
     happy-dom: "npm:^21.0.3"
-    http-proxy-middleware: "npm:3.0.7"
+    http-proxy-middleware: "npm:3.0.11"
     husky: "npm:^9.1.7"
     i18next-cli: "npm:1.75.3"
     knip: "npm:^6.41.0"
@@ -9107,9 +9116,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-darwin-arm64@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-darwin-arm64@npm:1.16.22"
+  conditions: os=darwin & cpu=arm64
+  languageName: node
+  linkType: hard
+
 "@swc/core-darwin-x64@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-darwin-x64@npm:1.16.18"
+  conditions: os=darwin & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@swc/core-darwin-x64@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-darwin-x64@npm:1.16.22"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -9121,9 +9144,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-arm-gnueabihf@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-arm-gnueabihf@npm:1.16.22"
+  conditions: os=linux & cpu=arm
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-arm64-gnu@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-linux-arm64-gnu@npm:1.16.18"
+  conditions: os=linux & cpu=arm64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-arm64-gnu@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-arm64-gnu@npm:1.16.22"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
@@ -9135,9 +9172,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-arm64-musl@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-arm64-musl@npm:1.16.22"
+  conditions: os=linux & cpu=arm64 & libc=musl
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-ppc64-gnu@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-linux-ppc64-gnu@npm:1.16.18"
+  conditions: os=linux & cpu=ppc64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-ppc64-gnu@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-ppc64-gnu@npm:1.16.22"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
@@ -9149,9 +9200,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-s390x-gnu@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-s390x-gnu@npm:1.16.22"
+  conditions: os=linux & cpu=s390x & libc=glibc
+  languageName: node
+  linkType: hard
+
 "@swc/core-linux-x64-gnu@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-linux-x64-gnu@npm:1.16.18"
+  conditions: os=linux & cpu=x64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@swc/core-linux-x64-gnu@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-x64-gnu@npm:1.16.22"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
@@ -9163,9 +9228,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-linux-x64-musl@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-linux-x64-musl@npm:1.16.22"
+  conditions: os=linux & cpu=x64 & libc=musl
+  languageName: node
+  linkType: hard
+
 "@swc/core-win32-arm64-msvc@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-win32-arm64-msvc@npm:1.16.18"
+  conditions: os=win32 & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@swc/core-win32-arm64-msvc@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-win32-arm64-msvc@npm:1.16.22"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
@@ -9177,6 +9256,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@swc/core-win32-ia32-msvc@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-win32-ia32-msvc@npm:1.16.22"
+  conditions: os=win32 & cpu=ia32
+  languageName: node
+  linkType: hard
+
 "@swc/core-win32-x64-msvc@npm:1.16.18":
   version: 1.16.18
   resolution: "@swc/core-win32-x64-msvc@npm:1.16.18"
@@ -9184,7 +9270,66 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@swc/core@npm:1.16.18, @swc/core@npm:^1.15.18, @swc/core@npm:^1.16.18, @swc/core@npm:^1.16.2":
+"@swc/core-win32-x64-msvc@npm:1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core-win32-x64-msvc@npm:1.16.22"
+  conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@swc/core@npm:1.16.22, @swc/core@npm:^1.16.22":
+  version: 1.16.22
+  resolution: "@swc/core@npm:1.16.22"
+  dependencies:
+    "@swc/core-darwin-arm64": "npm:1.16.22"
+    "@swc/core-darwin-x64": "npm:1.16.22"
+    "@swc/core-linux-arm-gnueabihf": "npm:1.16.22"
+    "@swc/core-linux-arm64-gnu": "npm:1.16.22"
+    "@swc/core-linux-arm64-musl": "npm:1.16.22"
+    "@swc/core-linux-ppc64-gnu": "npm:1.16.22"
+    "@swc/core-linux-s390x-gnu": "npm:1.16.22"
+    "@swc/core-linux-x64-gnu": "npm:1.16.22"
+    "@swc/core-linux-x64-musl": "npm:1.16.22"
+    "@swc/core-win32-arm64-msvc": "npm:1.16.22"
+    "@swc/core-win32-ia32-msvc": "npm:1.16.22"
+    "@swc/core-win32-x64-msvc": "npm:1.16.22"
+    "@swc/counter": "npm:^0.1.3"
+    "@swc/types": "npm:^0.1.28"
+  peerDependencies:
+    "@swc/helpers": ">=0.5.17"
+  dependenciesMeta:
+    "@swc/core-darwin-arm64":
+      optional: true
+    "@swc/core-darwin-x64":
+      optional: true
+    "@swc/core-linux-arm-gnueabihf":
+      optional: true
+    "@swc/core-linux-arm64-gnu":
+      optional: true
+    "@swc/core-linux-arm64-musl":
+      optional: true
+    "@swc/core-linux-ppc64-gnu":
+      optional: true
+    "@swc/core-linux-s390x-gnu":
+      optional: true
+    "@swc/core-linux-x64-gnu":
+      optional: true
+    "@swc/core-linux-x64-musl":
+      optional: true
+    "@swc/core-win32-arm64-msvc":
+      optional: true
+    "@swc/core-win32-ia32-msvc":
+      optional: true
+    "@swc/core-win32-x64-msvc":
+      optional: true
+  peerDependenciesMeta:
+    "@swc/helpers":
+      optional: true
+  checksum: 10c0/1fecb6764b2b9ad3b5e5ce14fcc78ba8eb6226ef23e51df28f485f3ca207d9587732a61a4a4ec3c439e3fe80955128d9d4780f1976757b7d05f40d803f106781
+  languageName: node
+  linkType: hard
+
+"@swc/core@npm:^1.15.18, @swc/core@npm:^1.16.2":
   version: 1.16.18
   resolution: "@swc/core@npm:1.16.18"
   dependencies:
@@ -10990,10 +11135,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ace-builds@npm:^1.45.0":
-  version: 1.45.0
-  resolution: "ace-builds@npm:1.45.0"
-  checksum: 10c0/0e03baac1249c404fc252583561b631ad90a8b13eb48850ae75067b07d1130ec8a664f1ed3f8123b6473aa17e2a10419c67211705bd00f0b323e70fb12e17b2f
+"ace-builds@npm:^1.45.2":
+  version: 1.45.2
+  resolution: "ace-builds@npm:1.45.2"
+  checksum: 10c0/8d256b40e3cea6bd00fea4fa9068b4a9284d41b8b6f49aa90b35dd75e63b3e6fec8bf4ec9ee1e7afe60267b78d7a6ef2067826ae1463767385b1664b192c74cd
   languageName: node
   linkType: hard
 
@@ -11182,7 +11327,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ansi-styles@npm:^4.0.0, ansi-styles@npm:^4.1.0":
+"ansi-styles@npm:^4.1.0":
   version: 4.3.0
   resolution: "ansi-styles@npm:4.3.0"
   dependencies:
@@ -11198,7 +11343,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ansi-styles@npm:^6.1.0, ansi-styles@npm:^6.2.1":
+"ansi-styles@npm:^6.2.1":
   version: 6.2.3
   resolution: "ansi-styles@npm:6.2.3"
   checksum: 10c0/23b8a4ce14e18fb854693b95351e286b771d23d8844057ed2e7d083cd3e708376c3323707ec6a24365f7d7eda3ca00327fe04092e29e551499ec4c8b7bfac868
@@ -11893,12 +12038,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"brace-expansion@npm:5.0.12, brace-expansion@npm:^5.0.8":
+"brace-expansion@npm:5.0.12":
   version: 5.0.12
   resolution: "brace-expansion@npm:5.0.12"
   dependencies:
     balanced-match: "npm:^4.0.2"
   checksum: 10c0/a40ac64d3bdb5bb222456514d3633c1f627f03b844f509c69e70f98b78be0ce85e21b44bbfecdd0ddd4cc0855ca4242b41ea96ddccf88c7c3c7a84405474bb3a
+  languageName: node
+  linkType: hard
+
+"brace-expansion@npm:^5.0.12":
+  version: 5.0.13
+  resolution: "brace-expansion@npm:5.0.13"
+  dependencies:
+    balanced-match: "npm:^4.0.2"
+  checksum: 10c0/80420a1d567db7fa3214e2d49cd28ff8aa89dbb9a889bf3e449372dd72cdcec5267b451a5ff6fcaec1dd8819a88fb3d682e01c63812a8220881e305852b07f60
   languageName: node
   linkType: hard
 
@@ -12731,12 +12885,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.32.0":
-  version: 3.32.0
-  resolution: "cronstrue@npm:3.32.0"
+"cronstrue@npm:^3.51.0":
+  version: 3.51.0
+  resolution: "cronstrue@npm:3.51.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/b60f29538b2bb3bf03d20df1c318e6dbcb441a95a183557bbcffa02cb85da6ada27e805a62bb95484db72f8dbe836f5bb8e9ab8edd0738a1c79357254acd3b97
+  checksum: 10c0/08c36c771443dc405a5e221f82534fe3849f757a1437f2ab948196321caafbc32765893922e8ba3ac4c0d9d96d319df72ee4c7b438ee5ed26f57689cfc1ff639
   languageName: node
   linkType: hard
 
@@ -12754,13 +12908,13 @@ __metadata:
   linkType: hard
 
 "cross-spawn@npm:^7.0.3, cross-spawn@npm:^7.0.6":
-  version: 7.0.6
-  resolution: "cross-spawn@npm:7.0.6"
+  version: 7.1.2
+  resolution: "cross-spawn@npm:7.1.2"
   dependencies:
     path-key: "npm:^3.1.0"
     shebang-command: "npm:^2.0.0"
     which: "npm:^2.0.1"
-  checksum: 10c0/053ea8b2135caff68a9e81470e845613e374e7309a47731e81639de3eaeb90c3d01af0e0b44d2ab9d50b43467223b88567dfeb3262db942dc063b9976718ffc1
+  checksum: 10c0/cecdc14aceff68436dd7472d0a64dc26c7e60bdd976089380c0ec2fccb8fe6ac31a9c4832f573f28b4b6e4c8c091baae8ea93ce4254ad26934b590cad26680d1
   languageName: node
   linkType: hard
 
@@ -12873,10 +13027,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-array@npm:^3.2.4, d3-array@npm:^3.2.5":
+  version: 3.2.5
+  resolution: "d3-array@npm:3.2.5"
+  dependencies:
+    internmap: "npm:1 - 2"
+  checksum: 10c0/1a8693358c25a9b492270543d31418a984b2673e784c96a01b77cee5dfb847dd451c698099f3b675986815b2e4a30a299f7ffe126bdc2f1ba4ca0b4f26674760
+  languageName: node
+  linkType: hard
+
 "d3-axis@npm:3":
   version: 3.0.0
   resolution: "d3-axis@npm:3.0.0"
   checksum: 10c0/a271e70ba1966daa5aaf6a7f959ceca3e12997b43297e757c7b945db2e1ead3c6ee226f2abcfa22abbd4e2e28bd2b71a0911794c4e5b911bbba271328a582c78
+  languageName: node
+  linkType: hard
+
+"d3-axis@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-axis@npm:3.0.1"
+  checksum: 10c0/7b95b1c72fb24e1b499598ef3a5226c713910131300779f2ceb28e3302e712e7721baf4a6404c4cae8963b0f0e135cb04d21d4bc587475a45000644ff662ab97
   languageName: node
   linkType: hard
 
@@ -12893,12 +13063,34 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-brush@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-brush@npm:3.0.1"
+  dependencies:
+    d3-dispatch: "npm:1 - 3"
+    d3-drag: "npm:2 - 3"
+    d3-interpolate: "npm:1 - 3"
+    d3-selection: "npm:3"
+    d3-transition: "npm:3"
+  checksum: 10c0/08b55d68aec69e7361687a721ed1ecc5bb13cedc471b082124e51d2852c2ed2d07919ff0caa73651158d42c3a89798773ceda4a6a6c7a7c7a7f48056892f2916
+  languageName: node
+  linkType: hard
+
 "d3-chord@npm:3":
   version: 3.0.1
   resolution: "d3-chord@npm:3.0.1"
   dependencies:
     d3-path: "npm:1 - 3"
   checksum: 10c0/baa6013914af3f4fe1521f0d16de31a38eb8a71d08ff1dec4741f6f45a828661e5cd3935e39bd14e3032bdc78206c283ca37411da21d46ec3cfc520be6e7a7ce
+  languageName: node
+  linkType: hard
+
+"d3-chord@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-chord@npm:3.0.2"
+  dependencies:
+    d3-path: "npm:1 - 3"
+  checksum: 10c0/e4fd263ad538ed9bdf9bb7afd1509a7fceca4ff142d702ddfcbef231f4a52fd1db98afca99178286aeb7983ec0b45255ea1ed634b7f42d863a64bcb2fe94fa9c
   languageName: node
   linkType: hard
 
@@ -12918,6 +13110,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-color@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "d3-color@npm:3.1.1"
+  checksum: 10c0/2ff5524c39469eca2d20d33b441c68429c39a19bdd9b6a7d9ddc0e6267d47a9a7ec9a3d013ba7b9dce5bfb1f4f04fe5a8dabdf3c13a9514dbc5907ef3e076953
+  languageName: node
+  linkType: hard
+
 "d3-contour@npm:4":
   version: 4.0.2
   resolution: "d3-contour@npm:4.0.2"
@@ -12927,12 +13126,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-contour@npm:^4.0.3":
+  version: 4.0.3
+  resolution: "d3-contour@npm:4.0.3"
+  dependencies:
+    d3-array: "npm:^3.2.4"
+  checksum: 10c0/f633ef78f50b1356a9971b02613e6988ba811ff53db14d9a5ab0afd73246e71e494f508c0f345a9bf4b12b96376d2c07ba26922524f144feb2c0b73c39b3e635
+  languageName: node
+  linkType: hard
+
 "d3-delaunay@npm:6":
   version: 6.0.4
   resolution: "d3-delaunay@npm:6.0.4"
   dependencies:
     delaunator: "npm:5"
   checksum: 10c0/57c3aecd2525664b07c4c292aa11cf49b2752c0cf3f5257f752999399fe3c592de2d418644d79df1f255471eec8057a9cc0c3062ed7128cb3348c45f69597754
+  languageName: node
+  linkType: hard
+
+"d3-delaunay@npm:^6.0.6":
+  version: 6.0.6
+  resolution: "d3-delaunay@npm:6.0.6"
+  dependencies:
+    delaunator: "npm:5"
+  checksum: 10c0/cecec91a48e5df25b709fa19deb2212896ab662e3b935333a3aa62492ede9553733598b02147ff70a4ba42d96faf9ab6e5110f922c23434f883289e908585ceb
   languageName: node
   linkType: hard
 
@@ -12950,6 +13167,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-dispatch@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-dispatch@npm:3.0.2"
+  checksum: 10c0/5a2215a341aa8b027e5d8a5760496ac70fca957bb03bb066c6550db1fbd81f1c4800a3af688946a3ce781dcaadb94e1642220bca18876c32c952a12370f4256c
+  languageName: node
+  linkType: hard
+
 "d3-drag@npm:2 - 3, d3-drag@npm:3":
   version: 3.0.0
   resolution: "d3-drag@npm:3.0.0"
@@ -12957,6 +13181,16 @@ __metadata:
     d3-dispatch: "npm:1 - 3"
     d3-selection: "npm:3"
   checksum: 10c0/d2556e8dc720741a443b595a30af403dd60642dfd938d44d6e9bfc4c71a962142f9a028c56b61f8b4790b65a34acad177d1263d66f103c3c527767b0926ef5aa
+  languageName: node
+  linkType: hard
+
+"d3-drag@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-drag@npm:3.0.1"
+  dependencies:
+    d3-dispatch: "npm:1 - 3"
+    d3-selection: "npm:3"
+  checksum: 10c0/ab96eaf9766593ec6c46fc1310018f414027a3ddc3906a24ba215969cd9c1c4b9863075416118a4dc1433e8f99027da242f8d0f82822bd7428a3c11cfe15d2a8
   languageName: node
   linkType: hard
 
@@ -12981,10 +13215,38 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-dsv@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-dsv@npm:3.0.2"
+  dependencies:
+    commander: "npm:7"
+    iconv-lite: "npm:0.6"
+    rw: "npm:1"
+  bin:
+    csv2json: bin/dsv2json.js
+    csv2tsv: bin/dsv2dsv.js
+    dsv2dsv: bin/dsv2dsv.js
+    dsv2json: bin/dsv2json.js
+    json2csv: bin/json2dsv.js
+    json2dsv: bin/json2dsv.js
+    json2tsv: bin/json2dsv.js
+    tsv2csv: bin/dsv2dsv.js
+    tsv2json: bin/dsv2json.js
+  checksum: 10c0/62ab88a1d57641d0aa9e9dac08d6b83721188175ad9540ced10e8a9824dae36e415a836dd77256f2b15bd45ea51a275d6574c8a8bf7b15505e0c8b96017d2b58
+  languageName: node
+  linkType: hard
+
 "d3-ease@npm:1 - 3, d3-ease@npm:3":
   version: 3.0.1
   resolution: "d3-ease@npm:3.0.1"
   checksum: 10c0/fec8ef826c0cc35cda3092c6841e07672868b1839fcaf556e19266a3a37e6bc7977d8298c0fcb9885e7799bfdcef7db1baaba9cd4dcf4bc5e952cf78574a88b0
+  languageName: node
+  linkType: hard
+
+"d3-ease@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-ease@npm:3.0.2"
+  checksum: 10c0/1e4aefa32246830d0f43b59c823201392a9ca8e9ce39587f3aadf32c9adce23add29d84bf7d68bf15c25050356bf4307dbb125cd9726524b98d7ff5ea0e73eef
   languageName: node
   linkType: hard
 
@@ -12994,6 +13256,15 @@ __metadata:
   dependencies:
     d3-dsv: "npm:1 - 3"
   checksum: 10c0/4f467a79bf290395ac0cbb5f7562483f6a18668adc4c8eb84c9d3eff048b6f6d3b6f55079ba1ebf1908dabe000c941d46be447f8d78453b2dad5fb59fb6aa93b
+  languageName: node
+  linkType: hard
+
+"d3-fetch@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-fetch@npm:3.0.2"
+  dependencies:
+    d3-dsv: "npm:1 - 3"
+  checksum: 10c0/b354cd916d325fd37c3a4d4bb5ac7069e55cf1275b0d3ffe4a645a3f5e9f919befa9ba83eeb5a3754ff41b9608443b48f7e4bebaaa011496b515d3cf434c0a2a
   languageName: node
   linkType: hard
 
@@ -13008,10 +13279,28 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-force@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-force@npm:3.0.1"
+  dependencies:
+    d3-dispatch: "npm:1 - 3"
+    d3-quadtree: "npm:1 - 3"
+    d3-timer: "npm:1 - 3"
+  checksum: 10c0/92d0568ea0e1f24bc5a472ee9a9a755fba3558b75bf18c057ebc572c0eded14671338fde3c2bf5c5d5b9fc5a2a0166101fb4d39f1ac48d874be6b1b7a3ac7cc7
+  languageName: node
+  linkType: hard
+
 "d3-format@npm:1 - 3, d3-format@npm:3":
   version: 3.1.2
   resolution: "d3-format@npm:3.1.2"
   checksum: 10c0/0de452ae07585238e7f01607a7e0066665c34609652188b6ac7dc9f424f69465a425e07d16d79bd0e5955202ac7f241c66d0c76f68a79fc6f4857c94cf420652
+  languageName: node
+  linkType: hard
+
+"d3-format@npm:^3.1.3":
+  version: 3.1.3
+  resolution: "d3-format@npm:3.1.3"
+  checksum: 10c0/3cab2232239797711be706ce6a803420879abc84962abeeab062dae3c77e5b0827c0db6233c2d0901e78c4f5edd484a85fea0d36bf4952e69fafe0006dcaa5ca
   languageName: node
   linkType: hard
 
@@ -13024,10 +13313,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-geo@npm:^3.1.2":
+  version: 3.1.2
+  resolution: "d3-geo@npm:3.1.2"
+  dependencies:
+    d3-array: "npm:2.5.0 - 3"
+  checksum: 10c0/a93a8a5a197b891aa69b3a50d370f837e4852f0c0c9cdd95e54475346c69ca727988ca3e0ac2dc6b9a4e4bb2d9d52f4633ae8dabec42b5d08cbb2e9e3746bf8a
+  languageName: node
+  linkType: hard
+
 "d3-hierarchy@npm:3":
   version: 3.1.2
   resolution: "d3-hierarchy@npm:3.1.2"
   checksum: 10c0/6dcdb480539644aa7fc0d72dfc7b03f99dfbcdf02714044e8c708577e0d5981deb9d3e99bbbb2d26422b55bcc342ac89a0fa2ea6c9d7302e2fc0951dd96f89cf
+  languageName: node
+  linkType: hard
+
+"d3-hierarchy@npm:^3.1.3":
+  version: 3.1.3
+  resolution: "d3-hierarchy@npm:3.1.3"
+  checksum: 10c0/539382d5eabac5ef18b8f8c5b601511183e0496d9d42c15b802e7af37f76ae3bbe4f52326a686c21ff58e38f3fc0b0d4342640ddd5685243d5496da47c725561
   languageName: node
   linkType: hard
 
@@ -13037,6 +13342,15 @@ __metadata:
   dependencies:
     d3-color: "npm:1 - 3"
   checksum: 10c0/19f4b4daa8d733906671afff7767c19488f51a43d251f8b7f484d5d3cfc36c663f0a66c38fe91eee30f40327443d799be17169f55a293a3ba949e84e57a33e6a
+  languageName: node
+  linkType: hard
+
+"d3-interpolate@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-interpolate@npm:3.0.2"
+  dependencies:
+    d3-color: "npm:1 - 3"
+  checksum: 10c0/8df0e88dc9822cf83c40fdfb382e47999aa1196a41fed9121056e3e4f6f8da082e77b8a1f6c732e85ffe0a7742110cfc27a7ebd10c51fe66ece4bd4514db2e8c
   languageName: node
   linkType: hard
 
@@ -13054,10 +13368,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-path@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "d3-path@npm:3.1.1"
+  checksum: 10c0/abcf3c2cd8fb0861d96ce7290c349557d2328c018f7a65cbd05fed4af77b492c34a65feba2ae52634a7273df0e7830813a5a00859f90079d5c4f129c08bfe3b6
+  languageName: node
+  linkType: hard
+
 "d3-polygon@npm:3":
   version: 3.0.1
   resolution: "d3-polygon@npm:3.0.1"
   checksum: 10c0/e236aa7f33efa9a4072907af7dc119f85b150a0716759d4fe5f12f62573018264a6cbde8617fbfa6944a7ae48c1c0c8d3f39ae72e11f66dd471e9b5e668385df
+  languageName: node
+  linkType: hard
+
+"d3-polygon@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-polygon@npm:3.0.2"
+  checksum: 10c0/d4c3ee86bcbafd8f9cb21e300f906bca4369f1102d3a09f783b3bd2d743d5f7698c4c9c77dd36a466acfcef7855e3fa9283e682b5a0a0ce1a47fc19294806080
   languageName: node
   linkType: hard
 
@@ -13068,10 +13396,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-quadtree@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-quadtree@npm:3.0.2"
+  checksum: 10c0/f4c9d970785467c858306bda91d2340053304e73727d6359ffffc4a46a617256afb24a66ff6d0fc64e19cc59a93ae988a01276353a7bcf0c463db69d51e597f7
+  languageName: node
+  linkType: hard
+
 "d3-random@npm:3":
   version: 3.0.1
   resolution: "d3-random@npm:3.0.1"
   checksum: 10c0/987a1a1bcbf26e6cf01fd89d5a265b463b2cea93560fc17d9b1c45e8ed6ff2db5924601bcceb808de24c94133f000039eb7fa1c469a7a844ccbf1170cbb25b41
+  languageName: node
+  linkType: hard
+
+"d3-random@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-random@npm:3.0.2"
+  checksum: 10c0/ffe94741a4e994216fbcfbcf8bc47138a239b02e589a89e1ca75a99f35112e54f83c5e7da8c964fbecee4d41224c6d6e97d49e8303a403fdc6ea77ba74b5842f
   languageName: node
   linkType: hard
 
@@ -13095,6 +13437,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-scale-chromatic@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "d3-scale-chromatic@npm:3.1.1"
+  dependencies:
+    d3-color: "npm:1 - 3"
+    d3-interpolate: "npm:1 - 3"
+    d3-scale: "npm:1 - 4"
+  checksum: 10c0/e842e0303afb0aa3568e56b12c03e02574aba4bd0ce00c1c6ba2330170d661ded7d94e0d090c480b8d320adec82ac6b5979e8a1a737ffe9a153a8e87df00f6d0
+  languageName: node
+  linkType: hard
+
+"d3-scale@npm:1 - 4, d3-scale@npm:^4.0.3":
+  version: 4.0.3
+  resolution: "d3-scale@npm:4.0.3"
+  dependencies:
+    d3-array: "npm:2.10.0 - 3"
+    d3-format: "npm:1 - 3"
+    d3-interpolate: "npm:1.2.0 - 3"
+    d3-time: "npm:2.1.1 - 3"
+    d3-time-format: "npm:2 - 4"
+  checksum: 10c0/8166ddf0a7ed7d2bcc5a7166ac910a0b6b8bdc899c4bc24d7d9537aeee0c3024e7d3ab8d1849c5ef51f7fdcba9f74998458842b552718a9609a74dfcd4f2538f
+  languageName: node
+  linkType: hard
+
 "d3-scale@npm:4":
   version: 4.0.2
   resolution: "d3-scale@npm:4.0.2"
@@ -13112,6 +13478,13 @@ __metadata:
   version: 3.0.0
   resolution: "d3-selection@npm:3.0.0"
   checksum: 10c0/e59096bbe8f0cb0daa1001d9bdd6dbc93a688019abc97d1d8b37f85cd3c286a6875b22adea0931b0c88410d025563e1643019161a883c516acf50c190a11b56b
+  languageName: node
+  linkType: hard
+
+"d3-selection@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-selection@npm:3.0.1"
+  checksum: 10c0/7efd83b1bd6ce00e791e2eaa721ce9413d15f7037fa4c30b2106e80c147be6f37ad5ebf4bf2c0a7118b984b68a4ee92780dc91ae418a72e1fce0534d4c09d5a3
   languageName: node
   linkType: hard
 
@@ -13133,12 +13506,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-shape@npm:^3.2.1":
+  version: 3.2.1
+  resolution: "d3-shape@npm:3.2.1"
+  dependencies:
+    d3-path: "npm:^3.1.1"
+  checksum: 10c0/4dbfd423561f0b6626d61f31d3c23887bc03777f8d85f331eea7f417399ccbaffa9aecb50f77720092fde0255d1fd02d92b826a3e0f20681f522d0e53060caef
+  languageName: node
+  linkType: hard
+
 "d3-time-format@npm:2 - 4, d3-time-format@npm:4":
   version: 4.1.0
   resolution: "d3-time-format@npm:4.1.0"
   dependencies:
     d3-time: "npm:1 - 3"
   checksum: 10c0/735e00fb25a7fd5d418fac350018713ae394eefddb0d745fab12bbff0517f9cdb5f807c7bbe87bb6eeb06249662f8ea84fec075f7d0cd68609735b2ceb29d206
+  languageName: node
+  linkType: hard
+
+"d3-time-format@npm:^4.1.1":
+  version: 4.1.1
+  resolution: "d3-time-format@npm:4.1.1"
+  dependencies:
+    d3-time: "npm:1 - 3"
+  checksum: 10c0/186ba06f0b6ffe4122b47907f9c38556267bf699336633fa08a80972bee362784f7a62cbcac3db583b37cdf8c2c2ff55462a14ec63c74ed76916529e7ea80abd
   languageName: node
   linkType: hard
 
@@ -13151,10 +13542,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-time@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "d3-time@npm:3.1.1"
+  dependencies:
+    d3-array: "npm:2 - 3"
+  checksum: 10c0/4bc4840bd33ee49deef2f822c068e358adc2485ee2e49ad33fcd83cc429ecb94c80284bf89cd8e1165a249e67e6cca2d70c2d38bccc08a9bbd89bb31402308aa
+  languageName: node
+  linkType: hard
+
 "d3-timer@npm:1 - 3, d3-timer@npm:3":
   version: 3.0.1
   resolution: "d3-timer@npm:3.0.1"
   checksum: 10c0/d4c63cb4bb5461d7038aac561b097cd1c5673969b27cbdd0e87fa48d9300a538b9e6f39b4a7f0e3592ef4f963d858c8a9f0e92754db73116770856f2fc04561a
+  languageName: node
+  linkType: hard
+
+"d3-timer@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-timer@npm:3.0.2"
+  checksum: 10c0/79c189d9596fda50ddac39b1f0b3976d466504c9d0f4d68e2ff3616a3d7506901797de371cf88264f77759d1f0e0f01faedfb6ed3082bf4cabdde855d91ef378
   languageName: node
   linkType: hard
 
@@ -13173,6 +13580,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"d3-transition@npm:^3.0.2":
+  version: 3.0.2
+  resolution: "d3-transition@npm:3.0.2"
+  dependencies:
+    d3-color: "npm:1 - 3"
+    d3-dispatch: "npm:1 - 3"
+    d3-ease: "npm:1 - 3"
+    d3-interpolate: "npm:1 - 3"
+    d3-timer: "npm:1 - 3"
+  peerDependencies:
+    d3-selection: 2 - 3
+  checksum: 10c0/44e389a5599c6eb24d3f70f7367a661060b12f98a6fa10279255e6c171c23b07b8b77dad0df0fd6d4ef4225d1bb5747bfdc2a5131a1c55dc08980c6e87e1dbab
+  languageName: node
+  linkType: hard
+
 "d3-zoom@npm:3":
   version: 3.0.0
   resolution: "d3-zoom@npm:3.0.0"
@@ -13186,7 +13608,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3@npm:^7.8.0, d3@npm:^7.9.0":
+"d3-zoom@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "d3-zoom@npm:3.0.1"
+  dependencies:
+    d3-dispatch: "npm:1 - 3"
+    d3-drag: "npm:2 - 3"
+    d3-interpolate: "npm:1 - 3"
+    d3-selection: "npm:2 - 3"
+    d3-transition: "npm:2 - 3"
+  checksum: 10c0/0d19ed18cafa08de623ff0a8dd55fe9526a404e652fa70b361d02fd760a6c53659a8c892cdc2ec9196c795595eaab6acbea21fb6033ab44c586c7bb31ca1d09c
+  languageName: node
+  linkType: hard
+
+"d3@npm:^7.9.0":
   version: 7.9.0
   resolution: "d3@npm:7.9.0"
   dependencies:
@@ -13221,6 +13656,44 @@ __metadata:
     d3-transition: "npm:3"
     d3-zoom: "npm:3"
   checksum: 10c0/3dd9c08c73cfaa69c70c49e603c85e049c3904664d9c79a1a52a0f52795828a1ff23592dc9a7b2257e711d68a615472a13103c212032f38e016d609796e087e8
+  languageName: node
+  linkType: hard
+
+"d3@npm:^7.9.2":
+  version: 7.9.2
+  resolution: "d3@npm:7.9.2"
+  dependencies:
+    d3-array: "npm:^3.2.5"
+    d3-axis: "npm:^3.0.1"
+    d3-brush: "npm:^3.0.1"
+    d3-chord: "npm:^3.0.2"
+    d3-color: "npm:^3.1.1"
+    d3-contour: "npm:^4.0.3"
+    d3-delaunay: "npm:^6.0.6"
+    d3-dispatch: "npm:^3.0.2"
+    d3-drag: "npm:^3.0.1"
+    d3-dsv: "npm:^3.0.2"
+    d3-ease: "npm:^3.0.2"
+    d3-fetch: "npm:^3.0.2"
+    d3-force: "npm:^3.0.1"
+    d3-format: "npm:^3.1.3"
+    d3-geo: "npm:^3.1.2"
+    d3-hierarchy: "npm:^3.1.3"
+    d3-interpolate: "npm:^3.0.2"
+    d3-path: "npm:^3.1.1"
+    d3-polygon: "npm:^3.0.2"
+    d3-quadtree: "npm:^3.0.2"
+    d3-random: "npm:^3.0.2"
+    d3-scale: "npm:^4.0.3"
+    d3-scale-chromatic: "npm:^3.1.1"
+    d3-selection: "npm:^3.0.1"
+    d3-shape: "npm:^3.2.1"
+    d3-time: "npm:^3.1.1"
+    d3-time-format: "npm:^4.1.1"
+    d3-timer: "npm:^3.0.2"
+    d3-transition: "npm:^3.0.2"
+    d3-zoom: "npm:^3.0.1"
+  checksum: 10c0/779dab79424e3d9cea7151059e6770369f13d5e7dc11eb6d08ead0e9bf5dbca134b32b6559a635ca6c62b18e7cba202919931cafa54a6306c305d190a8b6c502
   languageName: node
   linkType: hard
 
@@ -13485,10 +13958,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dexie@npm:^4.4.6":
-  version: 4.4.6
-  resolution: "dexie@npm:4.4.6"
-  checksum: 10c0/fc8be52970dc33c2a904ee77bfc459084afe6bb44f80cdce2ff5da989f0992bf56a5413cf3c3599d6e58f1fc1136632dde52cbf2d441cb9d430a92f5e99b28fc
+"dexie@npm:^4.4.7":
+  version: 4.4.7
+  resolution: "dexie@npm:4.4.7"
+  checksum: 10c0/5de6b45d928d61f8fd77dbb92ff206928007392c92c5500486655d2bed918eefb2c00ec07a932488bc09948463f91e7679607b241e2cd51930721a6e294da06c
   languageName: node
   linkType: hard
 
@@ -13623,12 +14096,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv@npm:^18.0.8":
-  version: 18.0.8
-  resolution: "dotenv@npm:18.0.8"
+"dotenv@npm:^18.0.10":
+  version: 18.0.10
+  resolution: "dotenv@npm:18.0.10"
   bin:
-    dotenv: dist/index.cjs
-  checksum: 10c0/88a6a81afe58aaad7f9ae5d97422731c6e7b9efa4db752ea5add7fb6035f5866ce6e10a76fb7ad2d7f606bdf0afc9507ffd7e04d86d9b347b38d4614a3a0c2ac
+    dotenv: dist/cli.cjs
+  checksum: 10c0/f07945aeb35f78fe54495025fb10c155cbefa15bdd04a4063aba8519d2756c647ce43f3e0cacbab1e5a7200376f740cbe3e4e7432571ecf4d99eeade7c1dd3a7
   languageName: node
   linkType: hard
 
@@ -13682,13 +14155,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eastasianwidth@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "eastasianwidth@npm:0.2.0"
-  checksum: 10c0/26f364ebcdb6395f95124fda411f63137a4bfb5d3a06453f7f23dfe52502905bd84e0488172e0f9ec295fdc45f05c23d5d91baf16bd26f0fe9acd777a188dc39
-  languageName: node
-  linkType: hard
-
 "ee-first@npm:1.1.1":
   version: 1.1.1
   resolution: "ee-first@npm:1.1.1"
@@ -13725,13 +14191,6 @@ __metadata:
   version: 8.0.0
   resolution: "emoji-regex@npm:8.0.0"
   checksum: 10c0/b6053ad39951c4cf338f9092d7bfba448cdfd46fe6a2a034700b149ac9ffbc137e361cbd3c442297f86bed2e5f7576c1b54cc0a6bf8ef5106cc62f496af35010
-  languageName: node
-  linkType: hard
-
-"emoji-regex@npm:^9.2.2":
-  version: 9.2.2
-  resolution: "emoji-regex@npm:9.2.2"
-  checksum: 10c0/af014e759a72064cf66e6e694a7fc6b0ed3d8db680427b021a89727689671cefe9d04151b2cad51dbaf85d5ba790d061cd167f1cf32eb7b281f6368b3c181639
   languageName: node
   linkType: hard
 
@@ -13795,6 +14254,13 @@ __metadata:
   version: 8.0.0
   resolution: "entities@npm:8.0.0"
   checksum: 10c0/938e631664c19451823344a351aeeafd74fae2d5fa51e4d5b6ff635afaefd4bacf0f609989888c04c42733f46ffdac15211608267ebb02488005891a4793e94d
+  languageName: node
+  linkType: hard
+
+"entities@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "entities@npm:9.0.0"
+  checksum: 10c0/ef713ce6256d2d878390376f0c42e6ccfeee9032c57c48bd224b9a48f8eb44d4403ad4321d1aeebe973fb08eac8ab324abeebc04a92748c0bac9261968e6d395
   languageName: node
   linkType: hard
 
@@ -14535,10 +15001,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-uri@npm:3.1.8":
-  version: 3.1.8
-  resolution: "fast-uri@npm:3.1.8"
-  checksum: 10c0/c9c47860a7f9110176d94bb30a02942182f0bfc8d6780e9702f320336dc2dadb83b1d9879cceaf8d4b439642d1ec6d78c317cb808ab155455551bd5d9d7c22d8
+"fast-uri@npm:3.1.9":
+  version: 3.1.9
+  resolution: "fast-uri@npm:3.1.9"
+  checksum: 10c0/052757540d8c0bbc16bb124a45b8f5cb5d0932f9b89f019221ee41cdb3cafc1db44b2e809d6b888b87922af3e5560a863124454e9d9193e1fc955887357b5add
   languageName: node
   linkType: hard
 
@@ -14761,16 +15227,6 @@ __metadata:
   dependencies:
     is-callable: "npm:^1.2.7"
   checksum: 10c0/0e0b50f6a843a282637d43674d1fb278dda1dd85f4f99b640024cfb10b85058aac0cc781bf689d5fe50b4b7f638e91e548560723a4e76e04fe96ae35ef039cee
-  languageName: node
-  linkType: hard
-
-"foreground-child@npm:^3.1.0, foreground-child@npm:^3.3.1":
-  version: 3.3.1
-  resolution: "foreground-child@npm:3.3.1"
-  dependencies:
-    cross-spawn: "npm:^7.0.6"
-    signal-exit: "npm:^4.0.1"
-  checksum: 10c0/8986e4af2430896e65bc2788d6679067294d6aee9545daefc84923a0a4b399ad9c7a3ea7bd8c0b2b80fdf4a92de4c69df3f628233ff3224260e9c1541a9e9ed3
   languageName: node
   linkType: hard
 
@@ -15117,46 +15573,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:^10.2.2, glob@npm:^10.3.7":
-  version: 10.5.0
-  resolution: "glob@npm:10.5.0"
+"glob@npm:14.0.6":
+  version: 14.0.6
+  resolution: "glob@npm:14.0.6"
   dependencies:
-    foreground-child: "npm:^3.1.0"
-    jackspeak: "npm:^3.1.2"
-    minimatch: "npm:^9.0.4"
-    minipass: "npm:^7.1.2"
-    package-json-from-dist: "npm:^1.0.0"
-    path-scurry: "npm:^1.11.1"
-  bin:
-    glob: dist/esm/bin.mjs
-  checksum: 10c0/100705eddbde6323e7b35e1d1ac28bcb58322095bd8e63a7d0bef1a2cdafe0d0f7922a981b2b48369a4f8c1b077be5c171804534c3509dfe950dde15fbe6d828
-  languageName: node
-  linkType: hard
-
-"glob@npm:^11.0.1":
-  version: 11.1.0
-  resolution: "glob@npm:11.1.0"
-  dependencies:
-    foreground-child: "npm:^3.3.1"
-    jackspeak: "npm:^4.1.1"
-    minimatch: "npm:^10.1.1"
-    minipass: "npm:^7.1.2"
-    package-json-from-dist: "npm:^1.0.0"
-    path-scurry: "npm:^2.0.0"
-  bin:
-    glob: dist/esm/bin.mjs
-  checksum: 10c0/1ceae07f23e316a6fa74581d9a74be6e8c2e590d2f7205034dd5c0435c53f5f7b712c2be00c3b65bf0a49294a1c6f4b98cd84c7637e29453b5aa13b79f1763a2
-  languageName: node
-  linkType: hard
-
-"glob@npm:^13.0.0, glob@npm:^13.0.3, glob@npm:^13.0.6":
-  version: 13.0.6
-  resolution: "glob@npm:13.0.6"
-  dependencies:
-    minimatch: "npm:^10.2.2"
+    minimatch: "npm:^11.0.5"
     minipass: "npm:^7.1.3"
-    path-scurry: "npm:^2.0.2"
-  checksum: 10c0/269c236f11a9b50357fe7a8c6aadac667e01deb5242b19c84975628f05f4438d8ee1354bb62c5d6c10f37fd59911b54d7799730633a2786660d8c69f1d18120a
+    path-scurry: "npm:^3.0.0"
+  checksum: 10c0/5b8621a6a363abc630de0a542f0f8d0a919a0a5e154626b5fdf1e97425e8709783b0b27cc1eb9d65a5ce097db84e904fe50f8f1dc8c0579c49583c0ac30f8ac7
   languageName: node
   linkType: hard
 
@@ -15600,9 +16024,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"http-proxy-middleware@npm:3.0.7":
-  version: 3.0.7
-  resolution: "http-proxy-middleware@npm:3.0.7"
+"http-proxy-middleware@npm:3.0.11":
+  version: 3.0.11
+  resolution: "http-proxy-middleware@npm:3.0.11"
   dependencies:
     "@types/http-proxy": "npm:^1.17.15"
     debug: "npm:^4.3.6"
@@ -15610,7 +16034,7 @@ __metadata:
     is-glob: "npm:^4.0.3"
     is-plain-object: "npm:^5.0.0"
     micromatch: "npm:^4.0.8"
-  checksum: 10c0/2308a09b1ae7682bb91bed45653d3b17379b87e2bb8cad4e7e71c68eeb2cedb8fd5506f80f6890178d8aa4132a3ce71eaf58979e7ef04cfefac923117da41817
+  checksum: 10c0/cb576b5e37ce0fd7cfc43ca8122d0d8044d38dc92ee231bbf28b08614f19bb11c6864e93310b775ae52776cdfd4a1f249d3aea6287e571546c070d8cf0ccaa52
   languageName: node
   linkType: hard
 
@@ -16513,28 +16937,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jackspeak@npm:^3.1.2":
-  version: 3.4.3
-  resolution: "jackspeak@npm:3.4.3"
-  dependencies:
-    "@isaacs/cliui": "npm:^8.0.2"
-    "@pkgjs/parseargs": "npm:^0.11.0"
-  dependenciesMeta:
-    "@pkgjs/parseargs":
-      optional: true
-  checksum: 10c0/6acc10d139eaefdbe04d2f679e6191b3abf073f111edf10b1de5302c97ec93fffeb2fdd8681ed17f16268aa9dd4f8c588ed9d1d3bffbbfa6e8bf897cbb3149b9
-  languageName: node
-  linkType: hard
-
-"jackspeak@npm:^4.1.1":
-  version: 4.2.3
-  resolution: "jackspeak@npm:4.2.3"
-  dependencies:
-    "@isaacs/cliui": "npm:^9.0.0"
-  checksum: 10c0/b5c0c414f1607c2aa0597f4bf2c03b8443897fccd5fd3c2b3e4f77d556b2bc7c3d3413828ba91e0789f6fb40ad90242f7f89fb20aee9e9d705bc1681f7564f67
-  languageName: node
-  linkType: hard
-
 "jake@npm:^10.8.5":
   version: 10.9.4
   resolution: "jake@npm:10.9.4"
@@ -17038,20 +17440,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"linkify-react@npm:^4.3.3":
-  version: 4.3.3
-  resolution: "linkify-react@npm:4.3.3"
+"linkify-react@npm:^4.4.0":
+  version: 4.4.0
+  resolution: "linkify-react@npm:4.4.0"
   peerDependencies:
-    linkifyjs: "*"
+    linkifyjs: 4.4.0
     react: ">= 15.0.0"
-  checksum: 10c0/67885ea9466003cdd1c7c8bbecbc9fb5f903bde93bb3333bab1e61f12b76af93ba0bc40c7d9f0be3751e48d1dd1a10e3b0499691bfc8a249ef3267e62b03770e
+  checksum: 10c0/d67cc5cfce04b34eaa0bc40cecfe4f296983600eab8750a26e7c6be46c1500d8f1f36515f281c1708404df0afb1dcb1b31aac7081f25f9c0fef20f5fb0de0b41
   languageName: node
   linkType: hard
 
-"linkifyjs@npm:^4.3.3":
-  version: 4.3.3
-  resolution: "linkifyjs@npm:4.3.3"
-  checksum: 10c0/0eac293927f1465d13625c8c67c83c50d7fda9137c255a4a2ff5970ea4e9ba57de4846b170326e54b9e4e82be24f3705572bc50773737be9b13af5f1e4577798
+"linkifyjs@npm:^4.4.0":
+  version: 4.4.0
+  resolution: "linkifyjs@npm:4.4.0"
+  checksum: 10c0/0ddef5f2468194640746162dea069770fc7e052e6bb91a81586110c7aaeda66c350f47e27a3b10d953c8922ca3eaf68f291f0a8a0f63d7d79b95a369975c6618
   languageName: node
   linkType: hard
 
@@ -17264,13 +17666,6 @@ __metadata:
   version: 3.0.0
   resolution: "lowercase-keys@npm:3.0.0"
   checksum: 10c0/ef62b9fa5690ab0a6e4ef40c94efce68e3ed124f583cc3be38b26ff871da0178a28b9a84ce0c209653bb25ca135520ab87fea7cd411a54ac4899cb2f30501430
-  languageName: node
-  linkType: hard
-
-"lru-cache@npm:^10.2.0":
-  version: 10.4.3
-  resolution: "lru-cache@npm:10.4.3"
-  checksum: 10c0/ebd04fbca961e6c1d6c0af3799adcc966a1babe798f685bb84e6599266599cd95d94630b10262f5424539bc4640107e8a33aa28585374abf561d30d16f4b39fb
   languageName: node
   linkType: hard
 
@@ -17601,25 +17996,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"memfs@npm:^4.79.0":
-  version: 4.80.0
-  resolution: "memfs@npm:4.80.0"
+"memfs@npm:^4.80.1":
+  version: 4.80.1
+  resolution: "memfs@npm:4.80.1"
   dependencies:
-    "@jsonjoy.com/fs-core": "npm:4.80.0"
-    "@jsonjoy.com/fs-fsa": "npm:4.80.0"
-    "@jsonjoy.com/fs-node": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-builtins": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-to-fsa": "npm:4.80.0"
-    "@jsonjoy.com/fs-node-utils": "npm:4.80.0"
-    "@jsonjoy.com/fs-print": "npm:4.80.0"
-    "@jsonjoy.com/fs-snapshot": "npm:4.80.0"
+    "@jsonjoy.com/fs-core": "npm:4.80.1"
+    "@jsonjoy.com/fs-fsa": "npm:4.80.1"
+    "@jsonjoy.com/fs-node": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-builtins": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-to-fsa": "npm:4.80.1"
+    "@jsonjoy.com/fs-node-utils": "npm:4.80.1"
+    "@jsonjoy.com/fs-print": "npm:4.80.1"
+    "@jsonjoy.com/fs-snapshot": "npm:4.80.1"
     "@jsonjoy.com/json-pack": "npm:^1.11.0"
     "@jsonjoy.com/util": "npm:^1.9.0"
     glob-to-regex.js: "npm:^1.3.1"
     thingies: "npm:^2.5.0"
     tree-dump: "npm:^1.0.3"
     tslib: "npm:^2.0.0"
-  checksum: 10c0/0946dcbef734094cacc41c186c55ac85e94cbc413d81bdbb0db0db4a9dfb612f08852a0f89f1eaa29aaa19c70dce20dcf6b90fa4eae70c7d51d524782b28001b
+  checksum: 10c0/708d907b15656708831b81029444db9b8856b7c3ab0065f0700f7a66079a23228840a0c3d2f128d9d628e9d7b0d5a6a5e6d1f83c24d941448e81cc9c53d97d54
   languageName: node
   linkType: hard
 
@@ -17994,30 +18389,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^10.0.3, minimatch@npm:^10.1.1, minimatch@npm:^10.2.4, minimatch@npm:^10.2.5":
-  version: 10.2.5
-  resolution: "minimatch@npm:10.2.5"
+"minimatch@npm:11.0.9, minimatch@npm:^11.0.5":
+  version: 11.0.9
+  resolution: "minimatch@npm:11.0.9"
   dependencies:
-    brace-expansion: "npm:^5.0.5"
-  checksum: 10c0/6bb058bd6324104b9ec2f763476a35386d05079c1f5fe4fbf1f324a25237cd4534d6813ecd71f48208f4e635c1221899bef94c3c89f7df55698fe373aaae20fd
-  languageName: node
-  linkType: hard
-
-"minimatch@npm:^10.2.2":
-  version: 10.2.4
-  resolution: "minimatch@npm:10.2.4"
-  dependencies:
-    brace-expansion: "npm:^5.0.2"
-  checksum: 10c0/35f3dfb7b99b51efd46afd378486889f590e7efb10e0f6a10ba6800428cf65c9a8dedb74427d0570b318d749b543dc4e85f06d46d2858bc8cac7e1eb49a95945
-  languageName: node
-  linkType: hard
-
-"minimatch@npm:^10.2.6":
-  version: 10.2.6
-  resolution: "minimatch@npm:10.2.6"
-  dependencies:
-    brace-expansion: "npm:^5.0.8"
-  checksum: 10c0/4559a836243b98bd4d17ea9f7edae698717c76399eea7be374f3737f33164e4907f19e9726891ddeb122f750a5a7fa80d2ac43e851d6e5984dc4ff42ec127d3a
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.0"
+    brace-expansion: "npm:^5.0.12"
+  checksum: 10c0/17c8b5caebaa8c1ecc1c6d58028d192f0e94ebe03976bb9f348920c107cde3185614f74543fe40dfc79ecf0bd74158b816633fc9a8f66da32c0d5327ecbb91e9
   languageName: node
   linkType: hard
 
@@ -18036,15 +18414,6 @@ __metadata:
   dependencies:
     brace-expansion: "npm:^2.0.1"
   checksum: 10c0/4202718683815a7288b13e470160a4f9560cf392adef4f453927505817e01ef6b3476ecde13cfcaed17e7326dd3b69ad44eb2daeb19a217c5500f9277893f1d6
-  languageName: node
-  linkType: hard
-
-"minimatch@npm:^9.0.3, minimatch@npm:^9.0.4":
-  version: 9.0.9
-  resolution: "minimatch@npm:9.0.9"
-  dependencies:
-    brace-expansion: "npm:^2.0.2"
-  checksum: 10c0/0b6a58530dbb00361745aa6c8cffaba4c90f551afe7c734830bd95fd88ebf469dd7355a027824ea1d09e37181cfeb0a797fb17df60c15ac174303ac110eb7e86
   languageName: node
   linkType: hard
 
@@ -18212,7 +18581,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minipass@npm:^5.0.0 || ^6.0.2 || ^7.0.0, minipass@npm:^7.0.2, minipass@npm:^7.0.3, minipass@npm:^7.0.4, minipass@npm:^7.1.2, minipass@npm:^7.1.3":
+"minipass@npm:^7.0.2, minipass@npm:^7.0.3, minipass@npm:^7.0.4, minipass@npm:^7.1.2, minipass@npm:^7.1.3":
   version: 7.1.3
   resolution: "minipass@npm:7.1.3"
   checksum: 10c0/539da88daca16533211ea5a9ee98dc62ff5742f531f54640dd34429e621955e91cc280a91a776026264b7f9f6735947629f920944e9c1558369e8bf22eb33fbb
@@ -18739,10 +19108,10 @@ __metadata:
     "@openmrs/esm-app-shell": "npm:10.0.0"
     "@openmrs/rspack-config": "workspace:*"
     "@pnpm/npm-conf": "npm:^3.0.3"
-    "@rspack/cli": "npm:2.2.9"
-    "@rspack/core": "npm:2.2.9"
-    "@rspack/dev-server": "npm:2.2.1"
-    "@swc/core": "npm:1.16.18"
+    "@rspack/cli": "npm:2.3.4"
+    "@rspack/core": "npm:2.3.4"
+    "@rspack/dev-server": "npm:2.2.3"
+    "@swc/core": "npm:1.16.22"
     "@types/express": "npm:^4.11.1"
     "@types/glob": "npm:^7.1.1"
     "@types/lodash": "npm:^4.17.26"
@@ -18762,8 +19131,8 @@ __metadata:
     open: "npm:^11.0.4"
     pacote: "npm:^21.0.1"
     rimraf: "npm:^6.0.1"
-    semver: "npm:^7.8.5"
-    tar: "npm:^7.5.22"
+    semver: "npm:^7.8.6"
+    tar: "npm:^7.5.24"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -19238,7 +19607,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"package-json-from-dist@npm:^1.0.0, package-json-from-dist@npm:^1.0.1":
+"package-json-from-dist@npm:^1.0.1":
   version: 1.0.1
   resolution: "package-json-from-dist@npm:1.0.1"
   checksum: 10c0/62ba2785eb655fec084a257af34dbe24292ab74516d6aecef97ef72d4897310bc6898f6c85b5cd22770eaa1ce60d55a0230e150fb6a966e3ecd6c511e23d164b
@@ -19349,7 +19718,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"parse5@npm:8.0.1, parse5@npm:^8.0.1":
+"parse5@npm:8.1.1":
+  version: 8.1.1
+  resolution: "parse5@npm:8.1.1"
+  dependencies:
+    entities: "npm:^9.0.0"
+  checksum: 10c0/b0c248e09baf90ad137ccc3542ecb6d942b6b98e38cd693da20b392d6d440ac4475dbf97fa58eecd01bbaadba39b738d88c6dfce5d8ae2681ef561e0481e69a7
+  languageName: node
+  linkType: hard
+
+"parse5@npm:^8.0.1":
   version: 8.0.1
   resolution: "parse5@npm:8.0.1"
   dependencies:
@@ -19417,23 +19795,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"path-scurry@npm:^1.11.1":
-  version: 1.11.1
-  resolution: "path-scurry@npm:1.11.1"
-  dependencies:
-    lru-cache: "npm:^10.2.0"
-    minipass: "npm:^5.0.0 || ^6.0.2 || ^7.0.0"
-  checksum: 10c0/32a13711a2a505616ae1cc1b5076801e453e7aae6ac40ab55b388bb91b9d0547a52f5aaceff710ea400205f18691120d4431e520afbe4266b836fadede15872d
-  languageName: node
-  linkType: hard
-
-"path-scurry@npm:^2.0.0, path-scurry@npm:^2.0.2":
-  version: 2.0.2
-  resolution: "path-scurry@npm:2.0.2"
+"path-scurry@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "path-scurry@npm:3.0.0"
   dependencies:
     lru-cache: "npm:^11.0.0"
     minipass: "npm:^7.1.2"
-  checksum: 10c0/b35ad37cf6557a87fd057121ce2be7695380c9138d93e87ae928609da259ea0a170fac6f3ef1eb3ece8a068e8b7f2f3adf5bb2374cf4d4a57fe484954fcc9482
+  checksum: 10c0/3256223b51952732bc5460f574143d7d9904cd6d68fac3072906162c90e9f27fdf6f3fe812287e65a876f92d73c12a58368b28749ed07a58bdb04dc76f60a938
   languageName: node
   linkType: hard
 
@@ -19585,6 +19953,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:1.65.1":
+  version: 1.65.1
+  resolution: "playwright-core@npm:1.65.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/4406d4f8eff668a93aaada8382d25fcce8da5f679e9f31311888178d631ed0270eb40c0288129e41e15709c957a31932cac9753fdb332547a19bc3541d317e44
+  languageName: node
+  linkType: hard
+
 "playwright-core@npm:^1.62.1":
   version: 1.63.0
   resolution: "playwright-core@npm:1.63.0"
@@ -19594,7 +19971,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright@npm:1.64.1, playwright@npm:^1.64.1":
+"playwright@npm:1.64.1":
   version: 1.64.1
   resolution: "playwright@npm:1.64.1"
   dependencies:
@@ -19602,6 +19979,17 @@ __metadata:
   bin:
     playwright: cli.js
   checksum: 10c0/edf52d0a79feca37bf383e841a467aa68750684128218eac560063991c9e4b615a94901f580cd8a088bb05fd53008ab4a0e5e8d976067698b60ae5d1de2459f3
+  languageName: node
+  linkType: hard
+
+"playwright@npm:^1.65.1":
+  version: 1.65.1
+  resolution: "playwright@npm:1.65.1"
+  dependencies:
+    playwright-core: "npm:1.65.1"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/30ce029c9fb2a6e88cf81b150b978fd60edb59b8af5a6460f5576f0fe6e2bb739454109f0ce4904eac63cb2cf10390518d7d71d335fd695b5897734a5af7250d
   languageName: node
   linkType: hard
 
@@ -19898,13 +20286,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qs@npm:^6.16.0":
-  version: 6.16.0
-  resolution: "qs@npm:6.16.0"
+"qs@npm:^6.16.1":
+  version: 6.17.1
+  resolution: "qs@npm:6.17.1"
   dependencies:
     es-define-property: "npm:^1.0.1"
     side-channel: "npm:^1.1.1"
-  checksum: 10c0/eb3e31992fbd70e31a1791e571ed817d70975de7d3bfcbbbec93d77d1dd305877e9e8fdbcc62303c228ee5c3606685622cd6231c042dbc4790bb4e7c65fcbe18
+  checksum: 10c0/55f09dd0282fda70ce9475719158f910f2214477b95aa7284675fb9977c9cdae89fb495423399227331de76766703aaa71372e96cded05046e21713c033e885d
   languageName: node
   linkType: hard
 
@@ -20091,16 +20479,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-hook-form@npm:^7.90.0":
-  version: 7.90.0
-  resolution: "react-hook-form@npm:7.90.0"
+"react-hook-form@npm:^7.92.0":
+  version: 7.92.0
+  resolution: "react-hook-form@npm:7.92.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.8.0 || ^17 || ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/4278859ea6d1ed9288eade929255a21129a726e097121a9b6b290fc33e296d539e3cb290e3d07de37f3f5cc9b84722c1acf23d8657570729a6264230318b792a
+  checksum: 10c0/afed3d373c8f61bf019d82e92ff13dd41d39027b5c70332268f79a8bdcbea476798ffa9b4081df832dd6993e995092b2bc0788d24e51df173720ec57478a1631
   languageName: node
   linkType: hard
 
@@ -20282,21 +20670,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router-dom@npm:7.18.4":
-  version: 7.18.4
-  resolution: "react-router-dom@npm:7.18.4"
+"react-router-dom@npm:7.18.5":
+  version: 7.18.5
+  resolution: "react-router-dom@npm:7.18.5"
   dependencies:
-    react-router: "npm:7.18.4"
+    react-router: "npm:7.18.5"
   peerDependencies:
     react: ">=18"
     react-dom: ">=18"
-  checksum: 10c0/b337acffb669fd977423e3ef2a0551a5d68c2447c718942b232cae367fd599723525e412b4ad0d08607189f962571dfc7ef0373d47fcf0ae301a860510e5e1f1
+  checksum: 10c0/9e19ccb3fa061d86ad90eb906657cab6b2e4313b4eb02882f7515493c3d61c978a383ee0954854f2a9238ac013bdd03c526a5de14819c8ecaae62b5280774030
   languageName: node
   linkType: hard
 
-"react-router@npm:7.18.4":
-  version: 7.18.4
-  resolution: "react-router@npm:7.18.4"
+"react-router@npm:7.18.5":
+  version: 7.18.5
+  resolution: "react-router@npm:7.18.5"
   dependencies:
     cookie: "npm:^1.0.1"
     set-cookie-parser: "npm:^2.6.0"
@@ -20306,7 +20694,7 @@ __metadata:
   peerDependenciesMeta:
     react-dom:
       optional: true
-  checksum: 10c0/352d103f9d738c7bf56cbb135c0d3d44e6325d15e360f58b6e844c1f5f8cbcd4ccb2de347f14e53984683fc237505a045633e9cb92c5457a1162dae054e08a32
+  checksum: 10c0/dbed9b4d0019873615028e2fe7bf7782ab4f41d9f287595b9a82f4a6d619dc5d3b88449fb3e717282f9f558312f29f88325372a7bb67355472703291607f9280
   languageName: node
   linkType: hard
 
@@ -21019,162 +21407,162 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sass-embedded-all-unknown@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-all-unknown@npm:1.105.2"
+"sass-embedded-all-unknown@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-all-unknown@npm:1.108.2"
   dependencies:
-    sass: "npm:1.105.2"
+    sass: "npm:1.108.2"
   conditions: (!cpu=arm | !cpu=arm64 | !cpu=riscv64 | !cpu=x64)
   languageName: node
   linkType: hard
 
-"sass-embedded-android-arm64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-android-arm64@npm:1.105.2"
+"sass-embedded-android-arm64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-android-arm64@npm:1.108.2"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"sass-embedded-android-arm@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-android-arm@npm:1.105.2"
+"sass-embedded-android-arm@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-android-arm@npm:1.108.2"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
-"sass-embedded-android-riscv64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-android-riscv64@npm:1.105.2"
+"sass-embedded-android-riscv64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-android-riscv64@npm:1.108.2"
   conditions: os=android & cpu=riscv64
   languageName: node
   linkType: hard
 
-"sass-embedded-android-x64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-android-x64@npm:1.105.2"
+"sass-embedded-android-x64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-android-x64@npm:1.108.2"
   conditions: os=android & cpu=x64
   languageName: node
   linkType: hard
 
-"sass-embedded-darwin-arm64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-darwin-arm64@npm:1.105.2"
+"sass-embedded-darwin-arm64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-darwin-arm64@npm:1.108.2"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"sass-embedded-darwin-x64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-darwin-x64@npm:1.105.2"
+"sass-embedded-darwin-x64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-darwin-x64@npm:1.108.2"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-arm64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-arm64@npm:1.105.2"
+"sass-embedded-linux-arm64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-arm64@npm:1.108.2"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-arm@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-arm@npm:1.105.2"
+"sass-embedded-linux-arm@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-arm@npm:1.108.2"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-musl-arm64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-musl-arm64@npm:1.105.2"
+"sass-embedded-linux-musl-arm64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-musl-arm64@npm:1.108.2"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-musl-arm@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-musl-arm@npm:1.105.2"
+"sass-embedded-linux-musl-arm@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-musl-arm@npm:1.108.2"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-musl-riscv64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-musl-riscv64@npm:1.105.2"
+"sass-embedded-linux-musl-riscv64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-musl-riscv64@npm:1.108.2"
   conditions: os=linux & cpu=riscv64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-musl-x64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-musl-x64@npm:1.105.2"
+"sass-embedded-linux-musl-x64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-musl-x64@npm:1.108.2"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-riscv64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-riscv64@npm:1.105.2"
+"sass-embedded-linux-riscv64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-riscv64@npm:1.108.2"
   conditions: os=linux & cpu=riscv64
   languageName: node
   linkType: hard
 
-"sass-embedded-linux-x64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-linux-x64@npm:1.105.2"
+"sass-embedded-linux-x64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-linux-x64@npm:1.108.2"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"sass-embedded-unknown-all@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-unknown-all@npm:1.105.2"
+"sass-embedded-unknown-all@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-unknown-all@npm:1.108.2"
   dependencies:
-    sass: "npm:1.105.2"
+    sass: "npm:1.108.2"
   conditions: (!os=android | !os=darwin | !os=linux | !os=win32)
   languageName: node
   linkType: hard
 
-"sass-embedded-win32-arm64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-win32-arm64@npm:1.105.2"
+"sass-embedded-win32-arm64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-win32-arm64@npm:1.108.2"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"sass-embedded-win32-x64@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded-win32-x64@npm:1.105.2"
+"sass-embedded-win32-x64@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded-win32-x64@npm:1.108.2"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"sass-embedded@npm:1.105.2":
-  version: 1.105.2
-  resolution: "sass-embedded@npm:1.105.2"
+"sass-embedded@npm:1.108.2":
+  version: 1.108.2
+  resolution: "sass-embedded@npm:1.108.2"
   dependencies:
     "@bufbuild/protobuf": "npm:^2.5.0"
     colorjs.io: "npm:^0.7.0"
     immutable: "npm:^5.1.5"
     rxjs: "npm:^7.4.0"
-    sass-embedded-all-unknown: "npm:1.105.2"
-    sass-embedded-android-arm: "npm:1.105.2"
-    sass-embedded-android-arm64: "npm:1.105.2"
-    sass-embedded-android-riscv64: "npm:1.105.2"
-    sass-embedded-android-x64: "npm:1.105.2"
-    sass-embedded-darwin-arm64: "npm:1.105.2"
-    sass-embedded-darwin-x64: "npm:1.105.2"
-    sass-embedded-linux-arm: "npm:1.105.2"
-    sass-embedded-linux-arm64: "npm:1.105.2"
-    sass-embedded-linux-musl-arm: "npm:1.105.2"
-    sass-embedded-linux-musl-arm64: "npm:1.105.2"
-    sass-embedded-linux-musl-riscv64: "npm:1.105.2"
-    sass-embedded-linux-musl-x64: "npm:1.105.2"
-    sass-embedded-linux-riscv64: "npm:1.105.2"
-    sass-embedded-linux-x64: "npm:1.105.2"
-    sass-embedded-unknown-all: "npm:1.105.2"
-    sass-embedded-win32-arm64: "npm:1.105.2"
-    sass-embedded-win32-x64: "npm:1.105.2"
+    sass-embedded-all-unknown: "npm:1.108.2"
+    sass-embedded-android-arm: "npm:1.108.2"
+    sass-embedded-android-arm64: "npm:1.108.2"
+    sass-embedded-android-riscv64: "npm:1.108.2"
+    sass-embedded-android-x64: "npm:1.108.2"
+    sass-embedded-darwin-arm64: "npm:1.108.2"
+    sass-embedded-darwin-x64: "npm:1.108.2"
+    sass-embedded-linux-arm: "npm:1.108.2"
+    sass-embedded-linux-arm64: "npm:1.108.2"
+    sass-embedded-linux-musl-arm: "npm:1.108.2"
+    sass-embedded-linux-musl-arm64: "npm:1.108.2"
+    sass-embedded-linux-musl-riscv64: "npm:1.108.2"
+    sass-embedded-linux-musl-x64: "npm:1.108.2"
+    sass-embedded-linux-riscv64: "npm:1.108.2"
+    sass-embedded-linux-x64: "npm:1.108.2"
+    sass-embedded-unknown-all: "npm:1.108.2"
+    sass-embedded-win32-arm64: "npm:1.108.2"
+    sass-embedded-win32-x64: "npm:1.108.2"
     supports-color: "npm:^8.1.1"
     sync-child-process: "npm:^1.0.2"
     varint: "npm:^6.0.0"
@@ -21217,13 +21605,13 @@ __metadata:
       optional: true
   bin:
     sass: dist/bin/sass.js
-  checksum: 10c0/6474276e0f4c3494f8c7b2b579d65284543ce849a44c28cb018c3ebec9f951c249fb4cae7d4686f4a0a50e712530c4aecdfc4978f71e4af676c9a39f2b9ee0af
+  checksum: 10c0/81eb39780a7986b6d33be29417bfb1dcd7b38820648845dc1e770639bdd8e6cde6e1be95ab0ad495788cfc716dc89cfbc3cb9ed87ee48cf3d8ea4575340b99ef
   languageName: node
   linkType: hard
 
-"sass-loader@npm:17.0.1":
-  version: 17.0.1
-  resolution: "sass-loader@npm:17.0.1"
+"sass-loader@npm:17.1.1":
+  version: 17.1.1
+  resolution: "sass-loader@npm:17.1.1"
   peerDependencies:
     "@rspack/core": 0.x || ^1.0.0 || ^2.0.0-0
     sass: ^1.3.0
@@ -21238,7 +21626,7 @@ __metadata:
       optional: true
     webpack:
       optional: true
-  checksum: 10c0/a5211341426096acd7b96db6cba95935a86c3ba97a16c16d2f743f42c98ff79281f4f0f6e03fc336b77b22969eb8363379ffd52efe9bf87944cc21f1490c6595
+  checksum: 10c0/e78d215b8eb16e3e8a94a5c71f0513fdc1af5a547d389578d5ee9bae3fa8bed980b4bfe6ab0b1c74b0231c7ad0c8d4ae682412c376b7e2c51ab4c86fd3ff9639
   languageName: node
   linkType: hard
 
@@ -21377,12 +21765,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:^7.7.2, semver@npm:^7.8.5":
+"semver@npm:^7.7.2":
   version: 7.8.5
   resolution: "semver@npm:7.8.5"
   bin:
     semver: bin/semver.js
   checksum: 10c0/b1f3127a5be8125a94f37188b361c212466c292c6910adce3ec106cff5dc211ccaedc4739c11bb70fda59d6fc1f040a9bca289f4e093451521a2372e5231fe0c
+  languageName: node
+  linkType: hard
+
+"semver@npm:^7.8.6":
+  version: 7.8.6
+  resolution: "semver@npm:7.8.6"
+  bin:
+    semver: bin/semver.js
+  checksum: 10c0/bf0a4d16eb067e5391323649e46b4a268644d7f8ee88e37c7668d35e861ec145b6e7df576d898007fc0d9a2cedcbc33f71460aa3bbea18eedfa5af58c064d7fe
   languageName: node
   linkType: hard
 
@@ -21407,10 +21804,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"serialize-javascript@npm:^7.0.5":
-  version: 7.0.5
-  resolution: "serialize-javascript@npm:7.0.5"
-  checksum: 10c0/7b7818e5267f6d474ec7a56d36ba69dd712726a13eab37706ec94615fb7ca8945471f2b7fb0dc9dbe8c79c1930c1079d97f66f91315c8c8c2ca6c38898cec96f
+"serialize-javascript@npm:^7.1.3":
+  version: 7.1.4
+  resolution: "serialize-javascript@npm:7.1.4"
+  checksum: 10c0/aece56a71a7fc54d51af3c49ef18cc8c47caa2815210709ab585c0b5e72f1e90969bd6c7947cf95e2f8e93d15595ae80ce7137800465b5fa61812693bf7e63ac
   languageName: node
   linkType: hard
 
@@ -21562,7 +21959,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"signal-exit@npm:^4.0.1, signal-exit@npm:^4.1.0":
+"signal-exit@npm:^4.1.0":
   version: 4.1.0
   resolution: "signal-exit@npm:4.1.0"
   checksum: 10c0/41602dce540e46d599edba9d9860193398d135f7ff72cab629db5171516cfae628d21e7bfccde1bbfdf11c48726bc2a6d1a8fb8701125852fbfda7cf19c6aa83
@@ -21874,7 +22271,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"string-width-cjs@npm:string-width@^4.2.0, string-width@npm:^4.1.0":
+"string-width@npm:^4.1.0":
   version: 4.2.3
   resolution: "string-width@npm:4.2.3"
   dependencies:
@@ -21882,17 +22279,6 @@ __metadata:
     is-fullwidth-code-point: "npm:^3.0.0"
     strip-ansi: "npm:^6.0.1"
   checksum: 10c0/1e525e92e5eae0afd7454086eed9c818ee84374bb80328fc41217ae72ff5f065ef1c9d7f72da41de40c75fa8bb3dee63d92373fd492c84260a552c636392a47b
-  languageName: node
-  linkType: hard
-
-"string-width@npm:^5.0.1, string-width@npm:^5.1.2":
-  version: 5.1.2
-  resolution: "string-width@npm:5.1.2"
-  dependencies:
-    eastasianwidth: "npm:^0.2.0"
-    emoji-regex: "npm:^9.2.2"
-    strip-ansi: "npm:^7.0.1"
-  checksum: 10c0/ab9c4264443d35b8b923cbdd513a089a60de339216d3b0ed3be3ba57d6880e1a192b70ae17225f764d7adbf5994e9bb8df253a944736c15a0240eff553c678ca
   languageName: node
   linkType: hard
 
@@ -22025,7 +22411,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-ansi-cjs@npm:strip-ansi@^6.0.1, strip-ansi@npm:^6.0.0, strip-ansi@npm:^6.0.1":
+"strip-ansi@npm:^6.0.0, strip-ansi@npm:^6.0.1":
   version: 6.0.1
   resolution: "strip-ansi@npm:6.0.1"
   dependencies:
@@ -22034,7 +22420,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-ansi@npm:^7.0.1, strip-ansi@npm:^7.1.0, strip-ansi@npm:^7.1.2":
+"strip-ansi@npm:^7.1.0, strip-ansi@npm:^7.1.2":
   version: 7.2.0
   resolution: "strip-ansi@npm:7.2.0"
   dependencies:
@@ -22284,16 +22670,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:7.5.22":
-  version: 7.5.22
-  resolution: "tar@npm:7.5.22"
+"tar@npm:7.5.24":
+  version: 7.5.24
+  resolution: "tar@npm:7.5.24"
   dependencies:
     "@isaacs/fs-minipass": "npm:^4.0.0"
     chownr: "npm:^3.0.0"
     minipass: "npm:^7.1.2"
     minizlib: "npm:^3.1.0"
     yallist: "npm:^5.0.0"
-  checksum: 10c0/1311f6be85a8157ac4c9147bae43e13923d2a1aae15e4aa1bd5239e4e03d2cf53cfe103dde7f35832fbb4c938b042856bc8e9a0afd29abd05e2d1608788c4fea
+  checksum: 10c0/6e9b955e6af05fdabf0400cd166f45795c7595657906a9afb1a86fe94a491936e1a7c1d068ec9ab8145db0fea66f0294db0a23f2e0183124d110df450f154275
   languageName: node
   linkType: hard
 
@@ -22340,9 +22726,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"terser@npm:^5.10.0":
-  version: 5.46.1
-  resolution: "terser@npm:5.46.1"
+"terser@npm:^5.10.0, terser@npm:^5.17.4, terser@npm:^5.51.0":
+  version: 5.51.4
+  resolution: "terser@npm:5.51.4"
   dependencies:
     "@jridgewell/source-map": "npm:^0.3.3"
     acorn: "npm:^8.15.0"
@@ -22350,21 +22736,7 @@ __metadata:
     source-map-support: "npm:~0.5.20"
   bin:
     terser: bin/terser
-  checksum: 10c0/45ba6566af976c518ff4e140250348d606761af822e23ea28d95b30fcf60fb69d3fabd93c6fafa4085d9fe31b67207e58b8480a64370b6cca07066c434101602
-  languageName: node
-  linkType: hard
-
-"terser@npm:^5.17.4, terser@npm:^5.51.0":
-  version: 5.51.2
-  resolution: "terser@npm:5.51.2"
-  dependencies:
-    "@jridgewell/source-map": "npm:^0.3.3"
-    acorn: "npm:^8.15.0"
-    commander: "npm:^2.20.0"
-    source-map-support: "npm:~0.5.20"
-  bin:
-    terser: bin/terser
-  checksum: 10c0/e6dd3d9152ad51b5a990e55bf0647701278970193d2ce2359a401623e65827a27a1803f5d58593a1f0b5e10ff3fa316a8d014d4f88a28d98ea94fb69359aeae5
+  checksum: 10c0/eae8fe3d3c7f3f214df468141ce85f6e9be99d34ce21500e335bb48e432f323b15058be9142f04f030c749e6f3db159d6c05e060f88a164e057887716df47785
   languageName: node
   linkType: hard
 
@@ -22662,13 +23034,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ts-checker-rspack-plugin@npm:1.7.1":
-  version: 1.7.1
-  resolution: "ts-checker-rspack-plugin@npm:1.7.1"
+"ts-checker-rspack-plugin@npm:1.9.0":
+  version: 1.9.0
+  resolution: "ts-checker-rspack-plugin@npm:1.9.0"
   dependencies:
     "@rspack/lite-tapable": "npm:^1.3.0"
     chokidar: "npm:^4.0.3"
-    memfs: "npm:^4.79.0"
+    memfs: "npm:^4.80.1"
     picocolors: "npm:^1.1.1"
   peerDependencies:
     "@rspack/core": ^1.0.0 || ^2.0.0
@@ -22679,7 +23051,7 @@ __metadata:
       optional: true
     "@typescript/native-preview":
       optional: true
-  checksum: 10c0/9e7885465ad62f1b767ae79c554ddb4d0af89dbf06c7ffd7bb0c3827d2b4bea253d0abe10499f8b3acaafb463d06c0d2e2051b450fb0a032de67d8f03acd0946
+  checksum: 10c0/cb513d63ff52e0f8c7205a3b5f1a6e49b1b9cea007cc0aca275ddd4c8f661e11bdbf771da0fc5e64e6d8c8e114e767d1deb4e51e9ad60c9a3a7609711ab49216
   languageName: node
   linkType: hard
 
@@ -23535,9 +23907,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-bundle-analyzer@npm:5.4.0":
-  version: 5.4.0
-  resolution: "webpack-bundle-analyzer@npm:5.4.0"
+"webpack-bundle-analyzer@npm:5.4.3":
+  version: 5.4.3
+  resolution: "webpack-bundle-analyzer@npm:5.4.3"
   dependencies:
     "@discoveryjs/json-ext": "npm:^0.6.3"
     acorn: "npm:^8.0.4"
@@ -23551,7 +23923,7 @@ __metadata:
     ws: "npm:^8.19.0"
   bin:
     webpack-bundle-analyzer: lib/bin/analyzer.js
-  checksum: 10c0/9378e00bc8be067f695d68bbb92ca9f40c890d3efeb790c2323c476492bf93d5ab3aa2ea8f17d4ae4cad3a7c773c300ae3d6b3ed9522a5a54724e297606f88da
+  checksum: 10c0/b2cdddc797cbf8fc363d0664ca8c602bff17b2c8d6812518be151b05c9d7b84c2ca09ab1f56825b05dbba6cae816e8e3b1ec52d2bbaaeff9a70448ecd0e193a3
   languageName: node
   linkType: hard
 
@@ -24004,28 +24376,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"wrap-ansi-cjs@npm:wrap-ansi@^7.0.0":
-  version: 7.0.0
-  resolution: "wrap-ansi@npm:7.0.0"
-  dependencies:
-    ansi-styles: "npm:^4.0.0"
-    string-width: "npm:^4.1.0"
-    strip-ansi: "npm:^6.0.0"
-  checksum: 10c0/d15fc12c11e4cbc4044a552129ebc75ee3f57aa9c1958373a4db0292d72282f54373b536103987a4a7594db1ef6a4f10acf92978f79b98c49306a4b58c77d4da
-  languageName: node
-  linkType: hard
-
-"wrap-ansi@npm:^8.1.0":
-  version: 8.1.0
-  resolution: "wrap-ansi@npm:8.1.0"
-  dependencies:
-    ansi-styles: "npm:^6.1.0"
-    string-width: "npm:^5.0.1"
-    strip-ansi: "npm:^7.0.1"
-  checksum: 10c0/138ff58a41d2f877eae87e3282c0630fc2789012fc1af4d6bd626eeb9a2f9a65ca92005e6e69a75c7b85a68479fe7443c7dbe1eb8fbaa681a4491364b7c55c60
-  languageName: node
-  linkType: hard
-
 "wrap-ansi@npm:^9.0.0":
   version: 9.0.2
   resolution: "wrap-ansi@npm:9.0.2"
@@ -24044,9 +24394,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.21.0":
-  version: 8.21.0
-  resolution: "ws@npm:8.21.0"
+"ws@npm:8.23.0":
+  version: 8.23.0
+  resolution: "ws@npm:8.23.0"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -24055,7 +24405,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/ef4a243476283fc49bc7550966c4af4aa0eef56273837211e700de3b664e08604a760cdddcb5ba43c049140e74ccfec5b0ee0bb439e08c2adf9138902fdde5f9
+  checksum: 10c0/1de9b70701c03cdb1b22abd17a1488dc6d22b4dc36a8c32b173d955356ea3634e78aea8ec734a78201dbb34f5a402d9603df32ef267bd477228cd54ae158e2f8
   languageName: node
   linkType: hard
 

@@ -107,6 +107,8 @@ Assembles npm module assets and writes an import map for a distribution.
 The CLI reads the first string entry in `browser`, `module`, or `main` order.
 A module with its entry in a build directory includes the chunks and routes in
 that directory. A package-root entry publishes the entry file itself.
+Asset extraction accepts regular files and directories. Each archive must
+contain its declared entry as a regular file, including on repeat assemblies.
 
 Example:
 

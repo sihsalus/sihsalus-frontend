@@ -1,4 +1,4 @@
-import { mkdir, stat } from 'node:fs/promises';
+import { lstat, mkdir } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import semver from 'semver';
 import { entries, extract } from 'tar';
@@ -51,10 +51,17 @@ export async function extractModule(archive: Buffer, targetPrefix: string) {
       strip: sourceDirectory.split('/').length,
       preserveOwner: false,
       strict: true,
+      filter(path, entry) {
+        const isFile = ['File', 'OldFile', 'ContiguousFile'].includes(entry.type);
+        if (posix.normalize(path) === entryPath && !isFile) {
+          throw new Error('Module entry must be a regular file');
+        }
+        return isFile || entry.type === 'Directory';
+      },
     },
     files,
   );
-  if (!(await stat(join(outputDirectory, fileName))).isFile()) {
+  if (!(await lstat(join(outputDirectory, fileName))).isFile()) {
     throw new Error('Module entry must be a file');
   }
   return { fileName, version };

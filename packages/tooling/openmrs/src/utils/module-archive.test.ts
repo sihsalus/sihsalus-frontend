@@ -6,11 +6,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { extractModule } from './module-archive';
 
-function npmArchive(manifest: object, files: Record<string, string | Uint8Array>) {
+function npmArchive(manifest: object, files: Record<string, string | Uint8Array>, extra: WriteEntry[] = []) {
   const entries = [
     new WriteEntry({ path: 'package/', type: 'Directory' }),
     new WriteEntry({ path: 'package/package.json' }, JSON.stringify(manifest)),
     ...Object.entries(files).map(([path, content]) => new WriteEntry({ path: `package/${path}` }, content)),
+    ...extra,
   ];
   return new Response(create({ gzip: true }, entries)).arrayBuffer().then((archive) => Buffer.from(archive));
 }
@@ -67,9 +68,29 @@ describe('extractModule', () => {
     await expect(extractModule(archive, prefix)).rejects.toThrow('invalid package version');
   });
 
-  it('rejects an entry missing from the archive', async () => {
-    const archive = await npmArchive({ main: 'dist/index.js' }, { 'dist/style.css': 'body{}' });
+  it('requires the current archive to contain its entry when a previous bundle exists', async () => {
+    const manifest = { main: 'dist/index.js' };
+    await extractModule(await npmArchive(manifest, { 'dist/index.js': 'first' }), prefix);
+    const archive = await npmArchive(manifest, { 'dist/style.css': 'body{}' });
     await expect(extractModule(archive, prefix)).rejects.toThrow();
+    expect(await readFile(join(`${prefix}-0.0.0`, 'index.js'), 'utf8')).toBe('first');
+  });
+
+  it('publishes regular module files and ignores link entries', async () => {
+    const manifest = { main: 'dist/index.js' };
+    const links = [
+      new WriteEntry({ path: 'package/dist/shortcut.js', type: 'SymbolicLink', linkpath: 'index.js' }),
+      new WriteEntry({ path: 'package/dist/alias.js', type: 'Link', linkpath: 'package/dist/index.js' }),
+    ];
+    const archive = await npmArchive(manifest, { 'dist/index.js': 'entry' }, links);
+    await extractModule(archive, prefix);
+    expect(await readdir(`${prefix}-0.0.0`)).toEqual(['index.js']);
+
+    const changedManifest = { main: 'dist/shortcut.js' };
+    await extractModule(await npmArchive(changedManifest, { 'dist/shortcut.js': 'prior regular entry' }), prefix);
+    await expect(
+      extractModule(await npmArchive(changedManifest, { 'dist/index.js': 'entry' }, links), prefix),
+    ).rejects.toThrow('regular file');
   });
 
   it('rejects an incomplete gzip stream', async () => {

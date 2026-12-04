@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 
-import { prompt, type Question } from 'inquirer';
+import type { Question } from 'inquirer';
 import merge from 'lodash/merge';
 import npmRegistryFetch from 'npm-registry-fetch';
 import pacote from 'pacote';
@@ -157,7 +157,8 @@ async function readConfig(
         );
       }
 
-      const answers = await prompt(questions);
+      const { default: inquirer } = await import('inquirer');
+      const answers = await inquirer.prompt(questions);
 
       return {
         publicUrl: '.',

@@ -10,7 +10,7 @@ describe('evaluateShowWhenExpression', () => {
   });
 
   it('evaluates patient fields', () => {
-    const patient = { id: 'patient-uuid', gender: 'female' } as fhir4.Patient;
+    const patient: fhir4.Patient = { resourceType: 'Patient', id: 'patient-uuid', gender: 'female' };
 
     expect(evaluateShowWhenExpression('patient.gender === "female"', patient, [])).toBe(true);
     expect(evaluateShowWhenExpression('patient.gender === "male"', patient, [])).toBe(false);
@@ -39,8 +39,9 @@ describe('evaluateShowWhenExpression', () => {
   it('returns false rather than throwing for an invalid expression', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(() => evaluateShowWhenExpression('patient..gender', { id: 'patient-uuid' }, [])).not.toThrow();
-    expect(evaluateShowWhenExpression('patient..gender', { id: 'patient-uuid' }, [])).toBe(false);
+    const patient: fhir4.Patient = { resourceType: 'Patient', id: 'patient-uuid' };
+    expect(() => evaluateShowWhenExpression('patient..gender', patient, [])).not.toThrow();
+    expect(evaluateShowWhenExpression('patient..gender', patient, [])).toBe(false);
     expect(consoleError).toHaveBeenCalled();
 
     consoleError.mockRestore();

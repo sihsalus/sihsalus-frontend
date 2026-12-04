@@ -1319,25 +1319,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@biomejs/biome@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/biome@npm:2.6.9"
+"@biomejs/biome@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/biome@npm:2.5.15"
   dependencies:
-    "@biomejs/cli-android-arm64": "npm:2.6.9"
-    "@biomejs/cli-android-x64": "npm:2.6.9"
-    "@biomejs/cli-darwin-arm64": "npm:2.6.9"
-    "@biomejs/cli-darwin-x64": "npm:2.6.9"
-    "@biomejs/cli-linux-arm64": "npm:2.6.9"
-    "@biomejs/cli-linux-arm64-musl": "npm:2.6.9"
-    "@biomejs/cli-linux-x64": "npm:2.6.9"
-    "@biomejs/cli-linux-x64-musl": "npm:2.6.9"
-    "@biomejs/cli-win32-arm64": "npm:2.6.9"
-    "@biomejs/cli-win32-x64": "npm:2.6.9"
+    "@biomejs/cli-darwin-arm64": "npm:2.5.15"
+    "@biomejs/cli-darwin-x64": "npm:2.5.15"
+    "@biomejs/cli-linux-arm64": "npm:2.5.15"
+    "@biomejs/cli-linux-arm64-musl": "npm:2.5.15"
+    "@biomejs/cli-linux-x64": "npm:2.5.15"
+    "@biomejs/cli-linux-x64-musl": "npm:2.5.15"
+    "@biomejs/cli-win32-arm64": "npm:2.5.15"
+    "@biomejs/cli-win32-x64": "npm:2.5.15"
   dependenciesMeta:
-    "@biomejs/cli-android-arm64":
-      optional: true
-    "@biomejs/cli-android-x64":
-      optional: true
     "@biomejs/cli-darwin-arm64":
       optional: true
     "@biomejs/cli-darwin-x64":
@@ -1356,76 +1350,62 @@ __metadata:
       optional: true
   bin:
     biome: bin/biome
-  checksum: 10c0/99e748a06a55f574ab321c0e693bd89b72452b9b5762fbb600fc7a1e4fd1286da5667399f0fb09da81e5fc338e3b50a7b831579376e9980ba8bbac1a0985c4b4
+  checksum: 10c0/8c8f270eb8f11801968d064c5924cce2e0bc3f54317181486cfb9a0818048c4655bd7cbe59275633a9fe4fc92160a4fdb62fb603d80df0eebc2b6b67e52c675b
   languageName: node
   linkType: hard
 
-"@biomejs/cli-android-arm64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-android-arm64@npm:2.6.9"
-  conditions: os=android & cpu=arm64
-  languageName: node
-  linkType: hard
-
-"@biomejs/cli-android-x64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-android-x64@npm:2.6.9"
-  conditions: os=android & cpu=x64
-  languageName: node
-  linkType: hard
-
-"@biomejs/cli-darwin-arm64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-darwin-arm64@npm:2.6.9"
+"@biomejs/cli-darwin-arm64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-darwin-arm64@npm:2.5.15"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@biomejs/cli-darwin-x64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-darwin-x64@npm:2.6.9"
+"@biomejs/cli-darwin-x64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-darwin-x64@npm:2.5.15"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@biomejs/cli-linux-arm64-musl@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-linux-arm64-musl@npm:2.6.9"
+"@biomejs/cli-linux-arm64-musl@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-linux-arm64-musl@npm:2.5.15"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@biomejs/cli-linux-arm64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-linux-arm64@npm:2.6.9"
+"@biomejs/cli-linux-arm64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-linux-arm64@npm:2.5.15"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@biomejs/cli-linux-x64-musl@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-linux-x64-musl@npm:2.6.9"
+"@biomejs/cli-linux-x64-musl@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-linux-x64-musl@npm:2.5.15"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@biomejs/cli-linux-x64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-linux-x64@npm:2.6.9"
+"@biomejs/cli-linux-x64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-linux-x64@npm:2.5.15"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@biomejs/cli-win32-arm64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-win32-arm64@npm:2.6.9"
+"@biomejs/cli-win32-arm64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-win32-arm64@npm:2.5.15"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@biomejs/cli-win32-x64@npm:2.6.9":
-  version: 2.6.9
-  resolution: "@biomejs/cli-win32-x64@npm:2.6.9"
+"@biomejs/cli-win32-x64@npm:2.5.15":
+  version: 2.5.15
+  resolution: "@biomejs/cli-win32-x64@npm:2.5.15"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -4563,7 +4543,7 @@ __metadata:
     jsep: "npm:^1.6.0"
     lodash-es: "npm:^4.17.23"
     react-hook-form: "npm:^7.92.0"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     swr: "npm:2.x"
     uuid: "npm:^14.0.3"
     vite: "npm:8.4.0"
@@ -4730,7 +4710,7 @@ __metadata:
     geopattern: "npm:^1.2.3"
     lodash-es: "npm:^4.17.21"
     react-aria-components: "npm:^1.22.1"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     sass-embedded: "npm:1.108.2"
     sass-loader: "npm:17.1.1"
     vitest: "npm:^5.1.2"
@@ -6768,7 +6748,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
@@ -6869,7 +6849,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
@@ -6909,7 +6889,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^16.0.0"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass-embedded: "npm:1.108.2"
     sass-loader: "npm:17.1.1"
@@ -6948,7 +6928,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.4.0"
@@ -7030,7 +7010,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.13"
@@ -7076,7 +7056,7 @@ __metadata:
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
@@ -7150,7 +7130,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
@@ -7257,7 +7237,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     semver: "npm:^7.8.6"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.13"
@@ -7302,7 +7282,7 @@ __metadata:
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
@@ -7354,7 +7334,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-markdown: "npm:^10.1.0"
     react-mde: "npm:^11.5.0"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     turbo: "npm:^2.11.13"
@@ -7600,7 +7580,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.13"
@@ -7667,7 +7647,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
     vite: "npm:8.4.0"
     vitest: "npm:^5.1.2"
@@ -7698,7 +7678,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.4.0"
@@ -7755,7 +7735,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
     vite: "npm:8.4.0"
@@ -8427,7 +8407,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     vite: "npm:8.4.0"
     vitest: "npm:^5.1.2"
@@ -8459,7 +8439,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.4.0"
@@ -8574,7 +8554,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
@@ -8706,7 +8686,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
@@ -8764,7 +8744,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
     vite: "npm:8.4.0"
     vitest: "npm:^5.1.2"
@@ -8794,7 +8774,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     vite: "npm:8.4.0"
@@ -8835,7 +8815,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
     react-joyride: "npm:^2.8.2"
-    react-router-dom: "npm:7.18.7"
+    react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
     turbo: "npm:^2.11.13"
@@ -8881,7 +8861,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@sihsalus/sihsalus-esm@workspace:."
   dependencies:
-    "@biomejs/biome": "npm:2.6.9"
+    "@biomejs/biome": "npm:2.5.15"
     "@openmrs/esm-offline": "workspace:*"
     "@playwright/test": "npm:^1.65.1"
     "@swc/core": "npm:1.16.22"

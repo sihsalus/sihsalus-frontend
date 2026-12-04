@@ -56,7 +56,7 @@
     "test:form-builder-browser": "yarn workspace @openmrs/rspack-config build && node --test packages/tooling/scripts/form-builder.browser.spec.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.5.15",
     "@openmrs/esm-offline": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@swc/core": "1.16.22",

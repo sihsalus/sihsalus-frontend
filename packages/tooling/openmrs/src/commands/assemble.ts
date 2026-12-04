@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { prompt, type Question } from 'inquirer';
 import merge from 'lodash/merge';
@@ -9,7 +9,7 @@ import pacote from 'pacote';
 import { rimraf } from 'rimraf';
 import semver from 'semver';
 
-import { contentHash, logInfo, logWarn, untar } from '../utils';
+import { contentHash, extractModule, logInfo, logWarn } from '../utils';
 import { getNpmRegistryConfiguration } from '../utils/npmConfig';
 
 export interface AssembleArgs {
@@ -208,32 +208,6 @@ async function downloadPackage(
   }
 }
 
-async function extractFiles(buffer: Buffer, targetDir: string): Promise<[string, string]> {
-  const packageRoot = 'package';
-  const files = await untar(buffer);
-  const packageJson = JSON.parse(files[`${packageRoot}/package.json`].toString('utf8'));
-  const version = (packageJson.version as string) ?? '0.0.0';
-  const entryModule = packageJson.browser ?? packageJson.module ?? packageJson.main;
-  const fileName = basename(entryModule);
-  const sourceDir = dirname(entryModule);
-  const outputDir = `${targetDir}-${version}`;
-  await mkdir(outputDir, { recursive: true });
-
-  await Promise.all(
-    Object.keys(files)
-      .filter((m) => m.startsWith(`${packageRoot}/${sourceDir}`))
-      .map(async (m) => {
-        const content = files[m];
-        const fileName = m.replace(`${packageRoot}/${sourceDir}/`, '');
-        const targetFile = resolve(outputDir, fileName);
-        await mkdir(dirname(targetFile), { recursive: true });
-        await writeFile(targetFile, content);
-      }),
-  );
-
-  return [fileName, version];
-}
-
 export async function runAssemble(args: AssembleArgs) {
   const npmConf = getNpmRegistryConfiguration(args.registry);
   const config = await readConfig(args.mode, args.config, npmConf);
@@ -265,7 +239,7 @@ export async function runAssemble(args: AssembleArgs) {
       const tgzBuffer = await downloadPackage(esmName, esmVersion, process.cwd(), npmConf);
 
       const baseDirName = `${esmName}`.replace(/^@/, '').replace(/\//, '-');
-      const [fileName, version] = await extractFiles(tgzBuffer, resolve(args.target, baseDirName));
+      const { fileName, version } = await extractModule(tgzBuffer, resolve(args.target, baseDirName));
       const dirName = `${baseDirName}-${version}`;
 
       const appRoutes = resolve(args.target, dirName, 'routes.json');

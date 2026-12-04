@@ -105,6 +105,10 @@ npx openmrs build
 
 Assembles an import map incl. assets to provide the frontend module assets for a distribution.
 
+The interactive survey skips modules by default. For each included module,
+press Enter to use the version listed by the npm registry or enter an exact
+semantic version. Use `--mode config` for scripted assembly.
+
 Example:
 
 ```sh

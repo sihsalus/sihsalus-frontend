@@ -45,7 +45,7 @@ const defaultProps: PatientWorkspace2DefinitionProps<VisitNotesFormProps, {}> = 
     formContext: 'creating' as const,
   },
   groupProps: {
-    patient: mockPatient as unknown as fhir.Patient,
+    patient: mockPatient as unknown as fhir4.Patient,
     patientUuid: mockPatient.id,
     visitContext: {
       uuid: 'active-visit-uuid',

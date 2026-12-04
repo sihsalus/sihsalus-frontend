@@ -3,10 +3,10 @@ import { render, screen } from '@testing-library/react';
 import ConditionsDashboard from './conditions-dashboard.component';
 
 vi.mock('./conditions-detailed-summary.component', () => ({
-  default: ({ patient }: { patient: fhir.Patient }) => <div>Conditions for {patient.id}</div>,
+  default: ({ patient }: { patient: fhir4.Patient }) => <div>Conditions for {patient.id}</div>,
 }));
 
-const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-patient' };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: 'synthetic-patient' };
 
 it('opens the shared history with the same patient context', () => {
   vi.mocked(useAssignedExtensions).mockReturnValue([

@@ -14,7 +14,7 @@ export type TabConfig = {
 } & ({ slotName: string; content?: never } | { slotName?: never; content: React.ReactNode });
 
 interface TabbedDashboardProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
   titleKey: string;
   tabs: TabConfig[];

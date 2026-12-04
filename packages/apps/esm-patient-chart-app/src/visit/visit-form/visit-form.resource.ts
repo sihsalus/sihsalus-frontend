@@ -315,7 +315,7 @@ export function usePersonAttributesForVisitDefaults(patientUuid?: string) {
   );
 }
 
-export function getPatientIdentifierReferences(patient: fhir.Patient | undefined): Array<PatientIdentifierReference> {
+export function getPatientIdentifierReferences(patient: fhir4.Patient | undefined): Array<PatientIdentifierReference> {
   if (!Array.isArray(patient?.identifier)) {
     return [];
   }
@@ -388,7 +388,7 @@ export function sanitizeVisitCoverageAttributes(
 }
 
 export function getDefaultVisitAttributesFromPersonAttributes(
-  patient: fhir.Patient | undefined,
+  patient: fhir4.Patient | undefined,
   attributes: Array<PersonAttributeResponse> = [],
   mappings: Array<PersonAttributeVisitAttributeDefault> = [],
   configuredVisitAttributeUuids = new Set<string>(),
@@ -447,12 +447,12 @@ export function getDefaultVisitAttributesFromPersonAttributes(
   }, {});
 }
 
-function getOpenmrsAddressExtensionValue(address: fhir.Address | undefined, field: string) {
+function getOpenmrsAddressExtensionValue(address: fhir4.Address | undefined, field: string) {
   const addressExtension = address?.extension?.find((extension) => extension.url === addressExtensionUrl);
   return addressExtension?.extension?.find((extension) => extension.url?.split('#')[1] === field)?.valueString;
 }
 
-function getAddressFieldValue(address: fhir.Address | undefined, field: string) {
+function getAddressFieldValue(address: fhir4.Address | undefined, field: string) {
   if (!address) {
     return undefined;
   }
@@ -473,11 +473,11 @@ function getAddressFieldValue(address: fhir.Address | undefined, field: string) 
   }
 }
 
-function isBirthAddress(address: fhir.Address | undefined) {
+function isBirthAddress(address: fhir4.Address | undefined) {
   return getOpenmrsAddressExtensionValue(address, birthAddressMarkerField) === birthAddressMarker;
 }
 
-function getPatientAddress(patient: fhir.Patient | undefined, addressKind: string | undefined) {
+function getPatientAddress(patient: fhir4.Patient | undefined, addressKind: string | undefined) {
   if (addressKind === 'birth') {
     return patient?.address?.find(isBirthAddress);
   }
@@ -489,7 +489,7 @@ function getPatientAddress(patient: fhir.Patient | undefined, addressKind: strin
 }
 
 export function getDefaultVisitAttributesFromPatientAddress(
-  patient: fhir.Patient | undefined,
+  patient: fhir4.Patient | undefined,
   mappings: Array<PatientAddressVisitAttributeDefault> = [],
   configuredVisitAttributeUuids = new Set<string>(),
 ) {

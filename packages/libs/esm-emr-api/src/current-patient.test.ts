@@ -1,7 +1,7 @@
 import { type FetchResponse, openmrsFetch } from '@openmrs/esm-api';
 import { getSynchronizationItems } from '@openmrs/esm-offline';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchCurrentPatient } from './current-patient';
+import { fetchCurrentPatient, getOfflineRegistrationPatients } from './current-patient';
 
 vi.mock('@openmrs/esm-api');
 
@@ -43,13 +43,55 @@ describe('fetchPatientData', () => {
     await expect(fetchCurrentPatient('123')).resolves.toEqual(mockPatient);
   });
 
-  it('should return offline patient data when online fetch fails', async () => {
-    const mockOfflinePatient = { id: '123', name: [{ given: ['Jane'], family: 'Doe' }] };
-    mockOpenmrsFetch.mockRejectedValue(new Error('Network error'));
-    mockGetSynchronizationItems.mockResolvedValue([{ fhirPatient: mockOfflinePatient }]);
+  it.each([
+    ['M', 'male'],
+    ['F', 'female'],
+    ['O', 'other'],
+    ['U', 'unknown'],
+    ['male', 'male'],
+    ['female', 'female'],
+    ['other', 'other'],
+    ['unknown', 'unknown'],
+    [undefined, undefined],
+    ['unrecognized', undefined],
+  ])('returns a FHIR patient for an offline registration with gender %s', async (storedGender, expectedGender) => {
+    const patient = { id: '123', gender: storedGender, name: [{ given: ['Synthetic'] }] };
+    const registration = { fhirPatient: Object.freeze(patient), patient: { person: { gender: storedGender } } };
+    mockOpenmrsFetch.mockRejectedValue(new Error('Network unavailable'));
+    mockGetSynchronizationItems.mockResolvedValue([registration]);
 
-    const result = await fetchCurrentPatient('123');
-    expect(result).toEqual(mockOfflinePatient);
+    await expect(fetchCurrentPatient('123')).resolves.toEqual({
+      ...patient,
+      resourceType: 'Patient',
+      gender: expectedGender,
+    });
+    expect(registration.fhirPatient).not.toHaveProperty('resourceType');
+    expect(registration.patient.person.gender).toBe(storedGender);
+  });
+
+  it('preserves existing FHIR patient fields and skips items without an identifiable patient', async () => {
+    const patient = {
+      resourceType: 'Patient',
+      id: '123',
+      gender: 'female',
+      active: true,
+      identifier: [{ value: 'synthetic' }],
+    };
+    mockGetSynchronizationItems.mockResolvedValue([
+      {},
+      { fhirPatient: {} },
+      { fhirPatient: { resourceType: 'Practitioner', id: 'other' } },
+      { fhirPatient: patient },
+    ]);
+    await expect(getOfflineRegistrationPatients()).resolves.toEqual([patient]);
+    expect(mockGetSynchronizationItems).toHaveBeenCalledWith('patient-registration');
+  });
+
+  it('only reads the server when the caller disables local registrations', async () => {
+    const error = new Error('Network unavailable');
+    mockOpenmrsFetch.mockRejectedValue(error);
+    await expect(fetchCurrentPatient('123', undefined, false)).rejects.toBe(error);
+    expect(mockGetSynchronizationItems).not.toHaveBeenCalled();
   });
 
   it('should throw an error when both online and offline fetches fail', async () => {

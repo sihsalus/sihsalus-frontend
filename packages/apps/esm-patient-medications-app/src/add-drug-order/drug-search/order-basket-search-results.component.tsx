@@ -28,7 +28,7 @@ import { ordersEqual } from './helpers';
 import styles from './order-basket-search-results.scss';
 
 export interface OrderBasketSearchResultsProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   searchTerm: string;
   closeWorkspace: Workspace2DefinitionProps['closeWorkspace'];
   openOrderForm: (searchResult: DrugOrderBasketItem) => void;
@@ -37,7 +37,7 @@ export interface OrderBasketSearchResultsProps {
 }
 
 interface DrugSearchResultItemProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   drug: DrugSearchResult;
   openOrderForm: (searchResult: DrugOrderBasketItem) => void;
   visit: Visit;

@@ -18,7 +18,7 @@ export const addressUbigeoPathSeparator = '|';
 export const birthAddressMarkerField: AddressProperties = 'address15';
 export const birthAddressMarker = 'SIHSALUS_BIRTH_ADDRESS';
 
-function getFamilyName2(name?: fhir.HumanName): string | undefined {
+function getFamilyName2(name?: fhir4.HumanName): string | undefined {
   const matchingExtension = name?.extension?.find((extension) => extension.url === familyName2ExtensionUrl);
   return matchingExtension?.valueString ?? name?.extension?.[0]?.extension?.[0]?.valueString;
 }
@@ -119,7 +119,7 @@ export function cancelRegistration() {
   globalThis.history.back();
 }
 
-export function getFormValuesFromFhirPatient(patient: fhir.Patient) {
+export function getFormValuesFromFhirPatient(patient: fhir4.Patient) {
   const result = {} as FormValues;
   const patientName = patient.name?.[0];
   const additionalPatientName = patient.name?.[1];
@@ -142,7 +142,7 @@ export function getFormValuesFromFhirPatient(patient: fhir.Patient) {
   return result;
 }
 
-function getAddressFieldValuesFromFhirAddress(address?: fhir.Address) {
+function getAddressFieldValuesFromFhirAddress(address?: fhir4.Address) {
   const result = {};
 
   if (address) {
@@ -178,7 +178,7 @@ function getAddressFieldValuesFromFhirAddress(address?: fhir.Address) {
   return result;
 }
 
-function getOpenmrsAddressExtensionValue(address: fhir.Address | undefined, field: AddressProperties) {
+function getOpenmrsAddressExtensionValue(address: fhir4.Address | undefined, field: AddressProperties) {
   if (!address?.extension?.length) {
     return undefined;
   }
@@ -194,13 +194,13 @@ function getOpenmrsAddressExtensionValue(address: fhir.Address | undefined, fiel
   return undefined;
 }
 
-function getBirthAddressFromFhirPatient(patient: fhir.Patient) {
+function getBirthAddressFromFhirPatient(patient: fhir4.Patient) {
   return patient.address?.find(
     (address) => getOpenmrsAddressExtensionValue(address, birthAddressMarkerField) === birthAddressMarker,
   );
 }
 
-function getResidenceAddressFromFhirPatient(patient: fhir.Patient) {
+function getResidenceAddressFromFhirPatient(patient: fhir4.Patient) {
   return (
     patient.address?.find(
       (address) =>
@@ -214,7 +214,7 @@ function getResidenceAddressFromFhirPatient(patient: fhir.Patient) {
 }
 
 export function getAddressFieldValuesFromFhirPatient(
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   addressKind: 'residence' | 'birth' = 'residence',
 ) {
   const address =
@@ -222,7 +222,7 @@ export function getAddressFieldValuesFromFhirPatient(
   return getAddressFieldValuesFromFhirAddress(address);
 }
 
-export function getPatientUuidMapFromFhirPatient(patient: fhir.Patient): PatientUuidMapType {
+export function getPatientUuidMapFromFhirPatient(patient: fhir4.Patient): PatientUuidMapType {
   const patientName = patient.name?.[0];
   const additionalPatientName = patient.name?.[1];
   const residenceAddress = getResidenceAddressFromFhirPatient(patient);
@@ -236,7 +236,7 @@ export function getPatientUuidMapFromFhirPatient(patient: fhir.Patient): Patient
   };
 }
 
-export function getPatientIdentifiersFromFhirPatient(patient: fhir.Patient): Array<PatientIdentifier> {
+export function getPatientIdentifiersFromFhirPatient(patient: fhir4.Patient): Array<PatientIdentifier> {
   return (patient.identifier ?? []).map((identifier) => {
     return {
       uuid: identifier.id,
@@ -245,7 +245,7 @@ export function getPatientIdentifiersFromFhirPatient(patient: fhir.Patient): Arr
   });
 }
 
-export function getPhonePersonAttributeValueFromFhirPatient(patient: fhir.Patient) {
+export function getPhonePersonAttributeValueFromFhirPatient(patient: fhir4.Patient) {
   const result = {};
   const phone = patient.telecom?.find((contact) => contact.system === 'phone')?.value;
   if (phone) {

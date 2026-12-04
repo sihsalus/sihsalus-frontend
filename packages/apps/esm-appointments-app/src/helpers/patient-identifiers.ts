@@ -76,7 +76,7 @@ function fromOpenmrsIdentifier(identifier: Identifier): ExportIdentifier | null 
   return value && type ? { ...type, value } : null;
 }
 
-function fromFhirIdentifier(identifier: fhir.Identifier): ExportIdentifier | null {
+function fromFhirIdentifier(identifier: fhir4.Identifier): ExportIdentifier | null {
   const value = identifier.value?.trim();
   const type = resolveIdentifierType([
     identifier.type?.text,
@@ -93,7 +93,7 @@ function fromFhirIdentifier(identifier: fhir.Identifier): ExportIdentifier | nul
  */
 export function formatPatientIdentifiers(
   openmrsIdentifiers: Array<Identifier> | null | undefined = [],
-  fhirIdentifiers: Array<fhir.Identifier> | null | undefined = [],
+  fhirIdentifiers: Array<fhir4.Identifier> | null | undefined = [],
   fallbackIdentifier?: string | null,
 ): string {
   const identifiers = [
@@ -125,7 +125,7 @@ export function formatPatientIdentifiers(
  */
 export function formatCivilDocumentIdentifier(
   openmrsIdentifiers: Array<Identifier> | null | undefined = [],
-  fhirIdentifiers: Array<fhir.Identifier> | null | undefined = [],
+  fhirIdentifiers: Array<fhir4.Identifier> | null | undefined = [],
   documentTypeLabels: Readonly<Partial<Record<string, string>>> = {},
 ): string {
   const identifier = [

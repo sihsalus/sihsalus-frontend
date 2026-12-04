@@ -17,7 +17,7 @@ describe('useQueueLocations', () => {
       ],
       error: undefined,
       isLoading: false,
-    } as unknown as ReturnType<typeof useFhirFetchAll<fhir.Location>>);
+    } as unknown as ReturnType<typeof useFhirFetchAll<fhir4.Location>>);
 
     const { result } = renderHook(() => useQueueLocations());
 
@@ -36,7 +36,7 @@ describe('useQueueLocations', () => {
       data: undefined,
       error,
       isLoading: true,
-    } as unknown as ReturnType<typeof useFhirFetchAll<fhir.Location>>);
+    } as unknown as ReturnType<typeof useFhirFetchAll<fhir4.Location>>);
 
     const { result } = renderHook(() => useQueueLocations());
 
@@ -50,7 +50,7 @@ describe('isVisitLocation', () => {
   it.each([
     { resourceType: 'Location', meta: { tag: [{ code: ' VISIT LOCATION ' }] } },
     { resourceType: 'Location', meta: { tag: [{ name: 'Visit Location' }] } },
-  ] as Array<fhir.Location>)('recognizes the Visit Location tag by code or name regardless of case', (location) => {
+  ] as Array<fhir4.Location>)('recognizes the Visit Location tag by code or name regardless of case', (location) => {
     expect(isVisitLocation(location)).toBe(true);
   });
 
@@ -58,7 +58,7 @@ describe('isVisitLocation', () => {
     const location = {
       resourceType: 'Location',
       meta: { tag: [{ code: 'Queue Location' }] },
-    } as fhir.Location;
+    } as fhir4.Location;
 
     expect(isVisitLocation(location)).toBe(false);
   });

@@ -100,7 +100,7 @@ const MaternalEpisodeSummary: React.FC<{ patientUuid: string }> = ({ patientUuid
 };
 
 interface Props {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
 }
 

@@ -132,10 +132,10 @@ type UseOrderBasketReturn<T, U> = {
  *  in every usage of useOrderBasket with a grouping key.
  */
 export function useOrderBasket<T extends OrderBasketItem>(): UseOrderBasketReturn<T, undefined>;
-export function useOrderBasket<T extends OrderBasketItem>(patient: fhir.Patient): UseOrderBasketReturn<T, undefined>;
+export function useOrderBasket<T extends OrderBasketItem>(patient: fhir4.Patient): UseOrderBasketReturn<T, undefined>;
 export function useOrderBasket<T extends OrderBasketItem>(grouping: string): UseOrderBasketReturn<T, string>;
 export function useOrderBasket<T extends OrderBasketItem>(
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   grouping: string,
 ): UseOrderBasketReturn<T, string>;
 export function useOrderBasket<T extends OrderBasketItem>(
@@ -143,12 +143,12 @@ export function useOrderBasket<T extends OrderBasketItem>(
   postDataPrepFunction: PostDataPrepFunction,
 ): UseOrderBasketReturn<T, string>;
 export function useOrderBasket<T extends OrderBasketItem>(
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   grouping: string,
   postDataPrepFunction: PostDataPrepFunction,
 ): UseOrderBasketReturn<T, string>;
 export function useOrderBasket<T extends OrderBasketItem>(
-  patientOrGrouping?: fhir.Patient | string | null,
+  patientOrGrouping?: fhir4.Patient | string | null,
   groupingOrPostDataPrepFunction?: string | PostDataPrepFunction,
   maybePostDataPrepFunction?: PostDataPrepFunction,
 ): UseOrderBasketReturn<T, string | undefined> {

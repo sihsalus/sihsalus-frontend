@@ -15,7 +15,7 @@ interface DrugBrowseProps {
   conceptSetsError?: Error;
   openOrderForm: (searchResult: DrugOrderBasketItem) => void;
   closeWorkspace: Workspace2DefinitionProps['closeWorkspace'];
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visit: Visit;
 }
 

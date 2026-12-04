@@ -8,7 +8,7 @@ import React, { useMemo } from 'react';
 const translationNamespace = '@sihsalus/esm-salud-materna-app';
 
 export interface FamilyPlanningProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 

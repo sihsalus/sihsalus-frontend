@@ -9,7 +9,7 @@ import FormsDashboard from './forms-dashboard.component';
 
 void React;
 
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 
 vi.mock('../hooks/use-forms', () => ({

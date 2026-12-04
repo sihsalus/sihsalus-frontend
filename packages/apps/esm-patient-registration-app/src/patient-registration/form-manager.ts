@@ -10,7 +10,7 @@ import {
   translateFrom,
   userHasAccess,
 } from '@openmrs/esm-framework';
-import { formatCalendarDate, parsePatientBirthdate } from '@openmrs/esm-utils';
+import { formatCalendarDate, parsePatientBirthdate, toFhirAdministrativeGender } from '@openmrs/esm-utils';
 import { type RegistrationConfig } from '../config-schema';
 import { moduleName, patientRegistration } from '../constants';
 import {
@@ -1459,14 +1459,8 @@ export class FormManager {
     };
   }
 
-  static mapPatientToFhirPatient(patient: Partial<Patient>, config?: RegistrationConfig): fhir.Patient {
-    // Important:
-    // When changing this code, ideally assume that `patient` can be missing any attribute.
-    // The `fhir.Patient` provides us with the benefit that all properties are nullable and thus
-    // not required (technically, at least). -> Even if we cannot map some props here, we still
-    // provide a valid fhir.Patient object. The various patient chart modules should be able to handle
-    // such missing props correctly (and should be updated if they don't).
-
+  static mapPatientToFhirPatient(patient: Partial<Patient>, config?: RegistrationConfig): fhir4.Patient {
+    // Offline registrations can have sparse demographics. Preserve missing values.
     // Mapping inspired by:
     // https://github.com/openmrs/openmrs-module-fhir/blob/669b3c52220bb9abc622f815f4dc0d8523687a57/api/src/main/java/org/openmrs/module/fhir/api/util/FHIRPatientUtil.java#L36
     // https://github.com/openmrs/openmrs-esm-patient-management/blob/94e6f637fb37cf4984163c355c5981ea6b8ca38c/packages/esm-patient-search-app/src/patient-search-result/patient-search-result.component.tsx#L21
@@ -1503,8 +1497,9 @@ export class FormManager {
     ].filter(Boolean);
 
     return {
+      resourceType: 'Patient',
       id: patient.uuid,
-      gender: patient.person?.gender,
+      gender: toFhirAdministrativeGender(patient.person?.gender),
       birthDate: patient.person?.birthdate,
       deceasedBoolean: patient.person?.dead,
       deceasedDateTime: patient.person?.deathDate,

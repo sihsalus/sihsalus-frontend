@@ -27,7 +27,7 @@ const patient = {
   ],
   name: [{ text: 'Lucia Quispe' }],
   resourceType: 'Patient',
-} as fhir.Patient;
+} as fhir4.Patient;
 
 describe('SihsalusPatientInfo', () => {
   beforeEach(() => {
@@ -56,7 +56,7 @@ describe('SihsalusPatientInfo', () => {
           value: 'CE-1234',
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     render(<SihsalusPatientInfo patient={patientWithoutDni} renderedFrom="patient-search" />);
 

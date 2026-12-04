@@ -134,7 +134,7 @@ const OfflineActions: React.FC<OfflineActionsProps> = ({ patientUuid }) => {
   );
 };
 
-function getSyncItemsWithPatient(syncItems: Array<SyncItem> = [], patients: Array<fhir.Patient> = []) {
+function getSyncItemsWithPatient(syncItems: Array<SyncItem> = [], patients: Array<fhir4.Patient> = []) {
   return syncItems.map((item) => ({
     item,
     patient: patients.find((patient) => patient?.id === item.descriptor?.patientUuid),

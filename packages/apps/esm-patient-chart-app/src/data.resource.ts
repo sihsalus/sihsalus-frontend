@@ -35,7 +35,7 @@ export function useCausesOfDeath() {
   };
 }
 
-export function usePatientDeceasedStatus(patient: fhir.Patient) {
+export function usePatientDeceasedStatus(patient: fhir4.Patient) {
   return {
     deathDate: patient?.deceasedDateTime,
     isDead: patient?.deceasedBoolean ?? Boolean(patient?.deceasedDateTime),

@@ -15,7 +15,7 @@ vi.mock('@openmrs/esm-emr-api', () => ({
 }));
 
 // Helper to create a mock patient
-function createMockPatient(id: string): fhir.Patient {
+function createMockPatient(id: string): fhir4.Patient {
   return {
     resourceType: 'Patient',
     id,

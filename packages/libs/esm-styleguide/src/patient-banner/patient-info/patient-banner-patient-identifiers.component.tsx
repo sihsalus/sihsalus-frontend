@@ -8,12 +8,12 @@ import styles from './patient-banner-patient-info.module.scss';
 
 interface IdentifiersProps {
   showIdentifierLabel: boolean;
-  type: fhir.CodeableConcept | undefined;
+  type: fhir4.CodeableConcept | undefined;
   value: string | undefined;
 }
 
 interface PatientBannerPatientIdentifiersProps {
-  identifiers: fhir.Identifier[] | undefined;
+  identifiers: fhir4.Identifier[] | undefined;
   showIdentifierLabel: boolean;
 }
 
@@ -40,7 +40,7 @@ function SecondaryIdentifier({ showIdentifierLabel, type, value }: IdentifiersPr
   );
 }
 
-function isDniIdentifier(identifier: fhir.Identifier) {
+function isDniIdentifier(identifier: fhir4.Identifier) {
   const type = identifier.type;
   const typeText = type?.text?.trim().toLowerCase();
   const coding = type?.coding?.[0];

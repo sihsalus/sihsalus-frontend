@@ -119,7 +119,7 @@ export interface FormRendererProps {
   encounterUuid?: string;
   formUuid: string;
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visit?: Visit;
   visitUuid?: string;
   hideControls?: boolean;

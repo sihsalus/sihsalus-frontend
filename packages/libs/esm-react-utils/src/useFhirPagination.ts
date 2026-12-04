@@ -24,15 +24,15 @@ import {
  * @param options The options object
  * @returns
  */
-export function useFhirPagination<T extends fhir.ResourceBase>(
+export function useFhirPagination<T extends fhir4.Resource>(
   url: string | URL,
   pageSize: number,
-  options: UseServerPaginationOptions<fhir.Bundle> = {},
+  options: UseServerPaginationOptions<fhir4.Bundle> = {},
 ) {
-  return useServerPagination<T, fhir.Bundle>(url, pageSize, getFhirServerPaginationHandlers<T>(), options);
+  return useServerPagination<T, fhir4.Bundle>(url, pageSize, getFhirServerPaginationHandlers<T>(), options);
 }
 
-type FhirServerPaginationHandlers<T> = ServerPaginationHandlers<T, fhir.Bundle>;
+type FhirServerPaginationHandlers<T> = ServerPaginationHandlers<T, fhir4.Bundle>;
 export function getFhirServerPaginationHandlers<T>(): FhirServerPaginationHandlers<T> {
   return {
     getPaginatedUrl: (url: string | URL, limit: number, startIndex: number) => {

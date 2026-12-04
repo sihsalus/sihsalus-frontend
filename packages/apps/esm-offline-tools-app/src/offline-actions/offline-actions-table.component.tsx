@@ -35,7 +35,7 @@ import styles from './offline-actions-table.styles.scss';
 
 export interface SyncItemWithPatient {
   item: SyncItem;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 }
 
 type OfflineActionsTableHeaders = 'createdOn' | 'patient' | 'action' | 'error';

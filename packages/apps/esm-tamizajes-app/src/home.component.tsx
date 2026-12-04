@@ -67,7 +67,7 @@ const Home: React.FC = () => {
         initialQuery: '',
         onPatientSelected(
           patientUuid: string,
-          _patient: fhir.Patient,
+          _patient: fhir4.Patient,
           _launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
           closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
         ) {

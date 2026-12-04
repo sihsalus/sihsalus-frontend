@@ -6,7 +6,7 @@ import styles from './visit-tag.scss';
 
 interface VisitTagProps {
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 function VisitTag({ patientUuid, patient }: VisitTagProps) {

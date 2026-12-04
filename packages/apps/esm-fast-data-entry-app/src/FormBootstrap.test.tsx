@@ -47,7 +47,7 @@ describe('FormBootstrap', () => {
     mockUseGetPatient.mockReturnValue({
       id: 'patient-1',
       name: [{ given: ['Ada'], family: 'Lovelace' }],
-    } as fhir.Patient);
+    } as fhir4.Patient);
   });
 
   afterEach(() => {

@@ -12,7 +12,7 @@ import styles from './patient-banner.scss';
 import { SihsalusPatientInfo } from './sihsalus-patient-info.component';
 
 interface PatientBannerProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid: string;
   hideActionsOverflow?: boolean;
 }

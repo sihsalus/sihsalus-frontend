@@ -30,7 +30,7 @@ export interface LegacyPatientWorkspaceProps extends DefaultWorkspaceProps {
 export type DefaultPatientWorkspaceProps = LegacyPatientWorkspaceProps;
 
 export interface PatientWorkspaceGroupProps {
-  patient: fhir.Patient | null;
+  patient: fhir4.Patient | null;
   patientUuid: string;
   visitContext: Visit | null;
   mutateVisitContext: (() => void) | null;

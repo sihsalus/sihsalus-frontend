@@ -23,11 +23,11 @@ import { neonatalCarePrivilege, neonatalFluidBalanceSlot } from '../constants';
 import { wellChildCareNavGroup } from '../dashboard.meta';
 
 export interface NeonatalCareProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 
-function NeonatalCareTabs({ patient, patientUuid }: { patient: fhir.Patient; patientUuid: string }) {
+function NeonatalCareTabs({ patient, patientUuid }: { patient: fhir4.Patient; patientUuid: string }) {
   const translationNamespace = '@sihsalus/esm-cred-app';
   const tabs: TabConfig[] = useMemo(
     () => [
@@ -85,7 +85,7 @@ function NeonatalCareTabs({ patient, patientUuid }: { patient: fhir.Patient; pat
   );
 }
 
-function EnrolledNeonatalCare({ patient, patientUuid }: { patient: fhir.Patient; patientUuid: string }) {
+function EnrolledNeonatalCare({ patient, patientUuid }: { patient: fhir4.Patient; patientUuid: string }) {
   const { t } = useTranslation('@sihsalus/esm-cred-app');
   const { activePatientEnrollment, isLoading, error } = usePatientEnrollment(patientUuid);
 

@@ -30,7 +30,7 @@ vi.mock('@openmrs/esm-framework', async () => ({
   userHasAccess: vi.fn(),
 }));
 
-const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-contract-patient', birthDate: '1990-01-01' };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: 'synthetic-contract-patient', birthDate: '1990-01-01' };
 function originalCondition(): OpenmrsCondition {
   return {
     uuid: 'synthetic-original-condition',

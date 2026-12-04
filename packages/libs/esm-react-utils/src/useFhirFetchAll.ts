@@ -16,9 +16,9 @@ import { type UseServerInfiniteReturnObject } from './useOpenmrsInfinite';
  * @param options The options object
  * @returns a UseFhirInfiniteReturnObject object
  */
-export function useFhirFetchAll<T extends fhir.ResourceBase>(
+export function useFhirFetchAll<T extends fhir4.Resource>(
   url: string | URL,
-  options: UseServerFetchAllOptions<fhir.Bundle> = {},
-): UseServerInfiniteReturnObject<T, fhir.Bundle> {
-  return useServerFetchAll<T, fhir.Bundle>(url, getFhirServerPaginationHandlers(), options);
+  options: UseServerFetchAllOptions<fhir4.Bundle> = {},
+): UseServerInfiniteReturnObject<T, fhir4.Bundle> {
+  return useServerFetchAll<T, fhir4.Bundle>(url, getFhirServerPaginationHandlers(), options);
 }

@@ -30,7 +30,7 @@ vi.mock('../../../esm-patient-conditions-app/src/conditions/conditions.resource'
   useConditions: vi.fn(),
 }));
 
-const syntheticPatient: fhir.Patient = {
+const syntheticPatient: fhir4.Patient = {
   resourceType: 'Patient',
   id: 'synthetic-patient',
 };
@@ -88,7 +88,7 @@ describe('Consulta Externa integration with Antecedents', () => {
     } as ReturnType<typeof useSession>);
     vi.mocked(ExtensionSlot).mockImplementation(({ name, state }) =>
       name === 'consulta-externa-antecedents-slot' ? (
-        <ConditionsDetailedSummary patient={state.patient as fhir.Patient} />
+        <ConditionsDetailedSummary patient={state.patient as fhir4.Patient} />
       ) : null,
     );
     vi.mocked(useConditions).mockReturnValue({

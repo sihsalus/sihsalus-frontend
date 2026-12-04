@@ -15,7 +15,7 @@ const patientBannerSlotContext = {
 };
 
 interface PatientBannerPatientInfoProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 
   /**
    * A unique string to identify where the PatientInfo is rendered from.

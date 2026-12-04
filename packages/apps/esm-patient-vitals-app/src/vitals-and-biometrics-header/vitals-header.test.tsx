@@ -154,7 +154,7 @@ describe('VitalsHeader', () => {
   });
 
   it('does not present historical MUAC as applicable for an adult patient', async () => {
-    renderWithSwr(<VitalsHeader {...testProps} patient={mockFhirPatient as fhir.Patient} />);
+    renderWithSwr(<VitalsHeader {...testProps} patient={mockFhirPatient as fhir4.Patient} />);
 
     await waitForLoadingToFinish();
     expect(screen.queryByText(/^MUAC$/i)).not.toBeInTheDocument();
@@ -430,7 +430,7 @@ describe('VitalsHeader', () => {
     const minorPatient = {
       ...mockFhirPatient,
       birthDate: '2020-01-01',
-    } as fhir.Patient;
+    } as fhir4.Patient;
     renderWithSwr(<VitalsHeader {...testProps} patient={minorPatient} />);
     await waitForLoadingToFinish();
 

@@ -13,7 +13,7 @@ import { type ConfigObject, configSchema } from '../config-schema';
 import ConsultaExternaAntecedents from './consulta-externa-antecedents.component';
 
 const grantedPrivileges = new Set<string>();
-const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-patient-uuid' };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: 'synthetic-patient-uuid' };
 const conditionsPrivilege = 'app:hoja.clinica.condiciones';
 const socialPrivilege = 'app:hoja.clinica.historiaSocial';
 const slotName = 'consulta-externa-antecedents-slot';
@@ -140,7 +140,7 @@ describe('ConsultaExternaAntecedents', () => {
 
   it('updates the extension state when the patient changes', () => {
     const { rerender } = render(<ConsultaExternaAntecedents patientUuid={patient.id} />);
-    const nextPatient: fhir.Patient = { resourceType: 'Patient', id: 'next-synthetic-patient' };
+    const nextPatient: fhir4.Patient = { resourceType: 'Patient', id: 'next-synthetic-patient' };
     vi.mocked(usePatient).mockReturnValue({
       patient: nextPatient,
       patientUuid: nextPatient.id,

@@ -62,7 +62,8 @@ const PatientSearchComponent: React.FC<PatientSearchComponentProps> = ({
   const handlePageChange = useCallback(
     (page: number) => {
       goTo(page);
-      resultsTopRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      resultsTopRef.current?.scrollIntoView?.({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
     },
     [goTo],
   );

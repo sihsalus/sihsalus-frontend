@@ -20,6 +20,7 @@ describe('untar', () => {
 
       expect(files['package/package.json'].toString('utf8')).toBe(manifest);
       expect(files['package/dist/image.bin']).toEqual(image);
+      expect(Object.keys(files)).toHaveLength(2);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

@@ -7,7 +7,9 @@ export interface PackageFiles {
 export async function untar(archive: Buffer): Promise<PackageFiles> {
   const files: PackageFiles = {};
   for await (const entry of entries(archive)) {
-    files[entry.path] = Buffer.from(await entry.bytes());
+    if (entry.type !== 'Directory') {
+      files[entry.path] = Buffer.from(await entry.bytes());
+    }
   }
   return files;
 }

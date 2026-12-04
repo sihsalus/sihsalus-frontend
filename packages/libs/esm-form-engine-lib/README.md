@@ -348,6 +348,12 @@ catalog. It appears next to a visible provider question when available, otherwis
 in its own visible section. Existing role questions, their restrictions and the
 stored form UUID/version remain unchanged. A schema with no visible editable page
 gets a separate role page; form-level readonly still applies.
+A hidden, disabled or read-only role question keeps its content-defined restrictions.
+New encounters use the role supplied by that question’s configured default or
+calculation, or the existing catalog default. In edit mode a managed role must
+match a recorded association for the same provider. If the form cannot resolve
+the role, validation keeps the entries and asks the user to contact the form
+administrator. Granting manual role selection requires a change by the form owner.
 Schema previews do not acquire this runtime field or its metadata lookup.
 
 Submission rejects a missing or blank role before identifier, attribute, program

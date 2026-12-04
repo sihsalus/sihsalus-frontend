@@ -21,6 +21,8 @@
   "encounterRoleHelp": "Seleccione el rol del profesional responsable de esta atención.",
   "encounterRoleRequired": "Seleccione el rol del profesional en esta atención",
   "encounterRoleRequiredDescription": "El registro clínico no se ha guardado. Seleccione un rol y vuelva a guardar. Los datos ingresados se conservan en el formulario.",
+  "encounterRoleUnavailable": "El formulario no pudo determinar el rol del profesional",
+  "encounterRoleUnavailableDescription": "Los datos ingresados se conservan en el formulario. Solicite al responsable del formulario que revise cómo se asigna el rol antes de guardar.",
   "errorLoadingClinicalForm": "No se pudo cargar el formulario clínico",
   "errorLoadingClinicalFormDescription": "Este formulario no se puede abrir ni guardar. Ciérrelo y vuelva a intentarlo.",
   "errorLoadingEncounter": "No se pudo cargar la atención clínica existente",

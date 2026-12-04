@@ -1,6 +1,7 @@
 import { translateFrom } from '@openmrs/esm-framework';
 import { formEngineAppName } from '../../globals';
 import { type FormField, type FormSchema } from '../../types';
+import { isTrue } from '../../utils/boolean-utils';
 
 /** Legacy schemas may identify the provider without offering a way to select their encounter role. */
 export function ensureEncounterRoleField(schema: FormSchema): void {
@@ -70,4 +71,8 @@ export function ensureEncounterRoleField(schema: FormSchema): void {
       questions: [roleField],
     });
   }
+}
+
+export function isManagedEncounterRole(field: FormField | undefined): boolean {
+  return Boolean(field && (field.isHidden || field.isParentHidden || field.isDisabled || isTrue(field.readonly)));
 }

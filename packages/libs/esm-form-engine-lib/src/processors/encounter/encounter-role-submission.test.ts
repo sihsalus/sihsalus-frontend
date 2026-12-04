@@ -1,6 +1,8 @@
+import { showSnackbar } from '@openmrs/esm-framework';
 import { EncounterProviderAdapter } from '../../adapters/encounter-provider-adapter';
 import { EncounterRoleAdapter } from '../../adapters/encounter-role-adapter';
 import { saveEncounter } from '../../api';
+import { validateForm } from '../../provider/form-factory-helper';
 import { type FormContextProps } from '../../provider/form-provider';
 import { DefaultFormSchemaTransformer } from '../../transformers/default-schema-transformer';
 import { type FormField, type FormSchema, type OpenmrsEncounter } from '../../types';
@@ -10,6 +12,11 @@ vi.mock('@openmrs/esm-framework', () => ({
   showSnackbar: vi.fn(),
   translateFrom: (_app: string, _key: string, fallback: string) => fallback,
 }));
+vi.mock('@openmrs/esm-framework/src/internal', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@openmrs/esm-framework/src/internal')>()),
+  ...(await import('../../../../esm-expression-evaluator/src')),
+}));
+vi.mock('../../registry/registry', () => ({ getRegisteredExpressionHelpers: () => ({}) }));
 vi.mock('../../api', () => ({
   saveEncounter: vi.fn(async (_abort: unknown, encounter: OpenmrsEncounter) => ({
     data: encounter,
@@ -121,6 +128,134 @@ describe('encounter role submission for schemas without an encounter role (#409)
     context.processor.prepareFormSchema(context.formJson);
     const fields = context.formJson.pages.flatMap((page) => page.sections.flatMap((section) => section.questions));
     expect(fields.filter((field) => field.type === 'encounterRole').map((field) => field.id)).toEqual(['credRole']);
+  });
+
+  it.each([{ isHidden: true }, { isParentHidden: true }, { readonly: 'true' }, { isDisabled: true }])(
+    'explains an unavailable role at validation and blocks direct submission (%o)',
+    async (restriction) => {
+      const context = createContext([
+        {
+          id: 'managedRole',
+          type: 'encounterRole',
+          required: true,
+          questionOptions: { rendering: 'encounter-role' },
+        },
+      ]);
+      const field = context.formFields.find((field) => field.id === 'managedRole');
+      Object.assign(field, restriction);
+      // An earlier user choice can remain in state after a conditional question disappears.
+      EncounterRoleAdapter.transformFieldValue(field, 'previous-choice', context);
+      context.methods = { getValues: vi.fn(() => 'previous-choice') } as unknown as FormContextProps['methods'];
+      expect(validateForm(context)).toBe(false);
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'The form could not determine the professional’s role' }),
+      );
+      await expect(context.processor.processSubmission(context, new AbortController())).rejects.toMatchObject({
+        descriptor: { title: 'The form could not determine the professional’s role' },
+      });
+      expect(context.formFields.filter((field) => field.type === 'encounterRole')).toHaveLength(1);
+      expect(saveEncounter).not.toHaveBeenCalled();
+    },
+  );
+
+  it('uses the initialized role governed by the schema without requiring an editable selector', async () => {
+    const context = createContext([
+      {
+        id: 'managedRole',
+        type: 'encounterRole',
+        readonly: 'true',
+        questionOptions: { rendering: 'encounter-role', defaultValue: 'configured-role' },
+      },
+    ]);
+    context.formFieldAdapters = { encounterRole: EncounterRoleAdapter, encounterProvider: EncounterProviderAdapter };
+    context.formFieldValidators = {};
+    const values = await context.processor.getInitialValues(context);
+    expect(values.managedRole).toBe('configured-role');
+    context.methods = {
+      getValues: vi.fn((id) => (id ? values[id] : values)),
+    } as unknown as FormContextProps['methods'];
+    expect(validateForm(context)).toBe(true);
+    await context.processor.processSubmission(context, new AbortController());
+    expect(saveEncounter).toHaveBeenCalledWith(
+      expect.any(AbortController),
+      expect.objectContaining({
+        encounterProviders: [{ provider: 'synthetic-provider', encounterRole: 'configured-role' }],
+      }),
+      undefined,
+    );
+  });
+
+  it('accepts a role calculated by content and rejects a previous manual selection after the field becomes restricted', async () => {
+    const context = createContext([
+      {
+        id: 'managedRole',
+        type: 'encounterRole',
+        readonly: true,
+        questionOptions: { rendering: 'encounter-role', calculate: { calculateExpression: "'calculated-role'" } },
+      },
+    ]);
+    context.formFieldAdapters = { encounterRole: EncounterRoleAdapter, encounterProvider: EncounterProviderAdapter };
+    const values = await context.processor.getInitialValues(context);
+    expect(values.managedRole).toBe('calculated-role');
+    const getFieldState = vi.fn().mockReturnValue({ isDirty: false });
+    context.methods = {
+      getFieldState,
+      getValues: vi.fn((id) => (id ? values[id] : values)),
+    } as unknown as FormContextProps['methods'];
+    await context.processor.processSubmission(context, new AbortController());
+    expect(saveEncounter).toHaveBeenCalledWith(
+      expect.any(AbortController),
+      expect.objectContaining({
+        encounterProviders: [{ provider: 'synthetic-provider', encounterRole: 'calculated-role' }],
+      }),
+      undefined,
+    );
+    getFieldState.mockReturnValue({ isDirty: true });
+    await expect(context.processor.processSubmission(context, new AbortController())).rejects.toMatchObject({
+      descriptor: { title: 'The form could not determine the professional’s role' },
+    });
+    expect(saveEncounter).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves a managed historical pair and blocks reassignment to a different provider', async () => {
+    const context = createContext([
+      {
+        id: 'managedRole',
+        type: 'encounterRole',
+        readonly: true,
+        questionOptions: { rendering: 'encounter-role' },
+      },
+    ]);
+    const original = {
+      uuid: 'synthetic-encounter',
+      visit: { uuid: 'synthetic-visit' },
+      patient: { uuid: 'synthetic-patient' },
+      form: { uuid: 'synthetic-form' },
+      encounterProviders: [{ provider: { uuid: 'historical-provider' }, encounterRole: { uuid: 'historical-role' } }],
+    };
+    context.sessionMode = 'edit';
+    context.formJson.encounter = original.uuid;
+    context.domainObjectValue = original as never;
+    context.formFieldAdapters = { encounterRole: EncounterRoleAdapter, encounterProvider: EncounterProviderAdapter };
+    const values = await context.processor.getInitialValues(context);
+    expect(values).toMatchObject({ professional: 'historical-provider', managedRole: 'historical-role' });
+    context.methods = {
+      getValues: vi.fn((id) => (id ? values[id] : values)),
+    } as unknown as FormContextProps['methods'];
+    await context.processor.processSubmission(context, new AbortController());
+    expect(saveEncounter).toHaveBeenCalledWith(
+      expect.any(AbortController),
+      expect.objectContaining({
+        encounterProviders: original.encounterProviders,
+      }),
+      original.uuid,
+    );
+    const provider = context.formFields.find((field) => field.type === 'encounterProvider');
+    EncounterProviderAdapter.transformFieldValue(provider, 'another-provider', context);
+    await expect(context.processor.processSubmission(context, new AbortController())).rejects.toMatchObject({
+      descriptor: { title: 'The form could not determine the professional’s role' },
+    });
+    expect(saveEncounter).toHaveBeenCalledTimes(1);
   });
 
   it('preserves the encounter, visit and provider-role association when reopening and saving', async () => {

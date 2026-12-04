@@ -21,6 +21,8 @@
   "encounterRoleHelp": "Select the role of the professional responsible for this encounter.",
   "encounterRoleRequired": "Select the professional’s role in this encounter",
   "encounterRoleRequiredDescription": "The clinical record has not been saved. Select a role and save again. Your entries remain in the form.",
+  "encounterRoleUnavailable": "The form could not determine the professional’s role",
+  "encounterRoleUnavailableDescription": "Your entries remain in the form. Ask the form administrator to check how the role is assigned before saving.",
   "errorLoadingClinicalForm": "The clinical form could not be loaded",
   "errorLoadingClinicalFormDescription": "This form cannot be opened or saved. Close it and try again.",
   "errorLoadingEncounter": "The existing clinical record could not be loaded",

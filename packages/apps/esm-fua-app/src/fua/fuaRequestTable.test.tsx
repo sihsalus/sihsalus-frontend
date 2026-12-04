@@ -21,7 +21,7 @@ const request: FuaRequest = {
 };
 
 const emptyMessage = 'No se encontraron solicitudes FUA';
-const listRequests = vi.fn<() => Promise<Array<FuaRequest>>>();
+const listRequests = vi.fn<() => Promise<unknown>>();
 const updateStatus = vi.fn<() => Promise<void>>();
 const pdfWithSignature = '%PDF-1.4\n% synthetic document\n%%EOF';
 let pdfBody: string;
@@ -104,6 +104,27 @@ describe('FUA request table', () => {
     renderTable();
     expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
     listRequests.mockRejectedValueOnce(new Error('synthetic refresh failure'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron actualizar las solicitudes FUA');
+    expect(screen.getByRole('cell', { name: '42' })).toBeInTheDocument();
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+  });
+
+  it('offers a retry for a malformed response and accepts a wrapped results list', async () => {
+    listRequests.mockResolvedValueOnce({ results: null }).mockResolvedValueOnce({ results: [request] });
+    renderTable();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar las solicitudes FUA');
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
+  });
+
+  it('retains the last valid rows when a refresh returns an unexpected response', async () => {
+    renderTable();
+    expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
+    listRequests.mockResolvedValueOnce({ message: 'synthetic invalid response' });
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron actualizar las solicitudes FUA');

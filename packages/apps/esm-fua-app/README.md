@@ -13,6 +13,8 @@ Microfrontend para OpenMRS 3.x que implementa la UI del Formato Único de Atenci
 
 En **FUAs solicitados**, un fallo de carga permite reintentar. Si falla una
 actualización, la tabla indica que está mostrando los últimos datos disponibles.
+La tabla acepta la lista de solicitudes directamente o dentro de `results`.
+Si el servidor devuelve otro formato, se muestra el aviso de carga correspondiente.
 **Descargar FUA** comprueba que la respuesta del generador empiece con la
 cabecera `%PDF-` antes de iniciar la descarga y solicitar el cambio de estado.
 

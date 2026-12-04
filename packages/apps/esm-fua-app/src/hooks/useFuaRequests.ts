@@ -48,17 +48,17 @@ export interface UseFuaRequestsParams {
   excludeCanceled: boolean;
 }
 
-function normalizeFuaRequestsPayload(payload: unknown): Array<FuaRequest> {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
+function getFuaRequestsList(payload: unknown): Array<FuaRequest> | undefined {
+  const list = payload && typeof payload === 'object' && 'results' in payload ? payload.results : payload;
+  return Array.isArray(list) ? list : undefined;
+}
 
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    const results = (payload as { results?: unknown }).results;
-    return Array.isArray(results) ? results : [];
+async function fetchFuaRequests(url: string) {
+  const response = await openmrsFetch<unknown>(url);
+  if (!getFuaRequestsList(response.data)) {
+    throw new Error('Unexpected FUA request list format');
   }
-
-  return [];
+  return response;
 }
 
 function normalizeFuaEstadosPayload(payload: unknown): Array<FuaEstado> {
@@ -160,9 +160,9 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
     return `${ModuleFuaRestURL}/list`;
   }, [status]);
 
-  const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: Array<FuaRequest> }>(url, openmrsFetch);
+  const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: unknown }>(url, fetchFuaRequests);
 
-  const allOrders = normalizeFuaRequestsPayload(data?.data);
+  const allOrders = getFuaRequestsList(data?.data) ?? [];
 
   // newOrdersOnly: only FUAs without an assigned estado (just generated)
   const filteredOrders = allOrders.filter((order) => {
@@ -246,7 +246,7 @@ export function useFuasByPatient(patientUuid: string | null | undefined) {
   const url = patientUuid ? `${ModuleFuaRestURL}/patient/${patientUuid}` : null;
   const { data, error, mutate, isLoading } = useSWR<{ data: Array<FuaRequest> }>(url, openmrsFetch);
   return {
-    fuaOrders: normalizeFuaRequestsPayload(data?.data),
+    fuaOrders: getFuaRequestsList(data?.data) ?? [],
     isLoading,
     isError: error,
     mutate,

@@ -26,11 +26,15 @@ const updateStatus = vi.fn<() => Promise<void>>();
 const pdfWithSignature = '%PDF-1.4\n% synthetic document\n%%EOF';
 let pdfBody: string;
 
-function renderTable() {
+function renderTable(cachedPayload?: unknown) {
+  const cache = new Map();
+  if (cachedPayload !== undefined) {
+    cache.set('/ws/module/fua/list', { data: { data: cachedPayload } });
+  }
   return render(
     <SWRConfig
       value={{
-        provider: () => new Map(),
+        provider: () => cache,
         shouldRetryOnError: false,
         revalidateOnFocus: false,
       }}
@@ -119,6 +123,37 @@ describe('FUA request table', () => {
     expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
+  });
+
+  it.each([
+    { kind: 'null', row: null },
+    { kind: 'primitive', row: 'synthetic invalid row' },
+    { kind: 'nested list', row: [] },
+    { kind: 'missing request ID', row: {} },
+  ])('rejects the entire response when it contains a $kind row', async ({ row }) => {
+    listRequests.mockResolvedValueOnce([request, row]);
+    renderTable();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar las solicitudes FUA');
+    expect(screen.queryByRole('cell', { name: '42' })).not.toBeInTheDocument();
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+  });
+
+  it('retries an invalid shared cache entry without presenting it as an earlier successful load', async () => {
+    listRequests.mockRejectedValueOnce(new Error('synthetic network failure'));
+    renderTable({ results: 'unexpected cached response' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar las solicitudes FUA');
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    fireEvent.click(retry);
+    expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
+  });
+
+  it('keeps the request visible when its date columns are unavailable', async () => {
+    listRequests.mockResolvedValueOnce([{ ...request, fechaCreacion: undefined, fechaActualizacion: 'invalid' }]);
+    renderTable();
+    expect(await screen.findByRole('cell', { name: '42' })).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: 'N/A' })).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('retains the last valid rows when a refresh returns an unexpected response', async () => {

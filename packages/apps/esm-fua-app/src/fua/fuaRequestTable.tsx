@@ -213,6 +213,12 @@ function getPatientCellValue(patientInfo?: FuaRequestPatientInfo) {
   return [patientInfo?.display, patientInfo?.identifier].filter(Boolean).join(' ') || '—';
 }
 
+function formatFuaRequestDate(value: unknown) {
+  if (typeof value !== 'number' && typeof value !== 'string') return 'N/A';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'N/A' : formatDate(date, { mode: 'standard' });
+}
+
 const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' }) => {
   const { t } = useTranslation();
 
@@ -427,11 +433,9 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       id: getFuaRequestRowId(request, index),
       requestId: request.id,
       patient: getPatientCellValue(patientInfoByVisitUuid?.get(request.visitUuid)),
-      fechaActualizacion: request.fechaActualizacion
-        ? formatDate(new Date(request.fechaActualizacion), { mode: 'standard' })
-        : 'N/A',
+      fechaActualizacion: formatFuaRequestDate(request.fechaActualizacion),
       estado: request.fuaEstado?.nombre || t('noStatus', 'Sin estado'),
-      fechaCreacion: formatDate(new Date(request.fechaCreacion), { mode: 'standard' }),
+      fechaCreacion: formatFuaRequestDate(request.fechaCreacion),
       actions: request,
     })) ?? [];
 

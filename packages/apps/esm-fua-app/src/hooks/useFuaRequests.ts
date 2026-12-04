@@ -48,15 +48,17 @@ export interface UseFuaRequestsParams {
   excludeCanceled: boolean;
 }
 
+const invalidRequestListMessage = 'Unexpected FUA request list format';
+
 function getFuaRequestsList(payload: unknown): Array<FuaRequest> | undefined {
   const list = payload && typeof payload === 'object' && 'results' in payload ? payload.results : payload;
-  return Array.isArray(list) ? list : undefined;
+  return Array.isArray(list) && list.every((row) => Number.isSafeInteger(row?.id)) ? list : undefined;
 }
 
 async function fetchFuaRequests(url: string) {
   const response = await openmrsFetch<unknown>(url);
   if (!getFuaRequestsList(response.data)) {
-    throw new Error('Unexpected FUA request list format');
+    throw new Error(invalidRequestListMessage);
   }
   return response;
 }
@@ -162,10 +164,10 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
 
   const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: unknown }>(url, fetchFuaRequests);
 
-  const allOrders = getFuaRequestsList(data?.data) ?? [];
+  const allOrders = useMemo(() => getFuaRequestsList(data?.data), [data]);
 
   // newOrdersOnly: only FUAs without an assigned estado (just generated)
-  const filteredOrders = allOrders.filter((order) => {
+  const filteredOrders = (allOrders ?? []).filter((order) => {
     const isNewOrder = order?.fuaEstado === null || order?.fuaEstado === undefined;
     const isCanceled = order?.fuaEstado?.nombre === 'Cancelado';
     return (
@@ -177,9 +179,9 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
 
   return {
     fuaOrders: filteredOrders,
-    hasLoadedRequests: data !== undefined,
+    hasLoadedRequests: allOrders !== undefined,
     isLoading,
-    isError: error,
+    isError: error ?? (data !== undefined && allOrders === undefined ? new Error(invalidRequestListMessage) : undefined),
     mutate,
     isValidating,
   };

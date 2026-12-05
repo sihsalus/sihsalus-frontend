@@ -91,6 +91,14 @@ suite clínica de navegador corre **solo** en PRs con la etiqueta `e2e` o por
 alguna). Un gate que solo corre cuando alguien se acuerda no protege de nada:
 si tocas flujos clínicos, pon la etiqueta.
 
+En el despacho manual, `clinical_spec` acepta un nombre de archivo de
+`e2e/tests`, por ejemplo `social-history-save.spec.ts`. Un valor vacío ejecuta
+el gate completo. Con un archivo seleccionado, el runner usa DEV, el proyecto
+desktop, un worker y un intento. Conserva el preflight de los pacientes
+sintéticos reservados y el checkpoint privado de los fixtures. El paso muestra
+sólo los recuentos de Playwright y el resultado del proceso. Las capturas y
+trazas están desactivadas y los archivos temporales se eliminan al salir.
+
 Laboratorio permanece ejecutable localmente con supervisión y typecheck, pero
 se retira temporalmente de la matriz de navegador en CI: su preflight rechaza
 CI mientras no exista retención privada y recuperable de sus journals. Los

@@ -44,7 +44,7 @@
     "inquirer": "^7.3.3",
     "lodash": "4.18.1",
     "node-watch": "^0.7.4",
-    "npm-registry-fetch": "^14.0.5",
+    "npm-registry-fetch": "^19.0.0",
     "open": "^11.0.4",
     "pacote": "^21.0.1",
     "rimraf": "^6.0.1",

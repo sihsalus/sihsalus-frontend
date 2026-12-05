@@ -24,7 +24,7 @@ const emptyMessage = 'No se encontraron solicitudes FUA';
 const listRequests = vi.fn<() => Promise<unknown>>();
 const updateStatus = vi.fn<() => Promise<void>>();
 const pdfWithSignature = '%PDF-1.4\n% synthetic document\n%%EOF';
-let pdfBody: string;
+let pdfBody: BodyInit;
 
 function renderTable(cachedPayload?: unknown) {
   const cache = new Map();
@@ -185,11 +185,8 @@ describe('FUA request table', () => {
     expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['empty response', ''],
-    ['HTML labeled as PDF', '<html><body>Synthetic test message</body></html>'],
-  ])('reports an %s without downloading or changing the FUA status', async (_description, body) => {
-    pdfBody = body;
+  it('reports an empty PDF without downloading or changing the FUA status', async () => {
+    pdfBody = '';
     await downloadFua();
 
     await waitFor(() =>
@@ -203,6 +200,40 @@ describe('FUA request table', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
     expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('retries the same download after a broken stream and mislabeled HTML', async () => {
+    const stream = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = stream.writable.getWriter();
+    pdfBody = stream.readable;
+    renderTable();
+    const download = await screen.findByRole('button', { name: 'Descargar FUA' });
+    fireEvent.click(download);
+    await writer.write(new TextEncoder().encode('%PDF-1.7\n'));
+    expect(download).toBeDisabled();
+    await writer.abort(new Error('synthetic interruption'));
+    await waitFor(() => expect(download).toBeEnabled());
+    expect(showSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'error', title: 'Error al descargar FUA' }),
+    );
+
+    pdfBody = '<html><body>Synthetic test message</body></html>';
+    fireEvent.click(download);
+    await waitFor(() => expect(download).toBeEnabled());
+    expect(updateStatus).not.toHaveBeenCalled();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+    expect(showSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        subtitle: 'El archivo recibido no tiene formato PDF. Vuelva a descargar el FUA.',
+      }),
+    );
+
+    pdfBody = pdfWithSignature;
+    fireEvent.click(download);
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledTimes(1));
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
   });
 
   it('downloads the returned PDF and updates the request status', async () => {

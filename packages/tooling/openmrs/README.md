@@ -110,6 +110,12 @@ that directory. A package-root entry publishes the entry file itself.
 Asset extraction accepts regular files and directories. Each archive must
 contain its declared entry as a regular file, including on repeat assemblies.
 
+Both the CLI and the SIH Salus image accept npm versions, ranges, tags and
+aliases, local `.tgz` files and HTTP(S) tarballs. Registry downloads must match
+the checksum in the published manifest. Supply an already built npm tarball
+for modules developed in a Git repository or local directory, including
+their entry, chunks and routes.
+
 Example:
 
 ```sh

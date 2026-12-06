@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 import { prompt, type Question } from 'inquirer';
 import merge from 'lodash/merge';
 import npmRegistryFetch from 'npm-registry-fetch';
-import pacote from 'pacote';
 import { rimraf } from 'rimraf';
 import semver from 'semver';
 
+import { downloadModuleArchive } from '../../module-source';
 import { contentHash, extractModule, logInfo, logWarn } from '../utils';
 import { getNpmRegistryConfiguration } from '../utils/npmConfig';
 
@@ -176,38 +176,6 @@ async function readConfig(
   };
 }
 
-async function downloadPackage(
-  esmName: string,
-  esmVersion: string,
-  baseDir: string,
-  fetchOptions: npmRegistryFetch.Options,
-): Promise<Buffer> {
-  if (esmVersion && esmVersion.startsWith('file:')) {
-    const source = resolve(baseDir, esmVersion.substring(5));
-    return readFile(source);
-  } else if (esmVersion && /^https?:\/\//.test(esmVersion)) {
-    const response = await fetch(esmVersion);
-
-    if (!response.ok) {
-      throw new Error(`Failed to download ${esmVersion}: ${response.status} ${response.statusText}`);
-    }
-
-    return Buffer.from(await response.arrayBuffer());
-  } else {
-    const packageName = esmVersion ? `${esmName}@${esmVersion}` : esmName;
-    const tarManifest = await pacote.manifest(packageName, fetchOptions);
-
-    if (!tarManifest || !tarManifest._resolved || !tarManifest._integrity) {
-      throw new Error(`Failed to load manifest for ${packageName} from registry ${fetchOptions.registry}`);
-    }
-
-    return pacote.tarball(tarManifest._resolved, {
-      ...fetchOptions,
-      integrity: tarManifest._integrity,
-    });
-  }
-}
-
 export async function runAssemble(args: AssembleArgs) {
   const npmConf = getNpmRegistryConfiguration(args.registry);
   const config = await readConfig(args.mode, args.config, npmConf);
@@ -236,7 +204,7 @@ export async function runAssemble(args: AssembleArgs) {
   await Promise.all(
     Object.keys(frontendModules).map(async (esmName) => {
       const esmVersion = frontendModules[esmName];
-      const tgzBuffer = await downloadPackage(esmName, esmVersion, process.cwd(), npmConf);
+      const tgzBuffer = await downloadModuleArchive(esmName, esmVersion, npmConf);
 
       const baseDirName = `${esmName}`.replace(/^@/, '').replace(/\//, '-');
       const { fileName, version } = await extractModule(tgzBuffer, resolve(args.target, baseDirName));

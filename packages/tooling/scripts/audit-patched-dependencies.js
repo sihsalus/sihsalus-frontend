@@ -51,6 +51,8 @@ const acceptedRisks = {
       "GHSA-xm6h-2993-3ch9",
       "GHSA-9hmx-4f52-v64x",
       "GHSA-9239-v992-p74f",
+      "GHSA-343g-5v7x-x325",
+      "GHSA-5qxq-cgm8-6j7r",
     ],
   },
 };

@@ -164,7 +164,7 @@ export async function runDevelop(args: DevelopArgs) {
   const shouldServeSpaIndex = (requestPath: string) => isSpaIndexRequestPath(requestPath, spaPath);
 
   // Route for custom `index.html` goes above static assets
-  app.get([spaPath, `${spaPath}/*`], indexRateLimit, (req, res, next) => {
+  app.get([spaPath, `${spaPath}/*path`], indexRateLimit, (req, res, next) => {
     if (!shouldServeSpaIndex(req.originalUrl || req.path)) {
       return next();
     }

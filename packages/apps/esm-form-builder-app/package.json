@@ -44,7 +44,7 @@
     "url": "https://github.com/openmrs/openmrs-esm-form-builder/issues"
   },
   "dependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@sihsalus/esm-form-engine-lib": "workspace:*",
     "@sihsalus/esm-rbac": "workspace:*",
     "ace-builds": "^1.45.2",

@@ -36,7 +36,7 @@
     "extract-translations": "i18next-cli extract --config ../../tooling/scripts/i18next.config.mjs"
   },
   "dependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@openmrs/esm-utils": "workspace:*",
     "classnames": "^2.5.1",
     "jsep": "^1.6.0",

@@ -50,7 +50,7 @@
     "swr": "2.x"
   },
   "devDependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-patient-common-lib": "workspace:*",
     "@playwright/test": "^1.64.1",
@@ -79,7 +79,7 @@
   "dependencies": {
     "@sihsalus/esm-rbac": "workspace:*",
     "dotenv": "^18.0.10",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "react-hook-form": "^7.92.0",
     "uuid": "^14.0.3"
   }

@@ -56,8 +56,8 @@
   },
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.6",
+    "@rspack/core": "2.3.6",
     "@typescript/native": "npm:typescript@7.0.2",
     "openmrs": "workspace:*",
     "vite": "8.3.4",

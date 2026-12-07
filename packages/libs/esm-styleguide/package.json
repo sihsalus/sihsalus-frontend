@@ -49,7 +49,7 @@
   },
   "dependencies": {
     "@carbon/charts": "^1.27.27",
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@internationalized/date": "^3.12.4",
     "@openmrs/esm-extensions": "workspace:*",
     "@openmrs/esm-routes": "workspace:*",
@@ -59,7 +59,7 @@
     "d3": "^7.9.2",
     "geopattern": "^1.2.3",
     "lodash-es": "^4.17.21",
-    "react-aria-components": "^1.22.1"
+    "react-aria-components": "^1.23.0"
   },
   "devDependencies": {
     "@openmrs/esm-api": "workspace:*",
@@ -72,8 +72,8 @@
     "@openmrs/esm-state": "workspace:*",
     "@openmrs/esm-translations": "workspace:*",
     "@openmrs/esm-utils": "workspace:*",
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.6",
+    "@rspack/core": "2.3.6",
     "@typescript/native": "npm:typescript@7.0.2",
     "clean-webpack-plugin": "4.0.0",
     "cross-env": "^10.1.0",

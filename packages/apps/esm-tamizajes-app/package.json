@@ -45,8 +45,8 @@
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-patient-common-lib": "workspace:*",
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.6",
+    "@rspack/core": "2.3.6",
     "@typescript/native": "npm:typescript@7.0.2",
     "openmrs": "workspace:*",
     "react": "^18.3.1",

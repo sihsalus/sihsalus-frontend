@@ -58,7 +58,7 @@
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-styleguide": "workspace:*",
-    "@rspack/cli": "2.3.4",
+    "@rspack/cli": "2.3.6",
     "@swc/cli": "0.8.1",
     "@swc/core": "1.16.22",
     "@types/react": "^18.3.21",

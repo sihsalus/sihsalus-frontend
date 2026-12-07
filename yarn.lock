@@ -4688,8 +4688,8 @@ __metadata:
     happy-dom: "npm:^21.0.3"
     i18next: "npm:^26.4.7"
     lodash-es: "npm:^4.17.21"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     rimraf: "npm:^6.1.3"
     rxjs: "npm:^7.8.2"
@@ -6836,8 +6836,8 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     pdf-lib: "npm:^1.17.1"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
     react-router-dom: "npm:7.18.5"
@@ -6871,7 +6871,7 @@ __metadata:
   dependencies:
     "@openmrs/esm-framework": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
-    react: "npm:^18.3.1"
+    react: "npm:^19.3.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
   peerDependencies:
@@ -6921,8 +6921,8 @@ __metadata:
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
     "@types/lodash-es": "npm:^4.17.12"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     babel-preset-minify: "npm:^0.5.2"
     classnames: "npm:^2.5.1"
@@ -6937,8 +6937,8 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     pinst: "npm:^3.0.0"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
@@ -6973,13 +6973,13 @@ __metadata:
     "@rspack/core": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@testing-library/react": "npm:^16.3.3"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     css-loader: "npm:7.1.5"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^16.0.0"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
@@ -7012,13 +7012,13 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
@@ -7049,8 +7049,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.3.2"
     dayjs: "npm:^1.11.23"
@@ -7060,8 +7060,8 @@ __metadata:
     lodash: "npm:^4.18.1"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     turbo: "npm:^2.11.9"
@@ -7089,8 +7089,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     dotenv: "npm:^18.0.10"
@@ -7098,8 +7098,8 @@ __metadata:
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
@@ -7143,8 +7143,8 @@ __metadata:
     i18next: "npm:^26.4.7"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
@@ -7185,8 +7185,8 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     fuzzy: "npm:^0.1.3"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7210,8 +7210,8 @@ __metadata:
     "@playwright/test": "npm:^1.64.1"
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     dayjs: "npm:^1.11.23"
@@ -7219,8 +7219,8 @@ __metadata:
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^2.14.13"
@@ -7314,8 +7314,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc-node/loader": "npm:^1.7.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@types/testing-library__jest-dom": "npm:^5.14.9"
     "@typescript/native": "npm:typescript@7.0.2"
     concurrently: "npm:^10.0.6"
@@ -7325,8 +7325,8 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     playwright: "npm:^1.65.1"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
@@ -7369,8 +7369,8 @@ __metadata:
     i18next: "npm:^26.4.7"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
@@ -7410,8 +7410,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.2"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     ace-builds: "npm:^1.45.2"
     ajv: "npm:^8.20.0"
@@ -7419,9 +7419,9 @@ __metadata:
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
+    react: "npm:^19.3.1"
     react-ace: "npm:^15.0.0"
-    react-dom: "npm:^18.3.1"
+    react-dom: "npm:^19.3.1"
     react-error-boundary: "npm:^6.1.6"
     react-i18next: "npm:^17.0.11"
     react-markdown: "npm:^10.1.0"
@@ -7457,7 +7457,7 @@ __metadata:
     "@swc/core": "npm:^1.16.22"
     "@types/lodash": "npm:^4.17.26"
     "@types/lodash-es": "npm:^4.17.12"
-    "@types/react": "npm:^18.3.2"
+    "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@7.0.2"
     classnames: "npm:^2.5.1"
     dayjs: "npm:^1.11.23"
@@ -7468,8 +7468,8 @@ __metadata:
     lint-staged: "npm:^17.6.0"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-error-boundary: "npm:^6.1.6"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
@@ -7587,8 +7587,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
@@ -7635,9 +7635,9 @@ __metadata:
     ace-builds: "npm:^1.45.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
+    react: "npm:^19.3.1"
     react-ace: "npm:^15.0.0"
-    react-dom: "npm:^18.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
@@ -7664,13 +7664,13 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
@@ -7729,15 +7729,15 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     file-saver: "npm:^2.0.5"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
@@ -7766,8 +7766,8 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
@@ -7824,8 +7824,8 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
@@ -8073,16 +8073,16 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.2.14"
-    "@types/react-dom": "npm:^18.2.6"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
     dotenv: "npm:^18.0.10"
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
-    react: "npm:^18.x"
-    react-dom: "npm:^18.x"
+    react: "npm:^19.x"
+    react-dom: "npm:^19.x"
     react-hook-form: "npm:^7.x"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
@@ -8496,8 +8496,8 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
@@ -8528,8 +8528,8 @@ __metadata:
     classnames: "npm:^2.5.1"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
@@ -8556,7 +8556,7 @@ __metadata:
     "@openmrs/esm-framework": "workspace:*"
     "@sihsalus/esm-audit-logger": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
-    react: "npm:^18.3.1"
+    react: "npm:^19.3.1"
     vite: "npm:8.3.4"
     vitest: "npm:^5.0.5"
   peerDependencies:
@@ -8642,8 +8642,8 @@ __metadata:
     dayjs: "npm:^1.11.23"
     i18next: "npm:^26.4.7"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
     react-router-dom: "npm:7.18.5"
@@ -8763,8 +8763,8 @@ __metadata:
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
     "@types/file-saver": "npm:^2.0.5"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     dompurify: "npm:3.5.0"
@@ -8774,8 +8774,8 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     parse5: "npm:8.1.1"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
@@ -8833,8 +8833,8 @@ __metadata:
     "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
@@ -8863,8 +8863,8 @@ __metadata:
     classnames: "npm:^2.5.1"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
@@ -8894,8 +8894,8 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
     dotenv: "npm:^18.0.10"
@@ -8903,8 +8903,8 @@ __metadata:
     i18next-cli: "npm:1.75.3"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
     react-i18next: "npm:^17.0.11"
     react-joyride: "npm:^2.8.2"
     react-router-dom: "npm:7.18.5"
@@ -8962,8 +8962,8 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.8"
     "@types/fhir": "npm:0.0.31"
-    "@types/react": "npm:^18.3.21"
-    "@types/react-dom": "npm:^18.3.0"
+    "@types/react": "npm:^19.3.3"
+    "@types/react-dom": "npm:^19.3.0"
     "@types/webpack-env": "npm:^1.18.8"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:^5.0.5"
@@ -8985,9 +8985,9 @@ __metadata:
     openmrs: "workspace:*"
     pacote: "npm:^21.0.1"
     prettier: "npm:^3.9.10"
-    react: "npm:^18.3.1"
+    react: "npm:^19.3.1"
     react-doctor: "npm:^0.9.18"
-    react-dom: "npm:^18.3.1"
+    react-dom: "npm:^19.3.1"
     swc-loader: "npm:0.2.7"
     turbo: "npm:2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
@@ -10257,13 +10257,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/prop-types@npm:*":
-  version: 15.7.15
-  resolution: "@types/prop-types@npm:15.7.15"
-  checksum: 10c0/b59aad1ad19bf1733cf524fd4e618196c6c7690f48ee70a327eb450a42aab8e8a063fbe59ca0a5701aebe2d92d582292c0fb845ea57474f6a15f6994b0e260b2
-  languageName: node
-  linkType: hard
-
 "@types/qs@npm:*":
   version: 6.15.0
   resolution: "@types/qs@npm:6.15.0"
@@ -10278,22 +10271,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react-dom@npm:^18.2.6, @types/react-dom@npm:^18.3.0":
-  version: 18.3.7
-  resolution: "@types/react-dom@npm:18.3.7"
+"@types/react-dom@npm:^19.3.0":
+  version: 19.3.0
+  resolution: "@types/react-dom@npm:19.3.0"
   peerDependencies:
-    "@types/react": ^18.0.0
-  checksum: 10c0/8bd309e2c3d1604a28a736a24f96cbadf6c05d5288cfef8883b74f4054c961b6b3a5e997fd5686e492be903c8f3380dba5ec017eff3906b1256529cd2d39603e
+    "@types/react": ^19.3.0
+  checksum: 10c0/ce0066d28b62bc6afdd17ca84756b8fbe0f6ffc0c8b1e60739abc30e81510da2edbc1007e6ab3d974d30f5a8c25bb0f7de8d7ce09736c909fe84c0f9aed0b946
   languageName: node
   linkType: hard
 
-"@types/react@npm:^18.2.14, @types/react@npm:^18.3.2, @types/react@npm:^18.3.21":
-  version: 18.3.28
-  resolution: "@types/react@npm:18.3.28"
+"@types/react@npm:^19.3.3":
+  version: 19.3.3
+  resolution: "@types/react@npm:19.3.3"
   dependencies:
-    "@types/prop-types": "npm:*"
     csstype: "npm:^3.2.2"
-  checksum: 10c0/683e19cd12b5c691215529af2e32b5ffbaccae3bf0ba93bfafa0e460e8dfee18423afed568be2b8eadf4b837c3749dd296a4f64e2d79f68fa66962c05f5af661
+  checksum: 10c0/b435951e715578f769df747431bcdd95e07b93238008365622b76d46e3ec76235c869d3007b2ea9063c30f05c35dc3baa2d9833bf09c3faf1e548f0e028f79ec
   languageName: node
   linkType: hard
 
@@ -19117,7 +19109,7 @@ __metadata:
     "@types/lodash": "npm:^4.17.26"
     "@types/node": "npm:^26.6.5"
     "@types/pacote": "npm:^11.1.8"
-    "@types/react": "npm:^18.3.21"
+    "@types/react": "npm:^19.3.3"
     "@types/semver": "npm:^7"
     "@types/tar": "npm:^7.0.87"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -20424,7 +20416,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-dom@npm:^18.3.1, react-dom@npm:^18.x":
+"react-dom@npm:^18.3.1":
   version: 18.3.1
   resolution: "react-dom@npm:18.3.1"
   dependencies:
@@ -20433,6 +20425,17 @@ __metadata:
   peerDependencies:
     react: ^18.3.1
   checksum: 10c0/a752496c1941f958f2e8ac56239172296fcddce1365ce45222d04a1947e0cc5547df3e8447f855a81d6d39f008d7c32eab43db3712077f09e3f67c4874973e85
+  languageName: node
+  linkType: hard
+
+"react-dom@npm:^19.3.1, react-dom@npm:^19.x":
+  version: 19.3.1
+  resolution: "react-dom@npm:19.3.1"
+  dependencies:
+    scheduler: "npm:^0.28.0"
+  peerDependencies:
+    react: ^19.3.1
+  checksum: 10c0/382700916313b2ebc46acee80642f300bb8601eac6a9e7fefade5b8b30e66b05bf3aaa56a3c964589fcd578d27b486e847470c2697d879264e766661ff49fac7
   languageName: node
   linkType: hard
 
@@ -20747,12 +20750,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react@npm:^18.3.1, react@npm:^18.x":
+"react@npm:^18.3.1":
   version: 18.3.1
   resolution: "react@npm:18.3.1"
   dependencies:
     loose-envify: "npm:^1.1.0"
   checksum: 10c0/283e8c5efcf37802c9d1ce767f302dd569dd97a70d9bb8c7be79a789b9902451e0d16334b05d73299b20f048cbc3c7d288bbbde10b701fa194e2089c237dbea3
+  languageName: node
+  linkType: hard
+
+"react@npm:^19.3.1, react@npm:^19.x":
+  version: 19.3.1
+  resolution: "react@npm:19.3.1"
+  checksum: 10c0/f0ed036d1223562c09c8347858ca712733ea6e27a30db709ee9c3f3f176d3e9e767afce735d59956addf3d030102e256bba82dea635fc1bdb0e01107e98fef10
   languageName: node
   linkType: hard
 
@@ -21678,6 +21688,13 @@ __metadata:
   dependencies:
     loose-envify: "npm:^1.1.0"
   checksum: 10c0/26383305e249651d4c58e6705d5f8425f153211aef95f15161c151f7b8de885f24751b377e4a0b3dd42cce09aad3f87a61dab7636859c0d89b7daf1a1e2a5c78
+  languageName: node
+  linkType: hard
+
+"scheduler@npm:^0.28.0":
+  version: 0.28.0
+  resolution: "scheduler@npm:0.28.0"
+  checksum: 10c0/783c8e5ce89d41273a02ed6dc0e3d24bd60e05c9e8f7e3adfc6c82e7c69935500d90e343f1ee26d592fc7504e8a2532573c6368def3e93bfe812391fa53efaf4
   languageName: node
   linkType: hard
 

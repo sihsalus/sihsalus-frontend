@@ -17,7 +17,7 @@ import {
   type PatientProgram,
   type ValueAndDisplay,
 } from '../../types';
-import { hasRendering, isPlainObject, isStringValue } from '../../utils/common-utils';
+import { hasRendering, isPlainObject, isStringValue, isViewMode } from '../../utils/common-utils';
 import { extractErrorMessagesFromResponse, FormSubmissionError } from '../../utils/error-utils';
 import { evaluateAsyncExpression, type FormNode } from '../../utils/expression-runner';
 import { extractObsValueAndDisplay } from '../../utils/form-helper';
@@ -37,6 +37,7 @@ import {
   savePatientPrograms,
   savePersonAttributes,
 } from './encounter-processor-helper';
+import { ensureEncounterRoleField, isManagedEncounterRole } from './encounter-role-field';
 
 type FormValues = Record<string, unknown>;
 
@@ -175,7 +176,10 @@ const contextInitializableTypes = new Set([
 ]);
 
 export class EncounterFormProcessor extends FormProcessor {
+  protected readonly addMissingEncounterRole: boolean = true;
+
   prepareFormSchema(schema: FormSchema): FormSchema {
+    if (this.addMissingEncounterRole) ensureEncounterRoleField(schema);
     const allFieldIds = new Set<string>();
 
     schema.pages.forEach((page) => {
@@ -214,6 +218,27 @@ export class EncounterFormProcessor extends FormProcessor {
     return schema;
   }
 
+  getSubmissionError(context: FormContextProps): FormSubmissionError | undefined {
+    if (context.isPreview || isViewMode(context.sessionMode)) return;
+    const field = context.formFields.find((field) => field.type === 'encounterRole');
+    if (!isManagedEncounterRole(field) || getMutableSessionProps(context).encounterRole?.trim()) return;
+
+    return new FormSubmissionError({
+      title: translateFrom(
+        formEngineAppName,
+        'encounterRoleUnavailable',
+        'The form could not determine the professional’s role',
+      ),
+      subtitle: translateFrom(
+        formEngineAppName,
+        'encounterRoleUnavailableDescription',
+        'Your entries remain in the form. Ask the form administrator to check how the role is assigned before saving.',
+      ),
+      kind: 'error',
+      isLowContrast: false,
+    });
+  }
+
   async processSubmission(context: FormContextProps, abortController: AbortController): Promise<OpenmrsResource> {
     const t = (key: string, defaultValue: string, options?: Omit<TOptions, 'ns' | 'defaultValue'>): string =>
       translateFrom(formEngineAppName, key, defaultValue, options);
@@ -232,6 +257,20 @@ export class EncounterFormProcessor extends FormProcessor {
     }
 
     const { encounterRole, encounterProvider, encounterDate, encounterLocation } = getMutableSessionProps(context);
+    if (!encounterRole?.trim()) {
+      throw (
+        this.getSubmissionError(context) ??
+        new FormSubmissionError({
+          title: t('encounterRoleRequired', 'Select the professional’s role in this encounter'),
+          subtitle: t(
+            'encounterRoleRequiredDescription',
+            'The clinical record has not been saved. Select a role and save again. Your entries remain in the form.',
+          ),
+          kind: 'error',
+          isLowContrast: false,
+        })
+      );
+    }
     const patientIdentifiers = preparePatientIdentifiers(context.formFields, encounterLocation);
     let hasDuplicateIdentifiers: boolean;
     try {

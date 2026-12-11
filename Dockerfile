@@ -32,12 +32,12 @@ COPY assets/ ./assets/
 RUN --mount=type=cache,target=/app/node_modules/.cache \
     yarn turbo run build --filter='./packages/apps/*' --filter='./packages/libs/*'
 
-# TypeScript's native compiler is needed for development checks only. Prune it
-# before COPY so neither init image retains its binaries in a lower layer.
+# Drop the native TypeScript compiler and node-gyp after building. Neither
+# init image compiles native addons or runs TypeScript checks.
 # Keep the JavaScript compiler API and bundlers used by runtime SPA assembly.
 FROM builder AS init-dependencies
-RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* \
-    && rm -f node_modules/.bin/tsc
+RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* node_modules/node-gyp \
+    && rm -f node_modules/.bin/tsc node_modules/.bin/node-gyp
 
 # Stage 2: Init container image
 # Runs at deployment time: assembles built modules into SPA_OUTPUT_DIR,

@@ -40,14 +40,14 @@
     "url": "https://github.com/openmrs/openmrs-esm-billing-app/issues"
   },
   "dependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@hookform/resolvers": "^6.0.0",
     "@openmrs/esm-utils": "workspace:*",
     "@sihsalus/esm-rbac": "workspace:*",
     "classnames": "^2.5.1",
     "fuzzy": "^0.1.3",
     "lodash-es": "^4.17.21",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.93.0",
     "react-to-print": "^3.1.1",
     "zod": "^4.6.7"
   },
@@ -66,7 +66,7 @@
     "@openmrs/esm-patient-common-lib": "workspace:*",
     "@playwright/test": "^1.64.1",
     "@swc/cli": "0.8.1",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@types/lodash-es": "^4.17.12",
     "@types/react": "^18.3.21",
     "@types/react-dom": "^18.3.0",

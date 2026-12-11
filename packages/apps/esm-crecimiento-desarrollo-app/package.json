@@ -39,14 +39,14 @@
     "url": "https://github.com/sihsalus/sihsalus-esm-modules/issues"
   },
   "dependencies": {
-    "@carbon/charts": "^1.27.27",
-    "@carbon/charts-react": "^1.27.27",
+    "@carbon/charts": "^1.27.28",
+    "@carbon/charts-react": "^1.27.28",
     "@hookform/resolvers": "^6.0.0",
     "@openmrs/esm-utils": "workspace:*",
     "@sihsalus/esm-rbac": "workspace:*",
     "classnames": "^2.5.1",
     "lodash-es": "^4.17.21",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.93.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -68,12 +68,12 @@
   "devDependencies": {
     "@carbon/colors": "^11.60.0",
     "@carbon/layout": "^11.61.0",
-    "@carbon/react": "^1.121.0",
-    "@carbon/styles": "^1.120.0",
+    "@carbon/react": "^1.122.1",
+    "@carbon/styles": "^1.121.0",
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-patient-common-lib": "workspace:*",
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.7",
+    "@rspack/core": "2.3.7",
     "@typescript/native": "npm:typescript@7.0.2",
     "dayjs": "^1.11.23",
     "i18next": "^26.4.7",

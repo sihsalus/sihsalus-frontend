@@ -50,7 +50,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@formatjs/intl-durationformat": "^0.13.2",
+    "@formatjs/intl-durationformat": "^0.13.3",
     "@internationalized/date": "^3.12.4",
     "any-date-parser": "^2.2.4",
     "lodash-es": "^4.17.21",
@@ -65,7 +65,7 @@
   "devDependencies": {
     "@openmrs/esm-globals": "workspace:*",
     "@swc/cli": "0.8.1",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@types/fhir": "0.0.31",
     "@types/lodash-es": "^4.17.12",
     "@types/node": "^26.6.5",

@@ -239,8 +239,6 @@ async function downloadNpmModules() {
     return;
   }
 
-  let pacote;
-
   const { frontendModules = {} } = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const entries = Object.entries(frontendModules);
 
@@ -260,25 +258,26 @@ async function downloadNpmModules() {
     return;
   }
 
-  try {
-    pacote = require('pacote');
-  } catch (e) {
-    logFail(`pacote not available: ${e.message}`);
-    process.exit(1);
-  }
-
+  const { downloadModuleArchive } = require('openmrs/module-source');
+  const { extract } = require('tar');
   logInfo(`Phase 2: downloading ${externalEntries.length} external module(s) from npm`);
 
-  const os = require('node:os');
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sihsalus-assemble-'));
 
   for (const [name, version] of externalEntries) {
     const baseName = name.replace(/^@[^/]+\//, '');
-    const spec = `${name}@${version}`;
-    const tmpDir = path.join(tmpBase, baseName);
+    const tmpDir = fs.mkdtempSync(path.join(tmpBase, 'module-'));
 
     try {
-      await pacote.extract(spec, tmpDir, { cache: path.join(tmpBase, '.cache') });
+      const archive = await downloadModuleArchive(name, version, { cache: path.join(tmpBase, '.cache') });
+      await extract({
+        input: archive,
+        cwd: tmpDir,
+        strip: 1,
+        strict: true,
+        preserveOwner: false,
+        filter: (_path, entry) => ['File', 'OldFile', 'ContiguousFile', 'Directory'].includes(entry.type),
+      });
 
       const pkg = JSON.parse(fs.readFileSync(path.join(tmpDir, 'package.json'), 'utf8'));
       const browserField = pkg.browser || pkg.module || pkg.main;
@@ -292,7 +291,12 @@ async function downloadNpmModules() {
       assertInsideDir(path.join(tmpDir, browserField), tmpDir, `${name} browserField`);
 
       // Preserve versioned directory (mirrors upstream convention for chunk resolution)
-      const versionedSubdir = `${baseName}-${version}`;
+      // Keep registry selectors stable in existing import maps. URLs, paths and scoped aliases use the archive version.
+      const publishedVersion = /[\\/:?#%]/.test(version) ? pkg.version : version;
+      if (typeof publishedVersion !== 'string' || /[\\/:?#%]/.test(publishedVersion)) {
+        throw new Error('Expected a package version suitable for an asset directory');
+      }
+      const versionedSubdir = `${baseName}-${publishedVersion}`;
       const versionedDir = path.join(outDir, versionedSubdir);
       fs.mkdirSync(versionedDir, { recursive: true });
 
@@ -316,13 +320,13 @@ async function downloadNpmModules() {
       if (fs.existsSync(routesPath) && !routesRegistry[name]) {
         routesRegistry[name] = {
           ...JSON.parse(fs.readFileSync(routesPath, 'utf8')),
-          version,
+          version: publishedVersion,
         };
       }
 
-      logInfo(`OK [npm] ${name}@${version} -> ${versionedSubdir}/${entryFileName}`);
+      logInfo(`OK [npm] ${name}@${publishedVersion} -> ${versionedSubdir}/${entryFileName}`);
     } catch (e) {
-      logWarn(`[npm] ${spec}: ${e.message} — skipped`);
+      logWarn(`[npm] ${name}: ${e.message} — skipped`);
     }
   }
 

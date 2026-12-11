@@ -32,12 +32,12 @@ COPY assets/ ./assets/
 RUN --mount=type=cache,target=/app/node_modules/.cache \
     yarn turbo run build --filter='./packages/apps/*' --filter='./packages/libs/*'
 
-# TypeScript's native compiler is needed for development checks only. Prune it
-# before COPY so neither init image retains its binaries in a lower layer.
+# Drop the native TypeScript compiler and node-gyp after building. Neither
+# init image compiles native addons or runs TypeScript checks.
 # Keep the JavaScript compiler API and bundlers used by runtime SPA assembly.
 FROM builder AS init-dependencies
-RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* \
-    && rm -f node_modules/.bin/tsc
+RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* node_modules/node-gyp \
+    && rm -f node_modules/.bin/tsc node_modules/.bin/node-gyp
 
 # Stage 2: Init container image
 # Runs at deployment time: assembles built modules into SPA_OUTPUT_DIR,
@@ -70,6 +70,7 @@ COPY --from=init-dependencies /app/node_modules ./node_modules
 COPY --from=builder /app/packages/apps ./packages/apps
 COPY --from=builder /app/packages/libs ./packages/libs
 COPY --from=builder /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY config/ ./config/
 COPY assets/ ./assets/
@@ -104,6 +105,7 @@ COPY --from=init-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/apps ./packages/apps
 COPY --from=builder --chown=node:node /app/packages/libs ./packages/libs
 COPY --from=builder --chown=node:node /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder --chown=node:node /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder --chown=node:node /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY --chown=node:node config/ ./config/
 COPY --chown=node:node assets/ ./assets/

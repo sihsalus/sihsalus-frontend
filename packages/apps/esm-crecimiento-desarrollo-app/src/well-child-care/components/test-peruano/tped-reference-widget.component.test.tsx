@@ -17,7 +17,7 @@ const mockUsePatient = vi.mocked(usePatient);
 
 function mockPatient(birthDate?: string) {
   mockUsePatient.mockReturnValue({
-    patient: birthDate ? ({ birthDate } as fhir.Patient) : ({ id: 'patient-1' } as fhir.Patient),
+    patient: birthDate ? ({ birthDate } as fhir4.Patient) : ({ id: 'patient-1' } as fhir4.Patient),
     patientUuid: 'patient-1',
   } as ReturnType<typeof usePatient>);
 }

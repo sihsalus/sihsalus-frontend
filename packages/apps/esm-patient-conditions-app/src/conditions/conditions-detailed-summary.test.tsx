@@ -25,7 +25,7 @@ const mockUseConditions = vi.mocked(useConditions);
 const mockUseLayoutType = vi.mocked(useLayoutType);
 const mockUserHasAccess = vi.mocked(userHasAccess);
 const mockUseSession = vi.mocked(useSession);
-const fhirMockPatient = mockPatient as unknown as fhir.Patient;
+const fhirMockPatient = mockPatient as unknown as fhir4.Patient;
 
 vi.mock('@openmrs/esm-framework', async () => {
   const actual = await vi.importActual<typeof import('@openmrs/esm-framework')>('@openmrs/esm-framework');
@@ -223,7 +223,7 @@ it("renders a detailed summary of the patient's antecedents when present", async
     mutate: vi.fn(),
   });
 
-  render(<ConditionsDetailedSummary patient={mockPatient as unknown as fhir.Patient} />);
+  render(<ConditionsDetailedSummary patient={mockPatient as unknown as fhir4.Patient} />);
 
   expect(screen.getByRole('heading', { name: /antecedents/i })).toBeInTheDocument();
   expect(screen.getAllByRole('button', { name: /add/i }).length).toBeGreaterThan(0);
@@ -336,7 +336,7 @@ it('clicking the Add button or Record Antecedents link launches the antecedents 
     mutate: vi.fn(),
   });
 
-  render(<ConditionsDetailedSummary patient={mockPatient as unknown as fhir.Patient} />);
+  render(<ConditionsDetailedSummary patient={mockPatient as unknown as fhir4.Patient} />);
 
   const recordConditionsLink = screen.getByText(/record antecedent/i);
 

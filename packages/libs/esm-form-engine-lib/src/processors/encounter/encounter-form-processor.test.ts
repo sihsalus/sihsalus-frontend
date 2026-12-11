@@ -111,7 +111,7 @@ describe('EncounterFormProcessor', () => {
     const submissionPromise = processor.processSubmission(
       {
         domainObjectValue: undefined,
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formJson: { encounter: 'encounter-uuid' },
         formFields: [],
         sessionMode: 'edit',
@@ -145,7 +145,7 @@ describe('EncounterFormProcessor', () => {
           form: { uuid: 'form-uuid' },
           visit: { uuid: 'visit-uuid' },
         },
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formJson: { encounter: 'encounter-uuid', uuid: 'form-uuid' },
         visit: { uuid: 'visit-uuid' },
         formFields: [],
@@ -183,7 +183,7 @@ describe('EncounterFormProcessor', () => {
       processor.processSubmission(
         {
           domainObjectValue,
-          patient: { id: 'patient-uuid' } as fhir.Patient,
+          patient: { id: 'patient-uuid' } as fhir4.Patient,
           formJson: { encounter: 'encounter-uuid', uuid: 'form-uuid' },
           formFields: [],
           sessionMode: 'edit',
@@ -205,7 +205,7 @@ describe('EncounterFormProcessor', () => {
     const submissionPromise = processor.processSubmission(
       {
         domainObjectValue: undefined,
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formJson: { uuid: 'form-uuid' },
         formFields: [],
         sessionMode: 'edit',
@@ -230,7 +230,7 @@ describe('EncounterFormProcessor', () => {
 
     const submissionPromise = processor.processSubmission(
       {
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formFields: [],
       } as never,
       abortController,
@@ -263,7 +263,7 @@ describe('EncounterFormProcessor', () => {
 
     await processor.processSubmission(
       {
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formFields: [],
         onBeforeEncounterSave,
       } as never,
@@ -295,7 +295,7 @@ describe('EncounterFormProcessor', () => {
 
     const submissionPromise = processor.processSubmission(
       {
-        patient: { id: 'patient-uuid' } as fhir.Patient,
+        patient: { id: 'patient-uuid' } as fhir4.Patient,
         formFields: [],
         onBeforeEncounterSave,
       } as never,

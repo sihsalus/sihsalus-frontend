@@ -6,7 +6,7 @@ import BiometricsBase from './biometrics-base.component';
 interface BiometricsProps {
   patientUuid: string;
   basePath: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 }
 
 const BiometricsOverview: React.FC<BiometricsProps> = ({ patientUuid, basePath: _basePath, patient }) => {

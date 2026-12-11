@@ -97,7 +97,7 @@ export const CustomOverflowMenuItem = vi.fn(({ itemText, ...props }) => (
 export const PatientBannerActionsMenu = vi.fn(() => <div>Patient Banner Actions Menu</div>);
 export const PatientBannerContactDetails = vi.fn(() => <div>Patient Banner Contact Details</div>);
 interface PatientBannerPatientInfoMockProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const getPatientBannerGender = (gender?: string) => {

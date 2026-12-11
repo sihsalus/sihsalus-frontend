@@ -27,7 +27,7 @@ function getDashboardDefinition(meta: object, config: ConfigObject, moduleName: 
 
 interface ChartReviewProps {
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   view: string;
   setDashboardLayoutMode?: (layoutMode: LayoutMode) => void;
 }

@@ -6,7 +6,7 @@ import { TabbedDashboard } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 
 export interface CancerPreventionProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 

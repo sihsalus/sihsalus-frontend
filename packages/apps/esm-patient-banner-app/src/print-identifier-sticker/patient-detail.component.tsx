@@ -9,7 +9,7 @@ import { type ConfigObject } from '../config-schema';
 import styles from './print-identifier-sticker.scss';
 
 export interface PatientDetailProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 export const PatientName: React.FC<PatientDetailProps> = ({ patient }) => {

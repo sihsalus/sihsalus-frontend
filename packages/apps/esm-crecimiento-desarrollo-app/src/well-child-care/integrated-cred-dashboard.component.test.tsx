@@ -81,7 +81,7 @@ const patient = {
   id: 'synthetic-child',
   gender: 'female',
   birthDate: '2025-04-01',
-} as fhir.Patient;
+} as fhir4.Patient;
 const launchControl = vi.fn();
 it('reads the child’s linked mother with chart and neonatal view permission without relationship editing', () => {
   setPrivileges(['app:hoja.clinica', growthDevelopmentPrivilege, neonatalCarePrivilege]);

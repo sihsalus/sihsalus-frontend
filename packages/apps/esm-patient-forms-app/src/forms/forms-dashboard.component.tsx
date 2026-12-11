@@ -13,7 +13,7 @@ import FormsList from './forms-list.component';
 
 interface FormsDashboardProps {
   handleFormOpen: (form: Form, encounterUuid?: string, handlePostResponse?: () => void) => void;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visitContext: Visit | null;
 }
 

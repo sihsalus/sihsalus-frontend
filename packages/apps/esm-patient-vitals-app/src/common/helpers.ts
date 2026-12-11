@@ -80,13 +80,13 @@ export function interpretBloodPressure(
   return 'normal';
 }
 
-export const getPatientAge = (patient: fhir.Patient): number | null => {
+export const getPatientAge = (patient: fhir4.Patient): number | null => {
   if (!patient.birthDate) return null;
   const birthDate = dayjs(patient.birthDate);
   return birthDate.isValid() ? dayjs().diff(birthDate, 'years') : null;
 };
 
-export const shouldShowBmi = (patient: fhir.Patient | undefined, biometricsConfig: BiometricsConfigObject): boolean => {
+export const shouldShowBmi = (patient: fhir4.Patient | undefined, biometricsConfig: BiometricsConfigObject): boolean => {
   if (!patient) return true;
   const minAge = biometricsConfig.bmiMinimumAge ?? 0;
   if (minAge <= 0) return true;

@@ -401,7 +401,7 @@ function useOfflinePatientTableRows(syncingPatientUuids: Array<string>): Array<O
   return useMemo(() => {
     const result: Array<OfflinePatientTableRow> = [];
     const mapPatientToRow = (
-      patient: fhir.Patient,
+      patient: fhir4.Patient,
       isNewlyRegistered: boolean,
       lastSyncState?: DynamicOfflineDataSyncState,
     ) => ({
@@ -439,7 +439,7 @@ function useOfflinePatientTableRows(syncingPatientUuids: Array<string>): Array<O
 async function removeSelectedOfflinePatients(selectedPatientUuids: Array<string>): Promise<boolean> {
   const offlinePatientEntries = await getDynamicOfflineDataEntries('patient');
   const offlineRegisteredPatients = await getFullSynchronizationItems<{
-    fhirPatient: fhir.Patient;
+    fhirPatient: fhir4.Patient;
   }>('patient-registration');
   const offlinePatientUuidsToBeDeleted = selectedPatientUuids.filter((id) =>
     offlinePatientEntries.some((entry) => entry.identifier === id),

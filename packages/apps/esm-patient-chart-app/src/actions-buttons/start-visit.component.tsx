@@ -8,7 +8,7 @@ import { canManuallyStartVisit } from '../visit/visit-access';
 import styles from './action-button.scss';
 
 interface StartVisitOverflowMenuItemProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const StartVisitOverflowMenuItem: React.FC<StartVisitOverflowMenuItemProps> = ({ patient }) => {

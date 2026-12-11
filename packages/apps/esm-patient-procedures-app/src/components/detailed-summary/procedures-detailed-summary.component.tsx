@@ -39,7 +39,7 @@ import { ProceduresActionMenu } from '../action-menu/procedures-action-menu.comp
 import styles from './procedures-detailed-summary.scss';
 
 type ProceduresDetailedSummaryProps = {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 };
 
 type ProcedureTableRow = {

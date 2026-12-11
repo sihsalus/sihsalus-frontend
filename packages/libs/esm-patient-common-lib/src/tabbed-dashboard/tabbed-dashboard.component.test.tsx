@@ -9,7 +9,7 @@ vi.mock('@openmrs/esm-framework', async (original) => ({
 }));
 
 const icon = () => null;
-const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-a' };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: 'synthetic-a' };
 const tabs: TabConfig[] = [
   { id: 'overview', labelKey: 'Overview', icon, content: <div>Overview reader</div> },
   { id: 'growth', labelKey: 'Growth', icon, content: <div>Growth reader</div> },

@@ -87,7 +87,7 @@ export interface PatientRegistration {
   /**
    * The preliminary patient in the FHIR format.
    */
-  fhirPatient: fhir.Patient;
+  fhirPatient: fhir4.Patient;
   /**
    * Internal data collected by patient-registration. Required for later syncing and editing.
    * Not supposed to be used outside of this module.

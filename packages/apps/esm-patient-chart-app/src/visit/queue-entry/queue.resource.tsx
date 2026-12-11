@@ -119,7 +119,7 @@ export function useVisitQueueEntry(patientUuid: string, visitUuid?: string): Use
 }
 
 interface FHIRResponse {
-  entry: Array<{ resource: fhir.Location }>;
+  entry: Array<{ resource: fhir4.Location }>;
   total: number;
   type: string;
   resourceType: string;

@@ -77,7 +77,7 @@ export interface DrugOrderFormProps {
    * This is either an order pending in the order basket, or an existing order saved to the backend for editing.
    */
   initialOrderBasketItem: DrugOrderBasketItem | null;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visitContext: Visit;
   onSave: (finalizedOrder: DrugOrderBasketItem) => Promise<void>;
   saveButtonText: string;

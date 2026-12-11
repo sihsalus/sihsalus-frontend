@@ -34,7 +34,7 @@ const mockUseAmbulatoryVisitGuard = vi.mocked(useAmbulatoryVisitGuard);
 const patientUuid = 'patient-synthetic-uuid';
 const visitUuid = 'visit-synthetic-uuid';
 const ambulatoryVisitTypeUuid = 'b1f0e8a1-9c5d-4f0e-8892-81f3140fbc09';
-const patient = { id: patientUuid, resourceType: 'Patient' } as fhir.Patient;
+const patient = { id: patientUuid, resourceType: 'Patient' } as fhir4.Patient;
 const mutateVisitContext = vi.fn();
 const activeVisit = {
   uuid: visitUuid,

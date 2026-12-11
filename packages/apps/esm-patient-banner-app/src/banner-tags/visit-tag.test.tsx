@@ -17,7 +17,7 @@ describe('VisitBannerTag', () => {
       mutate: vi.fn(),
     });
 
-    const patient = { ...mockPatient, deceasedDateTime: null } as unknown as fhir.Patient;
+    const patient = { ...mockPatient, deceasedDateTime: null } as unknown as fhir4.Patient;
     render(<VisitTag patientUuid={mockPatient.id} patient={patient} />);
 
     const visitMetadata =
@@ -45,7 +45,7 @@ describe('VisitBannerTag', () => {
       mutate: vi.fn(),
     });
 
-    const patient = { ...mockPatient, deceasedDateTime: '2002-04-04' } as unknown as fhir.Patient;
+    const patient = { ...mockPatient, deceasedDateTime: '2002-04-04' } as unknown as fhir4.Patient;
 
     render(<VisitTag patientUuid={mockPatient.id} patient={patient} />);
 

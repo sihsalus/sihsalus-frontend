@@ -70,6 +70,7 @@ test('renders appointment details correctly', async () => {
     isLoading: false,
     patientUuid: mockPatient.id,
     patient: {
+      resourceType: 'Patient',
       birthDate: '22-Mar-2020',
       telecom: [
         {

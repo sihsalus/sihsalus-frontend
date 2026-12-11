@@ -47,7 +47,7 @@ const RegisteredForm = ({ processSubmission }: RegisteredFormProps): React.JSX.E
 };
 
 const baseProps = {
-  patient: { id: 'patient-uuid' } as fhir.Patient,
+  patient: { id: 'patient-uuid' } as fhir4.Patient,
   patientUUID: 'patient-uuid',
   sessionMode: 'enter' as const,
   sessionDate: new Date('2024-01-01T00:00:00.000Z'),

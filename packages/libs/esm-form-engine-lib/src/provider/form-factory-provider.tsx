@@ -19,7 +19,7 @@ import { type FormContextProps } from './form-provider';
 
 interface FormFactoryProviderContextProps {
   isPreview?: boolean;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   sessionMode: SessionMode;
   sessionDate: Date;
   formJson: FormSchema;
@@ -39,7 +39,7 @@ interface FormFactoryProviderContextProps {
 }
 
 interface FormFactoryProviderProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUUID: string;
   sessionMode: SessionMode;
   sessionDate: Date;

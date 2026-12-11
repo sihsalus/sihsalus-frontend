@@ -32,7 +32,7 @@ import { type ConditionStatusFilter, workspaceNamesBySection } from './condition
 import styles from './conditions-detailed-summary.scss';
 
 interface ConditionsDetailedSummaryProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 function ConditionsDetailedTable({ patient }: ConditionsDetailedSummaryProps) {

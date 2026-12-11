@@ -19,7 +19,7 @@ describe('PersonAttributeAdapter', () => {
   const mockFormContext = {
     patient: {
       id: 'test-patient-uuid',
-    } as fhir.Patient,
+    } as fhir4.Patient,
   } satisfies Partial<FormContextProps> as FormContextProps;
 
   it('returns null for an empty value', () => {
@@ -82,7 +82,7 @@ describe('PersonAttributeAdapter', () => {
             valueString: 'test-attribute-value',
           },
         ],
-      } as fhir.Patient,
+      } as fhir4.Patient,
     } satisfies Partial<FormProcessorContextProps> as FormProcessorContextProps;
 
     expect(PersonAttributeAdapter.getInitialValue(field, null, context)).toBe('test-attribute-value');
@@ -104,7 +104,7 @@ describe('PersonAttributeAdapter', () => {
             },
           },
         ],
-      } as fhir.Patient,
+      } as fhir4.Patient,
     } satisfies Partial<FormProcessorContextProps> as FormProcessorContextProps;
 
     expect(PersonAttributeAdapter.getInitialValue(field, null, context)).toBe('Location/test-location-uuid');

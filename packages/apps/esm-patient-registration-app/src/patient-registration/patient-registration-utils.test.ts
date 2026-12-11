@@ -100,7 +100,7 @@ describe('structured patient addresses', () => {
         ],
       },
     ],
-  } as unknown as fhir.Patient;
+  } as unknown as fhir4.Patient;
 
   it('reads the preferred residence address without using the birth address by position', () => {
     expect(getAddressFieldValuesFromFhirPatient(patient)).toEqual({
@@ -137,7 +137,7 @@ describe('structured patient addresses', () => {
 
 describe('legacy FHIR patient mapping', () => {
   it('maps a patient with missing names, identifiers, birthdate, and telecom without throwing', () => {
-    const patient = { id: 'patient-uuid' } as fhir.Patient;
+    const patient = { id: 'patient-uuid' } as fhir4.Patient;
 
     expect(getFormValuesFromFhirPatient(patient)).toMatchObject({
       patientUuid: 'patient-uuid',

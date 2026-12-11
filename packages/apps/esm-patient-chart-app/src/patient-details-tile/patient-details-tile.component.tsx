@@ -5,7 +5,7 @@ import React from 'react';
 import styles from './patient-details-tile.scss';
 
 interface PatientDetailsTileInterface {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const PatientDetailsTile: React.FC<PatientDetailsTileInterface> = ({ patient }) => {

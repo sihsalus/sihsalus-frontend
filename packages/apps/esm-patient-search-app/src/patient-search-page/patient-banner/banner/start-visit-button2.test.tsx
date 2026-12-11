@@ -11,7 +11,7 @@ describe('StartVisitButton2', () => {
   it('keeps the selected patient visible in the visit workspace', async () => {
     const user = userEvent.setup();
     const launchChildWorkspace = vi.fn().mockResolvedValue(undefined);
-    const patient: fhir.Patient = {
+    const patient: fhir4.Patient = {
       id: 'patient-uuid',
       resourceType: 'Patient',
       name: [{ given: ['Marita'], family: 'Diaz Diaz' }],

@@ -17,7 +17,7 @@ const mockUseExtensionStore = vi.mocked(useExtensionStore);
 const mockUseExtensionSlotMeta = vi.mocked(useExtensionSlotMeta);
 const mockExtensionSlot = vi.mocked(ExtensionSlot);
 const mockExtension = vi.mocked(Extension);
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 
 vi.mock('@openmrs/esm-patient-common-lib', async () => {
   return {

@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import styles from './patient-appointments-header.scss';
 
 interface PatientAppointmentsHeaderProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const PatientAppointmentsHeader: React.FC<PatientAppointmentsHeaderProps> = ({ patient }) => {

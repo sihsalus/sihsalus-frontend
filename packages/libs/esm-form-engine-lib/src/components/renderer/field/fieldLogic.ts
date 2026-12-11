@@ -311,7 +311,7 @@ export interface ValidatorConfig {
   formFields: FormField[];
   values: FormValues;
   expressionContext: {
-    patient: fhir.Patient;
+    patient: fhir4.Patient;
     mode: SessionMode;
   };
 }

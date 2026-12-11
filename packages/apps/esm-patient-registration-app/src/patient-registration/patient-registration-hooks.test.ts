@@ -130,7 +130,7 @@ describe('queued patient registration hydration', () => {
       birthDate: '1990-01-01',
       gender: 'female',
       name: [{ family: 'Paciente', given: ['Nombre del servidor'] }],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     mockUsePatient.mockReturnValue({
       error: null,

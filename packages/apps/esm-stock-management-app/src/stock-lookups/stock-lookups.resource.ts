@@ -28,7 +28,7 @@ export type PatientFilterCriteria = ResourceFilterCriteria;
 export type UserFilterCriteria = ResourceFilterCriteria;
 
 interface FHIRResponse {
-  entry: Array<{ resource: fhir.Location }>;
+  entry: Array<{ resource: fhir4.Location }>;
   total: number;
   type: string;
   resourceType: string;
@@ -54,7 +54,7 @@ export function useStockLocations(filter: LocationFilterCriteria) {
 */
 export function useStockTagLocations() {
   const apiUrl = `${fhirBaseUrl}/Location?_summary=data&_tag=main store,main pharmacy,dispensary `;
-  const { data, error, isLoading } = useFhirFetchAll<fhir.Location>(apiUrl);
+  const { data, error, isLoading } = useFhirFetchAll<fhir4.Location>(apiUrl);
 
   return {
     stockLocations: uniqBy(data, 'id') ?? [],

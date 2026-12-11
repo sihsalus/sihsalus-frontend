@@ -18,7 +18,7 @@ import styles from './growth-chart-overview.scss';
 import { useBiometrics } from './hooks/useBiometrics';
 
 interface GrowthChartProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
 }
 

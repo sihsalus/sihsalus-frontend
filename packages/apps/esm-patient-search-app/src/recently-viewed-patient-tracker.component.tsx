@@ -10,7 +10,7 @@ export default function RecentlyViewedPatientTracker({
   patientUuid,
   isPatientChart,
 }: {
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   patientUuid?: string;
   isPatientChart?: boolean;
 }) {

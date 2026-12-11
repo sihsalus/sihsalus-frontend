@@ -307,7 +307,7 @@ const mockUseVisitTypes = vi.mocked(useVisitTypes);
 const mockUsePatient = vi.mocked(usePatient);
 const mockUseLocations = vi.mocked(useLocations);
 const mockUseEmrConfiguration = vi.mocked(useEmrConfiguration);
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 
 // from ./visit-form.resource
 const mockOnVisitCreatedOrUpdatedCallback = vi.fn();
@@ -2807,7 +2807,7 @@ describe('Visit form', () => {
           ],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     mockUsePatient.mockReturnValue({
       error: null,
@@ -2890,7 +2890,7 @@ describe('Visit form', () => {
           ],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
     const visitToEdit = {
       ...mockVisitWithAttributes,
       attributes: [
@@ -3791,7 +3791,7 @@ async function selectEssaludPayer(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function mockTemporarySisCoverage(
-  fhirIdentifiers: Array<fhir.Identifier>,
+  fhirIdentifiers: Array<fhir4.Identifier>,
   verificationMethod: string | null = 'siasis-adt',
   accreditationCheckedAt = '2026-08-12T15:30:00.000-05:00',
 ) {

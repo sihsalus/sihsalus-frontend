@@ -4,6 +4,8 @@ import useSWR from 'swr';
 
 import { type ConfigObject } from '../config-schema';
 
+export type ObservationSearchBundle = fhir4.Bundle<fhir4.Observation | fhir4.Encounter>;
+
 export interface UseObsResult {
   data: Array<ObsResult>;
   concepts: Array<{ uuid: string; display: string; dataType?: string }>;
@@ -11,10 +13,10 @@ export interface UseObsResult {
   error: Error;
   isLoading: boolean;
   isValidating: boolean;
-  mutate: KeyedMutator<{ data: fhir.Bundle }>;
+  mutate: KeyedMutator<{ data: ObservationSearchBundle }>;
 }
 
-type ObsResult = fhir.Observation & {
+type ObsResult = fhir4.Observation & {
   conceptUuid: string;
   dataType?: string;
   valueDateTime?: string;
@@ -47,7 +49,7 @@ export function useObs(patientUuid: string, includeEncounters: boolean = false):
     isLoading,
     isValidating,
     mutate,
-  } = useSWR<{ data: fhir.Bundle }, Error>(url, openmrsFetch);
+  } = useSWR<{ data: ObservationSearchBundle }, Error>(url, openmrsFetch);
 
   const encounters = includeEncounters ? getEncountersByResources(result?.data?.entry) : [];
   const observations = filterAndMapObservations(result?.data?.entry, encounters);
@@ -64,14 +66,14 @@ export function useObs(patientUuid: string, includeEncounters: boolean = false):
 }
 
 function filterAndMapObservations(
-  entries: Array<fhir.BundleEntry>,
+  entries: ObservationSearchBundle['entry'],
   encounters: Array<{ reference: string; display: string; encounterTypeUuid?: string }>,
 ): ObsResult[] {
   return (
     entries
       ?.filter((entry) => entry?.resource?.resourceType === 'Observation')
       ?.map((entry) => {
-        const resource = entry.resource as fhir.Observation & Pick<ObsResult, 'encounter'>;
+        const resource = entry.resource as fhir4.Observation & Pick<ObsResult, 'encounter'>;
         const observation: ObsResult = {
           ...resource,
           conceptUuid: resource.code.coding.find((c) => isUuid(c.code))?.code,
@@ -103,13 +105,13 @@ function filterAndMapObservations(
   );
 }
 
-function getEncountersByResources(resources: Array<fhir.BundleEntry>) {
+function getEncountersByResources(resources: ObservationSearchBundle['entry']) {
   return resources
     ?.filter((entry) => entry?.resource?.resourceType === 'Encounter')
-    .map((entry: fhir.BundleEntry) => ({
+    .map((entry) => ({
       reference: `Encounter/${entry.resource.id}`,
-      display: (entry.resource as fhir.Encounter).type?.[0]?.coding?.[0]?.display || '--',
-      encounterTypeUuid: (entry.resource as fhir.Encounter).type?.[0]?.coding?.[0]?.code,
+      display: (entry.resource as fhir4.Encounter).type?.[0]?.coding?.[0]?.display || '--',
+      encounterTypeUuid: (entry.resource as fhir4.Encounter).type?.[0]?.coding?.[0]?.code,
     }));
 }
 

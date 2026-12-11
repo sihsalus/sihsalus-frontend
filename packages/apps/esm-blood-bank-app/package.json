@@ -49,11 +49,11 @@
     "rxjs": "6.x"
   },
   "devDependencies": {
-    "@carbon/react": "^1.121.0",
-    "@carbon/styles": "^1.120.0",
+    "@carbon/react": "^1.122.1",
+    "@carbon/styles": "^1.121.0",
     "@openmrs/esm-framework": "workspace:*",
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.7",
+    "@rspack/core": "2.3.7",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^18.3.21",
     "@types/react-dom": "^18.3.0",

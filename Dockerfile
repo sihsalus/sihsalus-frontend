@@ -70,6 +70,7 @@ COPY --from=init-dependencies /app/node_modules ./node_modules
 COPY --from=builder /app/packages/apps ./packages/apps
 COPY --from=builder /app/packages/libs ./packages/libs
 COPY --from=builder /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY config/ ./config/
 COPY assets/ ./assets/
@@ -104,6 +105,7 @@ COPY --from=init-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/apps ./packages/apps
 COPY --from=builder --chown=node:node /app/packages/libs ./packages/libs
 COPY --from=builder --chown=node:node /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder --chown=node:node /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder --chown=node:node /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY --chown=node:node config/ ./config/
 COPY --chown=node:node assets/ ./assets/

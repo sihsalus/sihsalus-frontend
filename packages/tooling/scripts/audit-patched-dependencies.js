@@ -28,9 +28,8 @@ const acceptedRisks = {
     version: "7.5.24",
     until: "2027-02-01",
     reason:
-      "Fixed only in tar 8, a new API that node-gyp and pacote do not use yet. " +
-      "tar reads only packages pinned by yarn.lock integrity hashes, at install " +
-      "and build time; it never reads user files or runs on a clinical server.",
+      "The remaining tar 7 dependency comes from node-gyp for native builds. " +
+      "Both frontend assemblers use tar 8 for module archives.",
     advisories: [
       "GHSA-25mm-r35j-6hgm",
       "GHSA-mhqm-9wj8-w7r4",

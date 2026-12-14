@@ -26,10 +26,10 @@
     "openmrs"
   ],
   "dependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@sihsalus/esm-form-engine-lib": "workspace:*",
     "lodash-es": "^4.17.21",
-    "react-error-boundary": "^6.1.6"
+    "react-error-boundary": "^6.1.7"
   },
   "peerDependencies": {
     "@openmrs/esm-framework": "*",
@@ -45,7 +45,7 @@
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-patient-common-lib": "workspace:*",
     "@openmrs/esm-utils": "workspace:*",
-    "@rspack/cli": "2.3.4",
+    "@rspack/cli": "2.3.7",
     "@typescript/native": "npm:typescript@7.0.2",
     "cross-env": "^10.1.0",
     "openmrs": "workspace:*",

@@ -36,8 +36,8 @@
     "rxjs": "6.x"
   },
   "dependencies": {
-    "@carbon/react": "^1.121.0",
-    "@carbon/styles": "^1.120.0",
+    "@carbon/react": "^1.122.1",
+    "@carbon/styles": "^1.121.0",
     "@openmrs/esm-patient-common-lib": "workspace:*",
     "@sihsalus/esm-rbac": "workspace:*",
     "zustand": "^5.0.15"

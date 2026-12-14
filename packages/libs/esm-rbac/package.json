@@ -20,7 +20,7 @@
     "react-i18next": "17.x"
   },
   "devDependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.122.1",
     "@openmrs/esm-framework": "workspace:*",
     "@sihsalus/esm-audit-logger": "workspace:*",
     "@typescript/native": "npm:typescript@7.0.2",

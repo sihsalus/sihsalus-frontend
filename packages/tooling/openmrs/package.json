@@ -60,7 +60,7 @@
     "@types/glob": "^7.1.1",
     "@types/lodash": "^4.17.26",
     "@types/node": "^26.6.5",
-    "@types/react": "^18.3.21",
+    "@types/react": "^19.3.3",
     "@types/semver": "^7",
     "@typescript/native": "npm:typescript@7.0.2",
     "cross-env": "^10.1.0",

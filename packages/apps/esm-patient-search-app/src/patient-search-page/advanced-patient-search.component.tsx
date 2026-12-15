@@ -9,6 +9,7 @@ import { useActiveVisitPatientUuids, useInfinitePatientSearch } from '../patient
 import { PatientSearchContext, usePatientSearchContext2 } from '../patient-search-context';
 import RecentlyViewedPatients from '../recently-viewed-patients.component';
 import { type AdvancedPatientSearchState } from '../types';
+import { PatientSearchStatus } from '../ui-components/patient-search-status.component';
 
 import styles from './advanced-patient-search.scss';
 import { matchesPatientAge } from './patient-age-filter';
@@ -141,7 +142,11 @@ const AdvancedPatientSearchComponent: React.FC<AdvancedPatientSearchProps> = ({
   }, [activeVisitPatientUuids, filtersApplied, filters, searchResults]);
 
   const activeVisitFilterIsLoading = filters.activeVisitStatus !== 'any' && areActiveVisitsLoading;
-  const visibleResults = activeVisitFilterIsLoading ? [] : filteredResults;
+  const searchIsLoading = isLoading || activeVisitFilterIsLoading;
+  const searchError = fetchError ?? activeVisitsError ?? null;
+  const visibleResults = activeVisitFilterIsLoading ? [] : (filteredResults ?? []);
+  const searchStatusReady =
+    isPatientSearchTermValid(activeQuery) && (Boolean(searchError) || (!searchIsLoading && !isValidating && !hasMore));
   const paginationResetKey = useMemo(() => JSON.stringify([activeQuery, filters]), [activeQuery, filters]);
 
   return (
@@ -168,6 +173,7 @@ const AdvancedPatientSearchComponent: React.FC<AdvancedPatientSearchProps> = ({
           [styles.patientSearchResultsDesktop]: !inTabletOrOverlay,
         })}
       >
+        <PatientSearchStatus ready={searchStatusReady} failed={Boolean(searchError)} count={visibleResults.length} />
         {showRecentPatients ? (
           <RecentlyViewedPatients />
         ) : (
@@ -176,11 +182,11 @@ const AdvancedPatientSearchComponent: React.FC<AdvancedPatientSearchProps> = ({
             paginationResetKey={paginationResetKey}
             stickyPagination={stickyPagination}
             inTabletOrOverlay={inTabletOrOverlay}
-            isLoading={isLoading || activeVisitFilterIsLoading}
+            isLoading={searchIsLoading}
             isValidating={isValidating}
             hasMore={hasMore}
-            fetchError={fetchError ?? activeVisitsError ?? null}
-            searchResults={visibleResults ?? []}
+            fetchError={searchError}
+            searchResults={visibleResults}
             showAddPatient={!isEmbeddedSelection}
           />
         )}

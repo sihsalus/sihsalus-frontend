@@ -44,28 +44,6 @@
   background: $ui-02;
 }
 
-.containerWithImage {
-  .imagePanel {
-    background-image: var(--login-bg-image);
-    background-size: cover;
-    background-position: center;
-  }
-
-  .loginMedia {
-    display: none;
-  }
-}
-
-.containerWithColor {
-  .imagePanel {
-    background: var(--login-bg-color);
-  }
-
-  .loginMedia {
-    display: none;
-  }
-}
-
 .center {
   text-align: center;
 }
@@ -161,12 +139,13 @@
   position: relative;
   min-height: 36rem;
   overflow: hidden;
-  background: var(--brand-02);
+  background-color: var(--login-bg-color, var(--brand-02));
+  background-image: var(--login-bg-image, none);
+  background-position: center;
+  background-size: cover;
 
-  picture {
-    display: block;
-    width: 100%;
-    height: 100%;
+  @supports (background-image: image-set(url("data:,") type("image/avif"))) {
+    background-image: var(--login-bg-image-set, var(--login-bg-image, none));
   }
 }
 
@@ -177,13 +156,6 @@
   background:
     linear-gradient(135deg, rgba(39, 52, 139, 0.42), rgba(82, 174, 50, 0.14)),
     linear-gradient(0deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0));
-}
-
-.loginMedia {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
 }
 
 .formPanel {
@@ -233,13 +205,18 @@
     height: layout.$spacing-08;
     max-width: none;
     object-fit: contain;
-    transition: transform 300ms ease;
     width: auto;
   }
 
-  a:hover img,
-  a:focus-visible img {
-    transform: scale(1.08);
+  @media (prefers-reduced-motion: no-preference) {
+    img {
+      transition: transform 300ms ease;
+    }
+
+    a:hover img,
+    a:focus-visible img {
+      transform: scale(1.08);
+    }
   }
 }
 
@@ -350,63 +327,6 @@
   top: layout.$spacing-06;
   right: layout.$spacing-06;
   z-index: 2;
-}
-
-.languageButton {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-03;
-  min-height: layout.$spacing-08;
-  color: $text-02;
-  background: transparent;
-
-  :global(.cds--btn__icon) {
-    margin-top: 0;
-  }
-}
-
-.languageMenu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + #{layout.$spacing-02});
-  min-width: 12rem;
-  padding: layout.$spacing-02 0;
-  background: var(--cds-layer);
-  border: 1px solid var(--cds-border-subtle);
-  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.16);
-}
-
-.languageMenuItem {
-  @extend .bodyShort01;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-05;
-  width: 100%;
-  min-height: layout.$spacing-08;
-  padding: layout.$spacing-03 layout.$spacing-05;
-  border: 0;
-  color: var(--cds-text-primary);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: $ui-02;
-    outline: none;
-  }
-
-  &[aria-current="true"] {
-    border-left: 0.25rem solid var(--brand-01);
-    padding-left: calc(#{layout.$spacing-05} - 0.25rem);
-    font-weight: 600;
-  }
-}
-
-.languageLocale {
-  @extend .caption01;
-  color: $text-02;
 }
 
 @media (max-width: 66rem) {

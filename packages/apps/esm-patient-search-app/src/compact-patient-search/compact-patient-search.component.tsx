@@ -17,6 +17,7 @@ import { useInfinitePatientSearch, useRestPatients } from '../patient-search.res
 import { useRecentlyViewedPatients } from '../recently-viewed-patients.store';
 import PatientSearchBar from '../patient-search-bar/patient-search-bar.component';
 import { PatientSearchContext } from '../patient-search-context';
+import { CompactPatientSearchStatus } from '../ui-components/patient-search-status.component';
 
 import styles from './compact-patient-search.scss';
 import PatientSearch from './patient-search.component';
@@ -182,6 +183,8 @@ const CompactPatientSearchComponent: React.FC<CompactPatientSearchProps> = ({
           onInputFocus={resetFocusedResult}
           ref={searchInputRef}
         />
+
+        {!isSearchPage && <CompactPatientSearchStatus active={shouldSearch} response={patientSearchResponse} />}
 
         {!isSearchPage && shouldSearch && (
           <div className={styles.floatingSearchResultsContainer} data-testid="floatingSearchResultsContainer">

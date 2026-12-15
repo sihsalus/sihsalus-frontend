@@ -95,6 +95,11 @@ updates:
   # Docker base images (Dockerfile + docker-compose.yml)
   - package-ecosystem: "docker"
     directory: "/"
+    # Node majors move by hand, LTS to LTS (even majors): odd ones live about
+    # six months. Minor and patch updates of the same major still come here.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: "weekly"
       day: "monday"

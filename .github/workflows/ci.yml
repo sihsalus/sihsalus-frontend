@@ -3,8 +3,13 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # A push that only changes Markdown (docs, README) does not run CI on main, so
+  # the Release workflow, which follows a successful CI run there, publishes no
+  # image and moves no tag for it. Pull requests still run every check, as
+  # branch protection requires.
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
 
 # Never cancel main runs: a cancelled run skips the Turbo cache save, so
 # back-to-back merges leave main with a stale cache and each verify pays

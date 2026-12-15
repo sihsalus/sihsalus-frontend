@@ -36,7 +36,7 @@ La lupa de la cabecera también funciona al entrar directamente a `/search` sin 
 
 Para evitar unidades ambiguas, la edad se captura como número más unidad: días (0–27), meses (0–23) o años (0–140, respetando los límites configurados). El filtro de consulta activa contrasta los resultados con las visitas actualmente activas de OpenMRS.
 
-Los resultados se muestran de 10 en 10. Cada cambio de página devuelve el foco visual al inicio de los resultados para no dejar al usuario al final de la lista anterior.
+Los resultados se muestran de 10 en 10. Cada cambio de página vuelve visualmente al inicio de los resultados y respeta la preferencia de movimiento reducido. La búsqueda compacta y la página de resultados anuncian el total, el estado vacío o el error al lector de pantalla sin mover el foco ni incluir datos de pacientes.
 
 `zipcode`, `postcode`, código postal y teléfono no se muestran como filtros avanzados por defecto. Son datos débiles para admisión/emergencia: pueden faltar, estar desactualizados, pertenecer a un responsable o generar falsos positivos. Solo deben habilitarse por configuración local si hay un caso administrativo específico.
 

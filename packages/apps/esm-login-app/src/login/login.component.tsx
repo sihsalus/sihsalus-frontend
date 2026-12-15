@@ -17,7 +17,7 @@ import useSWR from 'swr';
 
 import { type ConfigSchema } from '../config-schema';
 import { requiresForcedPasswordChange } from '../forced-password-change/forced-password-change';
-import { LoginArtwork } from '../login-artwork.component';
+import { getLoginArtworkUrls } from '../login-artwork.component';
 import Logo from '../logo.component';
 import { buildSpaNavigationTarget, hardNavigate, isSafePostLoginTarget } from '../navigation';
 
@@ -284,15 +284,7 @@ const Login: React.FC = () => {
     setTimeout(() => usernameInputRef.current?.focus(), 0);
   }, []);
 
-  const containerClassName = [
-    styles.container,
-    background.image ? styles.containerWithImage : '',
-    !background.image && background.color ? styles.containerWithColor : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const containerStyle = useMemo<React.CSSProperties | undefined>(() => {
+  const containerStyle = useMemo<React.CSSProperties>(() => {
     if (background.image) {
       return {
         '--login-bg-image': `url(${interpolateUrl(background.image)})`,
@@ -301,7 +293,11 @@ const Login: React.FC = () => {
     if (background.color) {
       return { '--login-bg-color': background.color } as React.CSSProperties;
     }
-    return undefined;
+    const { avif, png } = getLoginArtworkUrls();
+    return {
+      '--login-bg-image': `url("${png}")`,
+      '--login-bg-image-set': `image-set(url("${avif}") type("image/avif"), url("${png}") type("image/png"))`,
+    } as React.CSSProperties;
   }, [background]);
 
   const handleSubmit = useCallback(
@@ -430,12 +426,10 @@ const Login: React.FC = () => {
 
   if (!loginProvider || loginProvider.type === 'basic') {
     return (
-      <div className={containerClassName} style={containerStyle} data-testid="login-container">
+      <div className={styles.container} style={containerStyle} data-testid="login-container">
         <main className={styles.loginLayout}>
           <h1 className={styles.srOnly}>{t('login', 'Log in')}</h1>
-          <div className={styles.imagePanel} aria-hidden="true">
-            <LoginArtwork imageClassName={styles.loginMedia} />
-          </div>
+          <div className={styles.imagePanel} aria-hidden="true" />
           <div className={styles.formPanel}>
             <LanguageSwitcher locales={languageSwitcher.locales} />
             {announcements.length > 0 && (
@@ -464,6 +458,9 @@ const Login: React.FC = () => {
                       type="text"
                       name="username"
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       labelText={t('username', 'Username')}
                       value={username}
                       onChange={changeUsername}

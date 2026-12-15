@@ -39,11 +39,15 @@ describe('CompactPatientSearchComponent', () => {
     renderWithRouter(CompactPatientSearchComponent, { isSearchPage: false, initialSearchTerm: '' });
 
     const searchbox = screen.getByPlaceholderText(/Search for a patient by name or identifier number/i);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
 
     await user.type(searchbox, 'John');
 
     const searchResultsContainer = screen.getByTestId('floatingSearchResultsContainer');
     expect(searchResultsContainer).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBe(status);
+    expect(searchbox).toHaveFocus();
   });
 
   it('renders the recent patient preview without a search term when the legacy config flag is enabled', () => {

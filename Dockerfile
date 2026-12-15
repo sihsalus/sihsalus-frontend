@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1.20
 
 # Install dependencies independently of application source changes.
-FROM node:24-alpine AS dependencies
+FROM node:26-alpine AS dependencies
 WORKDIR /app
 RUN apk upgrade --no-cache
-RUN corepack enable && corepack prepare yarn@4.18.1 --activate
+# Node 25+ no longer bundles Corepack, so it comes from npm first.
+RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare yarn@4.18.1 --activate
 
 # Copy root manifests first
 COPY package.json yarn.lock .yarnrc.yml ./
@@ -31,12 +32,12 @@ COPY assets/ ./assets/
 RUN --mount=type=cache,target=/app/node_modules/.cache \
     yarn turbo run build --filter='./packages/apps/*' --filter='./packages/libs/*'
 
-# TypeScript's native compiler is needed for development checks only. Prune it
-# before COPY so neither init image retains its binaries in a lower layer.
+# Drop the native TypeScript compiler and node-gyp after building. Neither
+# init image compiles native addons or runs TypeScript checks.
 # Keep the JavaScript compiler API and bundlers used by runtime SPA assembly.
 FROM builder AS init-dependencies
-RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* \
-    && rm -f node_modules/.bin/tsc
+RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-* node_modules/node-gyp \
+    && rm -f node_modules/.bin/tsc node_modules/.bin/node-gyp
 
 # Stage 2: Init container image
 # Runs at deployment time: assembles built modules into SPA_OUTPUT_DIR,
@@ -44,7 +45,7 @@ RUN rm -rf node_modules/@typescript/native node_modules/@typescript/typescript-*
 # SIHSALUS_PUBLIC_SPA_URL),
 # and copies config files. The infra repo mounts a shared volume at SPA_OUTPUT_DIR;
 # a stock nginx serves from it — no runtime substitution needed.
-FROM node:24-alpine AS init
+FROM node:26-alpine AS init
 WORKDIR /app
 
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
@@ -69,6 +70,7 @@ COPY --from=init-dependencies /app/node_modules ./node_modules
 COPY --from=builder /app/packages/apps ./packages/apps
 COPY --from=builder /app/packages/libs ./packages/libs
 COPY --from=builder /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY config/ ./config/
 COPY assets/ ./assets/
@@ -78,7 +80,7 @@ CMD ["node", "packages/tooling/scripts/assemble-importmap.js"]
 # Stage 3: Hardened init container image
 # Same runtime behavior as `init`, but runs as a non-root user and keeps the
 # published image target explicit for secure container workflows.
-FROM node:24-alpine AS secure-init
+FROM node:26-alpine AS secure-init
 WORKDIR /app
 
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
@@ -103,6 +105,7 @@ COPY --from=init-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/apps ./packages/apps
 COPY --from=builder --chown=node:node /app/packages/libs ./packages/libs
 COPY --from=builder --chown=node:node /app/packages/tooling/app-shell/ ./packages/tooling/app-shell/
+COPY --from=builder --chown=node:node /app/packages/tooling/openmrs/ ./packages/tooling/openmrs/
 COPY --from=builder --chown=node:node /app/packages/tooling/scripts/ ./packages/tooling/scripts/
 COPY --chown=node:node config/ ./config/
 COPY --chown=node:node assets/ ./assets/

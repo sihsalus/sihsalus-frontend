@@ -1,16 +1,17 @@
 import { type ComponentPropsWithoutRef } from 'react';
 
-interface LoginArtworkProps extends Omit<ComponentPropsWithoutRef<'picture'>, 'children'> {
-  imageClassName?: string;
+export function getLoginArtworkUrls() {
+  const spaBase = globalThis.getOpenmrsSpaBase();
+  return { avif: `${spaBase}login.avif`, png: `${spaBase}login.png` };
 }
 
-export function LoginArtwork({ imageClassName, ...pictureProps }: LoginArtworkProps) {
-  const spaBase = globalThis.getOpenmrsSpaBase();
+export function LoginArtwork(pictureProps: Omit<ComponentPropsWithoutRef<'picture'>, 'children'>) {
+  const { avif, png } = getLoginArtworkUrls();
 
   return (
     <picture {...pictureProps}>
-      <source srcSet={`${spaBase}login.avif`} type="image/avif" />
-      <img className={imageClassName} src={`${spaBase}login.png`} alt="" width="1672" height="941" />
+      <source srcSet={avif} type="image/avif" />
+      <img src={png} alt="" width="1672" height="941" />
     </picture>
   );
 }

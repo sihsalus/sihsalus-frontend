@@ -124,6 +124,35 @@ describe('compact patient search extension', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('waits for the last page to announce a count when the server omits the total', () => {
+    const response = {
+      currentPage: 1,
+      data: [mockAdvancedSearchResults[0]] as unknown as ReturnType<typeof useInfinitePatientSearch>['data'],
+      fetchError: null,
+      hasMore: true,
+      isLoading: false,
+      isValidating: false,
+      setPage: vi.fn(),
+      totalResults: 0,
+    };
+    mockUseInfinitePatientSearch.mockReturnValue({ ...response, data: [] });
+    const { rerender } = render(<CompactPatientSearchComponent initialSearchTerm="Joshua" />);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    mockUseInfinitePatientSearch.mockReturnValue(response);
+    rerender(<CompactPatientSearchComponent initialSearchTerm="Joshua" />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.queryByText(/search result/i)).not.toBeInTheDocument();
+
+    mockUseInfinitePatientSearch.mockReturnValue({ ...response, hasMore: false });
+    rerender(<CompactPatientSearchComponent initialSearchTerm="Joshua" />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('1 search result');
+    expect(screen.getByText('1 search result', { selector: 'p' })).toBeInTheDocument();
+  });
+
   it('hides previous results while a changed query is still debouncing', async () => {
     const user = userEvent.setup();
     const selectPatientAction = vi.fn();
@@ -142,6 +171,9 @@ describe('compact patient search extension', () => {
     render(<CompactPatientSearchComponent initialSearchTerm="Joshua" selectPatientAction={selectPatientAction} />);
     const searchbox = screen.getByRole('searchbox');
 
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('1 search result');
+    expect(status).not.toHaveTextContent(patient.person.personName.display);
     expect(screen.getByRole('button', { name: patient.person.personName.display })).toBeInTheDocument();
     await user.keyboard('{ArrowDown}');
     await user.click(searchbox);
@@ -149,6 +181,9 @@ describe('compact patient search extension', () => {
     await user.type(searchbox, 'Maria');
 
     expect(screen.queryByRole('button', { name: patient.person.personName.display })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(searchbox).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(selectPatientAction).not.toHaveBeenCalled();
     expect(mockUseInfinitePatientSearch).toHaveBeenLastCalledWith('Joshua', true, false);

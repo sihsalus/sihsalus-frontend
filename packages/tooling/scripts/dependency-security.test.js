@@ -15,7 +15,6 @@ const protectedDependencies = [
   { name: 'flatted', minimumSafeVersion: '3.4.2' },
   { name: 'nanoid', minimumSafeVersion: '3.3.18' },
   { name: 'shell-quote', minimumSafeVersion: '1.8.4' },
-  { name: 'sigstore', minimumSafeVersion: '4.1.1' },
   { name: 'smol-toml', minimumSafeVersion: '1.7.1' },
 ];
 
@@ -65,6 +64,14 @@ test('known vulnerable transitive dependencies stay above their patched versions
         `${name}@${lockedVersion} in yarn.lock is vulnerable; require at least ${minimumSafeVersion}`,
       );
     }
+  }
+});
+
+test('module assembly omits pacote and keeps any separately installed sigstore patched', () => {
+  assert.deepEqual(getLockedVersions('pacote'), []);
+  assert.throws(() => require.resolve('pacote'), { code: 'MODULE_NOT_FOUND' });
+  for (const version of getLockedVersions('sigstore')) {
+    assert.ok(compareVersions(version, '4.1.1') >= 0, `Unpatched sigstore version: ${version}`);
   }
 });
 

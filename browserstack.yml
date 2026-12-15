@@ -1,0 +1,38 @@
+# BrowserStack Automate, through its Open Source sponsorship of SIH Salus
+# (.github/workflows/browserstack.yml). Real browsers and devices the
+# Chromium-only E2E suite does not reach. Credentials come from the
+# BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY secrets, never this file.
+userName: ${BROWSERSTACK_USERNAME}
+accessKey: ${BROWSERSTACK_ACCESS_KEY}
+projectName: SIH Salus frontend
+buildName: cross-browser
+buildIdentifier: '#${BUILD_NUMBER}'
+framework: playwright
+# Values as BrowserStack documents them for the Node.js SDK.
+platforms:
+  - os: Windows
+    osVersion: 11
+    browserName: chrome
+    browserVersion: latest
+  - os: Windows
+    osVersion: 11
+    browserName: playwright-firefox
+    browserVersion: latest
+  - os: OS X
+    osVersion: Ventura
+    browserName: playwright-webkit
+    browserVersion: latest
+  # Real devices. iOS has no multi-context support on BrowserStack, so a test
+  # that opens a second browser context fails there by design.
+  - deviceName: iPhone 15 Pro Max
+    osVersion: 17
+    browserName: safari
+  - deviceName: Samsung Galaxy S25 Ultra
+    osVersion: 15.0
+    browserName: chrome
+parallelsPerPlatform: 1
+# The SPA is served on the runner; the tunnel lets the remote browsers reach it.
+browserstackLocal: true
+consoleLogs: errors
+networkLogs: false
+testObservability: false

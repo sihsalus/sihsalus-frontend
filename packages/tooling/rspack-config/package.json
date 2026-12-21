@@ -30,8 +30,8 @@
   ],
   "homepage": "https://github.com/openmrs/openmrs-esm-core#readme",
   "dependencies": {
-    "@rspack/cli": "2.3.4",
-    "@rspack/core": "2.3.4",
+    "@rspack/cli": "2.3.7",
+    "@rspack/core": "2.3.7",
     "browserslist-config-openmrs": "1.0.1",
     "clean-webpack-plugin": "4.0.0",
     "copy-webpack-plugin": "11.0.0",

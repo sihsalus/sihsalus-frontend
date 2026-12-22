@@ -77,6 +77,7 @@
   "required": "Required",
   "reuseValue": "Reuse value",
   "save": "Save",
+  "retryLoadingRoles": "Retry loading roles",
   "search": "Search",
   "searching": "Searching",
   "submittedForm": "Form submitted",

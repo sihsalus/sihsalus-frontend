@@ -77,6 +77,7 @@
   "required": "Requerido",
   "reuseValue": "Reutilizar valor",
   "save": "Guardar",
+  "retryLoadingRoles": "Reintentar la carga de roles",
   "search": "Buscar",
   "searching": "Buscando",
   "submittedForm": "Formulario enviado",

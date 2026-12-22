@@ -103,7 +103,18 @@ npx openmrs build
 
 > For implementers.
 
-Assembles an import map incl. assets to provide the frontend module assets for a distribution.
+Assembles npm module assets and writes an import map for a distribution.
+The CLI reads the first string entry in `browser`, `module`, or `main` order.
+A module with its entry in a build directory includes the chunks and routes in
+that directory. A package-root entry publishes the entry file itself.
+Asset extraction accepts regular files and directories. Each archive must
+contain its declared entry as a regular file, including on repeat assemblies.
+
+Both the CLI and the SIH Salus image accept npm versions, ranges, tags and
+aliases, local `.tgz` files and HTTP(S) tarballs. Registry downloads must match
+the checksum in the published manifest. Supply an already built npm tarball
+for modules developed in a Git repository or local directory, including
+their entry, chunks and routes.
 
 Example:
 

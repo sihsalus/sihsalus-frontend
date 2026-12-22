@@ -1,16 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, resolve } from 'node:path';
-import { Readable } from 'node:stream';
+import { resolve } from 'node:path';
 
 import { prompt, type Question } from 'inquirer';
 import merge from 'lodash/merge';
 import npmRegistryFetch from 'npm-registry-fetch';
-import pacote from 'pacote';
 import { rimraf } from 'rimraf';
 import semver from 'semver';
 
-import { contentHash, logInfo, logWarn, untar } from '../utils';
+import { downloadModuleArchive } from '../../module-source';
+import { contentHash, extractModule, logInfo, logWarn } from '../utils';
 import { getNpmRegistryConfiguration } from '../utils/npmConfig';
 
 export interface AssembleArgs {
@@ -177,65 +176,6 @@ async function readConfig(
   };
 }
 
-async function downloadPackage(
-  esmName: string,
-  esmVersion: string,
-  baseDir: string,
-  fetchOptions: npmRegistryFetch.Options,
-): Promise<Buffer> {
-  if (esmVersion && esmVersion.startsWith('file:')) {
-    const source = resolve(baseDir, esmVersion.substring(5));
-    return readFile(source);
-  } else if (esmVersion && /^https?:\/\//.test(esmVersion)) {
-    const response = await fetch(esmVersion);
-
-    if (!response.ok) {
-      throw new Error(`Failed to download ${esmVersion}: ${response.status} ${response.statusText}`);
-    }
-
-    return Buffer.from(await response.arrayBuffer());
-  } else {
-    const packageName = esmVersion ? `${esmName}@${esmVersion}` : esmName;
-    const tarManifest = await pacote.manifest(packageName, fetchOptions);
-
-    if (!tarManifest || !tarManifest._resolved || !tarManifest._integrity) {
-      throw new Error(`Failed to load manifest for ${packageName} from registry ${fetchOptions.registry}`);
-    }
-
-    return pacote.tarball(tarManifest._resolved, {
-      ...fetchOptions,
-      integrity: tarManifest._integrity,
-    });
-  }
-}
-
-async function extractFiles(buffer: Buffer, targetDir: string): Promise<[string, string]> {
-  const packageRoot = 'package';
-  const rs = Readable.from(buffer);
-  const files = await untar(rs);
-  const packageJson = JSON.parse(files[`${packageRoot}/package.json`].toString('utf8'));
-  const version = (packageJson.version as string) ?? '0.0.0';
-  const entryModule = packageJson.browser ?? packageJson.module ?? packageJson.main;
-  const fileName = basename(entryModule);
-  const sourceDir = dirname(entryModule);
-  const outputDir = `${targetDir}-${version}`;
-  await mkdir(outputDir, { recursive: true });
-
-  await Promise.all(
-    Object.keys(files)
-      .filter((m) => m.startsWith(`${packageRoot}/${sourceDir}`))
-      .map(async (m) => {
-        const content = files[m];
-        const fileName = m.replace(`${packageRoot}/${sourceDir}/`, '');
-        const targetFile = resolve(outputDir, fileName);
-        await mkdir(dirname(targetFile), { recursive: true });
-        await writeFile(targetFile, content);
-      }),
-  );
-
-  return [fileName, version];
-}
-
 export async function runAssemble(args: AssembleArgs) {
   const npmConf = getNpmRegistryConfiguration(args.registry);
   const config = await readConfig(args.mode, args.config, npmConf);
@@ -264,10 +204,10 @@ export async function runAssemble(args: AssembleArgs) {
   await Promise.all(
     Object.keys(frontendModules).map(async (esmName) => {
       const esmVersion = frontendModules[esmName];
-      const tgzBuffer = await downloadPackage(esmName, esmVersion, process.cwd(), npmConf);
+      const tgzBuffer = await downloadModuleArchive(esmName, esmVersion, npmConf);
 
       const baseDirName = `${esmName}`.replace(/^@/, '').replace(/\//, '-');
-      const [fileName, version] = await extractFiles(tgzBuffer, resolve(args.target, baseDirName));
+      const { fileName, version } = await extractModule(tgzBuffer, resolve(args.target, baseDirName));
       const dirName = `${baseDirName}-${version}`;
 
       const appRoutes = resolve(args.target, dirName, 'routes.json');

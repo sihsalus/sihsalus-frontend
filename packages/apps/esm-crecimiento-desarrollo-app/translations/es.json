@@ -1,4 +1,5 @@
 {
+  "childImmunizationSchedule": "Calendario de vacunación del niño",
   "requiredFieldsHint": "Los campos marcados con * son obligatorios.",
   "chartExportCSV": "Exportar como CSV",
   "chartExportPNG": "Exportar como PNG",

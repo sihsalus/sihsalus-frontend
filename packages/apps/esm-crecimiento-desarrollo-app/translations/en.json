@@ -1,4 +1,5 @@
 {
+  "childImmunizationSchedule": "Child immunization schedule",
   "requiredFieldsHint": "Fields marked with * are required.",
   "chartExportCSV": "Export as CSV",
   "chartExportPNG": "Export as PNG",

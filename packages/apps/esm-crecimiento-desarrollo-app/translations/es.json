@@ -59,7 +59,7 @@
   "ageGroupDetails": "Detalles del grupo de edad",
   "ageGroupHelper": "* Grupo etario calculado a la fecha de atención",
   "ageGroupsInfo": "Información de grupos etarios de crecimiento y desarrollo:",
-  "ageMonths_one": "{{count}} meses",
+  "ageMonths_one": "{{count}} mes",
   "ageMonths_many": "{{count}} meses",
   "ageMonths_other": "{{count}} meses",
   "ageMonthsLabel": "Edad en meses",

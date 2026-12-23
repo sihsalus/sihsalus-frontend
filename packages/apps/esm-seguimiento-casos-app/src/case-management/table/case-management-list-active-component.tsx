@@ -3,7 +3,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   ConfigurableLink,
   isDesktop,
   launchWorkspace,
+  TablePagination,
   useLayoutType,
   userHasAccess,
   useSession,
@@ -179,7 +179,7 @@ const CaseManagementListActive: React.FC<CaseManagementListActiveProps> = ({ set
           </TableContainer>
         )}
       />
-      <Pagination
+      <TablePagination
         page={safeCurrentPage}
         pageSize={pageSize}
         pageSizes={[5, 10, 15]}

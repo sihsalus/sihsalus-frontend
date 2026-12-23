@@ -3,7 +3,6 @@ import {
   DataTable,
   DataTableSkeleton,
   InlineLoading,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -30,7 +29,7 @@ import {
   View,
   WarningAltFilled,
 } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl, useSession } from '@openmrs/esm-framework';
+import { isDesktop, restBaseUrl, TablePagination, useSession } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -300,7 +299,7 @@ const StockReports: React.FC = () => {
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
+      <TablePagination
         page={currentPage}
         pageSize={currentPageSize}
         pageSizes={pageSizes}

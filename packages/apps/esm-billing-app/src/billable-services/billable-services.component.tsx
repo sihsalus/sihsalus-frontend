@@ -5,7 +5,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -24,6 +23,7 @@ import {
   isDesktop,
   type LayoutType,
   launchWorkspace2,
+  TablePagination,
   useConfig,
   useLayoutType,
   usePagination,
@@ -237,7 +237,7 @@ const BillableServices = () => {
         </div>
       )}
       {paginated && (
-        <Pagination
+        <TablePagination
           forwardText={t('nextPage', 'Next page')}
           backwardText={t('previousPage', 'Previous page')}
           page={currentPage}

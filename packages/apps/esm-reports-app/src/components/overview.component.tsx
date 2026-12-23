@@ -2,7 +2,6 @@ import {
   Button,
   Checkbox,
   DataTable,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -18,6 +17,7 @@ import {
   navigate,
   showModal,
   showSnackbar,
+  TablePagination,
   useConfig,
   useLayoutType,
   userHasAccess,
@@ -431,7 +431,7 @@ const OverviewComponent: React.FC = () => {
         )}
       </DataTable>
       {reports.length > 0 ? (
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           onChange={({ pageSize: newPageSize, page: newPage }) => {

@@ -7,7 +7,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -25,6 +24,7 @@ import {
   formatDate,
   parseDate,
   showModal,
+  TablePagination,
   usePagination,
   userHasAccess,
   useSession,
@@ -389,7 +389,7 @@ const InterconsultasTable: React.FC<InterconsultasTableProps> = ({ filter }) => 
               }
             />
           ) : (
-            <Pagination
+            <TablePagination
               forwardText={t('nextPage', 'Página siguiente')}
               backwardText={t('previousPage', 'Página anterior')}
               page={currentPage}

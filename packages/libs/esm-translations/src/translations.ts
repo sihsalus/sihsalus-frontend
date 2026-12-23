@@ -96,8 +96,13 @@ export const coreTranslations = {
   offlineSetupMissingBrowserCapabilities:
     'Offline setup unavailable. Offline mode could not be enabled because this browser or browsing context does not allow Service Workers. You can still sign in and work online. To use offline mode, open SIH Salus over HTTPS or localhost, use a compatible browser, and avoid private browsing or browser policies that block Service Workers.',
   other: 'Other',
+  paginationItemRange: '{{min}}–{{max}} of {{total}} items',
   paginationItemsCount: '{{pageItemsCount}} / {{totalItems}} items',
+  paginationItemsPerPage: 'Items per page:',
+  paginationNextPage: 'Next page',
+  paginationOfOnePage: 'of 1 page',
   paginationOfPages: 'of {{count}} pages',
+  paginationPreviousPage: 'Previous page',
   patientAvatarAlt: 'Avatar for {{patientName}}',
   patientIdentifierSticker: 'Patient identifier sticker',
   patientLists: 'Patient lists',

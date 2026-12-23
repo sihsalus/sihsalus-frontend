@@ -1,6 +1,10 @@
-import { age, formatDate, getCoreTranslation, parseDate } from '@openmrs/esm-framework';
-import type { ProviderSignatureDetails } from '@openmrs/esm-patient-common-lib';
-import React, { Fragment, type ReactNode } from 'react';
+import {
+  ClinicalReport,
+  formatReportDate,
+  type ProviderSignatureDetails,
+  ReportDetails,
+} from '@openmrs/esm-patient-common-lib';
+import { Fragment, forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LabOrderResult, LabResultObservation } from '../../laboratory-results.resource';
 import styles from './lab-result-actions.scss';
@@ -13,16 +17,6 @@ interface LabResultsReportProps {
   results: Array<LabOrderResult>;
 }
 
-interface PatientIdentifier {
-  uuid: string;
-  identifier: string;
-  preferred?: boolean;
-  voided?: boolean;
-  identifierType?: { uuid: string; display: string };
-}
-
-const genders = { M: 'male', F: 'female', O: 'other', U: 'unknown' } as const;
-
 /** Results ordered together, by the same professional, share one table. */
 function groupByRequest(results: Array<LabOrderResult>) {
   const requests = new Map<string, Array<LabOrderResult>>();
@@ -33,107 +27,66 @@ function groupByRequest(results: Array<LabOrderResult>) {
   return [...requests.entries()];
 }
 
-/** The data that the Peruvian health record standard (NTS 139, 13.2) asks of a laboratory report. */
-const LabResultsReport: React.FC<LabResultsReportProps> = ({
-  facilityName,
-  medicalRecordTypeUuid,
-  professional,
-  results,
-}) => {
-  const { t } = useTranslation();
-  const { patient } = results[0].order;
-  const { person } = patient;
-  const identifiers = ((patient.identifiers ?? []) as Array<PatientIdentifier>).filter(({ voided }) => !voided);
-  const medicalRecord = identifiers.find(({ identifierType }) => identifierType?.uuid === medicalRecordTypeUuid);
-  const documents = identifiers.filter((identifier) => identifier !== medicalRecord);
-  const identityDocument = documents.find(({ preferred }) => preferred) ?? documents[0];
-  const issuedOn = results.find(({ readOn }) => readOn)?.readOn;
-  const gender = genders[person?.gender as keyof typeof genders];
+// The shared sheet names its data with the texts of this app:
+// t('patient', 'Patient')
+// t('medicalRecordNumber', 'Medical record no.')
+// t('age', 'Age')
+// t('sex', 'Sex')
+// t('issuedOn', 'Issued on')
+// t('professionalRegistration', 'Registration no.')
+// t('signatureAndSeal', 'Signature and seal')
+// t('signatureSealAndRegistration', 'Name, signature, seal and registration no.')
+const LabResultsReport = forwardRef<HTMLDivElement, LabResultsReportProps>(
+  ({ facilityName, medicalRecordTypeUuid, professional, results }, ref) => {
+    const { t } = useTranslation();
 
-  return (
-    <>
-      <header>
-        {facilityName ? <p>{facilityName}</p> : null}
-        <h2>{t('labResultsReport', 'Laboratory results')}</h2>
-      </header>
-      <dl>
-        <ReportDetail term={t('patient', 'Patient')}>{person?.display ?? patient.display}</ReportDetail>
-        <ReportDetail term={t('medicalRecordNumber', 'Medical record no.')}>{medicalRecord?.identifier}</ReportDetail>
-        {identityDocument ? (
-          <ReportDetail term={identityDocument.identifierType?.display}>{identityDocument.identifier}</ReportDetail>
-        ) : null}
-        <ReportDetail term={t('age', 'Age')}>{person?.birthdate ? age(person.birthdate) : null}</ReportDetail>
-        <ReportDetail term={t('sex', 'Sex')}>{gender ? getCoreTranslation(gender) : person?.gender}</ReportDetail>
-        <ReportDetail term={t('issuedOn', 'Issued on')}>
-          {issuedOn ? formatDateTime(new Date(issuedOn)) : null}
-        </ReportDetail>
-      </dl>
-
-      {groupByRequest(results).map(([key, request]) => {
-        const { dateActivated, encounter, orderer } = request[0].order;
-        return (
-          <section key={key}>
-            <dl>
-              <ReportDetail term={t('requestedBy', 'Requested by')}>
-                {orderer?.person?.display ?? orderer?.display}
-              </ReportDetail>
-              <ReportDetail term={t('service', 'Service')}>{encounter?.location?.display}</ReportDetail>
-              <ReportDetail term={t('requestedOn', 'Requested on')}>
-                {dateActivated ? formatDateTime(parseDate(dateActivated)) : null}
-              </ReportDetail>
-            </dl>
-            <div className={styles.tableWrapper}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('test', 'Test')}</th>
-                    <th scope="col">{t('result', 'Result')}</th>
-                    <th scope="col">{t('units', 'Units')}</th>
-                    <th scope="col">{t('referenceRange', 'Reference range')}</th>
-                    <th scope="col">{t('resultDate', 'Result date')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {request.map(({ order, observation }) => (
-                    <ObservationRows key={order.uuid} observation={observation} orderNumber={order.orderNumber} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
-      <p>{t('labReportUnitsSource', 'Units come from the test catalog.')}</p>
-
-      <footer>
-        {professional?.professionalRegistration ? (
-          <>
-            <strong>{professional.name}</strong>
-            <span>
-              {t('professionalRegistration', 'Registration no.')} {professional.professionalRegistration}
-            </span>
-            <span>{t('signatureAndSeal', 'Signature and seal')}</span>
-          </>
-        ) : (
-          <span>{t('signatureSealAndRegistration', 'Name, signature, seal and registration no.')}</span>
-        )}
-      </footer>
-    </>
-  );
-};
-
-function formatDateTime(date: Date) {
-  return formatDate(date, { time: true, noToday: true });
-}
-
-function ReportDetail({ children, term }: { children: ReactNode; term: ReactNode }) {
-  return (
-    <div>
-      <dt>{term}</dt>
-      <dd>{children || '—'}</dd>
-    </div>
-  );
-}
+    return (
+      <ClinicalReport
+        facilityName={facilityName}
+        issuedOn={results.find(({ readOn }) => readOn)?.readOn}
+        medicalRecordTypeUuid={medicalRecordTypeUuid}
+        patient={results[0].order.patient}
+        professional={professional}
+        ref={ref}
+        title={t('labResultsReport', 'Laboratory results')}
+      >
+        {groupByRequest(results).map(([key, request]) => {
+          const { dateActivated, encounter, orderer } = request[0].order;
+          return (
+            <section key={key}>
+              <ReportDetails
+                items={[
+                  { term: t('requestedBy', 'Requested by'), value: orderer?.person?.display ?? orderer?.display },
+                  { term: t('service', 'Service'), value: encounter?.location?.display },
+                  { term: t('requestedOn', 'Requested on'), value: formatReportDate(dateActivated) },
+                ]}
+              />
+              <div className={styles.tableWrapper}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('test', 'Test')}</th>
+                      <th scope="col">{t('result', 'Result')}</th>
+                      <th scope="col">{t('units', 'Units')}</th>
+                      <th scope="col">{t('referenceRange', 'Reference range')}</th>
+                      <th scope="col">{t('resultDate', 'Result date')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {request.map(({ order, observation }) => (
+                      <ObservationRows key={order.uuid} observation={observation} orderNumber={order.orderNumber} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          );
+        })}
+        <p className={styles.unitsSource}>{t('labReportUnitsSource', 'Units come from the test catalog.')}</p>
+      </ClinicalReport>
+    );
+  },
+);
 
 function ObservationRows({ observation, orderNumber }: { observation: LabResultObservation; orderNumber?: string }) {
   const { t } = useTranslation();
@@ -195,7 +148,7 @@ function ObservationRows({ observation, orderNumber }: { observation: LabResultO
       </td>
       <td>{concept.units || '—'}</td>
       <td>{range}</td>
-      <td>{obsDatetime ? formatDateTime(parseDate(obsDatetime)) : '—'}</td>
+      <td>{formatReportDate(obsDatetime) || '—'}</td>
     </tr>
   );
 }

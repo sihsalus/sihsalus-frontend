@@ -35,6 +35,13 @@ $actionPanelOffset: layout.$spacing-09;
       display: flex;
       align-items: center;
       flex-direction: column;
+
+      // The extension slot inside the rail has this class too. A second border and the
+      // full width there would push the page one pixel past the window.
+      .container {
+        border: 0;
+        width: 100%;
+      }
     }
 
     &.withinWorkspace .container {

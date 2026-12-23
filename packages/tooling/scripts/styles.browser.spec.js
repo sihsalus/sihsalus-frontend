@@ -776,7 +776,8 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   await page.setContent(
     '<div id="omrs-top-nav-app-container"></div><div id="omrs-left-nav-container"></div>' +
       '<div id="omrs-workspaces-container"><div id="menu"><div id="windows"></div>' +
-      '<aside id="rail"><div id="sideRail"><div id="actions"><button>Forms</button></div></div></aside></div></div>' +
+      '<aside id="rail"><div id="sideRail"><div id="actions"><div id="slot"><button>Forms</button></div></div></div></aside>' +
+      '</div></div>' +
       '<div id="omrs-apps-container"><main><header>Test chart</header><section>Chart content</section></main></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
@@ -786,7 +787,7 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   await page.addStyleTag({
     content:
       'body{margin:0;--omrs-navbar-height:48px}*{box-sizing:border-box}main{min-height:1200px}' +
-      ':where(#actions){box-sizing:content-box}',
+      ':where(#actions,#slot){box-sizing:content-box}',
   });
   await page.evaluate(() => {
     const { menu, rail } = window.layoutStyles;
@@ -795,6 +796,7 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
     document.querySelector('#rail').className = rail.sideRailVisible;
     document.querySelector('#sideRail').className = rail.sideRail;
     document.querySelector('#actions').className = rail.container;
+    document.querySelector('#slot').className = rail.container;
   });
   for (const [width, height] of [
     [1920, 1080],
@@ -810,6 +812,9 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
       const rail = await page.locator('#rail').boundingBox();
       assert.equal(rail.width, 48);
       assert.equal((await page.locator('#actions').boundingBox()).width, 48, 'the rail border stays inside its width');
+      assert.equal((await page.locator('#slot').boundingBox()).width, 47, 'the slot does not repeat the rail border');
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.equal(pageWidth, width, `${width} ${direction}: the rail must not widen the page`);
       assert.equal(app.width, width - rail.width, `${width} ${direction}: chart must reserve the rail`);
       assert.ok(direction === 'ltr' ? app.x + app.width <= rail.x : rail.x + rail.width <= app.x);
       await page.evaluate(() => {

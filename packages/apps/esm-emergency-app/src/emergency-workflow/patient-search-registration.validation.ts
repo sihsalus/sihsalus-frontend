@@ -7,17 +7,8 @@ import {
 } from '@openmrs/esm-utils';
 import { z } from 'zod';
 
+import { getResponsibleType } from './emergency-intake-concepts';
 import { isNationalityConceptUuid } from './patient-nationality';
-
-export const communicationConditionOptions = [
-  { value: 'communicates', label: 'Puede comunicarse' },
-  { value: 'unconscious', label: 'Inconsciente' },
-  { value: 'comatose', label: 'Comatoso' },
-  { value: 'disoriented', label: 'Desorientado' },
-  { value: 'non_verbal', label: 'No verbal' },
-  { value: 'minor_without_data', label: 'Menor sin datos' },
-  { value: 'other', label: 'Otro' },
-] as const;
 
 export const identificationStatusOptions = [
   { value: 'pending', label: 'Pendiente' },
@@ -26,26 +17,8 @@ export const identificationStatusOptions = [
   { value: 'merged', label: 'Fusionado' },
 ] as const;
 
-export const responsibleTypeOptions = [
-  { value: 'family', label: 'Familiar' },
-  { value: 'companion', label: 'Acompañante' },
-  { value: 'police', label: 'Policía' },
-  { value: 'paramedic', label: 'Paramédico' },
-  { value: 'emergency_staff', label: 'Personal de emergencia' },
-  { value: 'institution', label: 'Institución' },
-  { value: 'other', label: 'Otro' },
-] as const;
-
-export const communicationConditionLabels = Object.fromEntries(
-  communicationConditionOptions.map((option) => [option.value, option.label]),
-) as Record<string, string>;
-
 export const identificationStatusLabels = Object.fromEntries(
   identificationStatusOptions.map((option) => [option.value, option.label]),
-) as Record<string, string>;
-
-export const responsibleTypeLabels = Object.fromEntries(
-  responsibleTypeOptions.map((option) => [option.value, option.label]),
 ) as Record<string, string>;
 
 const incapacitatingCommunicationConditions = new Set(['unconscious', 'comatose', 'disoriented', 'non_verbal']);
@@ -122,7 +95,6 @@ export const quickRegistrationSchema = z
     responsibleType: optionalTrimmedString,
     companionName: optionalTrimmedString,
     companionAge: optionalAgeString,
-    companionRelationship: optionalTrimmedString,
   })
   .superRefine((data, ctx) => {
     if (data.birthdate) {
@@ -166,7 +138,10 @@ export const quickRegistrationSchema = z
       });
     }
 
-    if (isIncapacitated && !data.companionName) {
+    const responsibleType = getResponsibleType(data.responsibleType);
+    const arrivedAlone = !!responsibleType && !responsibleType.relationshipTypeUuid;
+
+    if (isIncapacitated && !data.companionName && !arrivedAlone) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['companionName'],

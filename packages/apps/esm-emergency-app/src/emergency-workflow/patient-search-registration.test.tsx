@@ -1,11 +1,22 @@
-import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { type Config, configSchema } from '../config-schema';
+import {
+  generateIdentifier,
+  saveEmergencyPatient,
+  saveEmergencyResponsiblePerson,
+} from '../resources/patient-registration.resource';
 import { useNationalityConceptAnswers } from './patient-nationality.resource';
 import PatientSearchRegistration from './patient-search-registration.component';
 import { usePatientSearch } from './usePatientSearch';
+
+vi.mock('../resources/patient-registration.resource', () => ({
+  generateIdentifier: vi.fn(),
+  saveEmergencyPatient: vi.fn(),
+  saveEmergencyResponsiblePerson: vi.fn(),
+}));
 
 vi.mock('./patient-nationality.resource', () => ({
   useNationalityConceptAnswers: vi.fn(),
@@ -31,7 +42,16 @@ const mockUseNationalityConceptAnswers = vi.mocked(useNationalityConceptAnswers)
 const mockUsePatientSearch = vi.mocked(usePatientSearch);
 const colombiaConceptUuid = 'b4c6023d-4e90-4803-a0cf-b089994a9ba1';
 
-describe('PatientSearchRegistration nationality flow', () => {
+const mockSaveEmergencyPatient = vi.mocked(saveEmergencyPatient);
+const mockSaveResponsiblePerson = vi.mocked(saveEmergencyResponsiblePerson);
+
+function signInWith(...privileges: Array<string>) {
+  vi.mocked(useSession).mockReturnValue({
+    user: { privileges: privileges.map((display) => ({ display })) },
+  } as never);
+}
+
+describe('PatientSearchRegistration', () => {
   beforeEach(() => {
     const config = getDefaultsFromConfigSchema(configSchema) as Config;
     mockUseConfig.mockReturnValue(config);
@@ -53,6 +73,10 @@ describe('PatientSearchRegistration nationality flow', () => {
       currentPage: 0,
       totalResults: 0,
     });
+    vi.mocked(generateIdentifier).mockResolvedValue({ data: { identifier: '10045' } } as never);
+    mockSaveEmergencyPatient.mockResolvedValue({ data: { uuid: 'patient-uuid' } } as never);
+    mockSaveResponsiblePerson.mockResolvedValue(undefined);
+    signInWith('Add People', 'Add Relationships');
   });
 
   // El tipeo tecla a tecla (8 dígitos + combobox) supera el timeout por defecto
@@ -81,5 +105,97 @@ describe('PatientSearchRegistration nationality flow', () => {
     await user.click(await screen.findByText('Colombia'));
 
     await waitFor(() => expect(nationality).toHaveValue('Colombia'));
+  }, 15_000);
+
+  async function registerUnidentifiedPatient(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Sin identificar o sin poder comunicarse' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sexo *' }), 'Masculino');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Condición de comunicación *' }), 'Inconsciente');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo de responsable *' }), 'Madre');
+    await user.type(screen.getByRole('textbox', { name: 'Nombre completo *' }), 'Rosa Quispe');
+    await user.click(screen.getByRole('button', { name: 'Registrar paciente' }));
+  }
+
+  it('registers an unidentified patient and links the responsible person', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await registerUnidentifiedPatient(user);
+
+    await waitFor(() => expect(mockSaveResponsiblePerson).toHaveBeenCalledTimes(1));
+    expect(mockSaveResponsiblePerson).toHaveBeenCalledWith('patient-uuid', {
+      person: { names: [{ givenName: 'Rosa', familyName: 'Quispe', preferred: true }], gender: 'F' },
+      relationshipTypeUuid: 'e6be4def-dbc8-462a-8714-53da66903cb8',
+    });
+    const { identifiers, person } = mockSaveEmergencyPatient.mock.calls[0][0];
+    expect(identifiers.map(({ identifier }) => identifier)).toEqual(['10045']);
+    expect(person).toMatchObject({
+      names: [{ givenName: 'DESCONOCIDO', familyName: '(10045)' }],
+      gender: 'M',
+    });
+    expect(person).not.toHaveProperty('addresses');
+  }, 15_000);
+
+  async function expectResponsiblePersonInVisitNotes() {
+    const onPatientQueued = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={onPatientQueued} />);
+
+    await registerUnidentifiedPatient(user);
+    await user.click(await screen.findByRole('button', { name: 'Enviar a atención inmediata' }));
+
+    expect(onPatientQueued).toHaveBeenCalledWith(
+      'patient-uuid',
+      expect.objectContaining({
+        emergencyRegistrationContext: expect.objectContaining({
+          administrativeNotes: 'Responsable: Rosa Quispe, Madre',
+        }),
+      }),
+      'emergency',
+    );
+  }
+
+  it('keeps the responsible person in the visit notes when they cannot be saved', async () => {
+    mockSaveResponsiblePerson.mockRejectedValue(new Error('Server error'));
+
+    await expectResponsiblePersonInVisitNotes();
+
+    expect(vi.mocked(showSnackbar)).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'warning', title: 'No se pudo registrar al responsable' }),
+    );
+  }, 15_000);
+
+  it('does not create a loose person when the profile cannot link them', async () => {
+    signInWith('Add People');
+
+    await expectResponsiblePersonInVisitNotes();
+
+    expect(mockSaveResponsiblePerson).not.toHaveBeenCalled();
+    expect(vi.mocked(showSnackbar)).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }));
+  }, 15_000);
+
+  it('asks for no name when the patient arrived alone', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Sin identificar o sin poder comunicarse' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo de responsable *' }), 'Llegó sin acompañante');
+
+    expect(screen.queryByRole('textbox', { name: 'Nombre completo *' })).not.toBeInTheDocument();
+  });
+
+  it('gives back what was typed when the name was marked as unknown by mistake', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar nuevo paciente' }));
+    await user.type(screen.getByRole('textbox', { name: 'Primer Nombre *' }), 'Ada');
+    await user.click(screen.getByRole('tab', { name: 'No' }));
+
+    expect(screen.queryByRole('textbox', { name: 'Primer Nombre *' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Sí' }));
+
+    expect(screen.getByRole('textbox', { name: 'Primer Nombre *' })).toHaveValue('Ada');
   }, 15_000);
 });

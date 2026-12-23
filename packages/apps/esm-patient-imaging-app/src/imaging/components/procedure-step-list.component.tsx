@@ -1,4 +1,4 @@
-import { InlineLoading, OverflowMenuItem, Tag } from '@carbon/react';
+import { InlineLoading, OverflowMenuItem, Tag, type TagProps } from '@carbon/react';
 import { showModal } from '@openmrs/esm-framework';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { RowMenu } from './imaging-row-actions.component';
 import { DetailList } from './imaging-table.component';
 import styles from './procedure-step-list.scss';
 
-const statusTagTypes: Record<string, React.ComponentProps<typeof Tag>['type']> = {
+const statusTagTypes: Record<string, TagProps<'div'>['type']> = {
   completed: 'green',
   'in progress': 'blue',
   rejected: 'red',

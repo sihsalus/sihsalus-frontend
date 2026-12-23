@@ -1,4 +1,4 @@
-import { OverflowMenuItem, Select, SelectItem, Tag } from '@carbon/react';
+import { OverflowMenuItem, Select, SelectItem, Tag, type TagProps } from '@carbon/react';
 import { EventSchedule } from '@carbon/react/icons';
 import { isDesktop, launchWorkspace, showModal, useLayoutType } from '@openmrs/esm-framework';
 import React, { useMemo, useState } from 'react';
@@ -16,7 +16,7 @@ import ProcedureStepList from './procedure-step-list.component';
 
 const requestStatuses = ['scheduled', 'progress', 'completed'];
 
-const statusTagTypes: Record<string, React.ComponentProps<typeof Tag>['type']> = {
+const statusTagTypes: Record<string, TagProps<'div'>['type']> = {
   completed: 'green',
   progress: 'blue',
 };

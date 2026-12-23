@@ -2,7 +2,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Link,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -18,7 +17,7 @@ import {
   Tile,
 } from '@carbon/react';
 import { ArrowDownLeft, ArrowLeft } from '@carbon/react/icons';
-import { isDesktop, restBaseUrl, useSession } from '@openmrs/esm-framework';
+import { isDesktop, restBaseUrl, TablePagination, useSession } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -249,7 +248,7 @@ function StockUserRoleScopesItems() {
           </TableContainer>
         )}
       </DataTable>
-      <Pagination
+      <TablePagination
         page={currentPage}
         pageSize={currentPageSize}
         pageSizes={pageSizes}

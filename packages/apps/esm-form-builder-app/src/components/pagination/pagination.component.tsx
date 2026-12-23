@@ -1,5 +1,4 @@
-import { Pagination } from '@carbon/react';
-import { useLayoutType } from '@openmrs/esm-framework';
+import { TablePagination, useLayoutType } from '@openmrs/esm-framework';
 import React from 'react';
 import styles from './pagination.scss';
 import { usePaginationInfo } from './usePaginationInfo';
@@ -27,7 +26,7 @@ export const FormBuilderPagination: React.FC<FormBuilderPaginationProps> = ({
       {totalItems > 0 && (
         <div className={isTablet ? styles.tablet : styles.desktop}>
           <div>{itemsDisplayed}</div>
-          <Pagination
+          <TablePagination
             className={styles.pagination}
             page={pageNumber}
             pageSize={pageSize}

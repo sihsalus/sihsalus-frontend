@@ -4,7 +4,6 @@ import {
   DataTable,
   FormGroup,
   Modal,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -14,7 +13,14 @@ import {
   TableRow,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
-import { formatDatetime, getCoreTranslation, isDesktop, parseDate, useLayoutType } from '@openmrs/esm-framework';
+import {
+  formatDatetime,
+  getCoreTranslation,
+  isDesktop,
+  parseDate,
+  TablePagination,
+  useLayoutType,
+} from '@openmrs/esm-framework';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -213,7 +219,7 @@ const ReportDataViewer: React.FC<ReportDataViewerProps> = ({ reportData }) => {
             </TableContainer>
           )}
         </DataTable>
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           page={currentPage}

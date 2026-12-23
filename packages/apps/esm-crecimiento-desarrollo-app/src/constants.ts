@@ -1,11 +1,13 @@
 export const appName = 'esm-crecimiento-desarrollo-app';
 
-export const growthDevelopmentPrivilege = 'app:hoja.clinica.crecimientoDesarrollo';
-export const growthDevelopmentEditPrivilege = 'app:hoja.clinica.crecimientoDesarrollo.editar';
+// Privilege names are defined by sihsalus-content; renaming one here hides the screens from every
+// role until that repository defines and assigns the new name.
+export const growthDevelopmentPrivilege = 'app:hoja.clinica.cred.cursoVida';
+export const growthDevelopmentEditPrivilege = 'app:hoja.clinica.cred.cursoVida.editar';
 export const growthDevelopmentWritePrivileges = [growthDevelopmentPrivilege, growthDevelopmentEditPrivilege];
 
-export const neonatalCarePrivilege = 'app:hoja.clinica.atencionNeonatal';
-export const neonatalCareEditPrivilege = 'app:hoja.clinica.atencionNeonatal.editar';
+export const neonatalCarePrivilege = 'app:hoja.clinica.cred.neonatal';
+export const neonatalCareEditPrivilege = 'app:hoja.clinica.cred.neonatal.editar';
 export const neonatalCareWritePrivileges = [neonatalCarePrivilege, neonatalCareEditPrivilege];
 
 export const immunizationPrivilege = 'app:hoja.clinica.inmunizaciones';

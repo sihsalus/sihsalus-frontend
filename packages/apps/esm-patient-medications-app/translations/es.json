@@ -4,6 +4,7 @@
   "activeMedicationsDisplayText": "medicamentos activos",
   "activeMedicationsHeaderTitle": "Medicamentos activos",
   "activeMedicationsTableTitle": "Medicamentos Activos",
+  "activeOrdersNotLoaded": "No se pudieron cargar los medicamentos activos. Verifique si el paciente ya toma este",
   "add": "Agregar",
   "addDrugOrderWorkspaceTitle": "Prescribir medicamento",
   "applyCalculatedQuantity": "Aplicar cantidad calculada ({{quantity}})",

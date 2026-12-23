@@ -3,7 +3,6 @@ import {
   DataTable,
   DataTableSkeleton,
   InlineLoading,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -14,7 +13,7 @@ import {
   Tag,
 } from '@carbon/react';
 import { Add, ArrowLeft } from '@carbon/react/icons';
-import { navigate, usePagination } from '@openmrs/esm-framework';
+import { navigate, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -169,7 +168,7 @@ const WardWithBeds: React.FC = () => {
                 </TableContainer>
               )}
             </DataTable>
-            <Pagination
+            <TablePagination
               backwardText={t('previousPage', 'Previous page')}
               forwardText={t('nextPage', 'Next page')}
               itemsPerPageText={t('itemsPerPage', 'Items per page:')}

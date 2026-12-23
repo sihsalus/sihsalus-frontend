@@ -21,8 +21,23 @@ export function useImmunizationsConceptSet(config: ImmunizationWidgetConfigObjec
       }),
       answers,
     },
+    selectableVaccines: getSelectableVaccines(conceptSet, config.supplementalVaccines),
     isLoading,
   };
+}
+
+/**
+ * The answers of the content question are the vaccines to register. Its set members are
+ * pharmacy products, kept only to name records that already reference them.
+ */
+export function getSelectableVaccines(
+  conceptSet: OpenmrsConcept | undefined,
+  supplementalVaccines: ImmunizationWidgetConfigObject['supplementalVaccines'],
+) {
+  return getImmunizationConceptAnswers(
+    conceptSet?.answers?.length ? { ...conceptSet, setMembers: [] } : conceptSet,
+    supplementalVaccines,
+  );
 }
 
 export function getImmunizationConceptAnswers(

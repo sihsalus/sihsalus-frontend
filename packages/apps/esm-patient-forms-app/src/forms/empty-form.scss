@@ -37,8 +37,11 @@
 .desktopHeading,
 .tabletHeading {
   text-align: left;
-  text-transform: capitalize;
   margin-bottom: layout.$spacing-05;
+
+  h4:first-letter {
+    text-transform: uppercase;
+  }
 
   h4:after {
     content: '';

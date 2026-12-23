@@ -2,7 +2,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -15,7 +14,7 @@ import {
   TableToolbarSearch,
   Tile,
 } from '@carbon/react';
-import { useLayoutType, usePagination } from '@openmrs/esm-framework';
+import { TablePagination, useLayoutType, usePagination } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -235,7 +234,7 @@ const DyakuPatientsTable: React.FC<DyakuPatientsTableProps> = ({ pageSize: initi
       </DataTable>
 
       {filteredRows.length > pageSize && (
-        <Pagination
+        <TablePagination
           page={currentPage}
           pageSize={pageSize}
           pageSizes={PAGE_SIZES}

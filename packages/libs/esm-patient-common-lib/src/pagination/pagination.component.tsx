@@ -1,5 +1,4 @@
-import { Pagination } from '@carbon/react';
-import { ConfigurableLink, useLayoutType } from '@openmrs/esm-framework';
+import { ConfigurableLink, TablePagination, useLayoutType } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +10,7 @@ interface PatientChartPaginationProps {
   readonly totalItems: number;
   readonly pageNumber: number;
   readonly pageSize: number;
-  readonly onPageNumberChange?: React.ComponentProps<typeof Pagination>['onChange'];
+  readonly onPageNumberChange?: React.ComponentProps<typeof TablePagination>['onChange'];
   readonly dashboardLinkUrl?: string;
   readonly dashboardLinkLabel?: string;
 }
@@ -41,7 +40,7 @@ export const PatientChartPagination: React.FC<PatientChartPaginationProps> = ({
               </ConfigurableLink>
             )}
           </div>
-          <Pagination
+          <TablePagination
             className={styles.pagination}
             page={pageNumber}
             pageSize={pageSize}

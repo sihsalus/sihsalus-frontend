@@ -65,20 +65,17 @@
     "@types/react": "^18.3.2",
     "@typescript/native": "npm:typescript@7.0.2",
     "dayjs": "^1.11.23",
-    "husky": "^8.0.3",
     "i18next": "^26.4.7",
     "i18next-cli": "1.75.3",
-    "lint-staged": "^17.6.0",
     "openmrs": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-i18next": "^17.0.11",
-    "resize-observer-polyfill": "^1.5.1",
     "rimraf": "^5.0.0",
     "sass": "^1.108.2",
     "swr": "^2.5.1",
     "turbo": "^2.11.9",
-    "vite": "8.3.4",
+    "vite": "8.3.7",
     "vitest": "^5.0.5"
   }
 }

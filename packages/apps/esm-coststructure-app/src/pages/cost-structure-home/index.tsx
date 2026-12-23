@@ -1,5 +1,6 @@
-import { Button, Pagination, Search } from '@carbon/react';
+import { Button, Search } from '@carbon/react';
 import { Add, Filter, WhitePaper } from '@carbon/react/icons';
+import { TablePagination } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -45,7 +46,7 @@ const CostStructureSearch: React.FC = () => {
             <Button hasIconOnly kind="ghost" renderIcon={Filter} iconDescription={t('filter', 'Filter')} />
           </div>
           <HomeTable data={costStructure} />
-          <Pagination
+          <TablePagination
             page={page}
             pageSize={size}
             totalItems={total}

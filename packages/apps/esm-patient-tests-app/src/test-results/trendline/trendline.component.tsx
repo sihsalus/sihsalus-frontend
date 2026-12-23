@@ -2,7 +2,7 @@
 import { LineChart } from '@carbon/charts-react';
 import { Button, InlineLoading, SkeletonText } from '@carbon/react';
 import { ArrowLeftIcon, ConfigurableLink, formatDate } from '@openmrs/esm-framework';
-import { EmptyState, type OBSERVATION_INTERPRETATION } from '@openmrs/esm-patient-common-lib';
+import { EmptyState, ErrorState, type OBSERVATION_INTERPRETATION } from '@openmrs/esm-patient-common-lib';
 import React, { type ComponentProps, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -77,6 +77,7 @@ const Trendline: React.FC<TrendlineProps> = ({
     trendlineData,
     isLoading: obstreeIsLoading,
     isValidating: obstreeIsValidating,
+    error: obstreeError,
   } = useObstreeData(patientUuid, conceptUuid || '');
 
   const [range, setRange] = useState<[Date, Date]>();
@@ -337,6 +338,10 @@ const Trendline: React.FC<TrendlineProps> = ({
 
   if (isLoading) {
     return <SkeletonText />;
+  }
+
+  if (chartData.length === 0 && obstreeError) {
+    return <ErrorState error={obstreeError} headerTitle={chartTitleText} />;
   }
 
   if (chartData.length === 0) {

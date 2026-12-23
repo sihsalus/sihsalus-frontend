@@ -1,6 +1,8 @@
 import { openmrsFetch } from '@openmrs/esm-framework';
 import { fetchConfiguredLabsets, type LabsetResponse } from './labsets.resource';
 
+vi.mock('@openmrs/esm-framework', () => ({ openmrsFetch: vi.fn() }));
+
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
 const hemogram: LabsetResponse = {

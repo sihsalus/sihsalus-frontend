@@ -6,7 +6,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Search,
   Tag,
   Table,
@@ -24,7 +23,15 @@ import {
   Tile,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
-import { fetchVisitInsurance, getSisFinancingState, type SisFinancingState } from '@openmrs/esm-patient-common-lib';
+import {
+  ErrorState,
+  fetchConfiguredLabsets,
+  fetchVisitInsurance,
+  getSisFinancingState,
+  type LabsetMember,
+  type LabsetResponse,
+  type SisFinancingState,
+} from '@openmrs/esm-patient-common-lib';
 import {
   age,
   ExtensionSlot,
@@ -33,6 +40,7 @@ import {
   parseDate,
   restBaseUrl,
   showModal,
+  TablePagination,
   useConfig,
   usePagination,
   userHasAccess,
@@ -43,7 +51,6 @@ import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type Config } from '../../config-schema';
 import { editLabResultsModalName, printLabResultsModalName, laboratoryEditPrivilege } from '../../constants';
-import { fetchConfiguredLabsets, type LabsetMember, type LabsetResponse } from '../../labsets.resource';
 import { useLabOrders } from '../../laboratory.resource';
 import { type FlattenedOrder, type FulfillerStatus, type Order } from '../../types';
 import { getFulfillerStatusDisplay } from '../../utils/order-display';
@@ -242,7 +249,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
     return options;
   }, [fetchedLabsets, t]);
 
-  const { labOrders, isLoading } = useLabOrders({
+  const { labOrders, isError, isLoading } = useLabOrders({
     status: props.useFilter ? filter : props.fulfillerStatus,
     newOrdersOnly: props.newOrdersOnly,
     excludeCanceled: props.excludeCanceledAndDiscontinuedOrders,
@@ -625,6 +632,11 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
     return <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />;
   }
 
+  // An empty table would read as "no pending orders".
+  if (isError && !labOrders?.length) {
+    return <ErrorState error={isError} headerTitle={t('orders', 'Orders')} />;
+  }
+
   return (
     <DataTable rows={tableRows} headers={columns} useZebraStyles>
       {({ getExpandHeaderProps, getHeaderProps, getRowProps, getTableProps, headers, rows }) => (
@@ -761,7 +773,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
             </div>
           ) : null}
           {rows.length > 0 && (
-            <Pagination
+            <TablePagination
               forwardText={t('nextPage', 'Next page')}
               backwardText={t('previousPage', 'Previous page')}
               page={currentPage}

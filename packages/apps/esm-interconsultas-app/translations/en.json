@@ -82,6 +82,7 @@
   "respondInterconsulta": "Respond",
   "respondInterconsultaHelper": "Record the response and recommendations. The response will be linked to the order and visible in the patient record; the interconsultation will move to \"Responded\".",
   "respondInterconsultaTitle": "Respond to interconsultation",
+  "responseNotLoaded": "The response could not be loaded. Try again",
   "responseText": "Response / report",
   "retry": "Retry",
   "scheduledDate": "Scheduled date",

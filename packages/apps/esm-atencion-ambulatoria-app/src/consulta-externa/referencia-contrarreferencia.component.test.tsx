@@ -1,4 +1,4 @@
-import { launchWorkspace2, useConfig } from '@openmrs/esm-framework';
+import { launchWorkspace2, showModal, useConfig } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PropsWithChildren } from 'react';
@@ -103,6 +103,25 @@ describe('ReferenciaContraReferencia', () => {
       locationUuid: 'location-uuid',
       onAfterSave: mutate,
     });
+  });
+
+  it('records a counter-referral only while the referral has none', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ReferenciaContraReferencia patientUuid="patient-uuid" />);
+    expect(screen.queryByRole('button', { name: 'Registrar contrarreferencia' })).not.toBeInTheDocument();
+
+    const current = mockUseReferralCounterReferral('patient-uuid', 'referral-encounter', {});
+    mockUseReferralCounterReferral.mockReturnValue({
+      ...current,
+      entries: [{ ...current.entries[0], counterReferralResponse: null, counterReferralCondition: null }],
+    });
+    rerender(<ReferenciaContraReferencia patientUuid="patient-uuid" />);
+
+    await user.click(screen.getByRole('button', { name: 'Registrar contrarreferencia' }));
+    expect(showModal).toHaveBeenCalledWith(
+      'counter-referral-modal',
+      expect.objectContaining({ encounterUuid: 'referral-uuid', onSaved: mutate }),
+    );
   });
 
   it('shows the linked counter-referral response in its dedicated view', async () => {

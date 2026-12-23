@@ -34,32 +34,46 @@ export function getProviderProfessionalRegistration(
   return value == null ? undefined : String(value).trim() || undefined;
 }
 
+const providerRepresentation =
+  'custom:(uuid,display,identifier,attributes:(uuid,display,value,voided,attributeType:(uuid,display)),person:(uuid,display))';
+
 /** What a document needs to say about the professional who signs it. */
-export function useProviderSignatureDetails(
-  providerUuid?: string,
-  professionalRegistrationAttributeTypeUuid?: string,
-): {
-  providerSignatureDetails: ProviderSignatureDetails;
-  error: Error | undefined;
-  isLoading: boolean;
-} {
-  const customRepresentation =
-    'custom:(uuid,display,identifier,attributes:(uuid,display,value,voided,attributeType:(uuid,display)),person:(uuid,display))';
-  const providerUrl = providerUuid ? `${restBaseUrl}/provider/${providerUuid}?v=${customRepresentation}` : null;
-  const { data, error, isLoading } = useSWR<{ data: RestProvider }, Error>(providerUrl, openmrsFetch);
-  const provider = data?.data;
+export function useProviderSignatureDetails(providerUuid?: string, professionalRegistrationAttributeTypeUuid?: string) {
+  const { data, error, isLoading } = useSWR<{ data: RestProvider }, Error>(
+    providerUuid ? `${restBaseUrl}/provider/${providerUuid}?v=${providerRepresentation}` : null,
+    openmrsFetch,
+  );
 
   return {
-    providerSignatureDetails: {
-      uuid: provider?.uuid ?? providerUuid,
-      name: provider?.person?.display ?? provider?.display,
-      identifier: provider?.identifier,
-      professionalRegistration: getProviderProfessionalRegistration(
-        provider,
-        professionalRegistrationAttributeTypeUuid,
-      ),
-    },
+    providerSignatureDetails: getSignatureDetails(data?.data, professionalRegistrationAttributeTypeUuid, providerUuid),
     error,
     isLoading,
+  };
+}
+
+/** The same data for the author of a record, whom OpenMRS keeps as a user. */
+export function useUserSignatureDetails(userUuid?: string, professionalRegistrationAttributeTypeUuid?: string) {
+  const { data, error, isLoading } = useSWR<{ data: { results: Array<RestProvider> } }, Error>(
+    userUuid ? `${restBaseUrl}/provider?user=${userUuid}&v=${providerRepresentation}` : null,
+    openmrsFetch,
+  );
+
+  return {
+    providerSignatureDetails: getSignatureDetails(data?.data?.results?.[0], professionalRegistrationAttributeTypeUuid),
+    error,
+    isLoading,
+  };
+}
+
+function getSignatureDetails(
+  provider: RestProvider | undefined,
+  professionalRegistrationAttributeTypeUuid?: string,
+  providerUuid?: string,
+): ProviderSignatureDetails {
+  return {
+    uuid: provider?.uuid ?? providerUuid,
+    name: provider?.person?.display ?? provider?.display,
+    identifier: provider?.identifier,
+    professionalRegistration: getProviderProfessionalRegistration(provider, professionalRegistrationAttributeTypeUuid),
   };
 }

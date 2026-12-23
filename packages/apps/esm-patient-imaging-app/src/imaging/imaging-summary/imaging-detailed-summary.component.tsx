@@ -8,6 +8,7 @@ import ImagingReadError from '../components/imaging-read-error.component';
 import RequestProcedureTable from '../components/requests-details-table.component';
 import StudiesDetailTable from '../components/studies-details-table.component';
 import { addNewRequestWorkspace, linkStudiesFormWorkspace, uploadStudiesFormWorkspace } from '../constants';
+import { withCount } from '../utils/help';
 import { useImagingAccess } from '../utils/use-imaging-access';
 import styles from './imaging-detailed-summary.scss';
 
@@ -104,8 +105,4 @@ export default function ImagingDetailedSummary({ patientUuid }: ImagingDetailedS
       </Tabs>
     </section>
   );
-}
-
-function withCount(label: string, items?: Array<unknown>) {
-  return items?.length ? `${label} (${items.length})` : label;
 }

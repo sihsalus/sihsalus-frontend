@@ -1,4 +1,4 @@
-import { splitOrderPriority, withOrderPriority } from './order-priority';
+import { getOrderPriority, splitOrderPriority, withOrderPriority } from './order-priority';
 
 const urgent = 'b96959db-2106-4ce7-b39b-6fcb2ca88cda';
 const emergency = 'e724bdb6-2c75-4b6f-a00c-d43f2c372974';
@@ -33,5 +33,25 @@ describe('order priority mark', () => {
   it('reads instructions that never had a mark', () => {
     expect(splitOrderPriority('Traer placas anteriores')).toEqual({ instructions: 'Traer placas anteriores' });
     expect(splitOrderPriority(null)).toEqual({ instructions: '' });
+  });
+});
+
+describe('getOrderPriority', () => {
+  it('prefers the priority that the professional chose', () => {
+    expect(getOrderPriority({ instructions: withOrderPriority('En ayunas', emergency), urgency: 'STAT' })).toBe(
+      'emergency',
+    );
+    expect(getOrderPriority({ instructions: withOrderPriority('', urgent.toUpperCase()), urgency: 'STAT' })).toBe(
+      'urgent',
+    );
+  });
+
+  it.each([
+    ['STAT', 'urgent'],
+    ['ROUTINE', 'routine'],
+    ['ON_SCHEDULED_DATE', 'scheduled'],
+    [undefined, 'routine'],
+  ])('uses the urgency of OpenMRS without the mark (%s)', (urgency, priority) => {
+    expect(getOrderPriority({ instructions: 'En ayunas', urgency })).toBe(priority);
   });
 });

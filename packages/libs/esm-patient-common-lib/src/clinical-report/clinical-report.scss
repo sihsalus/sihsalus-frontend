@@ -1,0 +1,73 @@
+@use '@carbon/layout';
+
+.report {
+  padding: layout.$spacing-05;
+  color: #161616;
+  background: white;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+
+  // Carbon gives paragraphs a size of their own, which the printed sheet must not keep.
+  p {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    margin-block-end: layout.$spacing-02;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  section {
+    margin-block-start: layout.$spacing-06;
+  }
+
+  small {
+    display: block;
+    color: #525252;
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: pre-wrap;
+  }
+
+  // The space above the line is for the handwritten signature and the seal.
+  footer {
+    display: grid;
+    break-inside: avoid;
+    inline-size: min(100%, 18rem);
+    margin-block-start: layout.$spacing-12;
+    margin-inline-start: auto;
+    padding-block-start: layout.$spacing-03;
+    border-block-start: 1px solid #161616;
+    text-align: center;
+  }
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: layout.$spacing-04 layout.$spacing-05;
+  margin-block: layout.$spacing-05;
+
+  dt {
+    color: #525252;
+    font-size: 0.75rem;
+  }
+
+  dd {
+    font-weight: 600;
+  }
+}
+
+@media print {
+  .report {
+    padding: 0;
+    font-size: 10pt;
+  }
+}

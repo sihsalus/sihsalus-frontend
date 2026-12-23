@@ -40,7 +40,7 @@ const buildRows = (count: number): Array<Row> =>
     room: `Room ${index + 1}`,
   }));
 
-const buildTable = (rows: Array<Row>) => (
+const buildTable = (rows: Array<Row>, hasDetails = true) => (
   <ImagingTable
     columns={columns}
     getId={({ id }) => id}
@@ -48,7 +48,7 @@ const buildTable = (rows: Array<Row>) => (
     items={rows}
     label="Synthetic rows"
     renderActions={({ name }) => <button type="button">{`Open ${name}`}</button>}
-    renderDetails={({ name }) => <p>{`More about ${name}`}</p>}
+    renderDetails={hasDetails ? ({ name }) => <p>{`More about ${name}`}</p> : undefined}
   />
 );
 
@@ -102,6 +102,16 @@ describe('ImagingTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Details of Row 1' }));
     expect(screen.getByText('Room 1')).toBeInTheDocument();
+  });
+
+  it('also does it on a tablet, unless the details can take the columns that do not fit', () => {
+    vi.mocked(useLayoutType).mockReturnValue('tablet');
+    const { rerender } = render(buildTable(buildRows(1)));
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+
+    rerender(buildTable(buildRows(1), false));
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual(['Name', 'Action']);
+    expect(screen.getAllByRole('cell')[0]).toHaveTextContent(/^Row 1\s*Date 1$/);
   });
 
   it('shows pages only when the rows do not fit on one', () => {

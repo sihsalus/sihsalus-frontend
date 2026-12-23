@@ -80,14 +80,13 @@ export default function PrintLabResultsModal({ orders, closeModal }: LabResultMo
           </>
         )}
         {ready && (
-          <div ref={contentRef} className={styles.report}>
-            <LabResultsReport
-              facilityName={session?.sessionLocation?.display}
-              medicalRecordTypeUuid={patientIdIdentifierTypeUuid}
-              professional={providerSignatureDetails}
-              results={data}
-            />
-          </div>
+          <LabResultsReport
+            facilityName={session?.sessionLocation?.display}
+            medicalRecordTypeUuid={patientIdIdentifierTypeUuid}
+            professional={providerSignatureDetails}
+            ref={contentRef}
+            results={data}
+          />
         )}
         {printError && (
           <InlineNotification

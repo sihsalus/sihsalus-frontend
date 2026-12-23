@@ -355,10 +355,12 @@ function sanitizePhoneInput(value: string, allowCountryCode = false) {
 
 interface ResponsiblePersonAddressEditorProps {
   address: FormValues['address'] | string;
+  idPrefix: string;
   onChange: (address: FormValues['address']) => void;
 }
 
-const ResponsiblePersonAddressFields: React.FC<{ onChange: (address: FormValues['address']) => void }> = ({
+const ResponsiblePersonAddressFields: React.FC<Omit<ResponsiblePersonAddressEditorProps, 'address'>> = ({
+  idPrefix,
   onChange,
 }) => {
   const patientRegistrationContext = useContext(PatientRegistrationContext);
@@ -380,12 +382,16 @@ const ResponsiblePersonAddressFields: React.FC<{ onChange: (address: FormValues[
 
   return (
     <PatientRegistrationContext.Provider value={addressContext}>
-      <AddressComponent forceOptionalFields />
+      <AddressComponent forceOptionalFields idPrefix={idPrefix} />
     </PatientRegistrationContext.Provider>
   );
 };
 
-const ResponsiblePersonAddressEditor: React.FC<ResponsiblePersonAddressEditorProps> = ({ address, onChange }) => {
+const ResponsiblePersonAddressEditor: React.FC<ResponsiblePersonAddressEditorProps> = ({
+  address,
+  idPrefix,
+  onChange,
+}) => {
   const initialAddress = useMemo<FormValues['address']>(
     () => (typeof address === 'string' ? (address.trim() ? { address4: address.trim() } : {}) : address),
     [address],
@@ -393,7 +399,7 @@ const ResponsiblePersonAddressEditor: React.FC<ResponsiblePersonAddressEditorPro
 
   return (
     <Formik initialValues={{ address: initialAddress }} onSubmit={() => undefined}>
-      <ResponsiblePersonAddressFields onChange={onChange} />
+      <ResponsiblePersonAddressFields idPrefix={idPrefix} onChange={onChange} />
     </Formik>
   );
 };
@@ -779,8 +785,8 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
             selectedIndex={personEntryMode === 'search' ? 0 : 1}
             onChange={handlePersonEntryModeChange}
           >
-            <Switch name="search" text={t('searchExistingPerson', 'Search existing person')} />
-            <Switch name="create" text={t('createResponsiblePerson', 'Register new person')} />
+            <Switch name="search" text={t('searchPerson', 'Search person')} />
+            <Switch name="create" text={t('newPerson', 'New person')} />
           </ContentSwitcher>
           {personEntryMode === 'search' ? (
             <div className={styles.searchBox}>
@@ -991,6 +997,7 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
                 <div className={styles.responsibleAddressFields}>
                   <ResponsiblePersonAddressEditor
                     address={newPersonValues.address}
+                    idPrefix={`relationships[${index}].newPerson.address`}
                     onChange={handleResponsibleAddressChange}
                   />
                 </div>

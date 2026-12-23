@@ -52,6 +52,8 @@ interface AddressComponentProps {
   forceOptionalFields?: boolean;
   headingDefault?: string;
   headingKey?: string;
+  /** For a second address of the same field on the page: two controls with one id lose their labels. */
+  idPrefix?: string;
   searchLabelDefault?: string;
   searchLabelKey?: string;
 }
@@ -63,6 +65,7 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
   forceOptionalFields = false,
   headingDefault = 'Address',
   headingKey = 'addressHeader',
+  idPrefix = fieldPrefix,
   searchLabelDefault = 'Address',
   searchLabelKey = 'addressHeader',
 }) => {
@@ -246,7 +249,7 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
             key={`${fieldPrefix}_input_${attributes.name}`}
             name={`${fieldPrefix}.${attributes.name}`}
             labelText={t(attributes.label)}
-            id={`${fieldPrefix}.${attributes.name}`}
+            id={`${idPrefix}.${attributes.name}`}
             value={selected}
             required={attributes.required}
             validate={attributes.required ? validateRequiredField : undefined}
@@ -283,14 +286,18 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
         />
       )}
       {searchAddressByLevel ? (
-        <AddressHierarchyLevels orderedAddressFields={orderedAddressFields} fieldPrefix={fieldPrefix} />
+        <AddressHierarchyLevels
+          orderedAddressFields={orderedAddressFields}
+          fieldPrefix={fieldPrefix}
+          idPrefix={idPrefix}
+        />
       ) : (
         orderedAddressFields.map((attributes) => (
           <Input
             key={`${fieldPrefix}_input_${attributes.name}`}
             name={`${fieldPrefix}.${attributes.name}`}
             labelText={t(attributes.label)}
-            id={`${fieldPrefix}.${attributes.name}`}
+            id={`${idPrefix}.${attributes.name}`}
             value={selected}
             required={attributes.required}
             validate={attributes.required ? validateRequiredField : undefined}

@@ -269,11 +269,11 @@ describe('RelationshipsSection', () => {
     expect(screen.getByRole('option', { name: /mother/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /guardian/i })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Search existing person',
-      'Register new person',
+      'Search person',
+      'New person',
     ]);
-    expect(screen.getByRole('tab', { name: /search existing person/i })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /register new person/i })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: /search person/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /new person/i })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('searchbox', { name: /full name/i })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /first name/i })).not.toBeInTheDocument();
   });
@@ -743,10 +743,10 @@ describe('RelationshipsSection', () => {
 
     expect(screen.getByRole('searchbox', { name: /full name/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
     expect(screen.getByRole('textbox', { name: /first name/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /search existing person/i }));
+    await user.click(screen.getByRole('tab', { name: /search person/i }));
     expect(screen.getByRole('searchbox', { name: /full name/i })).toBeInTheDocument();
   });
 
@@ -782,8 +782,8 @@ describe('RelationshipsSection', () => {
     await user.click(screen.getByRole('button', { name: /register patient/i }));
 
     expect(await screen.findByText('Choose somebody from the search or register a new person')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /search existing person/i })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /register new person/i })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: /search person/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /new person/i })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('shows the required responsible person error after the seeded relationship row is touched', () => {
@@ -846,7 +846,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
 
     expect(screen.getByRole('textbox', { name: /first name/i })).toHaveAttribute('maxLength', '150');
     expect(screen.getByRole('textbox', { name: /middle name/i })).toHaveAttribute('maxLength', '150');
@@ -1035,7 +1035,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
     await user.selectOptions(
       screen.getByRole('combobox', { name: /relationship/i }),
       '057de23f-3d9c-4314-9391-4452970739c6/aIsToB',
@@ -1098,7 +1098,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
     await user.selectOptions(
       screen.getByRole('combobox', { name: /relationship/i }),
       '057de23f-3d9c-4314-9391-4452970739c6/aIsToB',
@@ -1142,7 +1142,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
     await user.click(screen.getByRole('tab', { name: /^no$/i }));
     await user.type(screen.getByRole('spinbutton', { name: /approximate age/i }), 'abc12');
 
@@ -1173,7 +1173,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    await user.click(screen.getByRole('tab', { name: /register new person/i }));
+    await user.click(screen.getByRole('tab', { name: /new person/i }));
     await user.click(screen.getByRole('button', { name: /save companion or responsible person/i }));
 
     expect(mockSavePerson).not.toHaveBeenCalled();
@@ -1261,7 +1261,7 @@ describe('RelationshipsSection', () => {
       renderForm(newborn);
 
       await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
-      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await user.click(screen.getByRole('tab', { name: /new person/i }));
       await fillNewPerson(user, '16');
 
       expect(await screen.findByRole('checkbox', { name: /Rosa Quispe Paredes.*Mother/ })).toBeChecked();
@@ -1277,7 +1277,7 @@ describe('RelationshipsSection', () => {
       renderForm(newborn);
 
       await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
-      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await user.click(screen.getByRole('tab', { name: /new person/i }));
       await fillNewPerson(user, '16');
       await user.click(screen.getByRole('button', { name: /save companion or responsible person/i }));
       expect(screen.queryByRole('textbox', { name: /first name/i })).not.toBeInTheDocument();
@@ -1350,7 +1350,7 @@ describe('RelationshipsSection', () => {
       renderForm(newborn, [dniType]);
 
       await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
-      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await user.click(screen.getByRole('tab', { name: /new person/i }));
       await fillNewPerson(user, '30');
       await user.click(screen.getByRole('button', { name: /save companion or responsible person/i }));
 
@@ -1374,7 +1374,7 @@ describe('RelationshipsSection', () => {
       const identifiers = { dni: { identifierValue: '45678912' } } as unknown as FormValues['identifiers'];
       renderForm({ ...newborn, identifiers }, [dniType]);
 
-      await user.click(await screen.findByRole('tab', { name: /register new person/i }));
+      await user.click(await screen.findByRole('tab', { name: /new person/i }));
       await user.type(screen.getByRole('textbox', { name: /document number/i }), '45678912');
       await user.tab();
 
@@ -1397,7 +1397,7 @@ describe('RelationshipsSection', () => {
       renderForm(newborn, [dniType]);
 
       await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
-      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await user.click(screen.getByRole('tab', { name: /new person/i }));
       await user.type(screen.getByRole('textbox', { name: 'Document number' }), '45678912');
       await user.click(await screen.findByRole('button', { name: 'Use this person' }));
 

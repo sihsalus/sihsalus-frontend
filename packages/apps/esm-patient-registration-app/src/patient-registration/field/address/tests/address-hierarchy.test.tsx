@@ -768,4 +768,40 @@ describe('Address hierarchy', () => {
       expect(textFieldInput).toBeInTheDocument();
     });
   });
+
+  it.each([
+    ['typed by hand', false],
+    ['chosen by level', true],
+  ])('keeps the labels of the patient and of the responsible person apart when the address is %s', (_case, byLevel) => {
+    mockUseConfig.mockReturnValue({
+      ...getDefaultsFromConfigSchema(esmPatientRegistrationSchema),
+      fieldConfigurations: {
+        address: {
+          useAddressHierarchy: { enabled: byLevel, useQuickSearch: false, searchAddressByLevel: byLevel },
+        },
+      } as RegistrationConfig['fieldConfigurations'],
+    });
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: [],
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: undefined,
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    render(
+      <ResourcesContext.Provider value={mockResourcesContextValue}>
+        <PatientRegistrationContext.Provider value={initialContextValues}>
+          <Formik initialValues={mockInitialFormValues} onSubmit={null}>
+            <AddressComponent />
+          </Formik>
+          <Formik initialValues={mockInitialFormValues} onSubmit={null}>
+            <AddressComponent forceOptionalFields idPrefix="relationships[0].newPerson.address" />
+          </Formik>
+        </PatientRegistrationContext.Provider>
+      </ResourcesContext.Provider>,
+    );
+
+    const ids = screen.getAllByLabelText('District (optional)').map(({ id }) => id);
+    expect(ids).toEqual(['address.countyDistrict', 'relationships[0].newPerson.address.countyDistrict']);
+  });
 });

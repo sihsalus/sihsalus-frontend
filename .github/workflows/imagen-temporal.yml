@@ -1,0 +1,40 @@
+name: Imagen (temporal)
+on:
+  push:
+    branches: [test/image-scan-20261223]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: secure-init
+          push: false
+          load: true
+          tags: sihsalus-frontend:prueba
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: sihsalus-frontend:prueba
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+      - if: always()
+        run: |
+          docker run --rm --entrypoint node sihsalus-frontend:prueba -e '
+            const { createRequire } = require("node:module");
+            const format = require("html-webpack-plugin/lib/errors.js");
+            const text = format(new Error("Falta la plantilla"), "/app").toString();
+            console.log(typeof text, JSON.stringify(String(text)).slice(0, 400));
+            const parts = createRequire(require.resolve("renderkid/package.json"));
+            for (const name of ["css-select", "htmlparser2"]) console.log(name, typeof parts(name), Object.keys(parts(name)).slice(0, 6).join(","));
+          '

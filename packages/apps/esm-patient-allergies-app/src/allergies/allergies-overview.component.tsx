@@ -14,7 +14,6 @@ import {
 import { AddIcon, useLayoutType, usePagination, userHasAccess, useSession } from '@openmrs/esm-framework';
 import {
   CardHeader,
-  EmptyState,
   ErrorState,
   launchPatientWorkspace,
   PatientChartPagination,
@@ -22,6 +21,7 @@ import {
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { allergiesCount, allergiesEditPrivilege, patientAllergiesFormWorkspace } from '../constants';
+import AllergiesEmptyState from './allergies-empty-state.component';
 import styles from './allergies-overview.scss';
 import { useAllergies } from './allergy-intolerance.resource';
 
@@ -34,7 +34,6 @@ const AllergiesOverview: React.FC<AllergiesOverviewProps> = ({ patient }) => {
   const { t } = useTranslation();
   const session = useSession();
   const canEdit = userHasAccess(allergiesEditPrivilege, session?.user);
-  const displayText = t('allergyIntolerances', 'allergy intolerances');
   const headerTitle = t('allergies', 'Allergies');
   const urlLabel = t('seeAll', 'See all');
   const pageUrl = `${globalThis.spaBase}/patient/${patient.id}/chart/Allergies`;
@@ -42,7 +41,7 @@ const AllergiesOverview: React.FC<AllergiesOverviewProps> = ({ patient }) => {
   const isTablet = layout === 'tablet';
   const _isDesktop = layout === 'small-desktop' || layout === 'large-desktop';
 
-  const { allergies, error, isLoading, isValidating } = useAllergies(patient.id);
+  const { allergies, error, isLoading, isValidating, mutate, status } = useAllergies(patient.id);
   const { results: paginatedAllergies, goTo, currentPage } = usePagination(allergies ?? [], allergiesCount);
 
   const tableHeaders = [
@@ -135,13 +134,7 @@ const AllergiesOverview: React.FC<AllergiesOverviewProps> = ({ patient }) => {
       </div>
     );
   }
-  return (
-    <EmptyState
-      displayText={displayText}
-      headerTitle={headerTitle}
-      launchForm={canEdit ? launchAllergiesForm : undefined}
-    />
-  );
+  return <AllergiesEmptyState patientUuid={patient.id} reload={mutate} status={status} />;
 };
 
 export default AllergiesOverview;

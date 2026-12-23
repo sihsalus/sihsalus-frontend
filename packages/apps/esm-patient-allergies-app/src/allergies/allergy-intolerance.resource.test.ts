@@ -30,7 +30,12 @@ describe('fetchAllergies', () => {
       .mockResolvedValueOnce({ data: { results: [{ uuid: 'allergy-2', display: 'Peanut' }], totalCount: 2 } });
 
     await expect(fetchAllergies(url)).resolves.toEqual({
-      data: { results: [{ uuid: 'allergy-1', display: 'Penicillin' }, { uuid: 'allergy-2', display: 'Peanut' }] },
+      data: {
+        results: [
+          { uuid: 'allergy-1', display: 'Penicillin' },
+          { uuid: 'allergy-2', display: 'Peanut' },
+        ],
+      },
     });
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(mockFetch.mock.calls[1][0]).toContain('startIndex=1');
@@ -57,7 +62,19 @@ describe('fetchAllergies', () => {
 
   it('does not present unknown allergy status as no known allergies', async () => {
     mockFetch.mockResolvedValueOnce({ status: 204, data: null });
+    await expect(fetchAllergies(url)).resolves.toEqual({ data: null });
 
-    await expect(fetchAllergies(url)).rejects.toThrow('unknown');
+    mockFetch.mockResolvedValueOnce({ status: 200, data: { results: [], totalCount: 0 } });
+    await expect(fetchAllergies(url)).resolves.toEqual({ data: { results: [] } });
+  });
+
+  it('rejects a list that loses its content between pages', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        data: { results: [{ uuid: 'allergy-1' }], links: [{ rel: 'next', uri: nextPageUrl() }], totalCount: 2 },
+      })
+      .mockResolvedValueOnce({ status: 204, data: null });
+
+    await expect(fetchAllergies(url)).rejects.toThrow('changed while loading');
   });
 });

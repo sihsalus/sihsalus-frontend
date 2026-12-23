@@ -5,6 +5,7 @@
   "allergies": "Alergias",
   "allergiesNotLoaded": "No se pudieron cargar. Confirme con el paciente antes de continuar",
   "Allergies": "Alergias",
+  "allergiesNotAssessed": "Sin evaluar. Pregunte al paciente",
   "allergyDeleted": "Alergia eliminada",
   "allergyIntolerances": "alergias e intolerancias",
   "allergyNowVisible": "Ahora es visible en la página de Alergias",
@@ -14,6 +15,7 @@
   "atLeastOneReactionRequired": "Se requiere al menos una reacción",
   "cancel": "Cancelar",
   "comments": "Comentarios",
+  "confirmNoKnownAllergies": "Confirmar sin alergias conocidas",
   "delete": "Eliminar",
   "deleteModalConfirmationText": "¿Está seguro de que desea eliminar esta alergia?",
   "deletePatientAllergy": "Eliminar alergia",
@@ -27,6 +29,9 @@
   "mild": "Leve",
   "moderate": "Moderada",
   "name": "Nombre",
+  "noKnownAllergies": "Sin alergias conocidas",
+  "noKnownAllergiesNotSaved": "No se guardó. Intente nuevamente",
+  "noKnownAllergiesSaved": "Guardado: sin alergias conocidas",
   "nonCodedAllergenRequired": "Especifique el alérgeno no codificado",
   "nonCodedAllergenWarningDescription": "Agregar un alérgeno personalizado puede afectar las notificaciones de alergias en todo el sistema. Se recomienda elegir de la lista proporcionada para recibir alertas precisas. Las entradas personalizadas podrían no activar notificaciones en todos los contextos relevantes.",
   "nonCodedAllergenWarningTitle": "Advertencia: Entrada Personalizada de Alérgenos",
@@ -48,6 +53,5 @@
   "severityRequired": "La severidad es obligatoria",
   "typeAdditionalComments": "Escriba cualquier comentario adicional aquí",
   "typeAllergenName": "Por favor, escriba el nombre del alérgeno",
-  "typeAllergicReactionName": "Por favor, escriba el nombre de la reacción alérgica",
-  "unknown": "Desconocido"
+  "typeAllergicReactionName": "Por favor, escriba el nombre de la reacción alérgica"
 }

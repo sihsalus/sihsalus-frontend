@@ -213,6 +213,22 @@ describe('OrdersDataTable', () => {
     layout.mockRestore();
   });
 
+  it('does not show an empty list when the orders could not be loaded', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    mockUseLabOrders.mockReturnValue({
+      labOrders: [],
+      isLoading: false,
+      isError: new Error('Synthetic failure'),
+      isValidating: false,
+      mutate: vi.fn(),
+    });
+
+    renderWithSwr(<OrdersDataTable />);
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText(/there was a problem displaying this information/i)).toBeInTheDocument();
+  });
+
   it('should render one row per patient and show lab details', async () => {
     mockUseConfig.mockReturnValue({
       ...getDefaultsFromConfigSchema(configSchema),

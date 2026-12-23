@@ -75,4 +75,16 @@ describe('InterconsultasChartWidget privileges', () => {
 
     expect(launchWorkspace).toHaveBeenCalledOnce();
   });
+
+  it('reports a response that could not be loaded', () => {
+    vi.mocked(useInterconsultaResponse).mockReturnValue({
+      responseObs: [],
+      isLoading: false,
+      error: new Error('Synthetic failure'),
+    } as never);
+
+    render(<InterconsultasChartWidget patientUuid="patient-1" />);
+
+    expect(screen.getByText(/could not be loaded|no se pudo cargar la respuesta/i)).toBeInTheDocument();
+  });
 });

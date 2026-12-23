@@ -1,4 +1,4 @@
-import { type FetchResponse, openmrsFetch, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import { useMemo } from 'react';
 import useSWR from 'swr';
 
@@ -45,20 +45,12 @@ export function useObstreeData(
   isLoading: boolean;
   trendlineData: TreeNode;
   isValidating: boolean;
+  error?: Error;
 } {
   const { data, error, isLoading, isValidating } = useSWR<FetchResponse<TreeNode>, Error>(
     `${restBaseUrl}/obstree?patient=${patientUuid}&concept=${conceptUuid}`,
     openmrsFetch,
   );
-  if (error) {
-    showSnackbar({
-      title: error.name,
-      subtitle: error.message,
-      kind: 'error',
-      isLowContrast: false,
-    });
-  }
-
   const returnValue = useMemo(
     () => ({
       isLoading,
@@ -73,8 +65,9 @@ export function useObstreeData(
           range: '',
         } as TreeNode),
       isValidating,
+      error,
     }),
-    [data?.data, isLoading, isValidating],
+    [data?.data, error, isLoading, isValidating],
   );
 
   return returnValue;

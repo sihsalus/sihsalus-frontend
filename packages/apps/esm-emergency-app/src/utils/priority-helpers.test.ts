@@ -4,11 +4,12 @@ import {
   getPriorityColor,
   getPriorityConfigByCode,
   getPriorityConfigByLabel,
+  getPriorityConfigByLevel,
   getPriorityConfigByUuid,
   getPriorityCssClass,
   getPriorityLabel,
+  getPriorityLevel,
   getPrioritySortWeight,
-  isWaitTimeExceeded,
   sortByPriority,
 } from './priority-helpers';
 
@@ -72,6 +73,24 @@ describe('getPriorityConfigByCode', () => {
 
   it('returns undefined for unknown code', () => {
     expect(getPriorityConfigByCode('PRIORITY_V', mockConfigs)).toBeUndefined();
+  });
+});
+
+describe('getPriorityConfigByLevel', () => {
+  it('returns the configuration of a priority from I to IV', () => {
+    expect(getPriorityConfigByLevel('I', mockConfigs)?.conceptUuid).toBe('uuid-1');
+    expect(getPriorityConfigByLevel('IV', mockConfigs)?.conceptUuid).toBe('uuid-4');
+  });
+});
+
+describe('getPriorityLevel', () => {
+  it('returns the priority of a concept', () => {
+    expect(getPriorityLevel('uuid-3', mockConfigs)).toBe('III');
+  });
+
+  it('returns null for the classification given before triage', () => {
+    expect(getPriorityLevel('urgency', mockConfigs)).toBeNull();
+    expect(getPriorityLevel(undefined, mockConfigs)).toBeNull();
   });
 });
 
@@ -162,30 +181,6 @@ describe('getAllPriorities', () => {
       sortWeight: 0,
       maxWaitTimeMinutes: 0,
     });
-  });
-});
-
-describe('isWaitTimeExceeded', () => {
-  it('returns true for Priority I with any wait time > 0', () => {
-    expect(isWaitTimeExceeded('uuid-1', 1, mockConfigs)).toBe(true);
-  });
-
-  it('returns false for Priority I with 0 wait time', () => {
-    expect(isWaitTimeExceeded('uuid-1', 0, mockConfigs)).toBe(false);
-  });
-
-  it('returns true when wait time exceeds maximum', () => {
-    expect(isWaitTimeExceeded('uuid-2', 11, mockConfigs)).toBe(true);
-    expect(isWaitTimeExceeded('uuid-3', 61, mockConfigs)).toBe(true);
-  });
-
-  it('returns false when wait time is within limit', () => {
-    expect(isWaitTimeExceeded('uuid-2', 10, mockConfigs)).toBe(false);
-    expect(isWaitTimeExceeded('uuid-3', 60, mockConfigs)).toBe(false);
-  });
-
-  it('returns false for unknown priority', () => {
-    expect(isWaitTimeExceeded('unknown', 999, mockConfigs)).toBe(false);
   });
 });
 

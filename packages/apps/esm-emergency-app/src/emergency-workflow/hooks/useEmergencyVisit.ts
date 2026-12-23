@@ -1,41 +1,48 @@
 /**
- * useEmergencyVisit Hook
+ * Prepares the visit of a patient who arrives at the emergency service.
  *
- * Manages emergency visit creation and retrieval for patients.
- *
- * Features:
- * - Check for active emergency visits
- * - Create new emergency visits
- * - Get or create visits (smart creation)
- * - Proper error handling and user feedback
+ * The backend allows one open visit at a time, and triage is only saved in an emergency visit of
+ * this service. A visit left open elsewhere is therefore closed first, once the professional agrees.
  */
 
-import { openmrsFetch, showSnackbar, useConfig } from '@openmrs/esm-framework';
-import { assertFreshPatientIsAlive } from '@openmrs/esm-patient-common-lib';
-import { useCallback, useState } from 'react';
+import {
+  type FetchResponse,
+  openmrsFetch,
+  restBaseUrl,
+  showModal,
+  showSnackbar,
+  useConfig,
+} from '@openmrs/esm-framework';
+import {
+  assertFreshPatientIsAlive,
+  getActiveQueueEntriesForVisit,
+  getQueueEntriesForVisit,
+} from '@openmrs/esm-patient-common-lib';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Config } from '../../config-schema';
+import { MODALS } from '../../constants';
+import { closeVisit, getServerDate } from '../../resources/emergency.resource';
 
-interface VisitResponse {
+export interface OpenVisit {
   uuid: string;
-  visitType: {
-    uuid: string;
-    display: string;
-  };
+  visitType?: { uuid: string; display: string } | null;
+  location?: { uuid: string; display: string } | null;
   startDatetime: string;
-  stopDatetime?: string;
+  stopDatetime?: string | null;
   attributes?: Array<{
     uuid: string;
     value?: unknown;
     attributeType?: { uuid?: string };
   }>;
+  encounters?: Array<{ encounterDatetime?: string | null }>;
 }
 
-interface VisitSearchResponse {
-  data: {
-    results: VisitResponse[];
-  };
-}
+const openVisitRepresentation =
+  'custom:(uuid,visitType:(uuid,display),location:(uuid,display),startDatetime,stopDatetime,attributes:(uuid,value,attributeType:(uuid)),encounters:(encounterDatetime))';
+
+/** An emergency visit that started earlier and has nobody waiting was left open from another attention. */
+const maxReusableVisitAge = 24 * 60 * 60 * 1000;
 
 export const EMERGENCY_ADMINISTRATIVE_NOTES_PENDING = 'EMERGENCY_ADMINISTRATIVE_NOTES_PENDING';
 export const EMERGENCY_VISIT_UUID_UNAVAILABLE = 'EMERGENCY_VISIT_UUID_UNAVAILABLE';
@@ -47,28 +54,59 @@ function administrativeNotesPending(cause?: unknown) {
   });
 }
 
+function fetchOpenVisits(patientUuid: string): Promise<FetchResponse<{ results: Array<OpenVisit> }>> {
+  const params = new URLSearchParams({
+    patient: patientUuid,
+    includeInactive: 'false',
+    v: openVisitRepresentation,
+  });
+  return openmrsFetch<{ results: Array<OpenVisit> }>(`${restBaseUrl}/visit?${params.toString()}`);
+}
+
+/** Asks whether to close a visit; closing the question in any other way means no. */
+function confirmClosing(visit: OpenVisit): Promise<boolean> {
+  return new Promise((resolve) => {
+    let isConfirmed = false;
+    const closeModal = showModal(
+      MODALS.CLOSE_OTHER_VISIT,
+      {
+        closeModal: () => closeModal(),
+        onConfirm: () => {
+          isConfirmed = true;
+          closeModal();
+        },
+        visit,
+      },
+      () => resolve(isConfirmed),
+    );
+  });
+}
+
+/** The last moment recorded in a visit, which cannot end before it. */
+async function getLastRecordedTime(visit: OpenVisit): Promise<number> {
+  const { data } = await getQueueEntriesForVisit(visit.uuid);
+  const times = [
+    visit.startDatetime,
+    ...(visit.encounters ?? []).map(({ encounterDatetime }) => encounterDatetime),
+    ...data.results.flatMap(({ startedAt, endedAt }) => [startedAt, endedAt]),
+  ].map((time) => new Date(time ?? Number.NaN).valueOf());
+  return Math.max(...times.filter(Number.isFinite));
+}
+
 export function useEmergencyVisit() {
   const { t } = useTranslation();
-  const [isCreatingVisit, setIsCreatingVisit] = useState(false);
-  const config = useConfig<Config>();
-
-  const showAdministrativeNotesWarning = useCallback(() => {
-    showSnackbar({
-      title: t('visitCreatedAdministrativeNotesPending', 'Visita creada, observación pendiente'),
-      subtitle: t('couldNotSaveAdministrativeNotes', 'No se pudo guardar la observación administrativa de emergencia'),
-      kind: 'warning',
-    });
-  }, [t]);
+  const { emergencyLocationUuid, emergencyVisitTypeUuid, patientRegistration } = useConfig<Config>();
+  const administrativeNotesAttributeTypeUuid = patientRegistration?.administrativeNotesVisitAttributeTypeUuid;
 
   const ensureAdministrativeNotes = useCallback(
-    async (patientUuid: string, visit: Pick<VisitResponse, 'uuid' | 'attributes'>, administrativeNotes?: string) => {
+    async (patientUuid: string, visit: Pick<OpenVisit, 'uuid' | 'attributes'>, administrativeNotes?: string) => {
       const value = administrativeNotes?.trim();
-      const attributeTypeUuid = config.patientRegistration?.administrativeNotesVisitAttributeTypeUuid;
+      const attributeTypeUuid = administrativeNotesAttributeTypeUuid;
       if (!value || !attributeTypeUuid) {
         return;
       }
 
-      const matches = (attributes: VisitResponse['attributes']) =>
+      const matches = (attributes: OpenVisit['attributes']) =>
         attributes?.some(
           (attribute) =>
             attribute.attributeType?.uuid === attributeTypeUuid && String(attribute.value ?? '').trim() === value,
@@ -96,9 +134,9 @@ export function useEmergencyVisit() {
         writeError = error;
       }
 
-      let latestAttributes: VisitResponse['attributes'];
+      let latestAttributes: OpenVisit['attributes'];
       try {
-        const latest = await openmrsFetch<Pick<VisitResponse, 'attributes'>>(
+        const latest = await openmrsFetch<Pick<OpenVisit, 'attributes'>>(
           `/ws/rest/v1/visit/${visit.uuid}?v=custom:(attributes:(uuid,value,attributeType:(uuid)))`,
         );
         latestAttributes = latest.data?.attributes;
@@ -113,156 +151,120 @@ export function useEmergencyVisit() {
         throw administrativeNotesPending(writeError);
       }
     },
-    [config.patientRegistration?.administrativeNotesVisitAttributeTypeUuid],
+    [administrativeNotesAttributeTypeUuid],
   );
 
-  /**
-   * Verifica si el paciente tiene una visita activa de emergencia
-   */
-  const checkActiveEmergencyVisit = useCallback(
-    async (patientUuid: string): Promise<VisitResponse | null> => {
-      const response: VisitSearchResponse = await openmrsFetch(
-        `/ws/rest/v1/visit?patient=${patientUuid}&includeInactive=false&v=custom:(uuid,visitType:(uuid,display),startDatetime,stopDatetime,attributes:(uuid,value,attributeType:(uuid)))`,
-      );
-
-      const visits = response.data.results;
-
-      const activeVisits = visits.filter((visit: VisitResponse) => !visit.stopDatetime);
-
-      // Prefer an active emergency visit, but reuse any active visit to avoid overlapping visits.
-      const activeEmergencyVisit = activeVisits.find(
-        (visit: VisitResponse) => visit.visitType?.uuid === config.emergencyVisitTypeUuid,
-      );
-
-      return activeEmergencyVisit || activeVisits[0] || null;
-    },
-    [config.emergencyVisitTypeUuid],
-  );
-
-  /**
-   * Crea una nueva visita de emergencia
-   */
-  const createEmergencyVisit = useCallback(
-    async (patientUuid: string, startDatetime?: string, administrativeNotes?: string): Promise<string> => {
-      setIsCreatingVisit(true);
-
+  /** The notes must not stop the attention: when they are not saved, the professional is told so. */
+  const saveAdministrativeNotes = useCallback(
+    async (patientUuid: string, visit: Pick<OpenVisit, 'uuid' | 'attributes'>, administrativeNotes?: string) => {
       try {
-        const emergencyLocationUuid = config.emergencyLocationUuid;
-        if (!emergencyLocationUuid) {
-          throw Object.assign(new Error('The emergency location is not configured.'), {
-            code: EMERGENCY_LOCATION_UNAVAILABLE,
-          });
+        await ensureAdministrativeNotes(patientUuid, visit, administrativeNotes);
+      } catch (error) {
+        if ((error as { code?: string })?.code !== EMERGENCY_ADMINISTRATIVE_NOTES_PENDING) {
+          throw error;
         }
-
-        const visitPayload = {
-          patient: patientUuid,
-          visitType: config.emergencyVisitTypeUuid,
-          location: emergencyLocationUuid,
-          startDatetime: startDatetime ? new Date(startDatetime).toISOString() : new Date().toISOString(),
-        };
-
-        // Keep the authoritative check adjacent to the visit write so a death
-        // concurrent with the earlier active-visit lookup cannot create care.
-        await assertFreshPatientIsAlive(patientUuid);
-        const response = await openmrsFetch<{ uuid?: string }>('/ws/rest/v1/visit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: visitPayload,
-        });
-
-        const visitUuid = response.data?.uuid;
-        if (!visitUuid) {
-          throw Object.assign(new Error('The emergency visit response did not include a UUID.'), {
-            code: EMERGENCY_VISIT_UUID_UNAVAILABLE,
-          });
-        }
-        try {
-          await ensureAdministrativeNotes(patientUuid, { uuid: visitUuid, attributes: [] }, administrativeNotes);
-        } catch (error) {
-          if ((error as { code?: string })?.code !== EMERGENCY_ADMINISTRATIVE_NOTES_PENDING) {
-            throw error;
-          }
-          showAdministrativeNotesWarning();
-        }
-
         showSnackbar({
-          title: t('visitCreated', 'Visita creada'),
-          subtitle: t('emergencyVisitCreatedSuccessfully', 'Visita de emergencia creada exitosamente'),
-          kind: 'success',
-          timeoutInMs: 3000,
+          title: t('visitCreatedAdministrativeNotesPending', 'Visita creada, observación pendiente'),
+          subtitle: t(
+            'couldNotSaveAdministrativeNotes',
+            'No se pudo guardar la observación administrativa de emergencia',
+          ),
+          kind: 'warning',
         });
-
-        return visitUuid;
-      } finally {
-        setIsCreatingVisit(false);
       }
     },
-    [config, ensureAdministrativeNotes, showAdministrativeNotesWarning, t],
+    [ensureAdministrativeNotes, t],
+  );
+
+  const createEmergencyVisit = useCallback(
+    async (patientUuid: string, start: Date, administrativeNotes?: string): Promise<string> => {
+      if (!emergencyLocationUuid) {
+        throw Object.assign(new Error('The emergency location is not configured.'), {
+          code: EMERGENCY_LOCATION_UNAVAILABLE,
+        });
+      }
+
+      // Keep the authoritative check adjacent to the visit write so a death
+      // concurrent with the earlier active-visit lookup cannot create care.
+      await assertFreshPatientIsAlive(patientUuid);
+      const response = await openmrsFetch<{ uuid?: string }>('/ws/rest/v1/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: {
+          patient: patientUuid,
+          visitType: emergencyVisitTypeUuid,
+          location: emergencyLocationUuid,
+          startDatetime: start.toISOString(),
+        },
+      });
+
+      const visitUuid = response.data?.uuid;
+      if (!visitUuid) {
+        throw Object.assign(new Error('The emergency visit response did not include a UUID.'), {
+          code: EMERGENCY_VISIT_UUID_UNAVAILABLE,
+        });
+      }
+      await saveAdministrativeNotes(patientUuid, { uuid: visitUuid, attributes: [] }, administrativeNotes);
+      return visitUuid;
+    },
+    [emergencyLocationUuid, emergencyVisitTypeUuid, saveAdministrativeNotes],
+  );
+
+  /** The visit of this same attention, when somebody already registered the patient's arrival. */
+  const findCurrentVisit = useCallback(
+    async (openVisits: Array<OpenVisit>, now: Date): Promise<OpenVisit | null> => {
+      for (const visit of openVisits) {
+        if (visit.visitType?.uuid === emergencyVisitTypeUuid && visit.location?.uuid === emergencyLocationUuid) {
+          const isRecent = now.valueOf() - new Date(visit.startDatetime).valueOf() < maxReusableVisitAge;
+          if (isRecent || (await getActiveQueueEntriesForVisit(visit.uuid)).data.results.length > 0) {
+            return visit;
+          }
+        }
+      }
+      return null;
+    },
+    [emergencyLocationUuid, emergencyVisitTypeUuid],
   );
 
   /**
-   * Obtiene o crea una visita de emergencia
-   * (Lógica principal para el flujo automático)
+   * Returns the visit to use, or null when the professional decides not to close another open visit.
+   *
+   * @param arrivalDatetime - When the patient arrived. By default, now.
    */
   const getOrCreateEmergencyVisit = useCallback(
-    async (patientUuid: string, startDatetime?: string, administrativeNotes?: string): Promise<string> => {
-      // 1. Verificar si ya existe una visita activa
-      const existingVisit = await checkActiveEmergencyVisit(patientUuid);
+    async (patientUuid: string, arrivalDatetime?: string, administrativeNotes?: string): Promise<string | null> => {
+      const response = await fetchOpenVisits(patientUuid);
+      const openVisits = (response.data?.results ?? []).filter(({ stopDatetime }) => !stopDatetime);
+      // The computer's clock may be fast, and nothing can be recorded in a visit that starts in the future.
+      const now = getServerDate(response);
 
-      if (existingVisit) {
+      const currentVisit = await findCurrentVisit(openVisits, now);
+      if (currentVisit) {
         // Reusing a visit continues care just like creating one. Do not trust
         // the patient state embedded in a previously rendered workflow.
         await assertFreshPatientIsAlive(patientUuid);
-        try {
-          await ensureAdministrativeNotes(patientUuid, existingVisit, administrativeNotes);
-        } catch (error) {
-          if ((error as { code?: string })?.code !== EMERGENCY_ADMINISTRATIVE_NOTES_PENDING) {
-            throw error;
-          }
-          showAdministrativeNotesWarning();
-        }
-        const isEmergencyVisit = existingVisit.visitType?.uuid === config.emergencyVisitTypeUuid;
-        if (isEmergencyVisit) {
-          showSnackbar({
-            title: t('activeVisitFound', 'Visita activa encontrada'),
-            subtitle: t('patientHasActiveVisit', 'El paciente ya tiene una visita de emergencia activa'),
-            kind: 'info',
-            timeoutInMs: 3000,
-          });
-        } else {
-          // OpenMRS no permite visitas paralelas por defecto: se reutiliza la visita
-          // abierta, pero informando su tipo real en lugar de llamarla "de emergencia".
-          showSnackbar({
-            title: t('activeNonEmergencyVisitFound', 'Visita activa de otro tipo'),
-            subtitle: t(
-              'emergencyUnderExistingVisit',
-              'El paciente tiene una visita activa de tipo "{{visitType}}"; la atención de emergencia se registrará bajo esa visita.',
-              { visitType: existingVisit.visitType?.display ?? t('unknownVisitType', 'desconocido') },
-            ),
-            kind: 'warning',
-            timeoutInMs: 5000,
-          });
-        }
-        return existingVisit.uuid;
+        await saveAdministrativeNotes(patientUuid, currentVisit, administrativeNotes);
+        return currentVisit.uuid;
       }
 
-      // 2. Si no existe, crear nueva visita
-      return await createEmergencyVisit(patientUuid, startDatetime, administrativeNotes);
+      for (const visit of openVisits) {
+        if (!(await confirmClosing(visit))) {
+          return null;
+        }
+      }
+
+      const arrival = arrivalDatetime ? new Date(arrivalDatetime) : now;
+      let start = Math.min(arrival.valueOf(), now.valueOf());
+      for (const visit of openVisits) {
+        const stop = Math.max(start - 1000, await getLastRecordedTime(visit));
+        await closeVisit(visit.uuid, new Date(stop));
+        start = Math.max(start, stop + 1000);
+      }
+
+      return createEmergencyVisit(patientUuid, new Date(start), administrativeNotes);
     },
-    [
-      checkActiveEmergencyVisit,
-      createEmergencyVisit,
-      config.emergencyVisitTypeUuid,
-      ensureAdministrativeNotes,
-      showAdministrativeNotesWarning,
-      t,
-    ],
+    [createEmergencyVisit, findCurrentVisit, saveAdministrativeNotes],
   );
 
-  return {
-    isCreatingVisit,
-    checkActiveEmergencyVisit,
-    createEmergencyVisit,
-    getOrCreateEmergencyVisit,
-  };
+  return { getOrCreateEmergencyVisit };
 }

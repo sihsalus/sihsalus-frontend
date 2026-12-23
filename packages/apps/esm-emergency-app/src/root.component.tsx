@@ -6,9 +6,10 @@
  * and provides access to the emergency workflow.
  */
 
-import { AppErrorBoundary } from '@sihsalus/esm-rbac';
+import { AppErrorBoundary, RequirePrivilege } from '@sihsalus/esm-rbac';
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { emergencyPrivilege } from './constants';
 import EmergencyDashboard from './emergency-dashboard/emergency-dashboard.component';
 
 const Root: React.FC = () => {
@@ -19,7 +20,15 @@ const Root: React.FC = () => {
       <BrowserRouter basename={basename}>
         <main>
           <Routes>
-            <Route path="/" element={<EmergencyDashboard />} />
+            <Route
+              path="/"
+              element={
+                // `routes.json` does not restrict pages, only extensions, modals and workspaces.
+                <RequirePrivilege privilege={emergencyPrivilege}>
+                  <EmergencyDashboard />
+                </RequirePrivilege>
+              }
+            />
           </Routes>
         </main>
       </BrowserRouter>

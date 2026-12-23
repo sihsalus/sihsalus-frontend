@@ -7,6 +7,9 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 ## Marco normativo
 
 - Ley N.° 26842, Ley General de Salud (Perú).
+- NT 042-MINSA/DGSP-V.01, Norma Técnica de Salud de los Servicios de Emergencia (RM 386-2006/MINSA):
+  prioridades I a IV, tiempos de espera y permanencia. Las reglas están en
+  [`src/emergency-workflow/README.md`](src/emergency-workflow/README.md).
 
 ## Límites funcionales
 
@@ -54,8 +57,10 @@ si desaparece, muestra la última página disponible. Estos controles afectan la
 vista, sin modificar la prioridad clínica ni guardar cambios en las entradas.
 
 La búsqueda y los filtros ocupan filas independientes de la tabla y se adaptan
-al ancho disponible. En pantallas estrechas, la tabla permite desplazamiento
-horizontal por teclado sin ocultar columnas clínicas. El registro rápido adapta
+al ancho disponible. La primera columna reúne nombre, edad, sexo, HC y documento, y avisa si falta
+identificar al paciente o si no puede comunicarse; el buscador encuentra por todos esos datos. En pantallas
+estrechas, la tabla permite desplazamiento horizontal por teclado sin ocultar columnas clínicas; desde
+tableta, el botón del siguiente paso queda fijo a la derecha. El registro rápido adapta
 sus campos al ancho del panel lateral; las acciones para registrar pacientes
 identificados o sin identificación usan los botones estándar de Carbon.
 

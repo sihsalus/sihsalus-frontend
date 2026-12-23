@@ -21,7 +21,6 @@ import {
   getPriorityCssClass,
   getPriorityLabel,
   getPrioritySortWeight,
-  isWaitTimeExceeded,
   sortByPriority,
 } from '../utils/priority-helpers';
 
@@ -48,9 +47,6 @@ export function usePriorityConfig() {
         sortByPriority(entries, priorityConfigs),
 
       getAllPriorities: () => getAllPriorities(priorityConfigs),
-
-      isWaitTimeExceeded: (priorityUuid: string, waitTimeMinutes: number) =>
-        isWaitTimeExceeded(priorityUuid, waitTimeMinutes, priorityConfigs),
 
       // Obtener UUIDs específicos por código (helpers comunes)
       getPriorityIUuid: () => config.concepts.priorityIConceptUuid,

@@ -1,0 +1,191 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  padding: layout.$spacing-05;
+}
+
+.title {
+  @include type.type-style('heading-04');
+  margin-block: layout.$spacing-05 layout.$spacing-02;
+}
+
+.subtitle {
+  @include type.type-style('body-01');
+  color: $text-02;
+}
+
+.searchForm {
+  display: flex;
+  align-items: flex-start;
+  gap: layout.$spacing-05;
+  margin-block: layout.$spacing-06;
+}
+
+.dniInput {
+  flex: 0 1 16rem;
+  min-inline-size: 0;
+}
+
+// Level with the field and not with its label or its helper text.
+.searchButton {
+  flex: none;
+  margin-block-start: layout.$spacing-06;
+}
+
+.loading {
+  inline-size: auto;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-03;
+}
+
+.records {
+  margin-block-end: layout.$spacing-06;
+}
+
+.panel {
+  container-type: inline-size;
+  max-inline-size: 56rem;
+  padding: layout.$spacing-05;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+
+  :global(.cds--inline-notification) {
+    min-inline-size: 0;
+    max-inline-size: none;
+    margin-block: 0 layout.$spacing-05;
+  }
+
+  .notice :global(.cds--inline-notification) {
+    margin-block-end: 0;
+  }
+
+  .notice {
+    margin-block-end: layout.$spacing-05;
+  }
+}
+
+.panelHeader {
+  margin-block-end: layout.$spacing-05;
+}
+
+.patientName {
+  @include type.type-style('heading-03');
+  overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+    outline-offset: 2px;
+  }
+}
+
+.documents {
+  @include type.type-style('body-compact-01');
+  margin-block: layout.$spacing-02 layout.$spacing-03;
+  color: $text-02;
+}
+
+.hint {
+  @include type.type-style('body-compact-01');
+  margin-block-end: layout.$spacing-03;
+}
+
+.comparison {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  th,
+  td {
+    @include type.type-style('body-compact-01');
+    block-size: layout.$spacing-09;
+    padding: layout.$spacing-03;
+    border-block-end: 1px solid $ui-03;
+    text-align: start;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  thead th {
+    @include type.type-style('heading-compact-01');
+    background-color: $ui-01;
+  }
+
+  tbody th {
+    color: $text-02;
+  }
+}
+
+.different td {
+  font-weight: 600;
+}
+
+// In a narrow panel, the name of each value goes above both versions so that no word is cut.
+@container (max-width: 24rem) {
+  .sideBySide {
+    display: block;
+
+    thead,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-block-end: 1px solid $ui-03;
+    }
+
+    th,
+    td {
+      block-size: auto;
+      border: none;
+    }
+
+    tbody th {
+      grid-column: 1 / -1;
+      padding-block-end: 0;
+    }
+
+    thead th:first-child {
+      display: none;
+    }
+  }
+}
+
+.noData {
+  color: $text-02;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03 layout.$spacing-06;
+  margin-block-start: layout.$spacing-05;
+}
+
+.link {
+  @include type.type-style('body-compact-01');
+  display: inline-flex;
+  align-items: center;
+  min-block-size: layout.$spacing-06;
+  color: $interactive-01;
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-block-size: 2.75rem;
+  }
+}

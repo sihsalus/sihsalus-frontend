@@ -1,6 +1,7 @@
 import {
   Accordion,
   AccordionItem,
+  Button,
   ContentSwitcher,
   StructuredListBody,
   StructuredListCell,
@@ -10,13 +11,19 @@ import {
   Switch,
   Tag,
 } from '@carbon/react';
-import { formatDate, launchWorkspace2, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import { formatDate, launchWorkspace2, showModal, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../config-schema';
 import { useAmbulatoryVisitGuard } from '../hooks';
 import { type ReferralEntry, useReferralCounterReferral } from '../hooks/useReferralCounterReferral';
-import { consultaExternaEditPrivilege, institutionalReferralWorkspace } from '../utils/constants';
+import {
+  consultaExternaEditPrivilege,
+  counterReferralModal,
+  counterReferralPrivilege,
+  institutionalReferralWorkspace,
+} from '../utils/constants';
 import ClinicalHistoryCard from './clinical-history-card.component';
 import styles from './consulta-externa-dashboard.scss';
 import InstitutionalReferralDownload from './institutional-referral-download.component';
@@ -126,7 +133,7 @@ const ReferenciaContraReferencia: React.FC<ReferenciaContraReferenciaProps> = ({
         <Accordion>
           {entries.map((entry) =>
             showingReferrals ? (
-              <ReferralAccordionItem key={entry.uuid} entry={entry} patientUuid={patientUuid} />
+              <ReferralAccordionItem key={entry.uuid} entry={entry} onSaved={mutate} patientUuid={patientUuid} />
             ) : (
               <CounterReferralAccordionItem key={entry.uuid} entry={entry} />
             ),
@@ -199,8 +206,24 @@ function DetailRow({
   );
 }
 
-function ReferralAccordionItem({ entry, patientUuid }: { entry: ReferralEntry; patientUuid: string }) {
+function ReferralAccordionItem({
+  entry,
+  onSaved,
+  patientUuid,
+}: {
+  entry: ReferralEntry;
+  onSaved: () => unknown;
+  patientUuid: string;
+}) {
   const { t } = useTranslation();
+  const recordCounterReferral = () => {
+    const dispose = showModal(counterReferralModal, {
+      closeModal: () => dispose(),
+      destination: entry.referralDestination,
+      encounterUuid: entry.uuid,
+      onSaved,
+    });
+  };
 
   return (
     <AccordionItem title={<EncounterTitle entry={entry} showCounterReferralStatus />}>
@@ -258,6 +281,13 @@ function ReferralAccordionItem({ entry, patientUuid }: { entry: ReferralEntry; p
         ) : null}
       </DetailsList>
       <div className={styles.referralActions}>
+        {entry.counterReferralResponse ? null : (
+          <RequirePrivilege hideUnauthorized privilege={counterReferralPrivilege}>
+            <Button kind="ghost" size="sm" onClick={recordCounterReferral}>
+              {t('recordCounterReferral', 'Registrar contrarreferencia')}
+            </Button>
+          </RequirePrivilege>
+        )}
         <InstitutionalReferralDownload entry={entry} patientUuid={patientUuid} />
       </div>
     </AccordionItem>

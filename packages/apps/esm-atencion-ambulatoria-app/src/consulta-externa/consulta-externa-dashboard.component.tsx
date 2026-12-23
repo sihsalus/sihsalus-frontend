@@ -17,7 +17,11 @@ import { consultaExternaPrivilege, moduleName, patientVisitsPrivilege } from '..
 import Anamnesis from './anamnesis.component';
 import ConsultaExternaAntecedents from './consulta-externa-antecedents.component';
 import styles from './consulta-externa-dashboard.scss';
-import { type ConsultaExternaTabId, getConsultaExternaTabIndex } from './consulta-externa-tabs';
+import {
+  type ConsultaExternaTabId,
+  getConsultaExternaTabIndex,
+  getRequestedConsultaExternaTabIndex,
+} from './consulta-externa-tabs';
 import DiagnosticoClasificado from './diagnostico-clasificado.component';
 import ExamenFisico from './examen-fisico.component';
 import ExternalLabResults from './external-lab-results.component';
@@ -32,7 +36,7 @@ interface ConsultaExternaDashboardProps {
 
 const ConsultaExternaDashboard: React.FC<ConsultaExternaDashboardProps> = ({ patientUuid }) => {
   const { t } = useTranslation(moduleName);
-  const [selectedTab, setSelectedTab] = useState(0);
+  const [selectedTab, setSelectedTab] = useState(() => getRequestedConsultaExternaTabIndex(globalThis.location.search));
 
   const handleNavigateToTab = useCallback((tabId: ConsultaExternaTabId) => {
     setSelectedTab(getConsultaExternaTabIndex(tabId));

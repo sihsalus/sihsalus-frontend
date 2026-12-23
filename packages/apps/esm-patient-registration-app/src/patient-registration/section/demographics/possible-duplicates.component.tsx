@@ -83,6 +83,7 @@ export const PossibleDuplicates: React.FC = () => {
                   <strong>{patientName}</strong> {details.join(' · ')}
                 </span>
                 <Link
+                  className={styles.openPatient}
                   href={getPatientPageUrl(uuid, session, medicalRecordNumber)}
                   target="_blank"
                   rel="noreferrer"

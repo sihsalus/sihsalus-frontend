@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
   Tag,
+  type TagProps,
 } from '@carbon/react';
 import { AddIcon, parseDate, useConfig, useLayoutType, usePatient } from '@openmrs/esm-framework';
 import { CardHeader } from '@openmrs/esm-patient-common-lib';
@@ -36,7 +37,7 @@ interface ScheduledDosesProps {
   onRecordDose?: (vaccineUuid: string, doseNumber: number) => void;
 }
 
-const tagTypes: Record<ScheduledDoseStatus, ComponentProps<typeof Tag>['type']> = {
+const tagTypes: Record<ScheduledDoseStatus, TagProps<'div'>['type']> = {
   recorded: 'green',
   notRecorded: 'red',
   upcoming: 'blue',

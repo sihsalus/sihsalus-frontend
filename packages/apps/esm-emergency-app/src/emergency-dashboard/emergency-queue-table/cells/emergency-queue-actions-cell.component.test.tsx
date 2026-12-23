@@ -154,6 +154,11 @@ describe('EmergencyQueueActionsCell', () => {
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
   });
 
+  it('keeps the tooltip of the menu short, so that it does not cover the next step', () => {
+    render(<EmergencyQueueActionsCell queueEntry={queueEntry} />);
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(/^Más acciones$/);
+  });
+
   it('lets assign the priority before the vital signs, for whoever cannot wait', async () => {
     const user = await openMenu(queueEntry);
     await user.click(screen.getByText('Asignar prioridad'));

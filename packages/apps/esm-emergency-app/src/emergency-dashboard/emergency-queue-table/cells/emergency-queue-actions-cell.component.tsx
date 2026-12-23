@@ -22,7 +22,7 @@ import {
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
-import React from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from '../../../config-schema';
 import { emergencyEditPrivilege, MODALS, WORKSPACES } from '../../../constants';
@@ -45,6 +45,7 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
   const isInTriageQueue = queueEntry.queue?.uuid === config.emergencyTriageQueueUuid;
   const hasTriage = hasTriageRecord(queueEntry, config);
   const patientName = queueEntry.patient.person?.display || queueEntry.patient.display;
+  const menuLabelId = useId();
   const menuLabel = t('moreActionsFor', 'Más acciones para {{name}}', {
     name: patientName,
     interpolation: { escapeValue: false },
@@ -100,8 +101,18 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
           {nextStep.label}
         </Button>
       )}
-      {/* `iconDescription` names the button and `aria-label`, the open menu. */}
-      <OverflowMenu align="left" aria-label={menuLabel} flipped iconDescription={menuLabel} size={size}>
+      {/* The tooltip stays short and above the button, so that it does not cover the next step. */}
+      <span hidden id={menuLabelId}>
+        {menuLabel}
+      </span>
+      <OverflowMenu
+        align="top-end"
+        aria-label={menuLabel}
+        aria-labelledby={menuLabelId}
+        flipped
+        iconDescription={t('moreActions', 'Más acciones')}
+        size={size}
+      >
         {canEdit && isInTriageQueue && !hasTriage && (
           <OverflowMenuItem itemText={t('assignPriority', 'Asignar prioridad')} onClick={openPriorityModal} />
         )}

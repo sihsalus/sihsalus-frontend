@@ -171,6 +171,7 @@
   "medicalRecordNumber": "Medical record number",
   "minutes": "min",
   "missingVitals": "Not measured",
+  "moreActions": "More actions",
   "moreActionsFor": "More actions for {{name}}",
   "nameKnown": "Is the name known?",
   "nationality": "Nationality",

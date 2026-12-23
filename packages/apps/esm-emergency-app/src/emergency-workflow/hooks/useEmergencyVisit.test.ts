@@ -78,7 +78,7 @@ function getSentData(url: string) {
 /** Answers whether to close the visit of another service. */
 function answerClosing(isConfirmed: boolean) {
   mockShowModal.mockImplementation((_name, props, onClose) => {
-    queueMicrotask(() => (isConfirmed ? props.onConfirm() : onClose()));
+    queueMicrotask(isConfirmed ? (props.onConfirm as () => void) : onClose);
     return onClose;
   });
 }

@@ -1050,18 +1050,16 @@ describe('FormManager', () => {
     });
 
     it.each([
-      [403, /does not have permission to save photos/],
-      [500, /Add it again by editing the patient/],
-    ])('registers the patient and explains why the photo was not saved after an HTTP %s', async (status, reason) => {
+      [403, 'photoNotAllowed'],
+      [500, 'photoNotSavedSubtitle'],
+    ])('registers the patient and explains why the photo was not saved after an HTTP %s', async (status, subtitle) => {
       mockSavePhoto.mockRejectedValue(refusedWith(status));
       mockSavePhotoAsAttachment.mockRejectedValue(refusedWith(status));
 
       await expect(savePatientWithPhoto()).resolves.toBe('patient-uuid');
 
       expect(showSnackbar).toHaveBeenCalledOnce();
-      expect(showSnackbar).toHaveBeenCalledWith(
-        expect.objectContaining({ kind: 'warning', subtitle: expect.stringMatching(reason) }),
-      );
+      expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning', subtitle }));
     });
 
     it('does not save the same photo twice', async () => {

@@ -37,7 +37,7 @@ describe('DeleteRequestModal', () => {
   it('renders modal with confirmation text and buttons', () => {
     setup();
     expect(screen.getByText(/Delete requested procedure/i)).toBeInTheDocument();
-    expect(screen.getByText(/Are you sure you want to delete this requested procdure?/i)).toBeInTheDocument();
+    expect(screen.getByText('Are you sure you want to delete this request?')).toBeInTheDocument();
 
     // check buttons using role (avoids text collision)
     expect(screen.getByRole('button', { name: /Cancel/i })).toBeInTheDocument();

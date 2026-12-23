@@ -2,8 +2,8 @@ import { Button, InlineLoading, ModalBody, ModalFooter, ModalHeader } from '@car
 import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useImagingOperation } from '../utils/use-imaging-operation';
 import { deleteRequest, useRequestsByPatient } from '../../api';
+import { useImagingOperation } from '../utils/use-imaging-operation';
 
 interface DeleteRequestModalProps {
   closeDeleteModal: () => void;
@@ -55,7 +55,7 @@ const DeleteRequestModal: React.FC<DeleteRequestModalProps> = ({ closeDeleteModa
     <div>
       <ModalHeader closeModal={closeDeleteModal} title={t('deletePatientRequest', 'Delete requested procedure')} />
       <ModalBody>
-        <p>{t('deleteModalConfirmationTextRequest', 'Are you sure you want to delete this requested procdure?')}</p>
+        <p>{t('deleteModalConfirmationTextRequest', 'Are you sure you want to delete this request?')}</p>
       </ModalBody>
       <ModalFooter>
         <Button kind="secondary" onClick={closeDeleteModal}>

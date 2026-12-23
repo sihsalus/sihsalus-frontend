@@ -1,21 +1,12 @@
 import { showSnackbar } from '@openmrs/esm-framework';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Mock } from 'vitest';
 import { updateStudyLinkStatus, useStudiesByPatient } from '../../api';
 import LinkingStudyModal from './link-study-confirmation.modal';
 
-vi.mock('@openmrs/esm-framework', () => ({
-  showSnackbar: vi.fn(),
-  useLayoutType: vi.fn(() => 'desktop'),
-}));
-
 vi.mock('../../api', () => ({
   updateStudyLinkStatus: vi.fn(),
   useStudiesByPatient: vi.fn(),
-}));
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
 
 describe('LinkingStudyModal', () => {
@@ -29,25 +20,31 @@ describe('LinkingStudyModal', () => {
 
   const defaultProps = {
     closeLinkingStudyModal: closeModalMock,
-    linkStatus: 1,
     comparisonResult: JSON.stringify({
       score: 85,
       differences: [
-        { tag: 'Name', fromOpenmrs: 'John Doe', fromPacs: 'John D.' },
-        { tag: 'DOB', fromOpenmrs: '1990-01-01', fromPacs: '1990-01-02' },
+        { tag: 'PatientName', fromOpenmrs: 'DOE^JOHN', fromPacs: 'DOE^J' },
+        { tag: 'PatientBirthDate', fromOpenmrs: '19900101', fromPacs: null },
       ],
     }),
     studyId: 123,
     patientUuid: 'patient-uuid-123',
   };
 
-  it('renders modal with calculated score and table', () => {
+  it('shows side by side what differs between the request and the study', () => {
     render(<LinkingStudyModal {...defaultProps} />);
 
-    expect(screen.getByText(/Calculated matching score/i)).toHaveTextContent('Calculated matching score: 85');
-    expect(screen.getByText('Name')).toBeInTheDocument();
-    expect(screen.getByText('John Doe')).toBeInTheDocument();
-    expect(screen.getByText('John D.')).toBeInTheDocument();
+    const [, name, birthDate] = screen.getAllByRole('row');
+    expect(
+      within(name)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Patient', 'DOE JOHN', 'DOE J']);
+    expect(
+      within(birthDate)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Date of birth', '01-Jan-1990', '—']);
   });
 
   it('shows empty state when no differences', () => {
@@ -62,14 +59,14 @@ describe('LinkingStudyModal', () => {
     expect(closeModalMock).toHaveBeenCalled();
   });
 
-  it('calls confirm API and shows success snackbar', async () => {
+  it('records that a person accepted the study', async () => {
     (updateStudyLinkStatus as Mock).mockResolvedValueOnce({});
     render(<LinkingStudyModal {...defaultProps} />);
 
-    fireEvent.click(screen.getByText('Confirm'));
+    fireEvent.click(screen.getByRole('button', { name: 'It is correct' }));
 
     await waitFor(() => {
-      expect(updateStudyLinkStatus).toHaveBeenCalledWith(1, 123, expect.any(AbortController));
+      expect(updateStudyLinkStatus).toHaveBeenCalledWith(0, 123, expect.any(AbortController));
       expect(mutateMock).toHaveBeenCalled();
       expect(closeModalMock).toHaveBeenCalled();
       expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
@@ -80,7 +77,7 @@ describe('LinkingStudyModal', () => {
     (updateStudyLinkStatus as Mock).mockRejectedValueOnce(new Error('API Error'));
     render(<LinkingStudyModal {...defaultProps} />);
 
-    fireEvent.click(screen.getByText('Confirm'));
+    fireEvent.click(screen.getByRole('button', { name: 'It is correct' }));
 
     await waitFor(() => {
       expect(showSnackbar).toHaveBeenCalledWith(
@@ -101,8 +98,8 @@ describe('LinkingStudyModal', () => {
   ])('keeps invalid comparison data from confirming a link: %s', (comparisonResult) => {
     render(<LinkingStudyModal {...defaultProps} comparisonResult={comparisonResult} />);
     expect(screen.getByText('No comparison data available')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(screen.getByRole('button', { name: 'It is correct' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'It is correct' }));
     expect(updateStudyLinkStatus).not.toHaveBeenCalled();
   });
 });

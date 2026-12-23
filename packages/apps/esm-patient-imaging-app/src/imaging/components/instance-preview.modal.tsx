@@ -1,21 +1,22 @@
-import { Button, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
+import { Button, InlineLoading, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { previewInstance } from '../../api';
+import styles from './modal.scss';
 
 interface InstancePreviewModalProps {
   closeInstancePreviewModal: () => void;
   studyId: number;
   orthancInstanceUID: string;
-  instancePosition: string;
+  imageName: string;
 }
 
 const InstancePreviewModal: React.FC<InstancePreviewModalProps> = ({
   closeInstancePreviewModal,
   studyId,
   orthancInstanceUID,
-  instancePosition,
+  imageName,
 }) => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
@@ -45,7 +46,7 @@ const InstancePreviewModal: React.FC<InstancePreviewModalProps> = ({
         showSnackbar({
           isLowContrast: false,
           kind: 'error',
-          title: t('errorPreviewInstance', 'An error occurred while retrieving the instance preview'),
+          title: t('errorPreviewInstance', 'The image could not be shown'),
           subtitle: t(
             'imagingOperationFailed',
             'The operation could not be completed. Refresh and check the result before trying again.',
@@ -70,27 +71,17 @@ const InstancePreviewModal: React.FC<InstancePreviewModalProps> = ({
   }, [closeInstancePreviewModal, studyId, orthancInstanceUID, t]);
 
   return (
-    <div className="instancePreviewDic" style={{ textAlign: 'center' }}>
-      <ModalHeader
-        closeModal={closeInstancePreviewModal}
-        title={t('instancePreview', 'Preview the selected study instance')}
-      />
+    <div>
+      <ModalHeader closeModal={closeInstancePreviewModal} title={imageName} />
       <ModalBody>
-        <p style={{ marginBottom: '20px' }}>{t('instancePosition', 'Instance position') + ': ' + instancePosition}</p>
         {isLoading ? (
-          t('loadingImage', 'Loading image')
+          <InlineLoading description={t('loadingImage', 'Loading image...')} />
         ) : imageData ? (
-          <img
-            alt={t('instancePreview', 'Preview the selected study instance')}
-            src={imageData}
-            width="340"
-            height="300"
-          />
+          <img alt={imageName} className={styles.preview} src={imageData} />
         ) : (
           t('previewUnavailable', 'Preview unavailable')
         )}
       </ModalBody>
-
       <ModalFooter>
         <Button kind="secondary" onClick={closeInstancePreviewModal}>
           {t('close', 'Close')}

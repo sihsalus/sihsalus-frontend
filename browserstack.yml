@@ -22,8 +22,9 @@ platforms:
     osVersion: Ventura
     browserName: playwright-webkit
     browserVersion: latest
-  # Real devices. iOS has no multi-context support on BrowserStack, so a test
-  # that opens a second browser context fails there by design.
+  # Real devices. iOS allows one browser context per session, so there each test
+  # needs a session of its own: its first try after another test always fails,
+  # and Playwright's retry passes in a new session (reported as flaky).
   - deviceName: iPhone 15 Pro Max
     osVersion: 17
     browserName: safari
@@ -36,5 +37,8 @@ browserstackLocal: true
 consoleLogs: errors
 networkLogs: false
 testObservability: false
+# The specs already check accessibility; BrowserStack's own scan only starts on
+# some of these browsers and warns on every test of the others.
+accessibility: false
 # The SDK uploads the logs of the project unless it is told not to.
 disableAutoCaptureLogs: true

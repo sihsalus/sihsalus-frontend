@@ -1,15 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { NO_SECOND_CONTEXT, onBrowserStack, onRealDevice } from '../utils/browserstack';
 import { describeE2EHttpFailure } from '../utils/e2e-http-failures';
 import { getSpaUrl } from '../utils/e2e-urls';
-
-// On BrowserStack (playwright.browserstack.config.ts) each project is named
-// after its platform: "…-browserstack" on desktops, "…-browserstack-mobile" on
-// real devices. What those devices cannot do through Playwright is skipped
-// there and nowhere else.
-const NO_SECOND_CONTEXT = "BrowserStack's real devices do not support a second browser context.";
-const NO_REQUEST_API = "Playwright's request API does not reliably reach the runner from BrowserStack's real devices.";
-const onBrowserStack = (project: string) => project.includes('-browserstack');
-const onRealDevice = (project: string) => project.endsWith('-browserstack-mobile');
 
 test.describe('SPA Smoke Tests', () => {
   test('shell loads and renders the login page when unauthenticated', async ({ browser }, testInfo) => {
@@ -33,9 +25,8 @@ test.describe('SPA Smoke Tests', () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test('importmap is served and contains expected modules', async ({ page }, testInfo) => {
-    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
-    const res = await page.request.get(getSpaUrl('importmap.json'));
+  test('importmap is served and contains expected modules', async ({ request }) => {
+    const res = await request.get(getSpaUrl('importmap.json'));
     expect(res.ok()).toBeTruthy();
 
     const importmap = await res.json();
@@ -43,9 +34,8 @@ test.describe('SPA Smoke Tests', () => {
     expect(Object.keys(importmap.imports).length).toBeGreaterThan(0);
   });
 
-  test('routes registry is served', async ({ page }, testInfo) => {
-    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
-    const res = await page.request.get(getSpaUrl('routes.registry.json'));
+  test('routes registry is served', async ({ request }) => {
+    const res = await request.get(getSpaUrl('routes.registry.json'));
     expect(res.ok()).toBeTruthy();
 
     const routes = await res.json();

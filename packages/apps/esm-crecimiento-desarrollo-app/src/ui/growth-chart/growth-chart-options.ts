@@ -14,6 +14,10 @@ interface BuildGrowthChartOptionsParams {
   yDomain: [number, number];
 }
 
+// Lines and the legend ask for their color without a datum, or with the whole series.
+const isReferencePoint = (datum: GrowthChartPoint | GrowthChartPoint[] | undefined) =>
+  Boolean(datum) && !Array.isArray(datum) && !datum.isPatientMeasurement;
+
 export function buildGrowthChartOptions({
   t,
   locale,
@@ -77,7 +81,12 @@ export function buildGrowthChartOptions({
       },
     },
     height: '400px',
-    points: { enabled: true, radius: 2 },
+    // Each reference curve has a value per month or half centimetre. Drawn as dots they hide the
+    // measurements of the child, so they stay transparent and only answer to the pointer.
+    points: { enabled: true, radius: 4 },
+    getIsFilled: () => true,
+    getFillColor: (_group, _label, datum, color) => (isReferencePoint(datum) ? 'transparent' : (color ?? '')),
+    getStrokeColor: (_group, _label, datum, color) => (isReferencePoint(datum) ? 'transparent' : (color ?? '')),
     color: {
       scale: colorScale,
     },

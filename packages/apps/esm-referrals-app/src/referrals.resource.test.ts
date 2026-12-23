@@ -17,7 +17,9 @@ function posted() {
     .map(([url, options]) => ({ url, body: options?.body as Record<string, unknown> }));
 }
 
-beforeEach(() => vi.mocked(openmrsFetch).mockReset());
+beforeEach(() => {
+  vi.mocked(openmrsFetch).mockReset();
+});
 
 it('assigns to each referral its own patient and observations', () => {
   const [pending, answered] = mapReferrals(bundle, concepts);

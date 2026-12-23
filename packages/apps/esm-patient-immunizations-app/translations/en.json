@@ -1,6 +1,13 @@
 {
   "clinicalProviderRequired": "A linked clinical provider is required to record an immunization.",
+  "dose": "Dose",
+  "doseNotRecorded": "Not recorded",
+  "doseRecorded": "Recorded",
+  "doseUpcoming": "Upcoming",
+  "recommendedAge": "Recommended age",
   "requiredFieldsHint": "Fields marked with * are required.",
+  "scheduleByAge": "Schedule by age",
+  "status": "Status",
   "vaccinationServiceUnavailable": "Vaccination is unavailable. Contact support before trying again.",
   "vaccinationSaveUnconfirmed": "The vaccination could not be confirmed as saved. Review the history before trying again.",
   "vaccinationHistoryUnavailable": "Vaccination history unavailable",
@@ -109,5 +116,17 @@
   "viewingScheduleVersion": "viendo v{{version}}",
   "registrationTimeAtSave": "The record date is saved automatically.",
   "unverifiedStatus": "Unverified status",
-  "immunizationStatusRequired": "Select an administration status before saving"
+  "immunizationStatusRequired": "Select an administration status before saving",
+  "ageInYears_one": "{{count}} year",
+  "ageInYears_many": "{{count}} years",
+  "ageInYears_other": "{{count}} years",
+  "doseConditional": "If indicated",
+  "doseOutOfAge": "Past age limit",
+  "doseUntil": "until {{date}}",
+  "otherDose": "Another dose",
+  "recordScheduledDose": "Record {{vaccine}}: {{dose}}",
+  "yearlyDoseWarning": "This year's dose has already been recorded",
+  "minimumIntervalWarning": "There is another dose on {{date}}. The minimum interval is {{days}} days.",
+  "liveVaccineIntervalWarning": "{{vaccine}} was given on {{date}}. Live injectable vaccines need at least a month between them, unless given the same day.",
+  "minsaCatchUpWarning": "Catch-up for this dose ended on {{date}}. Record it only for a campaign, an outbreak or a special indication."
 }

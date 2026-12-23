@@ -71,12 +71,29 @@ export type ImmunizationSequence = {
   minAgeInMonths?: number;
   minAgeInDays?: number;
   maxAgeInDays?: number;
+  /** Age (months plus days) from which the norm no longer allows the dose, even as catch-up. */
+  catchUpEndsAtMonths?: number;
+  catchUpEndsAtDays?: number;
+  /** Age from which the norm gives the dose again, such as hepatitis B in older people. */
+  allowedAgainFromMonths?: number;
+  /** The dose is given once a year; the child schedule has one row per year until this age. */
+  yearlyUntilMonths?: number;
+  /** Case in which the norm gives the dose. Without a record it is conditional, never missing. */
+  condition?: string;
   minsaLabel?: string;
   minsaPopulation?: string;
 };
 
 export type ImmunizationSequenceDefinition = {
   vaccineConceptUuid: string;
+  /** Other products whose dose with the same number counts for this schedule. */
+  equivalentVaccineUuids?: Array<string>;
+  /** Shortest interval the norm accepts between two doses of this vaccine. */
+  minIntervalInDays?: number;
+  /** Given the same day as the other live parenteral vaccines, or at least a month apart. */
+  isLiveParenteral?: boolean;
+  /** Short catch-up guidance shown while recording the vaccine. */
+  catchUpNote?: string;
   sequences: Array<ImmunizationSequence>;
 };
 

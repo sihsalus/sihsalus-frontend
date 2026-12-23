@@ -16,8 +16,13 @@ Estado de alineamiento:
 - La referencia actual es NTS N.° 246-MINSA/DGIESP-2026, aprobada por RM 561-2026-MINSA.
 - Los UUID de productos de las secuencias reutilizan el export OCL de inmunizaciones `2026-06-30`. Las edades de las pautas infantiles verificadas se evalúan en meses calendario; no se interpreta 60 días como dos meses. Los números históricos de dosis y refuerzos no se convierten.
 - La entrada de hexavalente depende del agotamiento de pentavalente/IPV en los niveles nacional, regional y local; el primer refuerzo DPT se sustituye en 2027. Se conserva la pauta anterior mientras el programa determine la transición. Hexavalente y meningococo requieren curación y publicación canónica OCL; no se generan UUID operativos alternativos en frontend.
-- La segunda dosis de varicela es progresiva. VRS, Nirsevimab y meningococo dependen de población, estación o evaluación específica. El calendario predeterminado no establece elegibilidad para esos casos. VRS y Nirsevimab conservan sus opciones de registro manual.
+- La segunda dosis de varicela y Nirsevimab figuran en el calendario con su condición (`condition`) y nunca como pendientes. La vacuna materna contra VRS y meningococo dependen de población o evaluación específica y conservan su registro manual.
+- La influenza se registra como "Dosis anual": `yearlyUntilMonths` crea una fila por año de edad y el aviso de duplicado solo compara el mismo año calendario. Desde los 3 años se usa la presentación de adulto (§6.1.1.20).
+- `catchUpEndsAtMonths`/`catchUpEndsAtDays` guardan el límite de rescate del anexo 2, `minIntervalInDays` el intervalo mínimo entre dosis e `isLiveParenteral` la separación de un mes entre vacunas vivas inyectables (anexo 1). Todos son avisos; ninguno bloquea el guardado.
+- "Otra dosis" permite registrar un número fuera de la pauta regular, como las tres dosis de VPH en personas con VIH.
+- `equivalentVaccineUuids` hace que otro producto cuente para la misma dosis. Se usa para VPH bivalente y queda listo para hexavalente, neumococo 20-valente y VPH nonavalente cuando tengan concepto canónico.
 - Los valores predeterminados describen la pauta infantil regular revisada; no son un calendario completo por curso de vida. El calendario publicado en `vaccinationschedule.schedule.PE` conserva su mecanismo existente y debe revisarse por el programa para el establecimiento.
+- En menores de 12 años, el detalle de vacunación muestra el "Calendario por edad": qué dosis constan, cuáles no tienen registro, cuáles vienen y cuáles pasaron su límite. "Sin registro" no significa que la dosis no se haya aplicado. Desde ahí se abre el formulario con la vacuna y la dosis elegidas.
 - El formulario muestra advertencias cuando una dosis configurada se registra fuera de la ventana de edad MINSA. No bloquea el guardado porque pueden existir rescates, campañas o indicaciones especiales.
 
 ### Límite verificado del backend FHIR2 (21 de octubre de 2026)

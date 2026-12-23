@@ -1,0 +1,17 @@
+@use "@carbon/layout";
+@use "@openmrs/esm-styleguide/src/vars" as *;
+
+.widgetCard {
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
+  margin-top: layout.$spacing-05;
+}
+
+.detail {
+  color: $text-02;
+  margin-inline-start: layout.$spacing-03;
+}
+
+.action {
+  text-align: end;
+}

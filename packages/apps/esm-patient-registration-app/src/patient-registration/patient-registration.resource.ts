@@ -1,6 +1,7 @@
 import { createAttachment, openmrsFetch, restBaseUrl, type UploadedFile } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 
+import { getDocumentTypeDefinitionByIdentifierType, getPersonDocument } from './identity/identity-documents';
 import {
   type AttributeValue,
   type Encounter,
@@ -39,12 +40,32 @@ export interface PersonSearchResult {
   age?: number;
   birthdate?: string;
   birthdateEstimated?: boolean;
+  documentNumber?: string;
+  documentTypeConceptUuid?: string;
   person?: {
     uuid?: string;
     display?: string;
     age?: number;
     birthdate?: string;
     birthdateEstimated?: boolean;
+  };
+}
+
+type FoundPatient = PersonSearchResult & {
+  identifiers?: Array<{ identifier?: string; identifierType?: { uuid?: string } }>;
+};
+
+type FoundPerson = PersonSearchResult & Parameters<typeof getPersonDocument>[0];
+
+function getPatientDocument(identifiers: FoundPatient['identifiers'] = []) {
+  const document = identifiers.find(({ identifierType }) =>
+    getDocumentTypeDefinitionByIdentifierType(identifierType?.uuid),
+  );
+
+  return {
+    documentNumber: document?.identifier,
+    documentTypeConceptUuid: getDocumentTypeDefinitionByIdentifierType(document?.identifierType?.uuid)
+      ?.documentTypeConceptUuid,
   };
 }
 
@@ -235,10 +256,12 @@ export async function fetchPerson(
   { requireFreshNetwork = false }: { requireFreshNetwork?: boolean } = {},
 ): Promise<Array<PersonSearchResult>> {
   const encodedQuery = encodeURIComponent(query);
-  const patientRepresentation = 'custom:(uuid,display,person:(uuid,display,age,birthdate,birthdateEstimated))';
-  const personRepresentation = 'custom:(uuid,display,age,birthdate,birthdateEstimated)';
+  const patientRepresentation =
+    'custom:(uuid,display,person:(uuid,display,age,birthdate,birthdateEstimated),identifiers:(identifier,identifierType:(uuid)))';
+  const personRepresentation =
+    'custom:(uuid,display,age,birthdate,birthdateEstimated,attributes:(value,attributeType:(uuid)))';
   const [patientsRes, personsRes] = await Promise.all([
-    openmrsFetch<{ results: Array<PersonSearchResult> }>(
+    openmrsFetch<{ results: Array<FoundPatient> }>(
       `${restBaseUrl}/patient?q=${encodedQuery}&v=${patientRepresentation}`,
       {
         signal: abortController.signal,
@@ -251,23 +274,21 @@ export async function fetchPerson(
           : {}),
       },
     ),
-    openmrsFetch<{ results: Array<PersonSearchResult> }>(
-      `${restBaseUrl}/person?q=${encodedQuery}&v=${personRepresentation}`,
-      {
-        signal: abortController.signal,
-        ...(requireFreshNetwork
-          ? {
-              cache: 'no-store' as const,
-              headers: { 'x-omrs-offline-caching-strategy': 'network-only-or-cache-only' },
-              rejectOnAuthFailure: true,
-            }
-          : {}),
-      },
-    ),
+    openmrsFetch<{ results: Array<FoundPerson> }>(`${restBaseUrl}/person?q=${encodedQuery}&v=${personRepresentation}`, {
+      signal: abortController.signal,
+      ...(requireFreshNetwork
+        ? {
+            cache: 'no-store' as const,
+            headers: { 'x-omrs-offline-caching-strategy': 'network-only-or-cache-only' },
+            rejectOnAuthFailure: true,
+          }
+        : {}),
+    }),
   ]);
 
-  const results: Array<PersonSearchResult> = patientsRes.data.results.map((patient) => ({
+  const results: Array<PersonSearchResult> = patientsRes.data.results.map(({ identifiers, ...patient }) => ({
     ...patient,
+    ...getPatientDocument(identifiers),
     uuid: patient.person?.uuid ?? patient.uuid,
     display: patient.person?.display ?? patient.display,
     age: patient.person?.age ?? patient.age,
@@ -275,9 +296,9 @@ export async function fetchPerson(
     birthdateEstimated: patient.person?.birthdateEstimated ?? patient.birthdateEstimated,
   }));
 
-  personsRes.data.results.forEach((person) => {
+  personsRes.data.results.forEach(({ attributes, ...person }) => {
     if (!results.some((patient) => patient.uuid === person.uuid)) {
-      results.push(person);
+      results.push({ ...person, ...getPersonDocument({ attributes }) });
     }
   });
 

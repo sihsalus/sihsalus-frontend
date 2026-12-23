@@ -204,6 +204,8 @@ export interface NewResponsiblePersonValues {
   mobilePhone?: string;
   address: Partial<Record<AddressProperties, string>> | string;
   relationshipType: string;
+  documentTypeConceptUuid?: string;
+  documentNumber?: string;
 }
 
 export interface FormValues {

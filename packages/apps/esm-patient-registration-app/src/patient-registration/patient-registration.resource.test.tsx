@@ -2,6 +2,11 @@ import { createAttachment, openmrsFetch, restBaseUrl } from '@openmrs/esm-framew
 
 import type { Mock } from 'vitest';
 import {
+  documentTypeConceptUuids,
+  personDocumentNumberAttributeTypeUuid,
+  personDocumentTypeAttributeTypeUuid,
+} from './identity/identity-documents';
+import {
   fetchPerson,
   fetchPersonRegistrationCopyData,
   generateIdentifier,
@@ -10,6 +15,7 @@ import {
   savePatientPhotoAsAttachment,
   savePerson,
 } from './patient-registration.resource';
+import { peruDniPatientIdentifierTypeUuid } from './peru-registration-config';
 
 const mockOpenmrsFetch = openmrsFetch as Mock;
 const mockCreateAttachment = vi.mocked(createAttachment);
@@ -40,6 +46,50 @@ describe('fetchPerson', () => {
         }),
       );
     }
+  });
+
+  it('brings the document that tells apart people with the same name', async () => {
+    const dniIdentifier = { identifier: '45678912', identifierType: { uuid: peruDniPatientIdentifierTypeUuid } };
+    const medicalRecord = { identifier: '10045', identifierType: { uuid: 'medical-record-type' } };
+    mockOpenmrsFetch.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: {
+          results: url.startsWith(`${restBaseUrl}/patient`)
+            ? [
+                { uuid: 'patient-one', display: '10045 - Rosa Quispe', identifiers: [medicalRecord, dniIdentifier] },
+                { uuid: 'patient-two', display: '10046 - Rosa Quispe', identifiers: [medicalRecord] },
+              ]
+            : [
+                { uuid: 'patient-one', display: 'Rosa Quispe', attributes: [] },
+                {
+                  uuid: 'person-one',
+                  display: 'Rosa Quispe',
+                  attributes: [
+                    {
+                      attributeType: { uuid: personDocumentTypeAttributeTypeUuid },
+                      value: { uuid: documentTypeConceptUuids.passport },
+                    },
+                    { attributeType: { uuid: personDocumentNumberAttributeTypeUuid }, value: 'AB123456' },
+                  ],
+                },
+              ],
+        },
+      }),
+    );
+
+    const people = await fetchPerson('Rosa Quispe', new AbortController());
+
+    expect(
+      people.map(({ uuid, documentNumber, documentTypeConceptUuid }) => [
+        uuid,
+        documentNumber,
+        documentTypeConceptUuid,
+      ]),
+    ).toEqual([
+      ['patient-one', '45678912', documentTypeConceptUuids.dni],
+      ['patient-two', undefined, undefined],
+      ['person-one', 'AB123456', documentTypeConceptUuids.passport],
+    ]);
   });
 
   it('preserves the existing offline search strategy', async () => {

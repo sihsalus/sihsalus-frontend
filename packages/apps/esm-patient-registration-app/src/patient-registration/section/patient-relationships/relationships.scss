@@ -64,9 +64,30 @@
   gap: layout.$spacing-04;
 }
 
-.emptyResponsibleText {
+.informant {
+  max-inline-size: 32rem;
+  margin-block-end: layout.$spacing-07;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03 layout.$spacing-05;
+}
+
+.actionNote {
   @include type.type-style("body-compact-01");
   color: $text-02;
+}
+
+.registeredPerson {
+  @include type.type-style("body-compact-01");
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  margin-block-start: layout.$spacing-03;
 }
 
 .personEntrySwitcher {
@@ -74,6 +95,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   inline-size: min(100%, 32rem);
   margin-bottom: layout.$spacing-05;
+
+  // Two short labels fit side by side at 320 px without Carbon's inner space.
+  @media (max-width: 24rem) {
+    :global(.cds--content-switcher-btn) {
+      padding-inline: layout.$spacing-02;
+      text-align: center;
+    }
+  }
 }
 
 .relationshipHeader {

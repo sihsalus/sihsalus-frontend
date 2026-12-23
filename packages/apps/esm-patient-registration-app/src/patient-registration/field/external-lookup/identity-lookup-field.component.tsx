@@ -1,6 +1,6 @@
 import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { Search, UserFollow } from '@carbon/react/icons';
-import { navigate, useFeatureFlag } from '@openmrs/esm-framework';
+import { navigate, useFeatureFlag, useSession } from '@openmrs/esm-framework';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { v4 } from 'uuid';
@@ -22,8 +22,10 @@ import {
   searchLocalIdentityByDocument,
 } from '../../identity/identity-search.resource';
 import { applyPersonToRegistrationForm, clearPromotionSelection } from '../../identity/promotion';
+import { getPatientPageUrl } from '../../patient-links';
 import { PatientRegistrationContext } from '../../patient-registration-context';
 import styles from '../field.scss';
+import { isUndocumentedPatient } from '../id/identifier-utils';
 import { getDocumentIdentifierEntry, isValidIdentityIdentifier, normalizeIdentityIdentifier } from './dni-identifier';
 import { lookupReniecIdentityByDni, type ReniecIdentityLookupResult } from './reniec-lookup.resource';
 
@@ -39,6 +41,9 @@ type KeyedIdentityMatch<TMatch> = {
 };
 
 type PendingIdentityAction = 'lookup' | 'promotion' | null;
+
+/** Pause after the last key before looking for the document in the local database. */
+const automaticLookupDelay = 400;
 
 function parseLocalDate(isoDate: string) {
   const [year, month, day] = isoDate.split('-').map(Number);
@@ -81,11 +86,17 @@ export function applyReniecIdentityToForm(
  * OMOD is not deployed yet). Finding a local person offers promotion: the form is
  * hydrated with that person and submitting reuses their UUID instead of creating a
  * duplicate.
+ *
+ * While registering, the local database is searched as soon as the number is complete, because
+ * NTS 139-MINSA (5.3.1.1) asks for that search before opening a medical record. RENIEC is only
+ * consulted with the button.
  */
 export const IdentityLookupField = () => {
   const { t } = useTranslation(moduleName);
   const externalLookupsEnabled = useFeatureFlag(externalIdentityLookupsFlag);
-  const { identifierTypes, values, setFieldValue, setFieldTouched, isOffline } = useContext(PatientRegistrationContext);
+  const session = useSession();
+  const { identifierTypes, values, setFieldValue, setFieldTouched, inEditMode, isOffline } =
+    useContext(PatientRegistrationContext);
   const [pendingAction, setPendingAction] = useState<PendingIdentityAction>(null);
   const [lookupStatus, setLookupStatus] = useState<LookupStatus | null>(null);
   const [patientMatchState, setPatientMatchState] = useState<KeyedIdentityMatch<LocalPatientIdentityMatch> | null>(
@@ -115,11 +126,29 @@ export const IdentityLookupField = () => {
     documentName,
     documentIdentifierType,
   );
+  const isValidDocument =
+    !!documentEntry &&
+    isValidIdentityIdentifier(
+      normalizedDocumentNumber,
+      documentIdentifierTypeUuid,
+      documentName,
+      documentIdentifierType,
+    );
+  const canLookUpReniec =
+    externalLookupsEnabled && documentDefinition?.documentTypeConceptUuid === documentTypeConceptUuids.dni;
   const documentKey = documentEntry ? `${documentIdentifierTypeUuid ?? ''}:${normalizedDocumentNumber}` : '';
   const currentDocumentKey = useRef(documentKey);
   const previousDocumentKey = useRef(documentKey);
+  // A document that was already in the form when it opened is not searched until someone changes it.
+  const lastSearchedKey = useRef<string | null>(documentKey);
+  const keyWithoutLocalMatches = useRef<string | null>(null);
   currentDocumentKey.current = documentKey;
   const promotionActive = !!values.personUuidToPromote;
+  const searchesAutomatically = isValidDocument && !inEditMode && !isOffline && !promotionActive;
+  const isUndocumented = !documentEntry && isUndocumentedPatient(values.attributes);
+  const wasVerifiedByReniec =
+    values.attributes?.[personIdentityVerificationStatusAttributeTypeUuid] ===
+    identityVerificationStatusConceptUuids.verifiedByReniec;
   const patientMatch = patientMatchState?.documentKey === documentKey ? patientMatchState.match : null;
   const personMatch = personMatchState?.documentKey === documentKey ? personMatchState.match : null;
   const status = lookupStatus?.documentKey === documentKey ? lookupStatus : null;
@@ -177,6 +206,7 @@ export const IdentityLookupField = () => {
     }
 
     previousDocumentKey.current = documentKey;
+    lastSearchedKey.current = null;
     activeRequest.current?.abortController.abort();
     activeRequest.current = null;
     requestSequence.current += 1;
@@ -198,7 +228,18 @@ export const IdentityLookupField = () => {
           }
         : null,
     );
-  }, [documentKey, promotionActive, t]);
+
+    // RENIEC confirmed another number, so this one is not verified.
+    if (wasVerifiedByReniec && !promotionActive) {
+      [
+        personIdentityVerificationStatusAttributeTypeUuid,
+        personIdentityVerificationSourceAttributeTypeUuid,
+        personIdentityVerifiedAtAttributeTypeUuid,
+      ].forEach((attributeTypeUuid) => {
+        setFieldValue(`attributes.${attributeTypeUuid}`, '', false);
+      });
+    }
+  }, [documentKey, promotionActive, setFieldValue, t, wasVerifiedByReniec]);
 
   useEffect(
     () => () => {
@@ -209,7 +250,7 @@ export const IdentityLookupField = () => {
     [],
   );
 
-  const handleLookup = async () => {
+  const handleLookup = async ({ isAutomatic = false } = {}) => {
     resetMatches();
 
     if (!documentEntry) {
@@ -224,14 +265,7 @@ export const IdentityLookupField = () => {
       return;
     }
 
-    if (
-      !isValidIdentityIdentifier(
-        normalizedDocumentNumber,
-        documentIdentifierTypeUuid,
-        documentName,
-        documentIdentifierType,
-      )
-    ) {
+    if (!isValidDocument) {
       setLookupStatus({
         documentKey,
         kind: 'warning',
@@ -242,10 +276,14 @@ export const IdentityLookupField = () => {
 
     const request = startIdentityRequest('lookup');
     const expectedDocumentKey = documentKey;
+    // The automatic search has just answered this: go straight to RENIEC instead of asking again.
+    const skipsLocalSearch = !isAutomatic && canLookUpReniec && keyWithoutLocalMatches.current === documentKey;
+    keyWithoutLocalMatches.current = null;
+    lastSearchedKey.current = documentKey;
     setLookupStatus(null);
 
     try {
-      const matches = await searchDocument(request, normalizedDocumentNumber);
+      const matches = skipsLocalSearch ? [] : await searchDocument(request, normalizedDocumentNumber);
       if (!isCurrentRequest(request, expectedDocumentKey)) {
         return;
       }
@@ -276,7 +314,20 @@ export const IdentityLookupField = () => {
         return;
       }
 
-      if (externalLookupsEnabled && documentDefinition?.documentTypeConceptUuid === documentTypeConceptUuids.dni) {
+      if (canLookUpReniec && isAutomatic) {
+        keyWithoutLocalMatches.current = expectedDocumentKey;
+        setLookupStatus({
+          documentKey: expectedDocumentKey,
+          kind: 'info',
+          title: t(
+            'identityLookupReniecAvailable',
+            'Sin coincidencias locales. Consulte RENIEC o registre los datos manualmente.',
+          ),
+        });
+        return;
+      }
+
+      if (canLookUpReniec) {
         const identity = await lookupReniecIdentityByDni(normalizedDocumentNumber);
         if (!isCurrentRequest(request, expectedDocumentKey)) {
           return;
@@ -330,6 +381,22 @@ export const IdentityLookupField = () => {
     }
   };
 
+  const latestLookup = useRef(handleLookup);
+  latestLookup.current = handleLookup;
+
+  useEffect(() => {
+    if (!searchesAutomatically || lastSearchedKey.current === documentKey) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (lastSearchedKey.current !== documentKey) {
+        void latestLookup.current({ isAutomatic: true });
+      }
+    }, automaticLookupDelay);
+    return () => clearTimeout(timer);
+  }, [documentKey, searchesAutomatically]);
+
   const handleOpenExistingPatient = async () => {
     if (!patientMatchState || patientMatchState.documentKey !== documentKey || !patientMatch) {
       return;
@@ -352,7 +419,7 @@ export const IdentityLookupField = () => {
         return;
       }
 
-      navigate({ to: `\${openmrsSpaBase}/patient/${verifiedPatient.uuid}/chart` });
+      navigate({ to: getPatientPageUrl(verifiedPatient.uuid, session, normalizedDocumentNumber) });
     } catch (error) {
       if (!isCurrentRequest(request, expectedDocumentKey)) {
         return;
@@ -447,27 +514,31 @@ export const IdentityLookupField = () => {
     <div className={styles.externalLookup}>
       <div className={styles.externalLookupHeader}>
         <h4 className={styles.productiveHeading02Light}>{t('identityLookupTitle', 'Buscar/validar identidad')}</h4>
-        {documentValue ? (
-          <span className={styles.externalLookupDocument}>
-            {documentName} {documentValue}
-          </span>
-        ) : null}
       </div>
-      <div className={styles.externalLookupAction}>
-        <Button
-          className={styles.externalLookupButton}
-          kind="tertiary"
-          size="sm"
-          renderIcon={Search}
-          onClick={handleLookup}
-          disabled={isBusy || isOffline}
-        >
-          {externalLookupsEnabled
-            ? t('identityLookupButton', 'Buscar en base local y RENIEC')
-            : t('identityLookupLocalButton', 'Buscar en base local')}
-        </Button>
-        {isLoading ? <InlineLoading description={t('identityLookupLoading', 'Buscando identidad')} /> : null}
-      </div>
+      {isUndocumented ? (
+        <p className={styles.fieldNote}>
+          {t(
+            'identityLookupUndocumented',
+            'Sin documento no se puede buscar por número. Al completar el nombre, se avisará si hay pacientes parecidos.',
+          )}
+        </p>
+      ) : (
+        <div className={styles.externalLookupAction}>
+          <Button
+            className={styles.externalLookupButton}
+            kind="tertiary"
+            size="sm"
+            renderIcon={Search}
+            onClick={() => handleLookup()}
+            disabled={isBusy || isOffline}
+          >
+            {externalLookupsEnabled
+              ? t('identityLookupButton', 'Buscar en base local y RENIEC')
+              : t('identityLookupLocalButton', 'Buscar en base local')}
+          </Button>
+          {isLoading ? <InlineLoading description={t('identityLookupLoading', 'Buscando identidad')} /> : null}
+        </div>
+      )}
       {isOffline ? (
         <InlineNotification
           className={styles.externalLookupNotification}
@@ -491,7 +562,7 @@ export const IdentityLookupField = () => {
       {patientMatch ? (
         <div className={styles.externalLookupAction}>
           <span>{patientMatch.display}</span>
-          <Button kind="ghost" size="sm" onClick={handleOpenExistingPatient} disabled={isBusy}>
+          <Button kind="primary" size="sm" onClick={handleOpenExistingPatient} disabled={isBusy}>
             {t('identityLookupOpenPatient', 'Abrir paciente existente')}
           </Button>
         </div>

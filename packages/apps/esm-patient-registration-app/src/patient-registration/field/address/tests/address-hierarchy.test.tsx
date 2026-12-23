@@ -5,6 +5,10 @@ import { mockedAddressTemplate, mockedOrderedFields, mockOpenmrsId, mockPatient,
 
 import { esmPatientRegistrationSchema, type RegistrationConfig } from '../../../../config-schema';
 import { type Resources, ResourcesContext } from '../../../../offline.resources';
+import {
+  admissionIdentificationStatusAttributeTypeUuid,
+  admissionIdentificationStatusConceptUuids,
+} from '../../../identity/identity-documents';
 import { type AddressTemplate } from '../../../patient-registration.types';
 import {
   PatientRegistrationContext,
@@ -617,6 +621,47 @@ describe('Address hierarchy', () => {
     });
   });
 
+  it('lets staff type the address when the list of places cannot be loaded', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(esmPatientRegistrationSchema));
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: [],
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: new Error('Not found'),
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    renderAddressHierarchy(initialContextValues);
+
+    expect(screen.getByText('The list of places is not available')).toBeInTheDocument();
+    for (const label of ['Country', 'Province', 'District']) {
+      expect(screen.getByRole('textbox', { name: `${label} (optional)` })).toBeEnabled();
+    }
+  });
+
+  it('does not require the address of an unidentified patient', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(esmPatientRegistrationSchema));
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: mockedOrderedFields,
+      requiredFields: new Set(['country', 'stateProvince']),
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: undefined,
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    renderAddressHierarchy({
+      ...initialContextValues,
+      values: {
+        ...mockInitialFormValues,
+        attributes: {
+          [admissionIdentificationStatusAttributeTypeUuid]: admissionIdentificationStatusConceptUuids.pending,
+        },
+      },
+    });
+
+    expect(screen.getByLabelText('Country (optional)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Province (optional)')).toBeInTheDocument();
+  });
+
   it('uses required fields from address hierarchy and displays their inline validation error', async () => {
     mockUseConfig.mockReturnValue({
       ...getDefaultsFromConfigSchema(esmPatientRegistrationSchema),
@@ -722,5 +767,41 @@ describe('Address hierarchy', () => {
       const textFieldInput = screen.getByLabelText(`${getExpectedAddressLabel(field)} (optional)`);
       expect(textFieldInput).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['typed by hand', false],
+    ['chosen by level', true],
+  ])('keeps the labels of the patient and of the responsible person apart when the address is %s', (_case, byLevel) => {
+    mockUseConfig.mockReturnValue({
+      ...getDefaultsFromConfigSchema(esmPatientRegistrationSchema),
+      fieldConfigurations: {
+        address: {
+          useAddressHierarchy: { enabled: byLevel, useQuickSearch: false, searchAddressByLevel: byLevel },
+        },
+      } as RegistrationConfig['fieldConfigurations'],
+    });
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: [],
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: undefined,
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    render(
+      <ResourcesContext.Provider value={mockResourcesContextValue}>
+        <PatientRegistrationContext.Provider value={initialContextValues}>
+          <Formik initialValues={mockInitialFormValues} onSubmit={null}>
+            <AddressComponent />
+          </Formik>
+          <Formik initialValues={mockInitialFormValues} onSubmit={null}>
+            <AddressComponent forceOptionalFields idPrefix="relationships[0].newPerson.address" />
+          </Formik>
+        </PatientRegistrationContext.Provider>
+      </ResourcesContext.Provider>,
+    );
+
+    const ids = screen.getAllByLabelText('District (optional)').map(({ id }) => id);
+    expect(ids).toEqual(['address.countyDistrict', 'relationships[0].newPerson.address.countyDistrict']);
   });
 });

@@ -810,13 +810,13 @@ Resultado esperado:
 
 | ID | Caso | Precondición | Acción | Resultado esperado |
 | --- | --- | --- | --- | --- |
-| R-001 | Responsable nuevo sin doc | Paciente menor | Crear responsable | Crea `Person`, no `Patient` |
+| R-001 | Responsable nuevo sin doc | Paciente menor | Crear responsable | Pide el documento o elegir `Sin documento`; crea `Person`, no `Patient` |
 | R-002 | Responsable nuevo con DNI | RENIEC disponible | Consultar y crear | Crea `Person` con tipo documento DNI, número y estado verificado |
 | R-003 | Responsable nuevo con CE | CE no existe localmente | Crear | Crea `Person` con tipo documento CE, número y estado no verificado/validado localmente |
 | R-004 | Responsable ya paciente | Existe paciente | Seleccionar | Relación al `person.uuid` existente |
 | R-005 | Responsable ya persona | Existe persona no paciente | Seleccionar | Relación al `person.uuid` existente |
-| R-006 | Responsable menor para menor | Persona tiene edad < 18 | Seleccionar | Bloquea o advierte según regla |
-| R-007 | Responsable institución | No es persona natural | Crear/seleccionar | Permite si relación/config lo acepta |
+| R-006 | Responsable menor para menor | Persona tiene edad < 18 | Seleccionar | Acepta a la madre o al padre desde los 10 años; bloquea a los demás |
+| R-007 | Responsable institución | Paciente no identificado | Elegir quién lo trajo | Se guarda en `Tipo de Informante o Responsable al Ingreso`, sin crear una `Person` |
 | R-008 | Responsable sin sexo | Datos incompletos | Crear | Bloquea si backend requiere sexo |
 | R-009 | Responsable sin relación | Tipo relación no seleccionado | Crear | Bloquea creación para evitar persona huérfana |
 | R-010 | Responsable duplicado por nombre | Nombre similar existente | Crear | Advierte antes de crear |
@@ -883,8 +883,8 @@ Resultado esperado:
 2. `fetchPerson` preserva `uuid` de persona, no `patient.uuid` si el paciente trae `person.uuid`.
 3. `buildResponsiblePersonPayload` no incluye identificadores de paciente.
 4. `buildResponsiblePersonPayload` permite `Tipo de documento de identidad`, `Número de documento de identidad` y estado/fuente de verificación si están configurados.
-5. Validación bloquea responsable menor cuando el paciente menor requiere adulto.
-6. Validación no exige DNI/CE para responsable.
+5. Validación bloquea al responsable menor de edad, salvo a la madre o al padre.
+6. Validación exige el documento de la madre, del padre o del apoderado de un menor, o `Sin documento`. En los demás casos es opcional.
 7. Validación permite CE/pasaporte con reglas configurables.
 8. Promoción arma payload con `person: existingPersonUuid`, no `person: { uuid: ... }` si se usa el modo recomendado REST.
 9. Promoción no genera nuevo `v4()` cuando viene de persona existente.

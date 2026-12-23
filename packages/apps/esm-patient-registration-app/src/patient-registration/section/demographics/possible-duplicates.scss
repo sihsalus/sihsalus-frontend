@@ -1,0 +1,49 @@
+@use "@carbon/colors";
+@use "@carbon/layout";
+@use "@carbon/type";
+@use "../../ui-components/touch-target" as *;
+
+.similarPatients {
+  display: grid;
+  gap: layout.$spacing-04;
+  margin-block-start: layout.$spacing-05;
+  padding: layout.$spacing-05;
+  background-color: colors.$yellow-10;
+  border-inline-start: 0.25rem solid colors.$yellow-30;
+}
+
+.title {
+  @include type.type-style("heading-compact-01");
+  display: flex;
+  align-items: flex-start;
+  gap: layout.$spacing-03;
+}
+
+.warningIcon {
+  flex-shrink: 0;
+  fill: colors.$gray-100;
+}
+
+.patientList {
+  display: grid;
+  gap: layout.$spacing-04;
+}
+
+.patient {
+  @include type.type-style("body-compact-01");
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: layout.$spacing-02 layout.$spacing-05;
+}
+
+.openPatient {
+  @include touch-target;
+}
+
+.note {
+  @include type.type-style("label-01");
+  margin-block-start: layout.$spacing-05;
+  color: colors.$gray-70;
+}

@@ -3,6 +3,8 @@ import { clinicalActivityHeartbeatUrl } from '../../packages/apps/esm-primary-na
 import { getOpenmrsRestBaseUrl, getSpaBaseUrl } from './e2e-urls';
 
 export const reniecContractDocument = '12345678';
+/** First name and surname of that synthetic identity: registration looks for similar patients with them. */
+export const reniecContractName = 'Juan Perez';
 
 interface HeartbeatRequestMetadata {
   spaBaseUrl: string;
@@ -67,11 +69,10 @@ export function classifyReniecContractRequest(
     // No FHIR, alternate-context or direct patient/person read is part of this contract.
     return /\/(?:patient|person)(?:\/|$)/i.test(url.pathname) ? 'blocked' : 'continue';
   }
-  if (
-    resourcePath !== resource ||
-    url.searchParams.getAll('q').length !== 1 ||
-    url.searchParams.get('q') !== reniecContractDocument
-  ) {
+  const allowedSearches =
+    resource === 'patient' ? [reniecContractDocument, reniecContractName] : [reniecContractDocument];
+  const [search, ...otherSearches] = url.searchParams.getAll('q');
+  if (resourcePath !== resource || otherSearches.length || !allowedSearches.includes(search ?? '')) {
     return 'blocked';
   }
   return resource;

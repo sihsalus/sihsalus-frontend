@@ -2,6 +2,8 @@ import { getConfig } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 
 import { type RegistrationConfig } from '../../config-schema';
+import { admissionInformantAttributeTypeUuid, impersonalInformantConceptUuids } from '../identity/identity-documents';
+import type { RelationshipValue } from '../patient-registration.types';
 import {
   peruDniPatientIdentifierTypeUuid,
   peruInsuranceAccreditationActiveConceptUuid,
@@ -14,7 +16,11 @@ import {
   peruTemporaryAffiliationPatientIdentifierTypeUuid,
 } from '../peru-registration-config';
 
-import { getValidationSchema, isMinorPatient } from './patient-registration-validation';
+import {
+  getOnlyPossibleResponsibleIndex,
+  getValidationSchema,
+  isMinorPatient,
+} from './patient-registration-validation';
 
 const mockGetConfig = vi.mocked(getConfig);
 const phoneAttributeUuid = '14d4f066-15f5-102d-96e4-000c29c2a5d7';
@@ -25,6 +31,34 @@ const insuranceTypeAttributeUuid = '56188294-b42c-481d-a987-4b495116c580';
 const insuranceCodeAttributeUuid = '374b130f-7457-476f-87b1-f182aa77c434';
 const sisConceptUuid = '97c6e901-7570-4ab8-a9c0-9cf2b0f5bc0c';
 const nationalityAttributeUuid = '9b3df0a1-0c58-4f55-9868-9c38f1db1007';
+
+const guardianRelationshipType = '057de23f-3d9c-4314-9391-4452970739c6/aIsToB';
+const motherRelationshipType = 'e6be4def-dbc8-462a-8714-53da66903cb8/aIsToB';
+
+describe('getOnlyPossibleResponsibleIndex', () => {
+  const buildRelative = (overrides: Partial<RelationshipValue>): RelationshipValue => ({
+    action: 'ADD',
+    relatedPersonUuid: 'synthetic-relative',
+    relatedPersonAge: 40,
+    relationshipType: motherRelationshipType,
+    ...overrides,
+  });
+  const brother = buildRelative({ relatedPersonAge: 5, relationshipType: 'synthetic-sibling/aIsToB' });
+
+  it('finds the only relative being added who can answer for the patient', () => {
+    expect(getOnlyPossibleResponsibleIndex([brother, buildRelative({})])).toBe(1);
+  });
+
+  it.each([
+    ['nobody was added', undefined],
+    ['nobody can be responsible', [brother]],
+    ['there are several candidates', [buildRelative({}), buildRelative({})]],
+    ['somebody was already chosen', [buildRelative({}), { ...buildRelative({}), isCompanion: true }]],
+    ['the only candidate was saved without being chosen', [buildRelative({ action: undefined, uuid: 'saved' })]],
+  ])('leaves the decision to the person when %s', (_case, relationships) => {
+    expect(getOnlyPossibleResponsibleIndex(relationships)).toBe(-1);
+  });
+});
 
 describe('Patient registration validation', () => {
   beforeEach(() => {
@@ -681,42 +715,41 @@ describe('Patient registration validation', () => {
     expect(hydratedValues.attributes[insuranceAccreditationCheckedAtAttributeUuid]).toBe(checkedAt);
   });
 
-  it.each([
-    'manual-web',
-    'setisis',
-    'siasis-adt',
-  ])('accepts hydrated or imported active E coverage with complete trusted %s evidence', async (method) => {
-    const identifierTypes = [
-      {
-        fieldName: 'temporarySis',
-        format: '^E-[0-9]{8}$',
-        name: 'Afiliación Temporal SIS',
-        uuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
-      },
-    ];
-    const hydratedValues = {
-      ...validFormValues,
-      identifiers: {
-        temporarySis: {
-          identifierTypeUuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
-          identifierValue: 'E-41267525',
-          identifierUuid: 'hydrated-identifier-uuid',
-          initialValue: 'E-41267525',
-          required: false,
+  it.each(['manual-web', 'setisis', 'siasis-adt'])(
+    'accepts hydrated or imported active E coverage with complete trusted %s evidence',
+    async (method) => {
+      const identifierTypes = [
+        {
+          fieldName: 'temporarySis',
+          format: '^E-[0-9]{8}$',
+          name: 'Afiliación Temporal SIS',
+          uuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
         },
-      },
-      attributes: {
-        [insuranceTypeAttributeUuid]: sisConceptUuid,
-        [insuranceCodeAttributeUuid]: 'E-41267525',
-        [peruInsuranceAccreditationStatusAttributeTypeUuid]: peruInsuranceAccreditationActiveConceptUuid,
-        [insuranceAccreditationCheckedAtAttributeUuid]: '2026-08-24T16:30:00.123Z',
-        [peruInsuranceVerificationMethodAttributeTypeUuid]: method,
-      },
-    };
+      ];
+      const hydratedValues = {
+        ...validFormValues,
+        identifiers: {
+          temporarySis: {
+            identifierTypeUuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
+            identifierValue: 'E-41267525',
+            identifierUuid: 'hydrated-identifier-uuid',
+            initialValue: 'E-41267525',
+            required: false,
+          },
+        },
+        attributes: {
+          [insuranceTypeAttributeUuid]: sisConceptUuid,
+          [insuranceCodeAttributeUuid]: 'E-41267525',
+          [peruInsuranceAccreditationStatusAttributeTypeUuid]: peruInsuranceAccreditationActiveConceptUuid,
+          [insuranceAccreditationCheckedAtAttributeUuid]: '2026-08-24T16:30:00.123Z',
+          [peruInsuranceVerificationMethodAttributeTypeUuid]: method,
+        },
+      };
 
-    expect(await validateFormValues(hydratedValues, identifierTypes)).toBeFalsy();
-    expect(await validateFormValues(hydratedValues, identifierTypes, hydratedValues)).toBeFalsy();
-  });
+      expect(await validateFormValues(hydratedValues, identifierTypes)).toBeFalsy();
+      expect(await validateFormValues(hydratedValues, identifierTypes, hydratedValues)).toBeFalsy();
+    },
+  );
 
   it.each([
     ['missing verification method', {}, '', 'E-41267525'],
@@ -739,44 +772,47 @@ describe('Patient registration validation', () => {
     ['E code without its hyphen', { [insuranceCodeAttributeUuid]: 'E41267525' }, 'manual-web', 'E-41267525'],
     ['E code with a space', { [insuranceCodeAttributeUuid]: 'E 41267525' }, 'manual-web', 'E-41267525'],
     ['short E code', { [insuranceCodeAttributeUuid]: 'E-123' }, 'manual-web', 'E-41267525'],
-  ])('blocks hydrated/imported active E coverage with %s', async (_caseName, attributeOverrides, method, identifierValue) => {
-    const identifierTypes = [
-      {
-        fieldName: 'temporarySis',
-        format: '^E-[0-9]{8}$',
-        name: 'Afiliación Temporal SIS',
-        uuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
-      },
-    ];
-    const identifiers = identifierValue
-      ? {
-          temporarySis: {
-            identifierTypeUuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
-            identifierValue,
-            identifierUuid: 'hydrated-identifier-uuid',
-            initialValue: identifierValue,
-            required: false,
-          },
-        }
-      : {};
-    const hydratedValues = {
-      ...validFormValues,
-      identifiers,
-      attributes: {
-        [insuranceTypeAttributeUuid]: sisConceptUuid,
-        [insuranceCodeAttributeUuid]: 'E-41267525',
-        [peruInsuranceAccreditationStatusAttributeTypeUuid]: peruInsuranceAccreditationActiveConceptUuid,
-        [insuranceAccreditationCheckedAtAttributeUuid]: '2026-08-24T16:30:00.123Z',
-        [peruInsuranceVerificationMethodAttributeTypeUuid]: method,
-        ...attributeOverrides,
-      },
-    };
+  ])(
+    'blocks hydrated/imported active E coverage with %s',
+    async (_caseName, attributeOverrides, method, identifierValue) => {
+      const identifierTypes = [
+        {
+          fieldName: 'temporarySis',
+          format: '^E-[0-9]{8}$',
+          name: 'Afiliación Temporal SIS',
+          uuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
+        },
+      ];
+      const identifiers = identifierValue
+        ? {
+            temporarySis: {
+              identifierTypeUuid: peruTemporaryAffiliationPatientIdentifierTypeUuid,
+              identifierValue,
+              identifierUuid: 'hydrated-identifier-uuid',
+              initialValue: identifierValue,
+              required: false,
+            },
+          }
+        : {};
+      const hydratedValues = {
+        ...validFormValues,
+        identifiers,
+        attributes: {
+          [insuranceTypeAttributeUuid]: sisConceptUuid,
+          [insuranceCodeAttributeUuid]: 'E-41267525',
+          [peruInsuranceAccreditationStatusAttributeTypeUuid]: peruInsuranceAccreditationActiveConceptUuid,
+          [insuranceAccreditationCheckedAtAttributeUuid]: '2026-08-24T16:30:00.123Z',
+          [peruInsuranceVerificationMethodAttributeTypeUuid]: method,
+          ...attributeOverrides,
+        },
+      };
 
-    const importedValidationError = await validateFormValues(hydratedValues, identifierTypes);
-    const reopenedValidationError = await validateFormValues(hydratedValues, identifierTypes, hydratedValues);
-    expect(importedValidationError.errors).toContain('temporarySisSiasisBundleNeedsReview');
-    expect(reopenedValidationError.errors).toContain('temporarySisSiasisBundleNeedsReview');
-  });
+      const importedValidationError = await validateFormValues(hydratedValues, identifierTypes);
+      const reopenedValidationError = await validateFormValues(hydratedValues, identifierTypes, hydratedValues);
+      expect(importedValidationError.errors).toContain('temporarySisSiasisBundleNeedsReview');
+      expect(reopenedValidationError.errors).toContain('temporarySisSiasisBundleNeedsReview');
+    },
+  );
 
   it('does not treat a regular alphabetic insurance code beginning with E as temporary SIS', async () => {
     const formValues = {
@@ -1300,7 +1336,7 @@ describe('Patient registration validation', () => {
           isCompanion: true,
           relatedPersonUuid: '11524ae7-3ef6-4ab6-aff6-804ffc58704a',
           relatedPersonAge: 16,
-          relationshipType: 'e6be4def-dbc8-462a-8714-53da66903cb8/aIsToB',
+          relationshipType: guardianRelationshipType,
         },
       ],
     };
@@ -1361,7 +1397,7 @@ describe('Patient registration validation', () => {
           action: 'ADD',
           isCompanion: true,
           relatedPersonUuid: '',
-          relationshipType: 'e6be4def-dbc8-462a-8714-53da66903cb8/aIsToB',
+          relationshipType: guardianRelationshipType,
           newPerson: {
             givenName: 'Luis',
             middleName: '',
@@ -1371,7 +1407,7 @@ describe('Patient registration validation', () => {
             estimatedAge: '16',
             phone: '',
             address: '',
-            relationshipType: 'e6be4def-dbc8-462a-8714-53da66903cb8/aIsToB',
+            relationshipType: guardianRelationshipType,
           },
         },
       ],
@@ -1381,6 +1417,62 @@ describe('Patient registration validation', () => {
 
     expect(validationError.errors).toContain('responsiblePersonMustBeAdult');
     expect(validationError.errors).not.toContain('responsibleRelationshipRequiredForMinor');
+  });
+
+  it.each([
+    ['mother', motherRelationshipType, 16, true],
+    ['mother', motherRelationshipType, 9, false],
+    ['father', '8d91a210-c2cc-11de-8d13-0010c6dffd0f/aIsToB', 17, true],
+    ['child', 'e6be4def-dbc8-462a-8714-53da66903cb8/bIsToA', 16, false],
+  ])('accepts adolescent parents as responsible: %s (%s) aged %s', async (_link, relationshipType, age, isValid) => {
+    const error = await validateFormValues({
+      ...validFormValues,
+      birthdate: dayjs().subtract(1, 'month').toDate(),
+      relationships: [
+        {
+          action: 'ADD',
+          isCompanion: true,
+          relatedPersonUuid: 'synthetic-parent',
+          relatedPersonAge: age,
+          relationshipType,
+        },
+      ],
+    });
+
+    expect(error?.errors ?? []).toEqual(isValid ? [] : ['responsiblePersonMustBeAdult']);
+  });
+
+  it.each([
+    ['adult', 30],
+    ['minor', 10],
+  ])('does not ask for a relative when nobody or an authority brought an unidentified %s', async (_group, age) => {
+    const values = {
+      ...validFormValues,
+      birthdate: dayjs().subtract(age, 'years').toDate(),
+      relationships: [],
+    };
+    const unidentified = { 'unknown-patient-attribute': 'true' };
+
+    for (const informant of Object.values(impersonalInformantConceptUuids)) {
+      const attributes = { ...unidentified, [admissionInformantAttributeTypeUuid]: informant };
+      expect(await validateFormValues({ ...values, attributes })).toBeFalsy();
+    }
+
+    const attributes = { ...unidentified, [admissionInformantAttributeTypeUuid]: 'family-concept' };
+    expect((await validateFormValues({ ...values, attributes })).errors).toContain(
+      'responsibleRequiredForUnidentifiedPatient',
+    );
+  });
+
+  it('still asks for the responsible of a minor whose name is known, whoever brought them', async () => {
+    const error = await validateFormValues({
+      ...validFormValues,
+      attributes: { [admissionInformantAttributeTypeUuid]: impersonalInformantConceptUuids.police },
+      birthdate: dayjs().subtract(10, 'years').toDate(),
+      relationships: [],
+    });
+
+    expect(error.errors).toContain('responsibleRelationshipRequiredForMinor');
   });
 
   it('should not allow a minor patient with a non-responsible relationship only', async () => {

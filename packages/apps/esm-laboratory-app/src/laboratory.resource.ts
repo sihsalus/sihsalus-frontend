@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 import useSWR, { mutate } from 'swr';
 import { type Config } from './config-schema';
 import { useDateFilter } from './laboratory-date-filter';
-import type { DateFilterContext, FulfillerStatus, Order } from './types';
+import type { DateFilterContext, FulfillerStatus, Order, WorklistOrder } from './types';
 import { extractPriorityFromInstructions } from './utils/priority-parser';
 
 type DateRange = DateFilterContext['dateRange'];
@@ -89,7 +89,7 @@ export function useLabOrders(params: Partial<UseLabOrdersParams> = useLabOrdersD
     `limit=${ordersPerPage}`,
   ].join('&');
 
-  const { data, error, mutate, isLoading, isValidating } = useSWR<Array<Order>>(url, fetchAllOrders, {
+  const { data, error, mutate, isLoading, isValidating } = useSWR<Array<WorklistOrder>>(url, fetchAllOrders, {
     refreshInterval: closedStatuses.includes(status) ? 0 : pendingOrdersRefreshInterval,
   });
 
@@ -101,7 +101,7 @@ export function useLabOrders(params: Partial<UseLabOrdersParams> = useLabOrdersD
     const ordersInRange = orders.filter((order) => isInDateRange(order, dateRange));
     const previousOrders = orders
       .filter((order) => !isInDateRange(order, dateRange) && isPendingFromBefore(order, dateRange))
-      .map((order): Order => ({ ...order, pendingSince: getDueDate(order).toDate() }));
+      .map((order): WorklistOrder => ({ ...order, pendingSince: getDueDate(order).toDate() }));
 
     return {
       labOrders: includePrevious ? [...ordersInRange, ...previousOrders] : ordersInRange,

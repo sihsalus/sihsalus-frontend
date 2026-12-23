@@ -11,6 +11,9 @@ export type Order = Omit<FrameworkOrder, 'encounter' | 'fulfillerStatus' | 'fulf
   };
   fulfillerStatus?: FulfillerStatus;
   fulfillerComment?: string | null;
+};
+
+export type WorklistOrder = FrameworkOrder & {
   /** When it was due, for an order that is still pending from the days before the chosen dates. */
   pendingSince?: Date;
 };

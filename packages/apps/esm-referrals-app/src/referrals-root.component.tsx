@@ -37,7 +37,7 @@ import { modulePrivileges, RequireModulePrivilege, RequirePrivilege } from '@sih
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { counterReferralPrivilege } from './constants';
+import { counterReferralPrivilege, outpatientChartPrivilege, referPrivilege } from './constants';
 import { isAnswered, useReferrals } from './referrals.resource';
 import styles from './referrals.scss';
 import type { Referral } from './types';
@@ -66,6 +66,20 @@ function normalize(value: string | null) {
 function chartUrl(patientUuid: string) {
   return `${globalThis.getOpenmrsSpaBase()}patient/${patientUuid}/chart/consulta-externa?tab=referral`;
 }
+
+/** The referral unit reads the list without access to the chart, so the name is a link only for clinicians. */
+const PatientName: React.FC<{ referral: Referral }> = ({ referral }) => {
+  const { t } = useTranslation();
+  const name = referral.patientName ?? t('unknownPatient', 'Unknown patient');
+
+  return referral.patientUuid ? (
+    <RequirePrivilege fallback={name} privilege={outpatientChartPrivilege}>
+      <ConfigurableLink to={chartUrl(referral.patientUuid)}>{name}</ConfigurableLink>
+    </RequirePrivilege>
+  ) : (
+    name
+  );
+};
 
 const ReferralsList: React.FC = () => {
   const { t } = useTranslation();
@@ -198,13 +212,7 @@ const ReferralsList: React.FC = () => {
                       {referral.date ? formatDate(new Date(referral.date)) : '—'}
                     </TableCell>
                     <TableCell>
-                      {referral.patientUuid ? (
-                        <ConfigurableLink to={chartUrl(referral.patientUuid)}>
-                          {referral.patientName ?? t('unknownPatient', 'Unknown patient')}
-                        </ConfigurableLink>
-                      ) : (
-                        t('unknownPatient', 'Unknown patient')
-                      )}
+                      <PatientName referral={referral} />
                       <span className={styles.secondary}>{referral.patientIdentifier}</span>
                     </TableCell>
                     <TableCell>
@@ -270,7 +278,7 @@ const ReferralsRoot: React.FC = () => {
             title={t('referralsAndCounterReferrals', 'Referrals and counter-referrals')}
             illustration={<Assessment1Pictogram />}
           />
-          <RequirePrivilege hideUnauthorized privilege={counterReferralPrivilege}>
+          <RequirePrivilege hideUnauthorized privilege={referPrivilege}>
             <div className={styles.headerActions}>
               <Button
                 aria-expanded={isChoosingPatient}

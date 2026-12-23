@@ -1,9 +1,10 @@
 import { openmrsFetch, showModal, useConfig } from '@openmrs/esm-framework';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 
+import { counterReferralPrivilege, outpatientChartPrivilege, referPrivilege } from './constants';
 import ReferralsRoot from './referrals-root.component';
 import { bundle, config } from './test-data';
 
@@ -15,8 +16,15 @@ vi.mock('@openmrs/esm-framework', async (importOriginal) => ({
 vi.mock('@sihsalus/esm-rbac', () => ({
   modulePrivileges: { referrals: 'app:referencias' },
   RequireModulePrivilege: ({ children }: PropsWithChildren) => children,
-  RequirePrivilege: ({ children }: PropsWithChildren) => children,
+  RequirePrivilege: ({
+    children,
+    fallback,
+    privilege,
+  }: PropsWithChildren<{ fallback?: ReactNode; privilege: string }>) =>
+    granted.has(privilege) ? children : (fallback ?? null),
 }));
+
+const granted = new Set<string>();
 
 function renderReferrals() {
   return render(
@@ -27,6 +35,8 @@ function renderReferrals() {
 }
 
 beforeEach(() => {
+  granted.clear();
+  for (const privilege of [counterReferralPrivilege, outpatientChartPrivilege, referPrivilege]) granted.add(privilege);
   vi.mocked(showModal).mockReset();
   vi.mocked(useConfig).mockReturnValue(config);
   vi.mocked(openmrsFetch).mockReset();
@@ -92,4 +102,15 @@ it('warns when the server has more referrals than the ones shown', async () => {
   renderReferrals();
 
   expect(await screen.findByText(/most recent referrals are shown/i)).toBeInTheDocument();
+});
+
+it('lets the referral unit register counter-referrals without referring or opening the chart', async () => {
+  granted.delete(outpatientChartPrivilege);
+  granted.delete(referPrivilege);
+  renderReferrals();
+
+  expect(await screen.findByText('Paciente Pendiente')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Paciente Pendiente' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Refer patient' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Record counter-referral' })).toBeInTheDocument();
 });

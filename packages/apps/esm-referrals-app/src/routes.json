@@ -23,7 +23,7 @@
     {
       "name": "counter-referral-modal",
       "component": "counterReferralModal",
-      "privileges": "app:hoja.clinica.consultaExterna.editar"
+      "privileges": "app:referencias.editar"
     }
   ]
 }

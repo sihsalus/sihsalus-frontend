@@ -18,7 +18,12 @@ import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../config-schema';
 import { useAmbulatoryVisitGuard } from '../hooks';
 import { type ReferralEntry, useReferralCounterReferral } from '../hooks/useReferralCounterReferral';
-import { consultaExternaEditPrivilege, counterReferralModal, institutionalReferralWorkspace } from '../utils/constants';
+import {
+  consultaExternaEditPrivilege,
+  counterReferralModal,
+  counterReferralPrivilege,
+  institutionalReferralWorkspace,
+} from '../utils/constants';
 import ClinicalHistoryCard from './clinical-history-card.component';
 import styles from './consulta-externa-dashboard.scss';
 import InstitutionalReferralDownload from './institutional-referral-download.component';
@@ -277,7 +282,7 @@ function ReferralAccordionItem({
       </DetailsList>
       <div className={styles.referralActions}>
         {entry.counterReferralResponse ? null : (
-          <RequirePrivilege hideUnauthorized privilege={consultaExternaEditPrivilege}>
+          <RequirePrivilege hideUnauthorized privilege={counterReferralPrivilege}>
             <Button kind="ghost" size="sm" onClick={recordCounterReferral}>
               {t('recordCounterReferral', 'Registrar contrarreferencia')}
             </Button>

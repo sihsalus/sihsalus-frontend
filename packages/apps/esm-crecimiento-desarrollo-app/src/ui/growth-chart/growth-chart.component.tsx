@@ -1,6 +1,6 @@
 import { LineChart } from '@carbon/charts-react';
 import { InlineNotification, Tab, TabListVertical, TabPanel, TabPanels, TabsVertical, Tag } from '@carbon/react';
-import { age } from '@openmrs/esm-framework';
+import { age, formatDate } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import { differenceInMonths, differenceInWeeks } from 'date-fns';
 import type { TFunction } from 'i18next';
@@ -353,7 +353,7 @@ const GrowthChart: React.FC<GrowthChartProps> = ({
             </span>
             {latestMeasurement ? (
               <span>
-                {t('latestMeasurementDate', 'Última medición')}: {latestMeasurement.eventDate?.toLocaleDateString()}
+                {t('latestMeasurementDate', 'Última medición')}: {latestMeasurement.eventDate ? formatDate(latestMeasurement.eventDate, { time: false }) : null}
               </span>
             ) : null}
             {latestInterpretation ? (
@@ -523,7 +523,7 @@ function buildTooltipHtml(
   const yValue = escapeHtml(formatChartNumber(datum.value));
 
   if (isPatientMeasurement) {
-    const measurementDate = datum.eventDate ? new Date(datum.eventDate).toLocaleDateString() : '';
+    const measurementDate = datum.eventDate ? formatDate(new Date(datum.eventDate), { time: false }) : '';
     return `<div class="cds--tooltip cds--tooltip--shown" style="min-width:max-content;font-weight:600">
       ${group}
       <div style="color:#c6c6c6;font-size:1rem;font-weight:400">${escapeHtml(measurementDate)}</div>

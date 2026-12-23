@@ -36,7 +36,9 @@
 }
 
 .dashboardContainerTablet {
-  flex-grow: 1;
+  flex: 1 1 0;
+  // Without this, a wide child (toolbar, table) pushes the page past the screen edge.
+  min-width: 0;
   min-height: var(--sihsalus-home-dashboard-min-height);
   background-color: colors.$white-0;
 }

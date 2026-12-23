@@ -268,7 +268,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
     Boolean(conceptMetadataError || referenceRangesError || isLoading || isLoadingReferenceRanges) ||
     (!isLoading && !conceptMetadata?.length);
   const [outOfRangeFieldKeys, setOutOfRangeFieldKeys] = useState<Array<string>>([]);
-  const confirmedOutOfRangeTokenRef = useRef<string | null>(null);
   const saveAttemptInFlightRef = useRef(false);
   const persistedVitalsRef = useRef<VitalsPersistenceResult | null>(null);
   const [hasPersistedVitals, setHasPersistedVitals] = useState(false);
@@ -620,17 +619,14 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           );
         });
 
-      // Pathological values must remain recordable: values outside the absolute range
-      // warn and require pressing save a second time instead of being rejected.
-      const outOfRangeToken = JSON.stringify(outOfRangeEntries);
-      if (outOfRangeEntries.length > 0 && confirmedOutOfRangeTokenRef.current !== outOfRangeToken) {
-        confirmedOutOfRangeTokenRef.current = outOfRangeToken;
+      // Unusual values inside the absolute limits stay recordable. OpenMRS rejects any
+      // observation outside them, so confirming the value could never save it.
+      if (outOfRangeEntries.length > 0) {
         setOutOfRangeFieldKeys(outOfRangeEntries.map(([key]) => key));
         setShowErrorMessage(true);
         return;
       }
 
-      confirmedOutOfRangeTokenRef.current = null;
       setOutOfRangeFieldKeys([]);
       setShowErrorMessage(false);
 
@@ -1586,15 +1582,21 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
         <Column className={styles.errorContainer}>
           <InlineNotification
             className={styles.errorNotification}
-            kind="warning"
+            kind="error"
             lowContrast={false}
             onClose={() => setOutOfRangeFieldKeys([])}
-            title={t('valuesOutOfRangeTitle', 'Values outside the expected range')}
+            title={t('valuesOutsideAllowedTitle', 'Values outside the allowed limits')}
             subtitle={t(
-              'valuesOutOfRangeConfirm',
-              'Review the following values: {{fields}}. If they are correct, press "Save and close" again to record them.',
+              'valuesOutsideAllowed',
+              'These values cannot be saved. Correct them: {{fields}}.',
               {
-                fields: outOfRangeFieldKeys.map((key) => vitalsFieldLabels[key] ?? key).join(', '),
+                fields: outOfRangeFieldKeys
+                  .map((key) => {
+                    const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
+                    const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
+                    return `${vitalsFieldLabels[key] ?? key} (${limits})`;
+                  })
+                  .join(', '),
               },
             )}
           />

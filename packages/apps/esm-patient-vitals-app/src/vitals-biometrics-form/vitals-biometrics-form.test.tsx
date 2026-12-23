@@ -425,14 +425,19 @@ describe('VitalsBiometricsForm', () => {
     await user.click(saveButton);
 
     expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(screen.getByText(/values outside the expected range/i)).toBeInTheDocument();
+    expect(screen.getByText(/values outside the allowed limits/i)).toBeInTheDocument();
 
-    // confirming with a second save records the pathological value
+    // pressing save again never records it; a corrected value does
     mockSavePatientVitals.mockResolvedValue({
       statusText: 'created',
       status: 201,
       data: [],
     } as FetchResponse<unknown>);
+    await user.click(saveButton);
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+
+    await user.clear(temperatureInput);
+    await user.type(temperatureInput, '37');
     await user.click(saveButton);
     await waitFor(() => expect(mockSavePatientVitals).toHaveBeenCalledTimes(1));
   });
@@ -1057,7 +1062,7 @@ describe('VitalsBiometricsForm', () => {
     });
   });
 
-  it('warns on out-of-range values and only saves them after explicit confirmation', async () => {
+  it('never saves values outside the absolute limits', async () => {
     const user = userEvent.setup();
 
     mockSavePatientVitals.mockResolvedValue({
@@ -1087,17 +1092,12 @@ describe('VitalsBiometricsForm', () => {
     const saveButton = screen.getByRole('button', { name: /save and close/i });
     await user.click(saveButton);
 
-    // the first submit warns instead of saving or discarding the values
     expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(screen.getByText(/values outside the expected range/i)).toBeInTheDocument();
+    expect(screen.getByText(/values outside the allowed limits/i)).toBeInTheDocument();
 
-    // a second submit with unchanged values records the pathological measurements
     await user.click(saveButton);
-    await waitFor(() => expect(mockSavePatientVitals).toHaveBeenCalledTimes(1));
-    expect(mockSavePatientVitals.mock.calls[0][3]).toMatchObject({
-      systolicBloodPressure: 1000,
-      oxygenSaturation: 200,
-    });
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+    expect(systolic).toHaveValue(1000);
   });
 
   it('requires both systolic and diastolic blood pressure values', async () => {

@@ -1,14 +1,16 @@
 import {
   createAttachment,
+  deleteAttachmentPermanently,
   showModal,
   showSnackbar,
   type UploadedFile,
   useAttachments,
-  useSession,
   userHasAccess,
+  useSession,
 } from '@openmrs/esm-framework';
 import { useAllowedFileExtensions } from '@openmrs/esm-patient-common-lib';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import AttachmentsOverview from './attachments-overview.component';
 
 vi.mock('@openmrs/esm-patient-common-lib', async (importOriginal) => ({
@@ -18,6 +20,7 @@ vi.mock('@openmrs/esm-patient-common-lib', async (importOriginal) => ({
 
 const mockUseAttachments = vi.mocked(useAttachments);
 const mockCreateAttachment = vi.mocked(createAttachment);
+const mockDeleteAttachment = vi.mocked(deleteAttachmentPermanently);
 const mockShowModal = vi.mocked(showModal);
 const mockShowSnackbar = vi.mocked(showSnackbar);
 const mockUserHasAccess = vi.mocked(userHasAccess);
@@ -351,6 +354,7 @@ it('persists files from the uploader through the attachments endpoint callback',
       collectDescription: true,
       multipleFiles: true,
     }),
+    expect.any(Function),
   );
 
   const modalOptions = mockShowModal.mock.calls[0][1] as {
@@ -397,4 +401,152 @@ it('does not open the uploader when the server allowlist is missing', () => {
       subtitle: expect.stringMatching(/No permitted attachment types have been configured/i),
     }),
   );
+});
+
+describe('a patient with attachments', () => {
+  const editPrivilege = 'app:hoja.clinica.adjuntos.editar';
+  const mutate = vi.fn();
+
+  beforeEach(() => {
+    mockUseAttachments.mockReturnValue({
+      data: [
+        {
+          bytesContentFamily: 'IMAGE',
+          bytesMimeType: 'image/jpeg',
+          comment: 'Left arm',
+          dateTime: '2026-12-22T12:00:00.000Z',
+          filename: 'wound.jpg',
+          uuid: 'image-uuid',
+        },
+        {
+          bytesContentFamily: 'PDF',
+          bytesMimeType: 'application/pdf',
+          comment: '',
+          dateTime: '2026-12-23T12:00:00.000Z',
+          filename: 'report.pdf',
+          uuid: 'pdf-uuid',
+        },
+      ],
+      error: undefined,
+      isLoading: false,
+      isValidating: false,
+      mutate,
+    });
+  });
+
+  /** Opens the preview, presses Delete and confirms it in the window that appears. */
+  async function deleteFromPreview(name: string) {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: /^Delete/ }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockShowModal).toHaveBeenCalledWith('delete-attachment-modal', expect.anything());
+    const props = mockShowModal.mock.lastCall?.[1] as {
+      attachment: unknown;
+      onConfirmation: (attachment: unknown) => void;
+    };
+    mockShowModal.mockReturnValue(vi.fn());
+    props.onConfirmation(props.attachment);
+  }
+
+  it('shows the small copy of the photos and an icon when it cannot be read', () => {
+    const { container } = render(<AttachmentsOverview patientUuid="test-uuid" />);
+    const photo = container.querySelector('img');
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(photo).toHaveAttribute(
+      'src',
+      expect.stringMatching(/image-uuid\/bytes\?view=complexdata\.view\.thumbnail$/),
+    );
+    expect(photo).toHaveAttribute('loading', 'lazy');
+
+    fireEvent.error(photo);
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('button', { name: 'wound' })).toBeInTheDocument();
+  });
+
+  it('deletes an attachment and refreshes the list', async () => {
+    mockShowModal.mockReturnValue(vi.fn());
+    mockDeleteAttachment.mockResolvedValue(undefined);
+    render(<AttachmentsOverview patientUuid="test-uuid" />);
+
+    await deleteFromPreview('wound');
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledOnce());
+    expect(mockDeleteAttachment).toHaveBeenCalledWith('image-uuid', expect.any(AbortController));
+    expect(mockShowSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
+  });
+
+  it.each([
+    [403, /does not have permission to delete attachments/],
+    [500, /The attachment is still saved/],
+  ])('explains an HTTP %s answer to a deletion and keeps the list', async (status, explanation) => {
+    mockShowModal.mockReturnValue(vi.fn());
+    mockDeleteAttachment.mockRejectedValue(Object.assign(new Error('private detail'), { response: { status } }));
+    render(<AttachmentsOverview patientUuid="test-uuid" />);
+
+    await deleteFromPreview('report');
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', subtitle: expect.stringMatching(explanation) }),
+      ),
+    );
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByText('report')).toBeInTheDocument();
+  });
+
+  it('lets people who can only read open the files, without adding or deleting', async () => {
+    const user = userEvent.setup();
+    mockUserHasAccess.mockImplementation((privilege) => privilege !== editPrivilege);
+    render(<AttachmentsOverview patientUuid="test-uuid" />);
+
+    expect(screen.queryByRole('button', { name: /^Add/ })).not.toBeInTheDocument();
+    fireEvent.dragOver(screen.getByText('wound'), { dataTransfer: { types: ['Files'] } });
+    expect(mockShowModal).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'report' }));
+    const preview = screen.getByRole('dialog');
+    expect(within(preview).getByRole('link', { name: 'Download' })).toBeInTheDocument();
+    expect(within(preview).queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
+    await user.click(within(preview).getByRole('button', { name: 'Close preview' }));
+
+    await user.click(screen.getByRole('tab', { name: /table view/i }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument();
+  });
+
+  it('names each file in the actions of the table and sorts it by date', async () => {
+    const user = userEvent.setup();
+    render(<AttachmentsOverview patientUuid="test-uuid" />);
+    const names = () =>
+      screen.getAllByRole('button', { name: /^(wound|report)$/ }).map(({ textContent }) => textContent);
+
+    await user.click(screen.getByRole('tab', { name: /table view/i }));
+
+    expect(screen.getByRole('button', { name: 'Delete: wound' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete: report' })).toBeInTheDocument();
+    const sortByDate = screen.getByRole('button', { name: /date uploaded/i });
+    await user.click(sortByDate);
+    expect(names()).toEqual(['wound', 'report']);
+    await user.click(sortByDate);
+    expect(names()).toEqual(['report', 'wound']);
+  });
+
+  it('opens the uploader once when files are dragged over the list', () => {
+    render(<AttachmentsOverview patientUuid="test-uuid" />);
+    const list = screen.getByText('wound');
+
+    fireEvent.dragOver(list, { dataTransfer: { types: ['text/plain'] } });
+    expect(mockShowModal).not.toHaveBeenCalled();
+    fireEvent.dragOver(list, { dataTransfer: { types: ['Files'] } });
+    fireEvent.dragOver(list, { dataTransfer: { types: ['Files'] } });
+    expect(mockShowModal).toHaveBeenCalledOnce();
+
+    // After the window closes, dragging works again.
+    mockShowModal.mock.lastCall?.[2]?.();
+    fireEvent.dragOver(list, { dataTransfer: { types: ['Files'] } });
+    expect(mockShowModal).toHaveBeenCalledTimes(2);
+  });
 });

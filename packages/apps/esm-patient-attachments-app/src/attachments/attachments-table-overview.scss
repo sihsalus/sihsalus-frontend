@@ -1,28 +1,5 @@
-@use '@carbon/layout';
-@use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as *;
-
-.attachmentTable > .cds--data-table-header {
-  display: none;
-}
-
 .link {
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.menuItem {
-  max-width: none;
-}
-
-.emptyState {
-  text-align: center;
-  background-color: white;
-}
-
-.emptyStateContent {
-  @include type.type-style('heading-compact-01');
-  color: $text-02;
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
+  max-inline-size: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
 }

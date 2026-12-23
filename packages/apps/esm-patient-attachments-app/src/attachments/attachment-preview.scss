@@ -1,77 +1,78 @@
-@use '@carbon/colors';
-@use '@carbon/layout';
-@use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as *;
+@use "@carbon/colors";
+@use "@carbon/layout";
+@use "@carbon/type";
 
-.previewContainer {
+.dialog {
+  box-sizing: border-box;
+  inline-size: 100dvi;
+  block-size: 100dvb;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: colors.$gray-90;
+  color: colors.$gray-10;
+}
+
+.layout {
   display: grid;
-  grid-template-columns: 1fr 16rem;
-  position: fixed;
-  width: 100vw;
-  top: layout.$spacing-09;
-  bottom: 0;
-  left: 0;
-  z-index: 5001;
-  background-color: colors.$gray-90;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  block-size: 100%;
 }
 
-.leftPanel {
+.preview {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 0;
 }
 
-.rightPanel {
-  background-color: colors.$gray-80;
-  padding: layout.$spacing-05;
-  color: $ui-01;
+.closeButton svg {
+  fill: colors.$white;
 }
 
-.closePreviewButton {
-  > svg {
-    fill: white !important;
-  }
-}
-
-.attachmentPreview {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
+.content {
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  padding: 0 layout.$spacing-05 layout.$spacing-05;
 
   img {
-    max-width: 80%;
-    max-height: 80%;
-  }
-
-  .pdfViewer {
-    width: 90%;
-    height: 90%;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    object-fit: contain;
   }
 }
 
-.overflowMenu {
-  background-color: colors.$gray-80;
-  &:hover {
-    background-color: colors.$gray-50;
-  }
-
-  svg {
-    fill: white !important;
-  }
+.pdfIcon {
+  inline-size: 6rem;
+  block-size: 6rem;
+  fill: colors.$gray-30;
 }
 
-.imageDescription {
-  margin-top: layout.$spacing-03;
-}
+.details {
+  @include type.type-style("body-01");
+  display: grid;
+  align-content: start;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  background: colors.$gray-80;
 
-.menuItem {
-  max-width: none;
+  a {
+    color: colors.$blue-30;
+  }
 }
 
 .title {
-  @include type.type-style('heading-compact-02');
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  @include type.type-style("heading-compact-02");
+}
+
+@media (width < 42rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) fit-content(45%);
+  }
 }

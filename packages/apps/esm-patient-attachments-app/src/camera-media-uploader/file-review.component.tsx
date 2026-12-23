@@ -1,8 +1,8 @@
 import { Button, Form, ModalBody, ModalFooter, ModalHeader, Stack, TextArea, TextInput } from '@carbon/react';
-import { DocumentPdf, DocumentUnknown } from '@carbon/react/icons';
+import { Camera, DocumentPdf, DocumentUnknown, TrashCan } from '@carbon/react/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getCoreTranslation, type UploadedFile } from '@openmrs/esm-framework';
-import React, { type SyntheticEvent, useCallback, useContext, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Controller, type SubmitHandler, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -10,61 +10,96 @@ import { moduleName } from '../constants';
 import CameraMediaUploaderContext from './camera-media-uploader-context.resources';
 import styles from './file-review.scss';
 
+const maxNameLength = 120;
+
 export interface FileReviewContainerProps {
-  onCompletion: () => void;
+  /** False when the caller keeps the files and sends them later. */
+  isUpload: boolean;
+  onCompletion: (files: Array<UploadedFile>) => void;
   title?: string;
 }
 
 interface FilePreviewProps {
-  collectDescription?: boolean;
-  moveToNextFile: () => void;
-  onSaveFile: (dataUri: UploadedFile) => void;
+  isUpload: boolean;
+  onCancel: () => void;
+  onRemoveFile?: () => void;
+  onRetakePhoto?: () => void;
+  onSaveFile: (file: UploadedFile) => void;
   title?: string;
   // TODO: Constrain the file type to a more specific type that only allows image and pdf
   uploadedFile: UploadedFile;
-  closeModal: () => void;
 }
 
-const FileReviewContainer: React.FC<FileReviewContainerProps> = ({ title, onCompletion }) => {
+const FileReviewContainer: React.FC<FileReviewContainerProps> = ({ isUpload, onCompletion, title }) => {
   const { t } = useTranslation(moduleName);
+  const { clearData, closeModal, filesToUpload, setFilesToUpload } = useContext(CameraMediaUploaderContext);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
-  const [showWarningDialog, setShowWarningDialog] = useState(false);
-
-  const { clearData, closeModal, collectDescription, filesToUpload, setFilesToUpload } =
-    useContext(CameraMediaUploaderContext);
-
-  const moveToNextFile = useCallback(() => {
-    if (currentFileIndex < filesToUpload.length - 1) {
-      setCurrentFileIndex(currentFileIndex + 1);
-    } else {
-      onCompletion();
-    }
-  }, [currentFileIndex, filesToUpload, onCompletion]);
+  const [removedFiles, setRemovedFiles] = useState(0);
+  const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
+  const focusBeforeDiscard = useRef<HTMLElement | null>(null);
+  const currentFile = filesToUpload[currentFileIndex];
 
   const handleSave = useCallback(
-    (updatedFile: UploadedFile) => {
-      setFilesToUpload((filesToUpload) =>
-        filesToUpload.map((file, i) => (i === currentFileIndex ? updatedFile : file)),
-      );
-      moveToNextFile();
+    (reviewedFile: UploadedFile) => {
+      const files = filesToUpload.map((file, index) => (index === currentFileIndex ? reviewedFile : file));
+      setFilesToUpload(files);
+      if (currentFileIndex < files.length - 1) {
+        setCurrentFileIndex(currentFileIndex + 1);
+      } else {
+        onCompletion(files);
+      }
     },
-    [moveToNextFile, setFilesToUpload, currentFileIndex],
+    [currentFileIndex, filesToUpload, onCompletion, setFilesToUpload],
   );
 
-  const handleClose = useCallback(() => setShowWarningDialog(true), []);
+  const handleRemoveFile = useCallback(() => {
+    const files = filesToUpload.filter((_, index) => index !== currentFileIndex);
+    setFilesToUpload(files);
+    // After the last file, return to the one before it: sending always needs its own confirmation.
+    setCurrentFileIndex(Math.min(currentFileIndex, files.length - 1));
+    setRemovedFiles((count) => count + 1);
+  }, [currentFileIndex, filesToUpload, setFilesToUpload]);
+
+  const askToDiscard = useCallback(() => {
+    focusBeforeDiscard.current = document.activeElement as HTMLElement | null;
+    setIsConfirmingDiscard(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isConfirmingDiscard) {
+      focusBeforeDiscard.current?.focus();
+      focusBeforeDiscard.current = null;
+    }
+  }, [isConfirmingDiscard]);
+
+  // The modal closes with the Escape that reaches the window. Here that would lose the file without asking.
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        if (isConfirmingDiscard) {
+          setIsConfirmingDiscard(false);
+        } else {
+          askToDiscard();
+        }
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [askToDiscard, isConfirmingDiscard]);
 
   return (
-    <div>
-      {showWarningDialog ? (
+    <div className={styles.review}>
+      {isConfirmingDiscard && (
         <div>
           <ModalHeader closeModal={closeModal} title={t('unsavedAttachment', 'Unsaved attachment')} />
           <ModalBody>
-            <p className={styles.bodyShort02}>
+            <p className={styles.question}>
               {t('unsavedAttachmentMessage', 'You have an unsaved attachment. Are you sure you want to discard it?')}
             </p>
           </ModalBody>
           <ModalFooter>
-            <Button kind="secondary" onClick={() => setShowWarningDialog(false)}>
+            <Button autoFocus kind="secondary" onClick={() => setIsConfirmingDiscard(false)}>
               {t('keepAttachment', 'Keep attachment')}
             </Button>
             <Button
@@ -72,54 +107,59 @@ const FileReviewContainer: React.FC<FileReviewContainerProps> = ({ title, onComp
               onClick={() => {
                 closeModal();
                 clearData?.();
-                setShowWarningDialog(false);
               }}
             >
               {getCoreTranslation('discard')}
             </Button>
           </ModalFooter>
         </div>
-      ) : (
-        <div className={styles.filePreviewContainer}>
-          <ModalHeader closeModal={handleClose} className={styles.modalHeader}>
-            {title || t('addAttachment_title', 'Add Attachment')}{' '}
-            {filesToUpload.length > 1 &&
-              t('attachmentReviewPosition', '(File {{current}} of {{total}})', {
-                current: currentFileIndex + 1,
-                total: filesToUpload.length,
-              })}
-          </ModalHeader>
-          <FilePreview
-            closeModal={handleClose}
-            collectDescription={filesToUpload[currentFileIndex].fileType === 'image' && collectDescription}
-            key={`${filesToUpload[currentFileIndex]?.fileName}-${currentFileIndex}`}
-            moveToNextFile={moveToNextFile}
-            onSaveFile={handleSave}
-            title={title}
-            uploadedFile={filesToUpload[currentFileIndex]}
-          />
-        </div>
       )}
+      {/* It stays mounted behind the question, so "Keep" returns to what was typed. */}
+      <div hidden={isConfirmingDiscard}>
+        <ModalHeader className={styles.modalHeader} closeModal={askToDiscard}>
+          {title || t('addAttachment_title', 'Add Attachment')}{' '}
+          {filesToUpload.length > 1 &&
+            t('attachmentReviewPosition', '(File {{current}} of {{total}})', {
+              current: currentFileIndex + 1,
+              total: filesToUpload.length,
+            })}
+        </ModalHeader>
+        <FilePreview
+          isUpload={isUpload}
+          key={`${currentFileIndex}-${removedFiles}`}
+          onCancel={askToDiscard}
+          onRemoveFile={filesToUpload.length > 1 ? handleRemoveFile : undefined}
+          onRetakePhoto={currentFile.capturedFromWebcam ? clearData : undefined}
+          onSaveFile={handleSave}
+          title={title}
+          uploadedFile={currentFile}
+        />
+      </div>
     </div>
   );
 };
 
 const FilePreview: React.FC<FilePreviewProps> = ({
+  isUpload,
+  onCancel,
+  onRemoveFile,
+  onRetakePhoto,
+  onSaveFile,
   title,
   uploadedFile,
-  collectDescription,
-  onSaveFile,
-  closeModal,
 }) => {
   const { t } = useTranslation(moduleName);
-  const { allowedExtensions = [] } = useContext(CameraMediaUploaderContext);
+  const { allowedExtensions = [], collectDescription, collectName } = useContext(CameraMediaUploaderContext);
+  const isImage = uploadedFile.fileType === 'image';
   const fileNameWithoutExtension = uploadedFile.fileName.trim().replace(/\.[^\\/.]+$/, '');
+  const fileExtension = uploadedFile.fileName.match(/\.[0-9a-z]+$/i)?.[0].toLowerCase() ?? '';
+  const nameIsRequired = t('nameIsRequired', 'Name is required');
 
   const schema = z.object({
     fileName: z
-      .string({ error: (issue) => (issue.input === undefined ? t('nameIsRequired', 'Name is required') : undefined) })
+      .string({ error: (issue) => (issue.input === undefined ? nameIsRequired : undefined) })
       .trim()
-      .min(1, { message: t('nameIsRequired', 'Name is required') }),
+      .min(1, { message: nameIsRequired }),
     fileDescription: z.string().optional(),
   });
 
@@ -130,101 +170,115 @@ const FilePreview: React.FC<FilePreviewProps> = ({
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
-      fileName: fileNameWithoutExtension,
+      fileDescription: uploadedFile.fileDescription,
+      fileName: fileNameWithoutExtension.slice(0, maxNameLength),
     },
   });
 
-  const getFileExtension = useCallback((filename: string): string => {
-    const validExtension = filename.match(/\.[0-9a-z]+$/i);
-    return validExtension ? validExtension[0].toLowerCase() : '';
-  }, []);
-
-  const fileExtension = getFileExtension(uploadedFile.fileName);
-
-  const onSubmit: SubmitHandler<z.infer<typeof schema>> = (data) => {
-    const { fileName, fileDescription } = data;
-
-    const sanitizedFileName =
+  const onSubmit: SubmitHandler<z.infer<typeof schema>> = ({ fileDescription, fileName }) => {
+    const nameWithoutRepeatedExtension =
       allowedExtensions.reduce((name, extension) => {
         const extensionSuffix = `.${extension}`;
         return name.toLowerCase().endsWith(extensionSuffix) ? name.slice(0, -extensionSuffix.length) : name;
       }, fileName) || fileName;
 
-    onSaveFile?.({
+    onSaveFile({
       ...uploadedFile,
-      fileName: `${sanitizedFileName}${fileExtension}`,
+      fileName: `${nameWithoutRepeatedExtension}${fileExtension}`,
       fileDescription: fileDescription ?? '',
     });
   };
 
-  const handleCancelUpload = useCallback(
-    (event: SyntheticEvent) => {
-      event.preventDefault();
-      closeModal();
-    },
-    [closeModal],
-  );
+  const getSubmitText = () => {
+    if (isUpload) {
+      return title || t('addAttachment', 'Add attachment');
+    }
+    return isImage ? t('usePhoto', 'Use photo') : t('useFile', 'Use file');
+  };
 
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
-      <ModalBody className={styles.overview}>
-        {uploadedFile.fileType === 'image' ? (
-          <img src={uploadedFile.base64Content} alt={t('imagePlaceholder', 'Image placeholder')} />
-        ) : uploadedFile.fileType === 'pdf' ? (
-          <div className={styles.filePlaceholder}>
-            <DocumentPdf size={16} />
-          </div>
-        ) : (
-          <div className={styles.filePlaceholder}>
-            <DocumentUnknown size={16} />
-          </div>
-        )}
-        <div className={styles.imageDetails}>
-          <Stack gap={5}>
-            <div className={styles.captionFrame}>
-              <Controller
-                control={control}
-                name="fileName"
-                render={({ field: { onChange, value } }) => (
-                  <TextInput
-                    autoFocus
-                    id="caption"
-                    invalid={!!errors.fileName}
-                    invalidText={errors.fileName?.message}
-                    labelText={
-                      uploadedFile.fileType === 'image' ? t('imageName', 'Image name') : t('fileName', 'File name')
-                    }
-                    onChange={onChange}
-                    placeholder={t('enterAttachmentName', 'Enter attachment name')}
-                    value={value}
-                  />
-                )}
-              />
-            </div>
-            {collectDescription && (
-              <Controller
-                control={control}
-                name="fileDescription"
-                render={({ field: { onChange, value } }) => (
-                  <TextArea
-                    id="description"
-                    labelText={t('imageDescription', 'Image description')}
-                    onChange={onChange}
-                    placeholder={t('enterAttachmentDescription', 'Enter attachment description')}
-                    value={value}
-                  />
-                )}
-              />
+      <ModalBody>
+        <div className={styles.file}>
+          <div className={styles.preview}>
+            {isImage ? (
+              <img src={uploadedFile.base64Content} alt={t('imagePreview', 'Image preview')} />
+            ) : (
+              <div className={styles.filePlaceholder}>
+                {uploadedFile.fileType === 'pdf' ? <DocumentPdf size={32} /> : <DocumentUnknown size={32} />}
+              </div>
             )}
-          </Stack>
+            {(onRetakePhoto || onRemoveFile) && (
+              <div className={styles.previewActions}>
+                {onRetakePhoto && (
+                  <Button kind="ghost" onClick={onRetakePhoto} renderIcon={Camera} size="md">
+                    {t('retakePhoto', 'Take it again')}
+                  </Button>
+                )}
+                {onRemoveFile && (
+                  <Button kind="danger--ghost" onClick={onRemoveFile} renderIcon={TrashCan} size="md">
+                    {t('removeFile', 'Remove this file')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+          {(collectName || (isImage && collectDescription)) && (
+            <Stack className={styles.details} gap={5}>
+              {collectName && (
+                <Controller
+                  control={control}
+                  name="fileName"
+                  render={({ field: { onChange, value } }) => (
+                    <TextInput
+                      autoFocus
+                      id="caption"
+                      invalid={!!errors.fileName}
+                      invalidText={errors.fileName?.message}
+                      labelText={isImage ? t('imageName', 'Image name') : t('fileName', 'File name')}
+                      maxLength={maxNameLength}
+                      onChange={onChange}
+                      placeholder={t('enterAttachmentName', 'Enter attachment name')}
+                      value={value}
+                    />
+                  )}
+                />
+              )}
+              {isImage && collectDescription && (
+                <Controller
+                  control={control}
+                  name="fileDescription"
+                  render={({ field: { onChange, value } }) => (
+                    <TextArea
+                      id="description"
+                      labelText={t('imageDescription', 'Image description')}
+                      onChange={onChange}
+                      placeholder={t('enterAttachmentDescription', 'Enter attachment description')}
+                      value={value}
+                    />
+                  )}
+                />
+              )}
+            </Stack>
+          )}
         </div>
       </ModalBody>
       <ModalFooter>
-        <Button kind="secondary" onClick={handleCancelUpload} size="lg">
+        <Button kind="secondary" onClick={onCancel} size="lg">
           {getCoreTranslation('cancel')}
         </Button>
-        <Button type="submit" size="lg">
-          {title || t('addAttachment', 'Add attachment')}
+        <Button
+          autoFocus={!collectName}
+          onClick={(event) => {
+            // The second click of a double click would confirm the next file before anyone saw it.
+            if (event.detail > 1) {
+              event.preventDefault();
+            }
+          }}
+          size="lg"
+          type="submit"
+        >
+          {getSubmitText()}
         </Button>
       </ModalFooter>
     </Form>

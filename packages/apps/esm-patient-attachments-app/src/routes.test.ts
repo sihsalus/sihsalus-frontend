@@ -14,3 +14,9 @@ describe('attachments backend contract', () => {
     expect(routes.backendDependencies.attachments).toBe('>=4.0.0 <5.0.0');
   });
 });
+
+it('only offers the patient photo to people who can save it', () => {
+  const widget = routes.extensions.find(({ name }) => name === 'capture-photo-widget');
+
+  expect(widget?.privileges).toEqual(['app:opciones.registrarPaciente', 'Add Observations']);
+});

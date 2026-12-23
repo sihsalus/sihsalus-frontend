@@ -1,5 +1,6 @@
 import {
   type FetchResponse,
+  getAttachmentErrorStatus,
   getConfig,
   queueSynchronizationItem,
   restBaseUrl,
@@ -81,6 +82,7 @@ import { isRegistrationDomainError, RegistrationDomainError, registrationErrorCo
 import {
   assertRegistrationTransactionCanResume,
   hasRegistrationProgress,
+  isExplicitRejection,
   type PersistRegistrationTransaction,
   runRegistrationWrite,
 } from './registration-transaction';
@@ -540,61 +542,65 @@ export class FormManager {
 
       if (capturePhotoProps?.imageData && !savePatientTransactionManager.photoSaved) {
         const { patientPhotoConceptUuid } = await getConfig<StyleguideConfigObject>('@openmrs/esm-styleguide');
-        const savePhotoAsAttachment = async () => {
-          try {
-            await runRegistrationWrite(
-              savePatientTransactionManager,
-              'photo',
-              async () => {
-                await savePatientPhotoAsAttachment(savePatientResponse.data.uuid, capturePhotoProps.imageData, signal);
-                savePatientTransactionManager.photoSaved = true;
-              },
-              persistTransaction,
-            );
-          } catch (attachmentError) {
-            if (persistTransaction) throw attachmentError;
-            console.warn('Patient photo could not be saved as an attachment.', attachmentError);
-          }
-        };
+        const { uuid: savedPatientUuid } = savePatientResponse.data;
+        const saveAsAttachment = () =>
+          savePatientPhotoAsAttachment(savedPatientUuid, capturePhotoProps.imageData, signal);
+        const saveAsPatientPhoto = () =>
+          savePatientPhoto(
+            savedPatientUuid,
+            capturePhotoProps.imageData,
+            `${restBaseUrl}/obs`,
+            capturePhotoProps.dateTime || new Date().toISOString(),
+            patientPhotoConceptUuid,
+            signal,
+          );
+        let photoErrorStatus: number | undefined;
 
-        if (patientPhotoConceptUuid) {
+        for (const savePhoto of patientPhotoConceptUuid ? [saveAsPatientPhoto, saveAsAttachment] : [saveAsAttachment]) {
           try {
             await runRegistrationWrite(
               savePatientTransactionManager,
               'photo',
               async () => {
-                await savePatientPhoto(
-                  savePatientResponse.data.uuid,
-                  capturePhotoProps.imageData,
-                  `${restBaseUrl}/obs`,
-                  capturePhotoProps.dateTime || new Date().toISOString(),
-                  patientPhotoConceptUuid,
-                  signal,
-                );
+                await savePhoto();
                 savePatientTransactionManager.photoSaved = true;
               },
               persistTransaction,
             );
+            break;
           } catch (error) {
-            if (persistTransaction) throw error;
-            console.warn('Patient photo could not be saved. Continuing after patient registration succeeded.', error);
-            await savePhotoAsAttachment();
+            photoErrorStatus = getAttachmentErrorStatus(error);
+            // A queued registration cannot repeat a photo that may have been stored, and
+            // it waits for the next session. A photo the server refuses must not keep the
+            // patient in the queue for good.
+            if (persistTransaction && (photoErrorStatus === 401 || !isExplicitRejection(error))) {
+              throw error;
+            }
+            console.warn('Patient photo could not be saved.', error);
           }
-        } else {
-          await savePhotoAsAttachment();
         }
 
         // Registration itself succeeded, but silently discarding the captured photo
         // would leave the user believing it was stored.
         if (!savePatientTransactionManager.photoSaved) {
+          // t('photoNotSaved', 'Patient photo not saved')
+          // t('photoNotAllowed', 'The patient was registered. Your user does not have permission to save photos.')
+          // t('photoNotSavedSubtitle', 'The patient was registered, but the photo was not saved. Add it again by editing the patient.')
           showSnackbar({
             kind: 'warning',
             title: translateFrom(moduleName, 'photoNotSaved', 'Patient photo not saved'),
-            subtitle: translateFrom(
-              moduleName,
-              'photoNotSavedSubtitle',
-              'The patient was registered, but the photo could not be stored. You can retry from the patient record.',
-            ),
+            subtitle:
+              photoErrorStatus === 403
+                ? translateFrom(
+                    moduleName,
+                    'photoNotAllowed',
+                    'The patient was registered. Your user does not have permission to save photos.',
+                  )
+                : translateFrom(
+                    moduleName,
+                    'photoNotSavedSubtitle',
+                    'The patient was registered, but the photo was not saved. Add it again by editing the patient.',
+                  ),
           });
         }
       }

@@ -1,42 +1,66 @@
+@use '@carbon/colors';
 @use '@carbon/layout';
-@use '@openmrs/esm-styleguide/src/vars' as vars;
+@use '@carbon/type';
 
 .thumbnail {
-  height: 7rem;
-  width: 7rem;
+  inline-size: 7rem;
+  block-size: 7rem;
 }
 
 .imageThumbnail {
-  max-width: 100%;
-  max-height: 100%;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
 }
 
-.pdfThumbnail {
-  background-color: vars.$color-gray-30;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 100%;
+.document {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: layout.$spacing-03;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: layout.$spacing-03;
+  background-color: colors.$gray-20;
 }
 
+.name {
+  @include type.type-style('label-01');
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// On a light photo a white icon alone would not be seen.
 .removeButton {
   position: absolute;
-  top: layout.$spacing-02;
-  right: layout.$spacing-02;
-  background-color: transparent;
-  border: none;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: layout.$spacing-07;
+  block-size: layout.$spacing-07;
   padding: 0;
+  border: 0;
+  background: colors.$gray-80;
+  color: colors.$white;
   cursor: pointer;
-  padding-block-start: 0;
-  --cds-layout-size-height-local: 0;
-}
 
-.removeButton:hover {
-  background-color: transparent;
-}
+  &:hover {
+    background: colors.$gray-70;
+  }
 
-.closeIcon {
-  fill: white !important;
+  &:focus-visible {
+    outline: 2px solid colors.$blue-60;
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
 }

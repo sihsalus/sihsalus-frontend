@@ -26,13 +26,18 @@ export function readFileAsString(file: File) {
 
 export interface AttachmentTableData extends Attachment {
   dateTimeValue: string;
+  /** With its extension, so the downloaded file opens with the right program. */
+  originalFilename: string;
 }
 
 export function createGalleryEntry(data: AttachmentResponse): AttachmentTableData {
+  const originalFilename = data.filename ?? '';
+
   return {
     id: data.uuid,
     src: `${window.openmrsBase}${attachmentUrl}/${data.uuid}/bytes`,
-    filename: data.filename.replace(/\.[^\\/.]+$/, ''),
+    filename: originalFilename.replace(/\.[^\\/.]+$/, ''),
+    originalFilename,
     description: data.comment,
     dateTimeValue: data.dateTime,
     dateTime: formatDate(new Date(data.dateTime), {

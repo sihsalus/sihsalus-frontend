@@ -155,6 +155,63 @@ describe('usePatientPhoto', () => {
     expect(mocks.useSWR).toHaveBeenNthCalledWith(2, null, openmrsFetch);
   });
 
+  it.each([
+    ['http://backend:8080/openmrs/ws/rest/v1/obs/photo-uuid/value', '/openmrs/ws/rest/v1/obs/photo-uuid/value'],
+    ['https://other.example/openmrs/photo?view=title', '/openmrs/photo?view=title'],
+  ])('asks the server of the page for a photo whose link has another address: %s', (uri, imageSrc) => {
+    mocks.useSWR.mockReturnValue({
+      data: {
+        data: {
+          results: [
+            {
+              display: 'Patient photo',
+              obsDatetime: '2026-05-29T05:00:00.000Z',
+              uuid: 'photo-uuid',
+              value: { display: 'photo', links: { rel: 'value', uri } },
+            },
+          ],
+        },
+      },
+      error: undefined,
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => usePatientPhoto('patient-uuid'));
+
+    expect(result.current.data?.imageSrc).toBe(imageSrc);
+  });
+
+  it.each([
+    ['m3ks | instructions.default | image/jpeg | patient-photo.jpg', true],
+    ['ImageHandler|patient-photo.jpeg', true],
+    ['patient-photo.png', true],
+    ['not-a-patient-photo.jpg', false],
+    ['patient-photo.jpg.pdf', false],
+  ])('recognizes a photo saved among the attachments by its file name: %s', (display, isPatientPhoto) => {
+    mocks.useSWR.mockImplementation((url: string | null) => ({
+      data: {
+        data: {
+          results: url?.includes(`concept=${legacyAttachmentImageConceptUuid}`)
+            ? [
+                {
+                  display,
+                  obsDatetime: '2026-05-29T05:00:00.000Z',
+                  uuid: 'photo-uuid',
+                  value: { display: 'raw file', links: { rel: 'value', uri: '/photo.jpg' } },
+                },
+              ]
+            : [],
+        },
+      },
+      error: undefined,
+      isLoading: false,
+    }));
+
+    const { result } = renderHook(() => usePatientPhoto('patient-uuid'));
+
+    expect(Boolean(result.current.data)).toBe(isPatientPhoto);
+  });
+
   it('does not hide a configured concept error by falling back to a legacy photo', () => {
     const primaryError = new Error('Unable to load the configured patient photo concept');
     mocks.useSWR.mockImplementation((url: string | null) => {

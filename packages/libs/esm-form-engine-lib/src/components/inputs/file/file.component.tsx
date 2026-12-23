@@ -19,18 +19,8 @@ const File: React.FC<FormFieldInputProps<Array<Attachment>>> = ({ field, value, 
 
   const showImageCaptureModal = useCallback(() => {
     const close = showModal('capture-photo-modal', {
-      saveFile: (file: UploadedFile) => {
-        if (file.capturedFromWebcam && !file.fileName.includes('.')) {
-          file.fileName = `${file.fileName}.png`;
-        }
-        const currentFiles = value ? value : [];
-        setFieldValue([...currentFiles, file]);
-        close();
-        return Promise.resolve();
-      },
-      closeModal: () => {
-        close();
-      },
+      onFilesReady: (files: Array<UploadedFile>) => setFieldValue([...(value ?? []), ...files]),
+      closeModal: () => close(),
       allowedExtensions: field.questionOptions.allowedFileTypes,
       multipleFiles: field.questionOptions.allowMultiple,
       collectDescription: true,
@@ -78,19 +68,18 @@ const File: React.FC<FormFieldInputProps<Array<Attachment>>> = ({ field, value, 
         </div>
       )}
       <div className={styles.thumbnailGrid}>
-        {value &&
-          value
-            .filter((file) => !file.voided)
-            .map((file, index) => (
-              <div key={`${file.fileName}_${index}`} className={styles.thumbnailContainer}>
-                <FileThumbnail
-                  title={file.fileName}
-                  src={file.base64Content}
-                  bytesContentFamily={file.fileType}
-                  removeFileCb={() => handleRemoveFile(index)}
-                />
-              </div>
-            ))}
+        {value?.map((file, index) =>
+          file.voided ? null : (
+            <div key={`${file.fileName}_${index}`} className={styles.thumbnailContainer}>
+              <FileThumbnail
+                title={file.fileName}
+                src={file.base64Content}
+                bytesContentFamily={file.fileType}
+                removeFileCb={isViewMode(sessionMode) ? undefined : () => handleRemoveFile(index)}
+              />
+            </div>
+          ),
+        )}
       </div>
     </div>
   );

@@ -1,116 +1,216 @@
-import { Button } from '@carbon/react';
-import { Camera as CameraIcon } from '@carbon/react/icons';
-import React, { type MutableRefObject, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Button, InlineLoading, InlineNotification } from '@carbon/react';
+import { Camera, Renew } from '@carbon/react/icons';
+import { type UploadedFile } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
+import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { moduleName } from '../constants';
-import styles from './camera-media-uploader.scss';
+import styles from './camera.scss';
 import CameraMediaUploaderContext from './camera-media-uploader-context.resources';
+import { createPhotoFile } from './prepare-photo';
+import { useFileSelection } from './useFileSelection';
 
-interface CameraComponentProps {
-  mediaStream: MutableRefObject<MediaStream | undefined>;
-  stopCameraStream: () => void;
+type CameraProblem = 'busy' | 'denied' | 'insecure' | 'notFound' | 'unknown';
+
+function getCameraProblem(error: unknown): CameraProblem {
+  switch ((error as Error | undefined)?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'denied';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'notFound';
+    case 'AbortError':
+    case 'NotReadableError':
+      return 'busy';
+    default:
+      return 'unknown';
+  }
 }
 
-const CameraComponent: React.FC<CameraComponentProps> = ({ mediaStream, stopCameraStream }) => {
+function stopCamera(stream?: MediaStream) {
+  stream?.getTracks().forEach((track) => {
+    track.stop();
+  });
+}
+
+const CameraComponent: React.FC = () => {
   const { t } = useTranslation(moduleName);
-  const { handleTakePhoto, setError } = useContext(CameraMediaUploaderContext);
+  const { allowedExtensions = [], setFilesToUpload } = useContext(CameraMediaUploaderContext);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isCameraReady, setIsCameraReady] = useState(false);
+  const deviceCameraRef = useRef<HTMLInputElement>(null);
+  const [camera, setCamera] = useState<{ deviceId?: string }>({});
+  const [otherCameraId, setOtherCameraId] = useState<string | null>(null);
+  const [isReady, setIsReady] = useState(false);
+  const [problem, setProblem] = useState<CameraProblem | null>(null);
+
+  const reviewPhoto = useCallback(
+    (files: Array<UploadedFile>) => setFilesToUpload?.(files.map((file) => ({ ...file, capturedFromWebcam: true }))),
+    [setFilesToUpload],
+  );
+  const { dismissMessage, isReading, message, selectFiles } = useFileSelection(reviewPhoto);
 
   useEffect(() => {
-    let cancelled = false;
+    let isCurrent = true;
+    let stream: MediaStream | undefined;
 
     const startCamera = async () => {
+      setIsReady(false);
+      setProblem(null);
+      // Browsers only offer the camera on https pages.
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError?.(new Error('Camera access is not supported by this browser.'));
+        setProblem('insecure');
         return;
       }
 
       try {
-        setError?.(null);
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user' } });
-
-        if (cancelled) {
-          stream.getTracks().forEach((track) => {
-            track.stop();
-          });
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            ...(camera.deviceId ? { deviceId: { exact: camera.deviceId } } : { facingMode: { ideal: 'environment' } }),
+            height: { ideal: 1080 },
+            width: { ideal: 1920 },
+          },
+        });
+        if (!isCurrent) {
+          stopCamera(newStream);
           return;
         }
 
-        mediaStream.current = stream;
-
+        stream = newStream;
+        const [track] = newStream.getVideoTracks();
+        track?.addEventListener('ended', () => {
+          if (isCurrent) {
+            setProblem('busy');
+          }
+        });
         if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-          setIsCameraReady(true);
+          videoRef.current.srcObject = newStream;
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (isCurrent) {
+          const cameraIds = devices.filter(({ kind }) => kind === 'videoinput').map(({ deviceId }) => deviceId);
+          const nextIndex = (cameraIds.indexOf(track?.getSettings().deviceId ?? '') + 1) % cameraIds.length;
+          setOtherCameraId(cameraIds.length > 1 ? cameraIds[nextIndex] : null);
         }
       } catch (error) {
-        setIsCameraReady(false);
-        setError?.(error instanceof Error ? error : new Error('Camera access failed.'));
+        if (isCurrent) {
+          setProblem(getCameraProblem(error));
+        }
       }
     };
 
     startCamera();
 
     return () => {
-      cancelled = true;
-      setIsCameraReady(false);
-      stopCameraStream();
+      isCurrent = false;
+      stopCamera(stream);
     };
-  }, [mediaStream, setError, stopCameraStream]);
+  }, [camera]);
 
-  const capturePhoto = useCallback(() => {
+  const takePhoto = useCallback(async () => {
     const video = videoRef.current;
-    const canvas = canvasRef.current;
-
-    if (!video || !canvas) {
+    if (!video) {
       return;
     }
-
-    const width = video.videoWidth || video.clientWidth;
-    const height = video.videoHeight || video.clientHeight;
-
-    if (!width || !height) {
-      setError?.(new Error('Camera preview is not ready.'));
-      return;
+    try {
+      const name = `${t('photo', 'Photo')} ${dayjs().format('YYYY-MM-DD HH-mm')}`;
+      const size = { width: video.videoWidth, height: video.videoHeight };
+      await selectFiles([await createPhotoFile(video, size, name, allowedExtensions)]);
+    } catch {
+      setProblem('unknown');
     }
+  }, [allowedExtensions, selectFiles, t]);
 
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-
-    if (!context) {
-      setError?.(new Error('Could not capture image from camera.'));
-      return;
+  const getProblemText = (cameraProblem: CameraProblem) => {
+    switch (cameraProblem) {
+      case 'insecure':
+        return t(
+          'cameraNeedsHttps',
+          'The browser does not open the camera on this address because it is not secure (https). Use the button below.',
+        );
+      case 'denied':
+        return t(
+          'cameraAccessErrorMessage',
+          'Allow this site to use the camera from the icon next to the address, then try again.',
+        );
+      case 'notFound':
+        return t('cameraNotFound', 'No camera was found. Connect one and try again.');
+      case 'busy':
+        return t('cameraIsBusy', 'The camera does not respond. Close other programs that use it and try again.');
+      default:
+        return t('cameraFailed', 'The camera could not be opened. Try again.');
     }
-
-    context.drawImage(video, 0, 0, width, height);
-    handleTakePhoto?.(canvas.toDataURL('image/png'));
-  }, [handleTakePhoto, setError]);
+  };
 
   return (
-    <div className={styles.cameraPreviewContainer}>
+    <div className={styles.camera}>
+      {problem && (
+        <InlineNotification
+          hideCloseButton
+          kind="warning"
+          lowContrast
+          subtitle={getProblemText(problem)}
+          title={t('cameraError', 'The camera is not available')}
+        />
+      )}
+      {message && (
+        <InlineNotification
+          kind="error"
+          lowContrast
+          onClose={dismissMessage}
+          subtitle={message.subtitle}
+          title={message.title}
+        />
+      )}
+      {!problem && !isReady && <InlineLoading description={t('cameraStarting', 'Opening the camera')} />}
       <video
-        aria-label={t('webcamPreview', 'Webcam preview')}
+        aria-label={t('webcamPreview', 'Camera preview')}
         autoPlay
-        className={styles.cameraVideo}
+        className={styles.video}
+        hidden={Boolean(problem)}
         muted
-        onLoadedMetadata={() => setIsCameraReady(true)}
+        onLoadedMetadata={() => setIsReady(true)}
         playsInline
         ref={videoRef}
       />
-      <canvas className={styles.cameraCanvas} ref={canvasRef} />
-      <div className={styles.cameraActions}>
-        <Button
-          className={styles.captureButton}
-          disabled={!isCameraReady}
-          kind="primary"
-          onClick={capturePhoto}
-          renderIcon={CameraIcon}
-        >
-          {t('takePhoto', 'Take photo')}
-        </Button>
+      <div className={styles.actions}>
+        {problem ? (
+          <>
+            {problem !== 'insecure' && (
+              <Button kind="tertiary" onClick={() => setCamera({})} renderIcon={Renew}>
+                {t('tryAgain', 'Try again')}
+              </Button>
+            )}
+            {/* Phones and tablets open their own camera from this input, also without https. */}
+            <input
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={(event) => {
+                selectFiles(Array.from(event.target.files ?? []));
+                event.target.value = '';
+              }}
+              ref={deviceCameraRef}
+              type="file"
+            />
+            <Button disabled={isReading} onClick={() => deviceCameraRef.current?.click()} renderIcon={Camera}>
+              {t('takeOrChoosePhoto', 'Take or choose a photo')}
+            </Button>
+          </>
+        ) : (
+          <>
+            {otherCameraId && (
+              <Button kind="tertiary" onClick={() => setCamera({ deviceId: otherCameraId })} renderIcon={Renew}>
+                {t('switchCamera', 'Switch camera')}
+              </Button>
+            )}
+            <Button disabled={!isReady || isReading} onClick={takePhoto} renderIcon={Camera}>
+              {t('takePhoto', 'Take photo')}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

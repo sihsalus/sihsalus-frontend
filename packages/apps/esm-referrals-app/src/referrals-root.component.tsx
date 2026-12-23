@@ -23,6 +23,7 @@ import {
 import { AirlineManageGates, UpdateNow } from '@carbon/react/icons';
 import {
   Assessment1Pictogram,
+  ErrorState,
   formatDate,
   isDesktop,
   launchWorkspace,
@@ -68,7 +69,7 @@ const ReferralTable: React.FC<ReferralTableProps> = ({ status }) => {
   const { t } = useTranslation();
   const layout = useLayoutType();
   const responsiveSize = isDesktop(layout) ? 'lg' : 'sm';
-  const { referrals, isLoading, isValidating } = useCommunityReferrals(status);
+  const { referrals, error, isLoading, isValidating } = useCommunityReferrals(status);
   const [searchString, setSearchString] = useState('');
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
@@ -136,6 +137,11 @@ const ReferralTable: React.FC<ReferralTableProps> = ({ status }) => {
 
   if (isLoading) {
     return <DataTableSkeleton headers={headers} columnCount={headers.length} rowCount={DEFAULT_PAGE_SIZE} />;
+  }
+
+  // A failed request is not an empty list: nobody should assume there are no pending referrals.
+  if (error && referrals.length === 0) {
+    return <ErrorState error={error} headerTitle={t('referredPatients', 'Referred patients')} />;
   }
 
   return (

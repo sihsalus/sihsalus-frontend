@@ -1,8 +1,10 @@
-import { navigate } from '@openmrs/esm-framework';
-import { render } from '@testing-library/react';
+import { navigate, useConfig } from '@openmrs/esm-framework';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import AppMenuLink from '../app-menu-link.component';
 import routes from '../routes.json';
+import BloodBankHomeDashboardLink from './blood-bank-home-dashboard-link.extension';
 import BloodBankHomeRedirect from './blood-bank-home-redirect.extension';
 
 describe('Blood Bank landing from the standard home route', () => {
@@ -30,5 +32,17 @@ describe('Blood Bank landing from the standard home route', () => {
     render(<BloodBankHomeRedirect />);
 
     expect(navigate).toHaveBeenCalledWith({ to: '/openmrs/spa/blood-bank' });
+  });
+
+  it.each([true, false])('offers its links only while the module is enabled (%s)', (enabled) => {
+    vi.mocked(useConfig).mockReturnValue({ enabled, useMockData: true });
+    render(
+      <>
+        <AppMenuLink />
+        <BloodBankHomeDashboardLink />
+      </>,
+    );
+
+    expect(screen.queryAllByRole('link')).toHaveLength(enabled ? 2 : 0);
   });
 });

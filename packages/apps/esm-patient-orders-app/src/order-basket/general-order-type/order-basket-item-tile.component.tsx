@@ -1,10 +1,12 @@
 import { Button, ClickableTile, Tag, Tile } from '@carbon/react';
-import { TrashCanIcon, useLayoutType, WarningIcon } from '@openmrs/esm-framework';
+import { formatDate, TrashCanIcon, useConfig, useLayoutType, WarningIcon } from '@openmrs/esm-framework';
 import { type OrderBasketItem } from '@openmrs/esm-patient-common-lib';
 import classNames from 'classnames';
 import React, { type ComponentProps, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { type ConfigObject } from '../../config-schema';
+import { getPriorityConfig } from '../../utils';
 import styles from './order-basket-item-tile.scss';
 
 export interface OrderBasketItemTileProps {
@@ -16,6 +18,13 @@ export interface OrderBasketItemTileProps {
 const OrderBasketItemTile: React.FC<OrderBasketItemTileProps> = ({ orderBasketItem, onItemClick, onRemoveClick }) => {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
+  const { priorityConfigs } = useConfig<ConfigObject>();
+  // What the professional signs besides the examination itself.
+  const details = [
+    getPriorityConfig(priorityConfigs, orderBasketItem.urgency)?.label,
+    orderBasketItem.scheduledDate && formatDate(orderBasketItem.scheduledDate),
+    orderBasketItem.orderReasonNonCoded,
+  ].filter(Boolean);
 
   // This here is really dirty, but required.
   // If the ref's value is false, we won't react to the ClickableTile's handleClick function.
@@ -30,6 +39,7 @@ const OrderBasketItemTile: React.FC<OrderBasketItemTileProps> = ({ orderBasketIt
       <div className={styles.orderContent}>
         <OrderActionLabel orderBasketItem={orderBasketItem} />
         <span className={styles.name}>{orderBasketItem.concept?.display}</span>
+        {details.length > 0 && <span className={styles.details}>{details.join(' · ')}</span>}
         <span className={styles.label01}>
           {!!orderBasketItem.orderError && (
             <>

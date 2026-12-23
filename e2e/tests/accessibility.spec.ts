@@ -50,6 +50,8 @@ test.describe('Accessibility checks @accessibility', () => {
     await expect(page.getByRole('heading', { name: nextLocale === 'en' ? 'Log in' : 'Iniciar sesión' })).toBeAttached();
 
     await page.reload();
+    // On BrowserStack's iPhone, reading the value fails at once if the field is not there yet.
+    await language.waitFor();
 
     await expect.poll(() => language.inputValue()).toBe(nextLocale);
     await expect(page.locator('html')).toHaveAttribute('lang', nextLocale);

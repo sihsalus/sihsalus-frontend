@@ -40,5 +40,8 @@ testObservability: false
 # The specs already check accessibility; BrowserStack's own scan only starts on
 # some of these browsers and warns on every test of the others.
 accessibility: false
+# Without this the SDK warns about its accessibility scan in every test, even
+# with the scan turned off. Playwright's own report does not change.
+logLevel: error
 # The SDK uploads the logs of the project unless it is told not to.
 disableAutoCaptureLogs: true

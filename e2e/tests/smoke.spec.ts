@@ -25,7 +25,7 @@ test.describe('SPA Smoke Tests', () => {
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test('importmap is served and contains expected modules', async ({ request }) => {
+  test('importmap is served and contains expected modules', { tag: '@http' }, async ({ request }) => {
     const res = await request.get(getSpaUrl('importmap.json'));
     expect(res.ok()).toBeTruthy();
 
@@ -34,7 +34,7 @@ test.describe('SPA Smoke Tests', () => {
     expect(Object.keys(importmap.imports).length).toBeGreaterThan(0);
   });
 
-  test('routes registry is served', async ({ request }) => {
+  test('routes registry is served', { tag: '@http' }, async ({ request }) => {
     const res = await request.get(getSpaUrl('routes.registry.json'));
     expect(res.ok()).toBeTruthy();
 

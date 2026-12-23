@@ -42,7 +42,6 @@ export interface SearchedPatient {
     identificationStatus?: string;
     responsibleType?: string;
     companionName?: string;
-    companionRelationship?: string;
     administrativeNotes?: string;
   };
 }

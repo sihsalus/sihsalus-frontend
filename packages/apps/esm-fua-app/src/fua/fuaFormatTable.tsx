@@ -3,7 +3,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -22,6 +21,7 @@ import {
   getUserFacingErrorMessage,
   openmrsFetch,
   showSnackbar,
+  TablePagination,
   usePagination,
 } from '@openmrs/esm-framework';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -206,7 +206,7 @@ const FuaFormatTable: React.FC = () => {
         )}
       </DataTable>
       {filteredData.length > 0 && (
-        <Pagination
+        <TablePagination
           page={currentPage}
           pageSize={currentPageSize}
           pageSizes={pageSizes}

@@ -1,5 +1,5 @@
-import { DataTableSkeleton, Layer, Link, OverflowMenu, OverflowMenuItem, Pagination } from '@carbon/react';
-import { ErrorState, isDesktop, navigate, useLayoutType, usePagination } from '@openmrs/esm-framework';
+import { DataTableSkeleton, Layer, Link, OverflowMenu, OverflowMenuItem } from '@carbon/react';
+import { ErrorState, isDesktop, navigate, TablePagination, useLayoutType, usePagination } from '@openmrs/esm-framework';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../empty-state';
@@ -234,7 +234,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
             {!hideFormLauncher && <div className={styles.toggleButtons}>{}</div>}
           </div>
           <OTable tableHeaders={headers} tableRows={rows} formConceptMap={formConceptMap} isExpandable={isExpandable} />
-          <Pagination
+          <TablePagination
             forwardText="Next page"
             backwardText="Previous page"
             page={currentPage}

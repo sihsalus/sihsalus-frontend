@@ -4,7 +4,6 @@ import {
   DataTableSkeleton,
   Dropdown,
   InlineLoading,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -16,7 +15,13 @@ import {
   Tile,
 } from '@carbon/react';
 import { Add, Edit } from '@carbon/react/icons';
-import { isDesktop as desktopLayout, ErrorState, useLayoutType, usePagination } from '@openmrs/esm-framework';
+import {
+  isDesktop as desktopLayout,
+  ErrorState,
+  TablePagination,
+  useLayoutType,
+  usePagination,
+} from '@openmrs/esm-framework';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -245,7 +250,7 @@ const BedAdministrationTable: React.FC = () => {
                   </Tile>
                 </div>
               ) : null}
-              <Pagination
+              <TablePagination
                 backwardText="Previous page"
                 forwardText="Next page"
                 page={currentPage}

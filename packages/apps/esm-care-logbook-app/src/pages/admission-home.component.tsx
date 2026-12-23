@@ -3,7 +3,6 @@ import {
   DataTableSkeleton,
   InlineNotification,
   Layer,
-  Pagination,
   Select,
   SelectItem,
   SkeletonText,
@@ -28,6 +27,7 @@ import {
   PageHeader,
   PageHeaderContent,
   RegistrationPictogram,
+  TablePagination,
   useConfig,
 } from '@openmrs/esm-framework';
 import { age } from '@openmrs/esm-utils';
@@ -646,7 +646,7 @@ export default function AdmissionHome() {
                       </TableBody>
                     </Table>
                   </TableContainer>
-                  <Pagination
+                  <TablePagination
                     page={currentPage}
                     pageSize={pageSize}
                     pageSizes={[25, 50, 100]}

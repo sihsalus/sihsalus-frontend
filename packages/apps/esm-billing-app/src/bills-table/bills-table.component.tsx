@@ -4,7 +4,6 @@ import {
   Dropdown,
   InlineLoading,
   Layer,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -23,6 +22,7 @@ import {
   isDesktop,
   type LayoutType,
   parseDate,
+  TablePagination,
   useConfig,
   useDebounce,
   useLayoutType,
@@ -244,7 +244,7 @@ const BillsTable: React.FC = () => {
             </div>
           )}
           {totalCount > 0 && (
-            <Pagination
+            <TablePagination
               forwardText={t('nextPage', 'Next page')}
               backwardText={t('previousPage', 'Previous page')}
               page={currentPage}

@@ -2,7 +2,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -10,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { CardHeader, EmptyCard, ErrorState, usePagination } from '@openmrs/esm-framework';
+import { CardHeader, EmptyCard, ErrorState, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pageSizesOptions, usePatientConditions } from './conditions.resource';
@@ -107,7 +106,7 @@ const PatientConditions: React.FC<PatientConditionsProps> = ({ patientUuid }) =>
           </Table>
         )}
       </DataTable>
-      <Pagination
+      <TablePagination
         page={currentPage}
         pageSize={pageSize}
         pageSizes={pageSizesOptions}

@@ -6,7 +6,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Search,
   Tag,
   Table,
@@ -38,6 +37,7 @@ import {
   parseDate,
   restBaseUrl,
   showModal,
+  TablePagination,
   useConfig,
   usePagination,
   userHasAccess,
@@ -771,7 +771,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
             </div>
           ) : null}
           {rows.length > 0 && (
-            <Pagination
+            <TablePagination
               forwardText={t('nextPage', 'Next page')}
               backwardText={t('previousPage', 'Previous page')}
               page={currentPage}

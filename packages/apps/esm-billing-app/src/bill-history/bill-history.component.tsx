@@ -4,7 +4,6 @@ import {
   DataTableSkeleton,
   InlineLoading,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -25,6 +24,7 @@ import {
   formatDate,
   launchWorkspace2,
   parseDate,
+  TablePagination,
   useConfig,
   usePagination,
   usePaginationInfo,
@@ -215,7 +215,7 @@ const BillHistory: React.FC<BillHistoryProps> = ({ patientUuid }) => {
           )}
         </DataTable>
         {paginated && (
-          <Pagination
+          <TablePagination
             forwardText={t('nextPage', 'Next page')}
             backwardText={t('previousPage', 'Previous page')}
             page={currentPage}

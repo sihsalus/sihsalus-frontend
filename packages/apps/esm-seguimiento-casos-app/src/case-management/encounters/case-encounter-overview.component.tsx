@@ -1,8 +1,9 @@
-import { ComboBox, DataTableSkeleton, Dropdown, Layer, Pagination, Tile } from '@carbon/react';
+import { ComboBox, DataTableSkeleton, Dropdown, Layer, Tile } from '@carbon/react';
 import {
   formatDate,
   showModal,
   showSnackbar,
+  TablePagination,
   useConfig,
   usePagination,
   userHasAccess,
@@ -225,7 +226,7 @@ const CaseEncounterOverviewComponent = ({ patientUuid }: CaseEncounterOverviewCo
             headers={genericTableHeader}
             rows={rows}
           />
-          <Pagination
+          <TablePagination
             page={currentPage}
             pageSize={pageSize}
             pageSizes={pageSizes}

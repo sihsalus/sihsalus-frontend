@@ -4,7 +4,6 @@ import {
   DataTableSkeleton,
   InlineLoading,
   Layer,
-  Pagination,
   Search,
   Tab,
   TabList,
@@ -30,6 +29,7 @@ import {
   PageHeader,
   PageHeaderContent,
   showSnackbar,
+  TablePagination,
   useLayoutType,
   usePagination,
 } from '@openmrs/esm-framework';
@@ -183,7 +183,7 @@ const ReferralTable: React.FC<ReferralTableProps> = ({ status }) => {
         </Tile>
       ) : null}
       {paginated ? (
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           page={currentPage}

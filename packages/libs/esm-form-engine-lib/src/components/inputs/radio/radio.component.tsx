@@ -58,22 +58,14 @@ const Radio: React.FC<FormFieldInputProps<string | number | null | undefined>> =
         >
           {field.questionOptions.answers
             .filter((answer) => !answer.isHidden)
-            .map((answer, index) => {
+            .map((answer) => {
               return (
                 <RadioButton
                   id={`${field.id}-${answer.label}`}
                   labelText={t(answer.label) ?? ''}
                   value={answer.concept}
-                  key={index}
-                  onClick={(e: React.MouseEvent<HTMLInputElement>) => {
-                    if (value && (e.target as HTMLInputElement).checked) {
-                      (e.target as HTMLInputElement).checked = false;
-                      e.preventDefault();
-                      handleChange(null);
-                    } else {
-                      handleChange(answer.concept);
-                    }
-                  }}
+                  key={answer.concept}
+                  onClick={value != null && value === answer.concept ? () => handleChange(null) : undefined}
                 />
               );
             })}

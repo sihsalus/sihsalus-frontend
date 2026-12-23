@@ -71,7 +71,8 @@ beforeEach(() => {
     const path = String(url).split('?')[0];
     if (path.endsWith('/encounter')) return readEncounters();
     if (path.endsWith('/obs')) return readControlNumbers();
-    if (path.endsWith(`/form/${form.uuid}`)) return { data: form } as ApiResponse;
+    if (path.endsWith(`/form/${form.uuid}`))
+      return { data: { ...form, display: 'CRED-057-SYNTHETIC FOLLOW-UP' } } as ApiResponse;
     throw new Error('Unexpected request in synthetic fixture');
   });
 });
@@ -98,32 +99,32 @@ it.each(['encounters', 'control numbers'])('waits for %s before offering a form'
   );
 });
 
-it.each([
-  'encounters',
-  'control numbers',
-])('blocks creation after a failed %s read and recovers on retry', async (failed) => {
-  const rejectRead = async () => {
-    throw new Error('Synthetic read failure');
-  };
-  if (failed === 'encounters') readEncounters = rejectRead;
-  else readControlNumbers = rejectRead;
-  renderSelector();
+it.each(['encounters', 'control numbers'])(
+  'blocks creation after a failed %s read and recovers on retry',
+  async (failed) => {
+    const rejectRead = async () => {
+      throw new Error('Synthetic read failure');
+    };
+    if (failed === 'encounters') readEncounters = rejectRead;
+    else readControlNumbers = rejectRead;
+    renderSelector();
 
-  const retry = await screen.findByRole('button', { name: 'Reintentar' });
-  expect(screen.queryByRole('table', { name: 'forms' })).not.toBeInTheDocument();
-  expect(screen.queryByText('Synthetic read failure')).not.toBeInTheDocument();
-  expect(launchWorkspace2).not.toHaveBeenCalled();
-  readEncounters = async () => response(encounters);
-  readControlNumbers = async () => response(controlNumbers);
-  await userEvent.click(retry);
-  await openForm();
-  await waitFor(() =>
-    expect(launchWorkspace2).toHaveBeenCalledWith(
-      formEntryWorkspace,
-      expect.objectContaining({ encounterUuid: 'control-one' }),
-    ),
-  );
-});
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.queryByRole('table', { name: 'forms' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Synthetic read failure')).not.toBeInTheDocument();
+    expect(launchWorkspace2).not.toHaveBeenCalled();
+    readEncounters = async () => response(encounters);
+    readControlNumbers = async () => response(controlNumbers);
+    await userEvent.click(retry);
+    await openForm();
+    await waitFor(() =>
+      expect(launchWorkspace2).toHaveBeenCalledWith(
+        formEntryWorkspace,
+        expect.objectContaining({ encounterUuid: 'control-one' }),
+      ),
+    );
+  },
+);
 
 it('reopens the selected historical control instead of the most recent control', async () => {
   renderSelector();
@@ -149,10 +150,13 @@ it('creates only after an empty read, then reopens the saved encounter before an
   await waitFor(() => expect(launchWorkspace2).toHaveBeenCalledOnce());
   const opened = vi.mocked(launchWorkspace2).mock.calls[0][1] as {
     encounterUuid: string;
+    form: { uuid: string; display: string };
     handlePostResponse: (encounter: { uuid: string }) => void;
     handleEncounterCreate: (encounter: { obs: unknown[] }) => { obs: unknown[] };
   };
   expect(opened.encounterUuid).toBe('');
+  // The panel keeps the title the user chose from the list.
+  expect(opened.form).toMatchObject({ uuid: form.uuid, display: form.display });
   expect(opened.handleEncounterCreate({ obs: [] }).obs).toEqual([{ concept: 'synthetic-control-number', value: 1 }]);
   await act(async () => opened.handlePostResponse({ uuid: 'saved-control-one' }));
   await userEvent.click(screen.getByText(form.display));

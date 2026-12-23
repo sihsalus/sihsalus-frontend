@@ -73,6 +73,7 @@ export { default as FormsSelectorWorkspace } from './forms-selector/forms-select
 export { default as FormsTable } from './forms-selector/forms-table.component';
 export type { CompletedFormInfo, Form } from './forms-selector/types';
 export * from './get-patient-uuid-from-url';
+export * from './laboratory';
 export * from './launchStartVisitPrompt';
 export * from './mother-child-relationships/mother-child-relationships.component';
 export * from './mother-child-relationships/mother-child-relationships.resource';

@@ -36,3 +36,5 @@ browserstackLocal: true
 consoleLogs: errors
 networkLogs: false
 testObservability: false
+# The SDK uploads the logs of the project unless it is told not to.
+disableAutoCaptureLogs: true

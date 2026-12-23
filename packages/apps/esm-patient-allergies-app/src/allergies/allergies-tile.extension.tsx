@@ -10,10 +10,21 @@ interface AllergyTileProps {
 
 const AllergyTile: React.FC<AllergyTileProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
-  const { allergies, isLoading } = useAllergies(patientUuid);
+  const { allergies, error, isLoading } = useAllergies(patientUuid);
 
   if (isLoading) {
     return <TagSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div role="alert">
+        <p className={styles.label}>{t('allergies', 'Allergies')}</p>
+        <p className={styles.content}>
+          {t('allergiesNotLoaded', 'Could not be loaded. Confirm with the patient before continuing')}
+        </p>
+      </div>
+    );
   }
 
   if (allergies?.length) {

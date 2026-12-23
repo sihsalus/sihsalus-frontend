@@ -13,13 +13,19 @@ import { ErrorState, useVisitOrOfflineVisit } from '@openmrs/esm-patient-common-
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import isToday from 'dayjs/plugin/isToday';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 dayjs.extend(isToday);
 dayjs.extend(duration);
 
-import { interpretBloodPressure, shouldShowBmi, useVitalsAndBiometrics, useVitalsConceptMetadata } from '../common';
+import {
+  getLatestMeasurements,
+  interpretBloodPressure,
+  shouldShowBmi,
+  useVitalsAndBiometrics,
+  useVitalsConceptMetadata,
+} from '../common';
 import { type ConfigObject } from '../config-schema';
 import { launchVitalsAndBiometricsForm as launchForm } from '../utils';
 import { isMuacApplicableAge } from '../vitals-biometrics-form/vitals-biometrics-form.utils';
@@ -50,7 +56,13 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
   const session = useSession();
   const canEdit = userHasAccess('app:hoja.clinica.signosVitales.editar', session?.user);
   const config = useConfig<ConfigObject>();
-  const { data: conceptUnits, conceptMetadata, conceptRangeMap, error: conceptsError } = useVitalsConceptMetadata();
+  const {
+    data: conceptUnits,
+    conceptMetadata,
+    conceptRangeMap,
+    error: conceptsError,
+    isLoading: isLoadingConcepts,
+  } = useVitalsConceptMetadata();
   const {
     data: vitals,
     isLoading,
@@ -58,27 +70,22 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
     error: vitalsError,
     getReferenceRange,
   } = useVitalsAndBiometrics(patientUuid, 'both');
-  const latestVitals = vitals?.[0];
-  const [showDetailsPanel, setShowDetailsPanel] = useState(false);
-  const toggleDetailsPanel = () => setShowDetailsPanel(!showDetailsPanel);
+  const vitalsOverdueThresholdHours = config.vitals.vitalsOverdueThresholdHours ?? 12;
+  const latestMeasurements = getLatestMeasurements(vitals, vitalsOverdueThresholdHours);
   const { currentVisit } = useVisitOrOfflineVisit(patientUuid);
 
-  const launchVitalsAndBiometricsForm = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation();
-      if (launchCustomVitalsForm) {
-        launchCustomVitalsForm();
-        return;
-      }
-      launchForm(visitContext && !visitContext.stopDatetime ? visitContext : currentVisit, config);
-    },
-    [config, currentVisit, launchCustomVitalsForm, visitContext],
-  );
+  const launchVitalsAndBiometricsForm = useCallback(() => {
+    if (launchCustomVitalsForm) {
+      launchCustomVitalsForm();
+      return;
+    }
+    launchForm(visitContext && !visitContext.stopDatetime ? visitContext : currentVisit, config);
+  }, [config, currentVisit, launchCustomVitalsForm, visitContext]);
 
   const showBmi = shouldShowBmi(patient, config.biometrics);
   const showMuac = patient?.birthDate ? isMuacApplicableAge(patient.birthDate) : true;
 
-  if (isLoading) {
+  if (isLoading || isLoadingConcepts) {
     return (
       <InlineLoading role="progressbar" className={styles.loading} description={`${t('loading', 'Loading')} ...`} />
     );
@@ -93,15 +100,15 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
     );
   }
 
-  if (latestVitals && Object.keys(latestVitals).length && conceptMetadata?.length) {
+  if (latestMeasurements) {
+    const { date, recordedAt, values } = latestMeasurements;
     const isActiveVisit = visitContext ? !visitContext.stopDatetime : Boolean(currentVisit?.uuid);
 
-    const vitalsOverdueThresholdHours = config.vitals.vitalsOverdueThresholdHours ?? 12;
-    const vitalsTakenTimeAgo = dayjs.duration(dayjs().diff(latestVitals?.date));
+    const vitalsTakenTimeAgo = dayjs.duration(dayjs().diff(date));
     const areVitalsOverdue = isActiveVisit && vitalsTakenTimeAgo.asHours() >= vitalsOverdueThresholdHours;
 
     const now = dayjs();
-    const vitalsOverdueDayCount = Math.round(dayjs.duration(now.diff(latestVitals?.date)).asDays());
+    const vitalsOverdueDayCount = Math.round(dayjs.duration(now.diff(date)).asDays());
     const hoursSinceVitalsTaken = Math.round(vitalsTakenTimeAgo.asHours());
 
     let overdueVitalsTagContent: React.ReactNode;
@@ -155,23 +162,10 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
 
     return (
       <div className={styles.container}>
-        <div
-          className={styles.vitalsHeader}
-          onClick={toggleDetailsPanel}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              toggleDetailsPanel();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-        >
+        <div className={styles.vitalsHeader}>
           <div className={styles.headerItems}>
             <span className={styles.heading}>{t('vitalsAndBiometrics', 'Vitals and biometrics')}</span>
-            <span className={styles.bodyText}>
-              {formatDate(parseDate(latestVitals?.date), { day: true, time: true })}
-            </span>
+            <span className={styles.bodyText}>{formatDate(parseDate(date), { day: true, time: true })}</span>
             {areVitalsOverdue ? (
               <Tag className={styles.tag} type="red">
                 <span className={styles.overdueIndicator}>{overdueVitalsTagContent}</span>
@@ -244,78 +238,84 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
           <div className={styles.row}>
             <VitalsHeaderItem
               interpretation={interpretBloodPressure(
-                latestVitals?.systolic,
-                latestVitals?.diastolic,
+                values.systolic,
+                values.diastolic,
                 config?.concepts,
                 conceptMetadata,
-                latestVitals?.systolicRenderInterpretation,
-                latestVitals?.diastolicRenderInterpretation,
+                values.systolicRenderInterpretation,
+                values.diastolicRenderInterpretation,
               )}
+              recordedAt={recordedAt.systolic}
               unitName={t('bp', 'BP')}
-              unitSymbol={(latestVitals?.systolic && conceptUnits.get(config.concepts.systolicBloodPressureUuid)) ?? ''}
-              value={`${latestVitals?.systolic ?? '--'} / ${latestVitals?.diastolic ?? '--'}`}
+              unitSymbol={(values.systolic && conceptUnits.get(config.concepts.systolicBloodPressureUuid)) ?? ''}
+              value={`${values.systolic ?? '--'} / ${values.diastolic ?? '--'}`}
             />
             <VitalsHeaderItem
-              interpretation={latestVitals?.pulseRenderInterpretation}
+              interpretation={values.pulseRenderInterpretation}
+              recordedAt={recordedAt.pulse}
               unitName={t('heartRate', 'Heart rate')}
-              unitSymbol={(latestVitals?.pulse && conceptUnits.get(config.concepts.pulseUuid)) ?? ''}
-              value={latestVitals?.pulse ?? '--'}
+              unitSymbol={(values.pulse && conceptUnits.get(config.concepts.pulseUuid)) ?? ''}
+              value={values.pulse ?? '--'}
             />
             <VitalsHeaderItem
-              interpretation={latestVitals?.respiratoryRateRenderInterpretation}
+              interpretation={values.respiratoryRateRenderInterpretation}
+              recordedAt={recordedAt.respiratoryRate}
               unitName={t('respiratoryRate', 'R. rate')}
-              unitSymbol={
-                (latestVitals?.respiratoryRate && conceptUnits.get(config.concepts.respiratoryRateUuid)) ?? ''
-              }
-              value={latestVitals?.respiratoryRate ?? '--'}
+              unitSymbol={(values.respiratoryRate && conceptUnits.get(config.concepts.respiratoryRateUuid)) ?? ''}
+              value={values.respiratoryRate ?? '--'}
             />
             <VitalsHeaderItem
-              interpretation={latestVitals?.spo2RenderInterpretation}
+              interpretation={values.spo2RenderInterpretation}
+              recordedAt={recordedAt.spo2}
               unitName={t('spo2', 'SpO2')}
-              unitSymbol={(latestVitals?.spo2 && conceptUnits.get(config.concepts.oxygenSaturationUuid)) ?? ''}
-              value={latestVitals?.spo2 ?? '--'}
+              unitSymbol={(values.spo2 && conceptUnits.get(config.concepts.oxygenSaturationUuid)) ?? ''}
+              value={values.spo2 ?? '--'}
             />
             <VitalsHeaderItem
-              interpretation={latestVitals?.temperatureRenderInterpretation}
+              interpretation={values.temperatureRenderInterpretation}
+              recordedAt={recordedAt.temperature}
               unitName={t('temperatureAbbreviated', 'Temp')}
-              unitSymbol={(latestVitals?.temperature && conceptUnits.get(config.concepts.temperatureUuid)) ?? ''}
-              value={latestVitals?.temperature ?? '--'}
+              unitSymbol={(values.temperature && conceptUnits.get(config.concepts.temperatureUuid)) ?? ''}
+              value={values.temperature ?? '--'}
             />
             <VitalsHeaderItem
+              recordedAt={recordedAt.weight}
               unitName={t('weight', 'Weight')}
-              unitSymbol={(latestVitals?.weight && conceptUnits.get(config.concepts.weightUuid)) ?? ''}
-              value={latestVitals?.weight ?? '--'}
+              unitSymbol={(values.weight && conceptUnits.get(config.concepts.weightUuid)) ?? ''}
+              value={values.weight ?? '--'}
             />
             <VitalsHeaderItem
+              recordedAt={recordedAt.height}
               unitName={t('height', 'Height')}
-              unitSymbol={(latestVitals?.height && conceptUnits.get(config.concepts.heightUuid)) ?? ''}
-              value={latestVitals?.height ?? '--'}
+              unitSymbol={(values.height && conceptUnits.get(config.concepts.heightUuid)) ?? ''}
+              value={values.height ?? '--'}
             />
             {showBmi && (
               <VitalsHeaderItem
+                recordedAt={recordedAt.bmi}
                 unitName={t('bmi', 'BMI')}
-                unitSymbol={(latestVitals?.bmi && config.biometrics['bmiUnit']) ?? ''}
-                value={latestVitals?.bmi ?? '--'}
+                unitSymbol={(values.bmi && config.biometrics['bmiUnit']) ?? ''}
+                value={values.bmi ?? '--'}
               />
             )}
-            {showMuac && latestVitals?.muac && (
+            {showMuac && values.muac && (
               <VitalsHeaderItem
+                recordedAt={recordedAt.muac}
                 unitName={t('muac', 'MUAC')}
-                unitSymbol={
-                  (latestVitals?.muac && conceptUnits.get(config.concepts.midUpperArmCircumferenceUuid)) ?? ''
-                }
-                value={latestVitals?.muac ?? '--'}
+                unitSymbol={(values.muac && conceptUnits.get(config.concepts.midUpperArmCircumferenceUuid)) ?? ''}
+                value={values.muac ?? '--'}
               />
             )}
-            {latestVitals?.abdominalCircumference && (
+            {values.abdominalCircumference && (
               <VitalsHeaderItem
-                interpretation={latestVitals.abdominalCircumferenceRenderInterpretation}
+                interpretation={values.abdominalCircumferenceRenderInterpretation}
+                recordedAt={recordedAt.abdominalCircumference}
                 unitName={t('abdominalCircumference', 'Abdominal circumference')}
                 unitSymbol={
                   conceptUnits.get(config.concepts.abdominalCircumferenceUuid) ??
                   config.biometrics.abdominalCircumferenceUnit
                 }
-                value={latestVitals.abdominalCircumference}
+                value={values.abdominalCircumference}
               />
             )}
           </div>
@@ -326,7 +326,7 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
 
   return (
     <div className={styles.emptyStateVitalsHeader}>
-      <div className={styles.container}>
+      <div>
         <span className={styles.heading}>{t('vitalsAndBiometrics', 'Vitals and biometrics')}</span>
         <span className={styles.bodyText}>{t('noDataRecorded', 'No data has been recorded for this patient')}</span>
       </div>

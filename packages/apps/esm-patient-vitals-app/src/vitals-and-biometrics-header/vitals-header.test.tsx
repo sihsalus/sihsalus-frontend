@@ -24,7 +24,7 @@ import {
   waitForLoadingToFinish,
 } from 'test-utils';
 
-import { invalidateCachedVitalsAndBiometrics, useVitalsAndBiometrics } from '../common';
+import { invalidateCachedVitalsAndBiometrics, useVitalsAndBiometrics, useVitalsConceptMetadata } from '../common';
 import { type ConfigObject, configSchema } from '../config-schema';
 import { patientVitalsBiometricsFormWorkspace } from '../constants';
 
@@ -40,6 +40,7 @@ const testProps = {
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 const mockLaunchPatientWorkspace = vi.mocked(launchPatientWorkspace);
 const mockUseVitalsAndBiometrics = vi.mocked(useVitalsAndBiometrics);
+const mockUseVitalsConceptMetadata = vi.mocked(useVitalsConceptMetadata);
 const mockUseWorkspaces = vi.mocked(useWorkspaces);
 const mockUseSession = vi.mocked(useSession);
 
@@ -60,11 +61,7 @@ vi.mock('../common', async () => {
 
   return {
     ...originalModule,
-    useVitalsConceptMetadata: vi.fn().mockImplementation(() => ({
-      data: mockConceptUnits,
-      conceptMetadata: mockConceptMetadata,
-      isLoading: false,
-    })),
+    useVitalsConceptMetadata: vi.fn(),
     useVitalsAndBiometrics: vi.fn(),
   };
 });
@@ -92,6 +89,11 @@ describe('VitalsHeader', () => {
     mockUseVitalsAndBiometrics.mockReturnValue({
       data: formattedVitals,
     } as ReturnType<typeof useVitalsAndBiometrics>);
+    mockUseVitalsConceptMetadata.mockReturnValue({
+      data: mockConceptUnits,
+      conceptMetadata: mockConceptMetadata,
+      isLoading: false,
+    } as ReturnType<typeof useVitalsConceptMetadata>);
   });
 
   it('renders an empty state view when there are no vitals data to show', async () => {
@@ -106,6 +108,19 @@ describe('VitalsHeader', () => {
     expect(screen.getByText(/vitals and biometrics/i)).toBeInTheDocument();
     expect(screen.getByText(/no data has been recorded for this patient/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /record vitals/i })).toBeInTheDocument();
+  });
+
+  it('does not say that there is no data while the units are loading', () => {
+    mockUseVitalsConceptMetadata.mockReturnValue({
+      data: new Map(),
+      conceptMetadata: undefined,
+      isLoading: true,
+    } as ReturnType<typeof useVitalsConceptMetadata>);
+
+    renderWithSwr(<VitalsHeader {...testProps} />);
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText(/no data has been recorded/i)).not.toBeInTheDocument();
   });
 
   it('renders the most recently recorded values in the vitals header', async () => {
@@ -133,6 +148,34 @@ describe('VitalsHeader', () => {
     expect(getByTextWithMarkup(/Weight\s*-\s*/i)).toBeInTheDocument();
     expect(getByTextWithMarkup(/MUAC\s*23\s*cm/i)).toBeInTheDocument();
     expect(getByTextWithMarkup(/these vitals are out of date/i)).toBeInTheDocument();
+  });
+
+  it('shows the temperature of triage after a growth control, with its time', async () => {
+    mockUseVitalsAndBiometrics.mockReturnValue({
+      data: [
+        { id: 'control', date: '2026-12-23T14:04:00.000Z', weight: 7.4, height: 66 },
+        { id: 'triage', date: '2026-12-23T13:40:00.000Z', temperature: 38.2 },
+      ],
+    } as ReturnType<typeof useVitalsAndBiometrics>);
+
+    renderWithSwr(<VitalsHeader {...testProps} />);
+
+    await waitForLoadingToFinish();
+
+    expect(getByTextWithMarkup(/Weight\s*7\.4\s*kg/i)).toBeInTheDocument();
+    expect(screen.getByText('38.2')).toBeInTheDocument();
+    const times = screen.getAllByRole('time');
+    expect(times.map((time) => time.getAttribute('datetime'))).toEqual(['2026-12-23T13:40:00.000Z']);
+  });
+
+  it('does not wrap its links and buttons in another button', async () => {
+    renderWithSwr(<VitalsHeader {...testProps} />);
+
+    await waitForLoadingToFinish();
+
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.querySelector('a, button')).toBeNull();
+    }
   });
 
   it('renders abdominal circumference in the vitals header when it is recorded', async () => {

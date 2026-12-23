@@ -1,6 +1,8 @@
 import { type FetchResponse, openmrsFetch } from '@openmrs/esm-framework';
 import { fetchAllOrders } from './fetchAllOrders';
 
+vi.mock('@openmrs/esm-framework', () => ({ openmrsFetch: vi.fn() }));
+
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const url = '/ws/rest/v1/order?orderTypes=order-type&v=custom:(uuid,concept:(uuid))&limit=100';
 const page = Array.from({ length: 100 }, (_, index) => ({ uuid: `order-${index}` }));

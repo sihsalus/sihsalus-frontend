@@ -15,6 +15,7 @@
 }
 
 .growthChartContainer {
+  container: growth-chart / inline-size;
   display: flex;
   margin: 0 layout.$spacing-05;
   flex-direction: row;
@@ -93,6 +94,22 @@
     border-bottom: none;
     border-left: layout.$spacing-01 solid $ui-03;
     margin-left: 0 !important;
+  }
+}
+
+// Carbon places the indicators beside the chart by window size. With a workspace open the window
+// is still wide but this card is not, so they go above the chart.
+@container growth-chart (width < 40rem) {
+  .growthArea {
+    :global(.cds--tabs.cds--tabs--vertical),
+    :global(.cds--tabs--vertical ~ .cds--tab-content) {
+      grid-column: 1 / -1;
+    }
+
+    :global(.cds--tabs.cds--tabs--vertical .cds--tabs__nav-item) {
+      block-size: auto;
+      min-block-size: 2.5rem;
+    }
   }
 }
 

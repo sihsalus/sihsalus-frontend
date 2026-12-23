@@ -1,16 +1,7 @@
-import {
-  Button,
-  InlineLoading,
-  InlineNotification,
-  StructuredListBody,
-  StructuredListCell,
-  StructuredListRow,
-  StructuredListWrapper,
-  Tag,
-} from '@carbon/react';
+import { Button, InlineNotification } from '@carbon/react';
 import { Add, Calendar } from '@carbon/react/icons';
 import { showSnackbar, useConfig, userHasAccess, useSession } from '@openmrs/esm-framework';
-import { CardHeader, useLaunchWorkspaceRequiringVisit } from '@openmrs/esm-patient-common-lib';
+import { useLaunchWorkspaceRequiringVisit } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,10 +9,11 @@ import type { ConfigObject } from '../../../config-schema';
 import { growthDevelopmentWritePrivileges } from '../../../constants';
 import { useCREDSchedule } from '../../../hooks/useCREDSchedule';
 import { useMutateAppointments } from '../../../ui/form/appointments-form.resource';
-import styles from '../../../ui/summary-card.scss';
+import { SummaryCard, type SummaryCardRow } from '../../../ui/summary-card.component';
 import { getCREDControlsToSchedule } from '../../../utils/cred-control-intervals';
 import { translateCredControlLabel } from '../../../utils/cred-label-translations';
 import { createCREDAppointments } from '../../common/cred-appointments.resource';
+import { CredControlStatus } from './cred-control-status.component';
 
 interface CredCheckupsProps {
   patientUuid: string;
@@ -54,22 +46,26 @@ const CredCheckups: React.FC<CredCheckupsProps> = ({ patientUuid }) => {
 
   const controlsToSchedule = useMemo(() => getCREDControlsToSchedule(nextDueControl), [nextDueControl]);
 
-  const scheduledControls = useMemo(() => controls.filter((c) => c.status === 'scheduled'), [controls]);
+  const otherAppointments = useMemo(
+    () =>
+      controls.filter(
+        ({ status, appointmentUuid }) => status === 'scheduled' && appointmentUuid !== nextDueControl?.appointmentUuid,
+      ),
+    [controls, nextDueControl?.appointmentUuid],
+  );
   const canRegisterNextControl = Boolean(
     nextDueControl &&
       (nextDueControl.controlNumber === 1 || !dayjs().isBefore(dayjs(nextDueControl.targetDate), 'day')),
   );
 
   const handleRegisterControl = useCallback(() => {
-    if (!canRegisterNextControl) return;
-
     launchControlWorkspace({
       workspaceTitle: t('newCredEncounter', 'Nuevo Control Crecimiento y Desarrollo'),
       patientUuid,
       control: nextDueControl,
       type: 'newControl',
     });
-  }, [canRegisterNextControl, launchControlWorkspace, nextDueControl, patientUuid, t]);
+  }, [launchControlWorkspace, nextDueControl, patientUuid, t]);
 
   const handleGenerateAppointments = useCallback(async () => {
     const serviceUuid = config.credScheduling?.appointmentServiceUuid;
@@ -91,15 +87,6 @@ const CredCheckups: React.FC<CredCheckupsProps> = ({ patientUuid }) => {
         title: t('locationError', 'Error de UPSS'),
         subtitle: t('noAppointmentLocationUuid', 'No se configuró la UPSS asistencial para las citas CRED.'),
         kind: 'error',
-      });
-      return;
-    }
-
-    if (controlsToSchedule.length === 0) {
-      showSnackbar({
-        title: t('noControlsToSchedule', 'Sin controles pendientes'),
-        subtitle: t('allControlsScheduled', 'No hay controles pendientes para programar.'),
-        kind: 'info',
       });
       return;
     }
@@ -145,140 +132,80 @@ const CredCheckups: React.FC<CredCheckupsProps> = ({ patientUuid }) => {
     }
   }, [config, controlsToSchedule, patientUuid, mutateAppointments, t]);
 
-  if (isLoading)
-    return <InlineLoading description={t('loadingSchedule', 'Cargando calendario Crecimiento y Desarrollo...')} />;
-  if (error) return <InlineNotification kind="error" title={t('errorLoadingSchedule', 'Error cargando calendario')} />;
+  const rows: SummaryCardRow[] = [
+    {
+      id: 'progress',
+      label: t('controlsProgress', 'Avance'),
+      value: t('completedOf', '{{completed}} de {{total}} realizados', {
+        completed: completedCount,
+        total: totalCount,
+      }),
+    },
+  ];
+  if (nextDueControl) {
+    rows.unshift(
+      {
+        id: 'next',
+        label: t('nextDueControl', 'Próximo control'),
+        value: t('credRecordedControlNumber', 'Control {{number}}', { number: nextDueControl.controlNumber }),
+      },
+      {
+        id: 'date',
+        label:
+          nextDueControl.controlNumber === 1
+            ? t('recommendedControlDate', 'Fecha recomendada')
+            : t('minimumControlDate', 'Fecha mínima'),
+        value: dayjs(nextDueControl.targetDate).format('DD/MM/YYYY'),
+      },
+      ...(nextDueControl.appointmentDate
+        ? [
+            {
+              id: 'appointment',
+              label: t('appointmentDate', 'Fecha de cita'),
+              value: dayjs(nextDueControl.appointmentDate).format('DD/MM/YYYY'),
+            },
+          ]
+        : []),
+    );
+  }
+  rows.push(
+    ...otherAppointments.map(({ controlNumber, label, appointmentDate }) => ({
+      id: `appointment-${controlNumber}`,
+      label: t('appointmentForAge', 'Cita del control: {{age}}', { age: translateCredControlLabel(t, label) }),
+      value: dayjs(appointmentDate).format('DD/MM/YYYY'),
+    })),
+  );
+
+  // Only the step that can be taken today is offered; a disabled button would not say why.
+  const action = !canEdit ? null : canRegisterNextControl ? (
+    <Button kind="ghost" size="sm" renderIcon={Add} onClick={handleRegisterControl}>
+      {t('registerControl', 'Registrar control')}
+    </Button>
+  ) : controlsToSchedule.length > 0 ? (
+    <Button kind="ghost" size="sm" renderIcon={Calendar} onClick={handleGenerateAppointments} disabled={isGenerating}>
+      {isGenerating ? t('generatingAppointments', 'Generando citas...') : t('generateAppointments', 'Generar cita')}
+    </Button>
+  ) : null;
 
   return (
-    <div className={styles.widgetCard}>
-      <CardHeader title={t('credCheckups', 'Controles de crecimiento y desarrollo')}>
-        <div className={styles.headerActions}>
-          {nextDueControl?.status === 'overdue' && (
-            <Tag type="red" size="sm">
-              {t('statusOverdue', 'Vencido')}
-            </Tag>
-          )}
-          {nextDueControl?.status === 'pending' && (
-            <Tag type="green" size="sm">
-              {t('statusPending', 'Pendiente')}
-            </Tag>
-          )}
-          {nextDueControl?.status === 'scheduled' && (
-            <Tag type="blue" size="sm">
-              {t('statusScheduled', 'Programado')}
-            </Tag>
-          )}
-          {nextDueControl?.status === 'future' && (
-            <Tag type="gray" size="sm">
-              {t('statusFuture', 'Futuro')}
-            </Tag>
-          )}
-          {canEdit && nextDueControl && (
-            <Button
-              kind="ghost"
-              size="sm"
-              renderIcon={Add}
-              onClick={handleRegisterControl}
-              disabled={!canRegisterNextControl}
-            >
-              {t('registerControl', 'Registrar control')}
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <div className={styles.container}>
-        {missingNeonatalDischarge && (
+    <SummaryCard
+      title={t('credCheckups', 'Controles de crecimiento y desarrollo')}
+      isLoading={isLoading}
+      error={error}
+      status={nextDueControl && <CredControlStatus status={nextDueControl.status} />}
+      action={action}
+      notice={
+        missingNeonatalDischarge && (
           <InlineNotification
             kind="warning"
             lowContrast
             hideCloseButton
             title={t(neonatalValidationMessage ?? 'neonatalDischargeRequired')}
           />
-        )}
-        {nextDueControl && (
-          <StructuredListWrapper isCondensed>
-            <StructuredListBody>
-              <StructuredListRow>
-                <StructuredListCell className={styles.label}>
-                  {t('nextDueControl', 'Próximo control')}
-                </StructuredListCell>
-                <StructuredListCell className={styles.value}>
-                  {t('credRecordedControlNumber', 'Control {{number}}', { number: nextDueControl.controlNumber })}
-                </StructuredListCell>
-              </StructuredListRow>
-              <StructuredListRow>
-                <StructuredListCell className={styles.label}>
-                  {nextDueControl.controlNumber === 1
-                    ? t('recommendedControlDate', 'Fecha recomendada')
-                    : t('minimumControlDate', 'Fecha mínima')}
-                </StructuredListCell>
-                <StructuredListCell className={styles.value}>
-                  {dayjs(nextDueControl.targetDate).format('DD/MM/YYYY')}
-                </StructuredListCell>
-              </StructuredListRow>
-              {nextDueControl.appointmentDate && (
-                <StructuredListRow>
-                  <StructuredListCell className={styles.label}>
-                    {t('appointmentDate', 'Fecha de cita')}
-                  </StructuredListCell>
-                  <StructuredListCell className={styles.value}>
-                    {dayjs(nextDueControl.appointmentDate).format('DD/MM/YYYY')}
-                  </StructuredListCell>
-                </StructuredListRow>
-              )}
-            </StructuredListBody>
-          </StructuredListWrapper>
-        )}
-
-        {/* Scheduled controls */}
-        {scheduledControls.length > 0 && (
-          <>
-            <div className={styles.sectionTitle}>
-              {t('scheduledControls', 'Citas programadas')} ({scheduledControls.length})
-            </div>
-            {scheduledControls.map((control) => (
-              <div key={control.controlNumber} className={styles.summaryRow}>
-                <span>
-                  {t('idealAgeSlot', 'Edad programada')}: {translateCredControlLabel(t, control.label)}
-                </span>
-                <span className={styles.value}>
-                  {control.appointmentDate ? dayjs(control.appointmentDate).format('DD/MM/YYYY') : ''}
-                </span>
-                <Tag type="blue">{t('statusScheduled', 'Programado')}</Tag>
-              </div>
-            ))}
-          </>
-        )}
-
-        {/* Progress summary */}
-        <div className={styles.sectionTitle}>{t('progressSummary', 'Resumen')}</div>
-        <div className={styles.summaryRow}>
-          <span>
-            {t('completedOf', '{{completed}} de {{total}} controles', {
-              completed: completedCount,
-              total: totalCount,
-            })}
-          </span>
-        </div>
-
-        {/* Generate appointments button */}
-        {canEdit && (
-          <div className={styles.generateSection}>
-            <Button
-              kind="ghost"
-              size="sm"
-              renderIcon={Calendar}
-              onClick={handleGenerateAppointments}
-              disabled={isGenerating || controlsToSchedule.length === 0}
-            >
-              {isGenerating
-                ? t('generatingAppointments', 'Generando citas...')
-                : t('generateAppointments', 'Generar cita')}
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
+        )
+      }
+      rows={rows}
+    />
   );
 };
 

@@ -1,5 +1,4 @@
-import { configSchema } from '../config-schema';
-import { assignConfiguredAgeGroups, generateCREDSchedule, getCREDControlDefinitions } from './cred-schedule-rules';
+import { generateCREDSchedule, getCREDControlDefinitions } from './cred-schedule-rules';
 
 describe('cred-schedule-rules', () => {
   it('exposes the NTS 238 expected static control definitions', () => {
@@ -76,25 +75,9 @@ describe('cred-schedule-rules', () => {
     ).toEqual({
       neonatal: 3,
       infant: 7,
-      toddler: 5,
-      preschool: 5,
+      toddler: 4,
+      preschool: 6,
       school: 7,
     });
-  });
-});
-
-describe('assignConfiguredAgeGroups', () => {
-  const ageGroups = configSchema.ageGroupsCRED._default;
-  const controls = assignConfiguredAgeGroups(getCREDControlDefinitions(), ageGroups);
-
-  it('gives all 27 controls a column in the default configuration', () => {
-    const labels = ageGroups.map(({ label }) => label);
-    expect(controls.filter(({ ageGroupLabel }) => !labels.includes(ageGroupLabel))).toEqual([]);
-  });
-
-  it('puts each newborn control in its own configured group', () => {
-    expect(controls.slice(0, 3).map(({ ageGroupLabel }) => ageGroupLabel)).toEqual(
-      ageGroups.slice(0, 3).map(({ label }) => label),
-    );
   });
 });

@@ -37,7 +37,6 @@ function RelationshipRecords({
   return (
     <Tile>
       <h5>{title}</h5>
-      <p>{t('motherChildRelationshipHelp')}</p>
       {error || invalidResponse ? (
         <InlineNotification
           kind="error"
@@ -49,21 +48,24 @@ function RelationshipRecords({
       ) : isLoading || data === undefined ? (
         <InlineLoading description={t('motherChildRelationshipLoading')} />
       ) : relatives.size ? (
-        <UnorderedList>
-          {Array.from(relatives.values()).map(({ uuid, display }) => {
-            const name = display?.trim() || t('motherChildNameUnavailable');
-            return (
-              <ListItem key={uuid}>
-                <Link
-                  href={`${window.getOpenmrsSpaBase()}patient/${encodeURIComponent(uuid)}/chart`}
-                  aria-label={t('motherChildOpenChart', { name })}
-                >
-                  {name}
-                </Link>
-              </ListItem>
-            );
-          })}
-        </UnorderedList>
+        <>
+          <p>{t('motherChildRelationshipHelp')}</p>
+          <UnorderedList>
+            {Array.from(relatives.values()).map(({ uuid, display }) => {
+              const name = display?.trim() || t('motherChildNameUnavailable');
+              return (
+                <ListItem key={uuid}>
+                  <Link
+                    href={`${window.getOpenmrsSpaBase()}patient/${encodeURIComponent(uuid)}/chart`}
+                    aria-label={t('motherChildOpenChart', { name })}
+                  >
+                    {name}
+                  </Link>
+                </ListItem>
+              );
+            })}
+          </UnorderedList>
+        </>
       ) : (
         <p>{t(patientRole === 'mother' ? 'motherChildNoLinkedChildren' : 'motherChildNoLinkedMother')}</p>
       )}

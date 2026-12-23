@@ -1,4 +1,4 @@
-import { Button, InlineLoading, InlineNotification } from '@carbon/react';
+import { Accordion, AccordionItem, Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { ArrowRight, DocumentMultiple_01, Report, Time } from '@carbon/react/icons';
 import {
   ExtensionSlot,
@@ -17,7 +17,7 @@ import {
   usePatientEnrollment,
 } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege, UnauthorizedState } from '@sihsalus/esm-rbac';
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   growthDevelopmentPrivilege,
@@ -29,10 +29,12 @@ import { neonatalCareDashboardMeta, wellChildCareNavGroup } from '../dashboard.m
 import ChildMedicalHistory from '../ui/conditions-filter/conditions-overview.component';
 import AnemiaScreening from './components/anemia-screening/anemia-screening.component';
 import CredControlsMatrix from './components/cred-controls-timeline/cred-matrix.component';
+import DevelopmentOverview from './components/development-overview/development-overview.component';
 import PregnancyBirthTable from './components/neonatal-register/detalles-embarazo/pregnancy-table.component';
 import BirthDataTable from './components/neonatal-register/detalles-nacimiento/birth-date.component';
 import ScreeningIndicators from './components/screening/screening-indicators.component';
 import SupplementationTracker from './components/supplementation/supplementation-tracker.component';
+import TpedReferenceWidget from './components/test-peruano/tped-reference-widget.component';
 import styles from './integrated-cred-dashboard.scss';
 import IntegratedCredSummary from './integrated-cred-summary.component';
 import { canReadIntegratedCred, type IntegratedCredSectionId, integratedCredSections } from './integrated-cred-tabs';
@@ -50,7 +52,6 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
   const { t } = useTranslation(translationNamespace);
   const session = useSession();
   const isOnline = useConnectivity();
-  const [selectedTabId, setSelectedTabId] = useState('overview');
   const canRead = (privilege: string) => userHasAccess(privilege, session?.user);
   const sections = integratedCredSections.filter(({ readPrivileges }) => readPrivileges.some(canRead));
   const launchControl = useLaunchWorkspaceRequiringVisit<{
@@ -85,6 +86,7 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
       <RequirePrivilege privilege={growthDevelopmentPrivilege}>
         <div className={styles.panel}>
           <CredControlsMatrix patientUuid={patientUuid} />
+          <ScreeningIndicators patientUuid={patientUuid} />
           {isOnline && (
             <RequirePrivilege privilege="app:hoja.clinica.odontologia" hideUnauthorized>
               <Button
@@ -106,28 +108,36 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
     growth: (
       <div className={styles.panel}>
         {canRead(growthDevelopmentPrivilege) && (
-          <>
-            <Suspense fallback={<InlineLoading description={t('credLoadingGrowth')} />}>
-              <GrowthChartOverview patient={patient} patientUuid={patientUuid} />
-            </Suspense>
-            <p className={styles.description}>{t('credGrowthReference')}</p>
-          </>
+          <Suspense fallback={<InlineLoading description={t('credLoadingGrowth')} />}>
+            <GrowthChartOverview patient={patient} patientUuid={patientUuid} />
+          </Suspense>
         )}
         <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
-          <ExtensionSlot name="child-nutrition-assessment-slot" state={state} />
-          <ExtensionSlot name="child-nutrition-counseling-slot" state={state} />
-          <AnemiaScreening patientUuid={patientUuid} />
-          <SupplementationTracker patientUuid={patientUuid} />
-          <ScreeningIndicators patientUuid={patientUuid} />
+          <div className={styles.cards}>
+            <ExtensionSlot name="child-nutrition-assessment-slot" state={state} />
+            <ExtensionSlot name="child-nutrition-counseling-slot" state={state} />
+            <ExtensionSlot name="child-nutrition-followup-slot" state={state} />
+            <AnemiaScreening patientUuid={patientUuid} />
+            <SupplementationTracker patientUuid={patientUuid} />
+          </div>
         </RequirePrivilege>
       </div>
     ),
     development: (
       <RequirePrivilege privilege={growthDevelopmentPrivilege}>
         <div className={styles.panel}>
-          <ExtensionSlot name="cred-development-slot" state={state} />
-          <ExtensionSlot name="early-stimulation-sessions-slot" state={state} />
-          <ExtensionSlot name="early-stimulation-counseling-slot" state={state} />
+          <DevelopmentOverview patientUuid={patientUuid} />
+          <div className={styles.cards}>
+            <ExtensionSlot name="early-stimulation-sessions-slot" state={state} />
+            <ExtensionSlot name="early-stimulation-followup-slot" state={state} />
+            <ExtensionSlot name="early-stimulation-counseling-slot" state={state} />
+          </div>
+          {/* NTS 238 replaced this test with Huanca and EDI, so it stays closed and for reference only. */}
+          <Accordion>
+            <AccordionItem title={t('tpedHistoricalReference', 'Test Peruano (TPED): referencia histórica')}>
+              <TpedReferenceWidget patientUuid={patientUuid} />
+            </AccordionItem>
+          </Accordion>
         </div>
       </RequirePrivilege>
     ),
@@ -139,26 +149,13 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
         </div>
       </RequirePrivilege>
     ),
-    followup: (
-      <div className={styles.panel}>
-        <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
-          <ExtensionSlot name="cred-schedule-slot" state={state} />
-        </RequirePrivilege>
-        <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
-          <ExtensionSlot name="child-nutrition-followup-slot" state={state} />
-        </RequirePrivilege>
-        <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
-          <ExtensionSlot name="early-stimulation-followup-slot" state={state} />
-        </RequirePrivilege>
-      </div>
-    ),
   };
   const tabs: TabConfig[] = [
     {
       id: 'overview',
       labelKey: 'credOverviewTab',
       icon: Report,
-      content: <IntegratedCredSummary patientUuid={patientUuid} sections={sections} onNavigate={setSelectedTabId} />,
+      content: <IntegratedCredSummary patientUuid={patientUuid} />,
     },
     ...sections.map(({ id, labelKey, icon }) => ({
       id,
@@ -176,8 +173,6 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
       tabs={tabs}
       ariaLabelKey="credIntegratedTabs"
       translationNamespace={translationNamespace}
-      selectedTabId={tabs.some(({ id }) => id === selectedTabId) ? selectedTabId : 'overview'}
-      onTabChange={setSelectedTabId}
       mountActiveTabOnly
       headerActions={
         <div className={styles.actions}>

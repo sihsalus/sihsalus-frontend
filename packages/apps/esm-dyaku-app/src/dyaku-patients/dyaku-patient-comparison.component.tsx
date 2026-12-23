@@ -156,7 +156,7 @@ const DyakuPatientComparison: React.FC<DyakuPatientComparisonProps> = ({
             title={t('localLookupProblem', 'It could not be compared with SIH.SALUS')}
           />
           {localProblem === 'syncIdentityAmbiguous' ? (
-            <ConfigurableLink className={styles.link} to={`\${openmrsSpaBase}/search?query=${dni}`}>
+            <ConfigurableLink className={styles.link} to={`\${openmrsSpaBase}/search?query=${encodeURIComponent(dni)}`}>
               {t('findInSihsalus', 'Find in SIH.SALUS')}
             </ConfigurableLink>
           ) : (

@@ -884,7 +884,8 @@ window.headerStyles = header;`,
   await page.setContent(
     '<div id="omrs-apps-container"><main style="display: grid; flex: 1">' +
       '<div id="header"><div id="content"><svg width="80" height="80"></svg>' +
-      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div></main></div>',
+      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div></main></div>' +
+      '<div class="omrs-snackbars-container"><div>Paciente registrado</div></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
     await page.addStyleTag({ path: path.join(outputPath, asset) });
@@ -942,6 +943,8 @@ window.headerStyles = header;`,
       );
       assert.ok(text.x + text.width <= width, `the title fits at ${width}px`);
     }
+    const notices = await page.locator('.omrs-snackbars-container').boundingBox();
+    assert.ok(notices.x >= 0 && notices.x + notices.width <= width, `the notices fit at ${width}px`);
   }
 });
 

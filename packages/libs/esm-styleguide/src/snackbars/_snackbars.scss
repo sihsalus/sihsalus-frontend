@@ -4,6 +4,7 @@
   z-index: 9001;
   position: fixed;
   width: 20rem;
+  max-width: calc(100vw - 2 * layout.$spacing-05);
   bottom: layout.$spacing-05;
   left: layout.$spacing-05;
   gap: layout.$spacing-03;

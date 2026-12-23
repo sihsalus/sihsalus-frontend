@@ -24,6 +24,14 @@ const patched = {
 // and the day the acceptance ends. Any other advisory, version or package, and
 // any finding after that day, fails as before.
 const acceptedRisks = {
+  domutils: {
+    version: "2.8.0",
+    until: "2027-02-01",
+    reason:
+      "Only html-webpack-plugin uses it, through pretty-error and renderkid, to " +
+      "format build errors in Node. The fix is 4.1.0, outside their ranges.",
+    advisories: ["GHSA-42h4-gpjh-8xhf", "GHSA-67qx-9g9r-35qr"],
+  },
   tar: {
     version: "7.5.24",
     until: "2027-02-01",

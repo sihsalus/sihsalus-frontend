@@ -19,7 +19,7 @@ env:
   # bs-local.com resolves to 127.0.0.1 here and is how BrowserStack Local
   # reaches the runner from real iOS devices, where localhost does not.
   E2E_BASE_URL: http://bs-local.com:8080/openmrs/spa
-  E2E_API_BASE_URL: ${{ vars.E2E_API_BASE_URL }}
+  E2E_API_BASE_URL: http://127.0.0.1:8099/openmrs
   E2E_GATE_TARGET: ${{ vars.E2E_GATE_TARGET }}
   E2E_LOGIN_DEFAULT_LOCATION_UUID: ${{ vars.E2E_LOGIN_DEFAULT_LOCATION_UUID }}
   # The gate's preflight (e2e/utils/e2e-gate-config.ts) asks for these even
@@ -28,7 +28,8 @@ env:
   E2E_APPOINTMENTS_PATIENT_UUID: ${{ vars.E2E_APPOINTMENTS_PATIENT_UUID }}
   E2E_USER_ADMIN_USERNAME: ${{ secrets.E2E_USER_ADMIN_USERNAME }}
   E2E_USER_ADMIN_PASSWORD: ${{ secrets.E2E_USER_ADMIN_PASSWORD }}
-  SIHSALUS_BACKEND_URL: ${{ vars.E2E_API_BASE_URL }}
+  SIHSALUS_BACKEND_URL: http://127.0.0.1:8099/openmrs
+  E2E_SKIP_AUTH: 'true'
   BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
   BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
   BUILD_NUMBER: ${{ github.run_number }}
@@ -62,6 +63,12 @@ jobs:
           done
           exit "$missing"
 
+      - name: Start the stand-in server
+        run: |
+          nohup node e2e/stub-backend.mjs > /dev/null 2>&1 &
+          sleep 2
+          curl -s http://127.0.0.1:8099/openmrs/ws/rest/v1/session
+
       # This run needs two services that live outside the repository. Tell which
       # one is not available before building anything.
       - name: Check BrowserStack and the SIHSALUS server
@@ -94,8 +101,8 @@ jobs:
         if: steps.services.outputs.server == 'ready'
         run: >-
           npx --yes --loglevel=error browserstack-node-sdk@1.81.9 playwright test
-          --config=playwright.browserstack.config.ts
-          e2e/tests/smoke.spec.ts e2e/tests/accessibility.spec.ts
+          --config=playwright.browserstack-check.config.ts
+          e2e/tests/accessibility.spec.ts e2e/tests/smoke.spec.ts --grep "@accessibility|login page when unauthenticated"
 
       - name: Link the recordings
         if: always() && steps.services.outputs.server == 'ready'

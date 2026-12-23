@@ -68,7 +68,7 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
         </RequirePrivilege>
         <RequirePrivilege privilege={neonatalCarePrivilege} hideUnauthorized>
           <Button
-            className={styles.formAction}
+            className={styles.sectionLink}
             kind="ghost"
             renderIcon={ArrowRight}
             onClick={() =>
@@ -90,6 +90,7 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
           {isOnline && (
             <RequirePrivilege privilege="app:hoja.clinica.odontologia" hideUnauthorized>
               <Button
+                className={styles.sectionLink}
                 kind="ghost"
                 renderIcon={ArrowRight}
                 onClick={() =>

@@ -17,7 +17,7 @@
     padding: layout.$spacing-04 layout.$spacing-05;
 
     > h4 {
-      flex: 1 1 12rem;
+      flex: 1 1 7rem;
       min-inline-size: 0;
     }
   }
@@ -25,8 +25,15 @@
 
 .container {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: layout.$spacing-04;
   padding: 0 layout.$spacing-05 layout.$spacing-05;
+
+  // Carbon cuts this label at one line, which hides the amounts on a phone.
+  :global(.cds--progress-bar__label-text) {
+    overflow: visible;
+    white-space: normal;
+  }
 }
 
 .rows {
@@ -67,9 +74,17 @@
 }
 
 // A third cell, when the row has its own action, takes only the width it needs.
+// The rows share their columns, so the values line up even if the actions differ in width.
 @container cred-card (width >= 26rem) {
+  .rows {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    column-gap: layout.$spacing-05;
+  }
+
   .row {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-auto-flow: column;
+    grid-template-columns: subgrid;
   }
 }

@@ -13,6 +13,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { growthDevelopmentWritePrivileges, neonatalCareWritePrivileges } from '../../constants';
 import { getSafePatientName } from '../../utils/utils';
+import cardStyles from '../summary-card.scss';
 import GrowthChart from './growth-chart.component';
 import styles from './growth-chart-overview.scss';
 import { useBiometrics } from './hooks/useBiometrics';
@@ -87,7 +88,7 @@ const GrowthChartOverview: React.FC<GrowthChartProps> = ({ patient, patientUuid 
 
   if (data?.length) {
     return (
-      <div className={styles.widgetCard}>
+      <div className={cardStyles.widgetCard}>
         <CardHeader title={headerTitle}>
           <div className={styles.clinicalDataHeaderActionItems}>
             <ContentSwitcher

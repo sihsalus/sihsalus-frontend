@@ -20,6 +20,8 @@
   gap: layout.$spacing-05;
 }
 
-.formAction {
+// Links to other sections: one line when they fit, and never wider than the panel.
+.sectionLink {
   align-self: flex-start;
+  max-inline-size: 100%;
 }

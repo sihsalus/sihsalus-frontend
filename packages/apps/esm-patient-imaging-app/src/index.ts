@@ -47,6 +47,7 @@ export const addNewRequestWorkspace = getAsyncLifecycle(
   options,
 );
 
+// t('scheduleExamTitle', 'Schedule exam')
 export const addNewProcedureStepWorkspace = getAsyncLifecycle(
   () => import('./imaging/worklist/add-procedureStep-form.workspace'),
   options,

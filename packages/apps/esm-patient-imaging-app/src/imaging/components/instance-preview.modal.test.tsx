@@ -6,14 +6,6 @@ import { showSnackbar } from '@openmrs/esm-framework';
 import { act } from '@testing-library/react';
 import * as api from '../../api';
 
-const mockT = (_key: string, defaultValue: string) => defaultValue;
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: mockT,
-  }),
-}));
-
 vi.mock('../../api');
 vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
@@ -26,7 +18,7 @@ describe('InstancePreviewModal', () => {
     closeInstancePreviewModal: closeMock,
     studyId: 1,
     orthancInstanceUID: 'UID123',
-    instancePosition: '1 of 10',
+    imageName: 'Image 3',
   };
 
   const setup = () => render(<InstancePreviewModal {...defaultProps} />);
@@ -51,7 +43,7 @@ describe('InstancePreviewModal', () => {
     });
 
     expect(screen.getByText(/Loading image/i)).toBeInTheDocument();
-    expect(screen.getByText(/Instance position: 1 of 10/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Image 3' })).toBeInTheDocument();
   });
 
   it('renders image after successful fetch', async () => {
@@ -63,7 +55,7 @@ describe('InstancePreviewModal', () => {
     setup();
 
     await waitFor(() => {
-      const img = screen.getByRole('img', { hidden: true }) as HTMLImageElement;
+      const img = screen.getByRole('img', { name: 'Image 3' }) as HTMLImageElement;
       expect(img).toBeInTheDocument();
       expect((img as HTMLImageElement).src).toContain('blob:mock-url');
     });
@@ -79,7 +71,7 @@ describe('InstancePreviewModal', () => {
       expect(showSnackbar).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: 'error',
-          title: 'An error occurred while retrieving the instance preview',
+          title: 'The image could not be shown',
           subtitle: 'The operation could not be completed. Refresh and check the result before trying again.',
         }),
       );
@@ -96,7 +88,7 @@ describe('InstancePreviewModal', () => {
 
     // wait for the imageData update
     await waitFor(() => {
-      const img = screen.getByRole('img') as HTMLImageElement;
+      const img = screen.getByRole('img', { name: 'Image 3' }) as HTMLImageElement;
       expect(img).toBeInTheDocument();
       expect(img.src).toContain('blob:mock-url');
     });

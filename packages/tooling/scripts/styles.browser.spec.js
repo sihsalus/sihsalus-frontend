@@ -1586,15 +1586,13 @@ test('a saved close refreshes observations across independently bundled microfro
     import React from 'react';
     import { createRoot } from 'react-dom/client';
     import { SWRConfig } from 'swr';
-    import { initCache } from 'swr/_internal';
-    const cache = new Map(); initCache(cache);
     window.mountReaders = async () => {
       await __webpack_init_sharing__('default');
       for (const name of ['reader', 'saver']) {
         await window[name].init(__webpack_share_scopes__.default);
         const component = (await window[name].get('./start'))().default;
         createRoot(document.getElementById(name)).render(React.createElement(SWRConfig,
-          {value:{provider:()=>cache,revalidateOnFocus:false,shouldRetryOnError:false}}, React.createElement(component)));
+          {value:{revalidateOnFocus:false,shouldRetryOnError:false}}, React.createElement(component)));
       }
     };
     window.hostReady = true;
@@ -1630,13 +1628,17 @@ test('a saved close refreshes observations across independently bundled microfro
   await writeFile(
     path.join(fixture, 'saver.js'),
     `
-    import React from 'react'; import {useSWRConfig} from 'swr';
+    import React from 'react'; import {mutate as importedMutate, useSWRConfig} from 'swr';
     import {invalidateVisitAndEncounterData} from ${JSON.stringify(helper)};
     export default function Saver() {
       const {mutate,cache}=useSWRConfig();
-      return React.createElement('button', {onClick:()=>{
-        window.saved=true; invalidateVisitAndEncounterData(mutate,'synthetic-child',cache);
-      }}, 'Confirmed synthetic save');
+      return React.createElement('div', null,
+        React.createElement('button', {onClick:()=>{
+          window.saved=true; invalidateVisitAndEncounterData(mutate,'synthetic-child',cache);
+        }}, 'Confirmed synthetic save'),
+        React.createElement('button', {onClick:()=>{
+          void importedMutate((key) => key === '/ws/rest/v1/concept/stimulation');
+        }}, 'Refresh metadata'));
     }
   `,
   );
@@ -1743,5 +1745,9 @@ test('a saved close refreshes observations across independently bundled microfro
   )) {
     assert.equal(after[key], before[key], `${key} is not revalidated`);
   }
+  // Modules also import `mutate` from `swr`: it has to reach what another module shows.
+  await page.getByRole('button', { name: 'Refresh metadata' }).click();
+  await expect(page.getByLabel('metadata')).toHaveText('1');
+  await expect(page.getByLabel('other patient')).toHaveText('0');
   assert.deepEqual(errors, []);
 });

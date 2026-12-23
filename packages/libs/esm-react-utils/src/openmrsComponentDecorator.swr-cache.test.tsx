@@ -1,8 +1,8 @@
-import React, { useReducer, useState } from 'react';
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import useSWR from 'swr';
+import React, { useReducer, useState } from 'react';
+import useSWR, { mutate } from 'swr';
+import { describe, expect, it } from 'vitest';
 import { openmrsComponentDecorator } from './openmrsComponentDecorator';
 
 // Regression test for the shared-SWR-cache lifecycle crash: every decorated
@@ -94,5 +94,25 @@ describe('openmrsComponentDecorator shared SWR cache lifecycle', () => {
 
     render(<DecoratedConsumer />);
     expect(await screen.findByText('consumer:shared-value')).toBeInTheDocument();
+  });
+
+  // Many modules import `mutate` from `swr` to refresh their lists after saving. It only reaches
+  // SWR's default cache.
+  it('obeys the mutate function that modules import from swr', async () => {
+    const key = 'swr-cache-imported-mutate-test';
+    let orders = 'one order';
+    const List = decorate('List', () => {
+      const { data } = useSWR(key, () => Promise.resolve(orders));
+      return <span>{data}</span>;
+    });
+
+    render(<List />);
+    expect(await screen.findByText('one order')).toBeInTheDocument();
+
+    orders = 'two orders';
+    await act(async () => {
+      await mutate((cachedKey) => cachedKey === key);
+    });
+    expect(screen.getByText('two orders')).toBeInTheDocument();
   });
 });

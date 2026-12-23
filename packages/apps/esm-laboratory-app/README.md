@@ -34,14 +34,23 @@ result with matching patient, encounter, order and concept. Nested active panel
 members preserve their recorded values and comments; zero is a result. Missing
 results, read failures and inconsistent associations block the entire report.
 The preview has no write operations and does not print supplemental PDFs or an
-unselected patient's history. It does not assert clinical approval or provide a
-new institutional report template.
+unselected patient's history. It does not assert clinical approval.
+
+The sheet has the minimum data of a laboratory report in NTS 139-MINSA/2018
+(13.2): patient, age, sex, medical record number, service, results, date and
+time of issue, and the name, signature, seal and registration number of the
+professional. The date comes from the server, not from the computer that prints.
+The name and the registration number come from the provider profile of whoever
+prints; without a recorded number both are left to be filled in by hand. The bed
+is not printed because the order does not carry it. After saving a result, the
+confirmation offers to print it.
 
 Reads use OpenMRS REST `order`, `encounter` and `obs` resources. The `full`
 observation representation supplies nested members and, on Core 2.7+, the saved
 observation reference range. Only saved ranges are printed; a missing range is
-shown as a dash, never replaced by a current catalog range. Units are explicitly
-identified as coming from the test catalog. No content migration is required.
+shown as a dash, never replaced by a current catalog range. "High" and "Low"
+compare the value with that saved range. Units are explicitly identified as
+coming from the test catalog. No content migration is required.
 
 These verification reads request `cache: no-store`; the matching frontend
 worker requires a current server response. A downloaded offline snapshot cannot
@@ -76,7 +85,8 @@ The module supports the following configuration options:
 | ----------------------------------------- | --------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `laboratoryOrderTypeUuid`                 | `string`        | `52a447d3-a64a-11e3-9aeb-50e549534c5e`            | UUID for the laboratory order type                                                                                     |
 | `labTableColumns`                         | `Array<string>` | `['name', 'age', 'sex', 'totalOrders', 'action']` | Columns to display in the lab table. Allowed values: `name`, `age`, `dob`, `sex`, `totalOrders`, `action`, `patientId` |
-| `patientIdIdentifierTypeUuid`             | `UUID`          | `05a29f94-c0ed-11e2-94be-8c13b969e334`            | Identifier type UUID for the patient ID column. Only needed if `patientId` is included in `labTableColumns`            |
+| `patientIdIdentifierTypeUuid`             | `UUID`          | `05a29f94-c0ed-11e2-94be-8c13b969e334`            | Identifier type of the medical record number, for the printed report and the `patientId` column            |
+| `professionalRegistrationProviderAttributeTypeUuid` | `UUID` | `0da4d3db-4385-40de-a4b0-fd8d89c4ec10` | Provider attribute type with the registration number printed on the report |
 | `enableReviewingLabResultsBeforeApproval` | `boolean`       | `false`                                           | When enabled, lab results are submitted for review before being approved and finalized                                 |
 | `enableRealtimeLabResultNotifications`    | `boolean`       | `false`                                           | Refresh the dashboard for new laboratory orders and completed results after the compatible OMOD is validated           |
 

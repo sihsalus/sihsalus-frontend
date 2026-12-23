@@ -2,15 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { prompt, type Question } from 'inquirer';
 import merge from 'lodash/merge';
 import npmRegistryFetch from 'npm-registry-fetch';
 import { rimraf } from 'rimraf';
-import semver from 'semver';
 
 import { downloadModuleArchive } from '../../module-source';
 import { contentHash, extractModule, logInfo, logWarn } from '../utils';
 import { getNpmRegistryConfiguration } from '../utils/npmConfig';
+import { selectFrontendModules } from './assemble-survey';
 
 export interface AssembleArgs {
   target: string;
@@ -125,47 +124,9 @@ async function readConfig(
             .filter((m) => m.name.endsWith('-app')),
         );
 
-      const questions: Array<Question> = [];
-
-      for (const pckg of packages) {
-        questions.push(
-          {
-            name: `include:${pckg.name}`,
-            message: `Include frontend module "${pckg.name}"?`,
-            default: false,
-            type: 'confirm',
-          },
-          {
-            name: `version:${pckg.name}`,
-            message: `Version for "${pckg.name}"?`,
-            default: pckg.version,
-            type: 'string',
-            when: (ans) => ans[`include:${pckg.name}`],
-            validate: (input) => {
-              if (typeof input !== 'string') {
-                return `Expected a valid SemVer string, got ${typeof input}.`;
-              }
-
-              if (!semver.valid(input)) {
-                return `${input} does not appear to be a valid semver or version range. See https://semver.npmjs.com/#syntax-examples.`;
-              }
-
-              return true;
-            },
-          },
-        );
-      }
-
-      const answers = await prompt(questions);
-
       return {
         publicUrl: '.',
-        frontendModules: Object.keys(answers)
-          .filter((m) => answers[m])
-          .reduce((prev, curr) => {
-            prev[curr] = answers[curr];
-            return prev;
-          }, {}),
+        frontendModules: await selectFrontendModules(packages),
       };
     }
   }

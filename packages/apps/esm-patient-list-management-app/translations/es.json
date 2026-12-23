@@ -70,17 +70,17 @@
   "searchThisList": "Buscar en esta lista",
   "sex": "Sexo",
   "starList": "Marcar lista como favorita",
-  "starred": "marcada",
+  "starred": "favoritas",
   "starredLists": "Listas marcadas como favoritas",
   "starringPatientListFailed": "Error al marcar o desmarcar la lista de pacientes como favorita",
   "startDate": "Fecha de Inicio",
   "submitting": "Enviando",
   "successAddPatientToList": "Paciente agregado a la lista",
   "successfullyAdded": "Agregada exitosamente",
-  "systemDefined": "definida por el sistema",
+  "systemDefined": "definidas por el sistema",
   "systemLists": "Listas del sistema",
   "trySearchingForADifferentList": "Intente buscar una lista diferente",
   "unstarList": "Desmarcar lista como favorita",
   "updated": "Actualizada",
-  "userDefined": "definida por el usuario"
+  "userDefined": "definidas por el usuario"
 }

@@ -49,6 +49,7 @@
   "manager": "Follow-up owner",
   "missedAppointmentDate": "Missed appointment date",
   "missedFollowUp": "Loss to follow-up",
+  "missedFollowUpEpisodes": "loss to follow-up episodes",
   "names": "Names",
   "noActiveCasesToDisplay": "There are no active follow-ups to display.",
   "noEncounterToDisplay": "There are no follow-up encounters to display for this patient.",

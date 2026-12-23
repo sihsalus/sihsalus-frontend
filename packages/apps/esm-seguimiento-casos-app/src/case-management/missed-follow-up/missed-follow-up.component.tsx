@@ -111,7 +111,7 @@ const MissedFollowUp: React.FC<MissedFollowUpProps> = ({ patientUuid }) => {
   if (encounters.length === 0) {
     return (
       <EmptyState
-        displayText={headerTitle}
+        displayText={t('missedFollowUpEpisodes', 'episodios de pérdida de seguimiento')}
         headerTitle={headerTitle}
         launchForm={canEdit ? () => openMissedFollowUpForm() : undefined}
       />

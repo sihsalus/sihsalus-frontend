@@ -221,7 +221,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
   if (rows?.length === 0) {
     return (
       <div style={{ padding: '1rem' }}>
-        <EmptyState displayText={t('antecedentes', `${headerTitle} antecedentes`)} headerTitle={headerTitle} />
+        <EmptyState displayText={headerTitle} headerTitle={headerTitle} />
       </div>
     );
   }

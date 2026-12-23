@@ -35,6 +35,8 @@ import { emergencyEditPrivilege } from '../../constants';
 import { emergencyWorkflowWorkspace } from '../../emergency-workflow/constants';
 import { usePriorityConfig } from '../../hooks/usePriorityConfig';
 import { type EmergencyQueueEntry, useEmergencyQueueEntries } from '../../resources/emergency.resource';
+import { matchesSearch } from '../../utils/search';
+import { getArrivalTime, getMinutesInEmergency } from '../../utils/waiting-time';
 import { useEmergencyQueueColumns } from './emergency-queue-columns.resource';
 import { getQueueEntryIdentificationStatus } from './emergency-queue-identity.utils';
 import styles from './emergency-queue-table.scss';
@@ -80,8 +82,6 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
   const responsiveSize = isDesktop(layout) ? 'sm' : 'lg';
   const canEdit = userHasAccess(emergencyEditPrivilege, session?.user);
 
-  const columns = useEmergencyQueueColumns(config.patientRegistration);
-
   // Extract unique statuses from queue entries
   const availableStatuses = useMemo(() => {
     const statusMap = new Map<string, string>();
@@ -119,6 +119,11 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
     );
   }, [queueEntries]);
 
+  // This service assigns nobody: a provider comes only with whoever arrives from another queue.
+  const columns = useEmergencyQueueColumns(config.patientRegistration).filter(
+    ({ key }) => key !== 'provider' || availableProviders.length > 0,
+  );
+
   const availableIdentificationStatuses = useMemo(() => {
     return Array.from(
       new Set(
@@ -129,13 +134,14 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
     ).sort();
   }, [queueEntries, config.patientRegistration]);
 
-  // Static wait time range options aligned with Norma Técnica thresholds
+  // They follow the limits of the standard: 10 and 20 minutes to be attended, and a stay of 12 hours.
   const waitTimeRangeOptions = useMemo(
     () => [
-      { id: 'under10', label: t('under10Min', 'Menos de 10 min') },
-      { id: '10to60', label: t('10to60Min', '10 - 60 min') },
-      { id: '60to120', label: t('60to120Min', '60 - 120 min') },
-      { id: 'over120', label: t('over120Min', 'Más de 120 min') },
+      { id: 'under10', label: t('under10Min', 'Menos de 10 min'), from: 0, to: 10 },
+      { id: '10to20', label: t('10to20Min', 'De 10 a 20 min'), from: 10, to: 20 },
+      { id: '20to120', label: t('20to120Min', 'De 20 min a 2 h'), from: 20, to: 120 },
+      { id: '2to12h', label: t('2to12Hours', 'De 2 a 12 h'), from: 120, to: 720 },
+      { id: 'over12h', label: t('over12Hours', 'Más de 12 h'), from: 720, to: Infinity },
     ],
     [t],
   );
@@ -150,7 +156,6 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
 
   // Filter queue entries based on all criteria simultaneously (AND logic)
   const filteredQueueEntries = useMemo(() => {
-    const now = dayjs();
     let entries = queueEntries;
 
     if (selectedStatusUuid) {
@@ -172,31 +177,19 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
       );
     }
 
-    if (selectedWaitTimeRange) {
+    const waitTimeRange = waitTimeRangeOptions.find(({ id }) => id === selectedWaitTimeRange);
+    if (waitTimeRange) {
+      const now = dayjs();
       entries = entries.filter((entry) => {
-        const waitMinutes = now.diff(dayjs(entry.startedAt), 'minute');
-        switch (selectedWaitTimeRange) {
-          case 'under10':
-            return waitMinutes < 10;
-          case '10to60':
-            return waitMinutes >= 10 && waitMinutes < 60;
-          case '60to120':
-            return waitMinutes >= 60 && waitMinutes < 120;
-          case 'over120':
-            return waitMinutes >= 120;
-          default:
-            return true;
-        }
+        const minutes = getMinutesInEmergency(entry, config, now);
+        return minutes >= waitTimeRange.from && minutes < waitTimeRange.to;
       });
     }
 
     if (searchTerm.trim()) {
-      const searchTermLowercase = searchTerm.trim().toLowerCase();
       entries = entries.filter((queueEntry) => {
-        return columns.some((column) => {
-          const filterableValue = column.getFilterableValue?.(queueEntry);
-          return filterableValue?.toLowerCase().includes(searchTermLowercase);
-        });
+        const text = columns.map(({ getFilterableValue }) => getFilterableValue?.(queueEntry) ?? '').join(' ');
+        return matchesSearch(text, searchTerm.trim());
       });
     }
 
@@ -208,9 +201,10 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
     selectedProviderUuid,
     selectedIdentificationStatus,
     selectedWaitTimeRange,
+    waitTimeRangeOptions,
     searchTerm,
     columns,
-    config.patientRegistration,
+    config,
   ]);
 
   // Derive sortWeight from priority UUID (API sortWeight may be unreliable/undefined)
@@ -239,9 +233,12 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
       const weightA = deriveSortWeight(a);
       const weightB = deriveSortWeight(b);
       if (weightA !== weightB) return weightA - weightB;
-      return new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime();
+      return (
+        getArrivalTime(a, config.emergencyVisitTypeUuid).valueOf() -
+        getArrivalTime(b, config.emergencyVisitTypeUuid).valueOf()
+      );
     });
-  }, [filteredQueueEntries, deriveSortWeight]);
+  }, [config.emergencyVisitTypeUuid, filteredQueueEntries, deriveSortWeight]);
 
   const {
     goTo,
@@ -322,7 +319,7 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
         </div>
         <DataTable
           data-floating-menu-container
-          overflowMenuOnHover={isDesktop(layout)}
+          overflowMenuOnHover={false}
           rows={rows}
           headers={columns}
           size={responsiveSize}
@@ -457,7 +454,7 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
                           goTo(1);
                         }}
                         size="md"
-                        titleText={t('waitTime', 'Wait time')}
+                        titleText={t('timeInEmergency', 'Tiempo en emergencia')}
                       />
                     </div>
                   </div>

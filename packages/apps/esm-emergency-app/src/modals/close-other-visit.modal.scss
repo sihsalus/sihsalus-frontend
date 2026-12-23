@@ -1,0 +1,12 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+
+.visit {
+  @include type.type-style('heading-compact-02');
+}
+
+.text {
+  @include type.type-style('body-01');
+
+  margin-block-start: layout.$spacing-03;
+}

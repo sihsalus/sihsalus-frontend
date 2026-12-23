@@ -1,0 +1,58 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-06;
+}
+
+.heading {
+  @include type.type-style('heading-compact-01');
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: layout.$spacing-01 layout.$spacing-05;
+}
+
+.secondary {
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
+}
+
+.vitals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: layout.$spacing-04;
+  margin-block: layout.$spacing-04;
+
+  dt {
+    @include type.type-style('label-01');
+
+    color: $text-02;
+  }
+
+  dd {
+    @include type.type-style('heading-compact-02');
+  }
+
+  .altered {
+    color: $danger;
+  }
+}
+
+.suggestion {
+  padding: layout.$spacing-04 layout.$spacing-05;
+  border-inline-start: 3px solid $interactive-01;
+  background-color: $ui-02;
+
+  p:only-child,
+  li {
+    @include type.type-style('body-compact-01');
+  }
+}

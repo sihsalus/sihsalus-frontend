@@ -1,0 +1,12 @@
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.name {
+  @include type.type-style('heading-compact-02');
+}
+
+.details {
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
+}

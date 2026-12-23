@@ -67,12 +67,22 @@ it('finds a patient when a pasted search has surrounding whitespace', async () =
   expect(screen.queryByText('Synthetic patient 2')).not.toBeInTheDocument();
 });
 
+it('finds a patient by the words of the name in another order', async () => {
+  const user = userEvent.setup();
+  render(<EmergencyQueueTable />);
+
+  await user.type(screen.getByRole('searchbox'), '2 patient');
+
+  expect(screen.getByText('Synthetic patient 2')).toBeInTheDocument();
+  expect(screen.queryByText('Synthetic patient 1')).not.toBeInTheDocument();
+});
+
 it.each([
   ['Status', 'Waiting'],
   ['Priority', 'Emergency'],
   ['Provider', 'Synthetic provider'],
   ['Identification', 'Confirmado'],
-  ['Wait time', '10 - 60 min'],
+  ['Tiempo en emergencia', 'De 20 min a 2 h'],
 ])('clears the selected value shown by %s', async (filterLabel, option) => {
   const user = userEvent.setup();
   render(<EmergencyQueueTable />);
@@ -86,6 +96,47 @@ it.each([
   expect(dropdown).not.toHaveTextContent(option);
   expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
   expect(screen.getByText('Synthetic patient 2')).toBeInTheDocument();
+});
+
+describe('time in emergency', () => {
+  /** Somebody who has just been moved between queues, after arriving some minutes ago. */
+  const makeMovedEntry = (index: number, minutesSinceArrival: number): EmergencyQueueEntry => ({
+    ...makeEntry(index),
+    startedAt: new Date().toISOString(),
+    visit: {
+      uuid: `synthetic-visit-${index}`,
+      display: 'Emergency',
+      visitType: { uuid: config.emergencyVisitTypeUuid },
+      startDatetime: new Date(Date.now() - minutesSinceArrival * 60_000).toISOString(),
+    },
+  });
+
+  it('puts first, within a priority, whoever arrived first', () => {
+    setEntries([
+      makeMovedEntry(1, 15),
+      { ...makeMovedEntry(2, 300), priority: { uuid: config.concepts.urgencyConceptUuid, display: 'Urgency' } },
+      makeMovedEntry(3, 45),
+    ]);
+    render(<EmergencyQueueTable />);
+
+    expect(screen.getAllByText(/^Synthetic patient/).map((name) => name.textContent)).toEqual([
+      'Synthetic patient 3',
+      'Synthetic patient 1',
+      'Synthetic patient 2',
+    ]);
+  });
+
+  it('filters by the time since the arrival', async () => {
+    const user = userEvent.setup();
+    setEntries([makeMovedEntry(1, 15), makeMovedEntry(2, 300)]);
+    render(<EmergencyQueueTable />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Tiempo en emergencia' }));
+    await user.click(screen.getByRole('option', { name: 'De 10 a 20 min' }));
+
+    expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
+    expect(screen.queryByText('Synthetic patient 2')).not.toBeInTheDocument();
+  });
 });
 
 it('clears both search text and dropdown filters', async () => {

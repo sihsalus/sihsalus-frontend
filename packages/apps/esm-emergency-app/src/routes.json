@@ -38,18 +38,18 @@
       "privileges": "app:home.emergencia.editar"
     },
     {
+      "name": "emergency-assign-priority-modal",
+      "component": "assignPriorityModal",
+      "privileges": "app:home.emergencia.editar"
+    },
+    {
+      "name": "emergency-close-other-visit-modal",
+      "component": "closeOtherVisitModal",
+      "privileges": "app:home.emergencia.editar"
+    },
+    {
       "name": "emergency-remove-queue-entry-modal",
       "component": "removeQueueEntryModal",
-      "privileges": "app:home.emergencia.editar"
-    },
-    {
-      "name": "emergency-transition-queue-entry-modal",
-      "component": "transitionQueueEntryModal",
-      "privileges": "app:home.emergencia.editar"
-    },
-    {
-      "name": "emergency-move-queue-entry-modal",
-      "component": "moveQueueEntryModal",
       "privileges": "app:home.emergencia.editar"
     },
     {

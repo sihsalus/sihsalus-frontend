@@ -11,20 +11,11 @@
 
 .patientHeader {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: spacing.$spacing-04;
   padding-bottom: spacing.$spacing-04;
   border-bottom: 1px solid theme.$border-subtle-01;
-
-  h5 {
-    @include type.type-style('heading-compact-02');
-    margin: 0;
-  }
-}
-
-.patientMeta {
-  @include type.type-style('body-compact-01');
-  color: theme.$text-secondary;
 }
 
 .formSection {

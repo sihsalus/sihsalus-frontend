@@ -776,7 +776,7 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   await page.setContent(
     '<div id="omrs-top-nav-app-container"></div><div id="omrs-left-nav-container"></div>' +
       '<div id="omrs-workspaces-container"><div id="menu"><div id="windows"></div>' +
-      '<aside id="rail"><div id="sideRail"><div id="actions"><div id="slot"><button>Forms</button></div></div></div></aside>' +
+      '<aside id="rail"><div id="sideRail"><div id="actions"><div id="slot"><button aria-label="Forms" style="width:40px"></button></div></div></div></aside>' +
       '</div></div>' +
       '<div id="omrs-apps-container"><main><header>Test chart</header><section>Chart content</section></main></div>',
   );

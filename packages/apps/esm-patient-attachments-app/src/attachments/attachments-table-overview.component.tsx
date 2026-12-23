@@ -1,7 +1,6 @@
 import {
   Button,
   DataTable,
-  DataTableSkeleton,
   IconButton,
   Table,
   TableBody,
@@ -10,16 +9,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
 } from '@carbon/react';
-import {
-  type Attachment,
-  getCoreTranslation,
-  ResponsiveWrapper,
-  TrashCanIcon,
-  useLayoutType,
-} from '@openmrs/esm-framework';
-import { compare, EmptyDataIllustration } from '@openmrs/esm-patient-common-lib';
+import { getCoreTranslation, TrashCanIcon, useLayoutType } from '@openmrs/esm-framework';
+import { compare } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { moduleName } from '../constants';
@@ -28,125 +20,80 @@ import styles from './attachments-table-overview.scss';
 
 interface AttachmentsTableOverviewProps {
   attachments: Array<AttachmentTableData>;
-  isLoading: boolean;
-  onDeleteAttachment: (attachment: Attachment) => void;
-  onOpenAttachment: (attachment: Attachment) => void;
+  /** Left out for people who can only read attachments. */
+  onDeleteAttachment?: (attachment: AttachmentTableData) => void;
+  onOpenAttachment: (attachment: AttachmentTableData) => void;
 }
 
 const AttachmentsTableOverview: React.FC<AttachmentsTableOverviewProps> = ({
   attachments,
-  isLoading,
   onDeleteAttachment,
   onOpenAttachment,
 }) => {
   const { t } = useTranslation(moduleName);
   const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
   const isDesktop = layout === 'small-desktop' || layout === 'large-desktop';
-  const responsiveSize = isTablet ? 'lg' : 'md';
+  const responsiveSize = layout === 'tablet' ? 'lg' : 'md';
 
-  const rows = useMemo(
-    () =>
-      attachments.map((attachment) => ({
-        id: attachment.id,
-        fileName: (
-          <Button
-            className={styles.link}
-            kind="ghost"
-            onClick={() => onOpenAttachment(attachment)}
-            size={responsiveSize}
-          >
-            {attachment.filename}
-          </Button>
-        ),
-        type: attachment.bytesContentFamily,
-        dateUploaded: {
-          content: attachment.dateTime,
-          sortKey: new Date(attachment.dateTimeValue).getTime(),
-        },
-        actions: (
-          <IconButton
-            align="top-end"
-            kind="ghost"
-            label={getCoreTranslation('delete')}
-            onClick={() => onDeleteAttachment(attachment)}
-            size={responsiveSize}
-          >
-            <TrashCanIcon size={16} />
-          </IconButton>
-        ),
-      })),
-    [attachments, onDeleteAttachment, onOpenAttachment, responsiveSize],
-  );
+  const rows = useMemo(() => {
+    const typeNames: Record<string, string> = { IMAGE: t('image', 'Image'), PDF: 'PDF' };
+
+    return attachments.map((attachment) => ({
+      id: attachment.id,
+      fileName: (
+        <Button className={styles.link} kind="ghost" onClick={() => onOpenAttachment(attachment)} size={responsiveSize}>
+          {attachment.filename}
+        </Button>
+      ),
+      type: typeNames[attachment.bytesContentFamily] ?? t('file', 'File'),
+      dateUploaded: {
+        content: attachment.dateTime,
+        sortKey: new Date(attachment.dateTimeValue).getTime(),
+      },
+      actions: onDeleteAttachment ? (
+        <IconButton
+          align="top-end"
+          kind="ghost"
+          label={`${getCoreTranslation('delete')}: ${attachment.filename}`}
+          onClick={() => onDeleteAttachment(attachment)}
+          size={responsiveSize}
+        >
+          <TrashCanIcon size={16} />
+        </IconButton>
+      ) : null,
+    }));
+  }, [attachments, onDeleteAttachment, onOpenAttachment, responsiveSize, t]);
 
   const headers = useMemo(
     () => [
-      {
-        key: 'fileName',
-        header: t('fileName', 'File name'),
-      },
-      {
-        key: 'type',
-        header: t('type', 'Type'),
-      },
-      {
-        key: 'dateUploaded',
-        header: t('dateUploaded', 'Date uploaded'),
-        isSortable: true,
-      },
-      {
-        key: 'actions',
-        header: '',
-      },
+      { key: 'fileName', header: t('fileName', 'File name') },
+      { key: 'type', header: t('type', 'Type') },
+      { key: 'dateUploaded', header: t('dateUploaded', 'Date uploaded') },
+      ...(onDeleteAttachment ? [{ key: 'actions', header: t('actions', 'Actions') }] : []),
     ],
-    [t],
+    [onDeleteAttachment, t],
   );
 
   const sortRow = (
     cellA: { sortKey?: number },
     cellB: { sortKey?: number },
     { sortDirection, sortStates }: { sortDirection: string; sortStates: { DESC: string } },
-  ) => {
-    if (sortDirection === sortStates.DESC) {
-      return compare(cellA?.sortKey, cellB?.sortKey);
-    }
-    return compare(cellB?.sortKey, cellA?.sortKey);
-  };
-
-  if (isLoading) {
-    return (
-      <div className={styles.attachmentTable}>
-        <DataTableSkeleton className={styles.dataTableSkeleton} size={isDesktop ? 'sm' : 'lg'} zebra />
-      </div>
-    );
-  }
-
-  if (!rows.length) {
-    return (
-      <ResponsiveWrapper>
-        <Tile className={styles.emptyState}>
-          <EmptyDataIllustration />
-          <p className={styles.emptyStateContent}>
-            {t('noAttachmentsToDisplay', 'There are no attachments to display for this patient')}
-          </p>
-        </Tile>
-      </ResponsiveWrapper>
-    );
-  }
+  ) =>
+    sortDirection === sortStates.DESC
+      ? compare(cellB?.sortKey, cellA?.sortKey)
+      : compare(cellA?.sortKey, cellB?.sortKey);
 
   return (
     <DataTable rows={rows} headers={headers} overflowMenuOnHover={isDesktop} size={responsiveSize} sortRow={sortRow}>
       {({ rows, headers, getHeaderProps, getRowProps, getTableProps }) => (
         <TableContainer>
-          <Table {...getTableProps()} useZebraStyles>
+          <Table {...getTableProps()} aria-label={t('attachmentsInProperFormat', 'Attachments')} useZebraStyles>
             <TableHead>
               <TableRow>
                 {headers.map((header) => (
                   <TableHeader
                     key={header.key}
-                    {...getHeaderProps({
-                      header,
-                    })}
+                    {...getHeaderProps({ header, isSortable: header.key === 'dateUploaded' })}
                   >
                     {header.header}
                   </TableHeader>

@@ -1,57 +1,59 @@
-@use '@carbon/layout';
-@use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as vars;
+@use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
+@use "@openmrs/esm-styleguide/src/vars" as vars;
 
-.filePreviewContainer {
-  background-color: vars.$ui-02;
+.review {
+  container: file-review / inline-size;
+  background: vars.$ui-02;
 }
 
 .modalHeader {
-  @include type.type-style('heading-compact-02');
+  @include type.type-style("heading-compact-02");
 }
 
-.overview {
+.question {
+  @include type.type-style("body-compact-02");
+}
+
+.file {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: layout.$spacing-05;
+}
+
+.preview {
+  display: grid;
+  gap: layout.$spacing-03;
+  align-content: start;
+  justify-items: center;
 
   img {
-    max-width: 100%;
-    max-height: 20rem;
-    display: block;
-    align-self: center;
-    justify-self: center;
-  }
-
-  .imageDetails {
-    margin-left: layout.$spacing-05;
+    max-inline-size: 100%;
+    max-block-size: min(20rem, 45dvh);
   }
 }
 
-.captionFrame {
-  margin-bottom: 0.3rem;
+.previewActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: layout.$spacing-03;
 }
 
-.buttonSetOverrides {
-  margin: layout.$spacing-05 auto 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-
-  & > button {
-    max-width: unset;
-  }
+.details {
+  min-inline-size: 0;
 }
 
 .filePlaceholder {
-  background-color: vars.$color-gray-30;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 50%;
-  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  inline-size: 10rem;
+  aspect-ratio: 1;
+  background: theme.$layer-accent-01;
 }
 
-.filePlaceholder::after {
-  content: '';
-  display: block;
-  padding-bottom: 100%;
+@container file-review (width >= 36rem) {
+  .file:has(.details) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }

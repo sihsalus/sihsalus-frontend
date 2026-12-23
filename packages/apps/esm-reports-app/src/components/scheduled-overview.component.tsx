@@ -1,6 +1,5 @@
 import {
   DataTable,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -9,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { ExtensionSlot, isDesktop, useLayoutType, usePagination } from '@openmrs/esm-framework';
+import { ExtensionSlot, isDesktop, TablePagination, useLayoutType, usePagination } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -119,7 +118,7 @@ const ScheduledOverviewComponent: React.FC = () => {
             </TableContainer>
           )}
         </DataTable>
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           page={currentPage}

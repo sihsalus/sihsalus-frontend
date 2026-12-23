@@ -6,11 +6,17 @@ import {
   ModalBody,
   ModalFooter,
   ModalHeader,
-  Pagination,
   Search,
   Tile,
 } from '@carbon/react';
-import { getCoreTranslation, navigate, restBaseUrl, showSnackbar, usePagination } from '@openmrs/esm-framework';
+import {
+  getCoreTranslation,
+  navigate,
+  restBaseUrl,
+  showSnackbar,
+  TablePagination,
+  usePagination,
+} from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -193,7 +199,7 @@ const AddPatient: React.FC<AddPatientProps> = ({ closeModal, patientUuid }) => {
             {searchResults.length > 0 ? `${startIndex}-${endIndex} / ${searchResults.length}` : '0'}{' '}
             {t('items', 'items')}
           </span>
-          <Pagination
+          <TablePagination
             className={styles.pagination}
             forwardText=""
             backwardText=""

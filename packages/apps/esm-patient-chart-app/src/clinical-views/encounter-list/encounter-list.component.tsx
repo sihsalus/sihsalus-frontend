@@ -1,5 +1,5 @@
-import { Button, DataTableSkeleton, Link, OverflowMenu, OverflowMenuItem, Pagination } from '@carbon/react';
-import { AddIcon, navigate, showModal, showSnackbar, type Visit } from '@openmrs/esm-framework';
+import { Button, DataTableSkeleton, Link, OverflowMenu, OverflowMenuItem } from '@carbon/react';
+import { AddIcon, navigate, showModal, showSnackbar, TablePagination, type Visit } from '@openmrs/esm-framework';
 import { EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -337,7 +337,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
               {!(hideFormLauncher ?? deathStatus) && <div className={styles.toggleButtons}>{formLauncher}</div>}
             </div>
             <EncounterListDataTable tableHeaders={headers} tableRows={tableRows} />
-            <Pagination
+            <TablePagination
               page={currentPage}
               pageSizes={[10, 20, 30, 40, 50]}
               onChange={({ page, pageSize }) => {

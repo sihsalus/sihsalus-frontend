@@ -3,7 +3,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Grid,
-  Pagination,
   PaginationSkeleton,
   SkeletonText,
   Table,
@@ -16,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { ErrorState, formatDatetime, usePagination } from '@openmrs/esm-framework';
+import { ErrorState, formatDatetime, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -120,7 +119,7 @@ const PreviousImports: React.FC = () => {
             </Table>
           )}
         </DataTable>
-        <Pagination
+        <TablePagination
           className={styles.pagination}
           size="sm"
           page={currentPage}

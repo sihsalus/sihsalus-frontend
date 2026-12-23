@@ -5,7 +5,6 @@ import {
   DataTableSkeleton,
   Layer,
   Link,
-  Pagination,
   Search,
   SearchSkeleton,
   Table,
@@ -25,6 +24,7 @@ import {
   isDesktop,
   navigate,
   type SyncItem,
+  TablePagination,
   useLayoutType,
   usePagination,
 } from '@openmrs/esm-framework';
@@ -234,7 +234,7 @@ const PaginatedActionsTable: React.FC<PaginatedActionsTableProps> = ({
           })}
         </TableBody>
       </Table>
-      <Pagination
+      <TablePagination
         pageSizes={[10, 20, 30, 40, 50]}
         page={currentPage}
         pageSize={pageSize}

@@ -4,7 +4,6 @@ import {
   DataTableSkeleton,
   InlineLoading,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -23,6 +22,7 @@ import {
   navigate,
   parseDate,
   showSnackbar,
+  TablePagination,
   useConfig,
   useLayoutType,
   usePagination,
@@ -399,7 +399,7 @@ const PendingSisAccreditationsTable = () => {
         )}
       </DataTable>
       {paginated && (
-        <Pagination
+        <TablePagination
           forwardText={t('nextPage', 'Página siguiente')}
           backwardText={t('previousPage', 'Página anterior')}
           page={currentPage}

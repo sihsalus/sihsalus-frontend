@@ -1,7 +1,6 @@
 import {
   DataTable,
   Layer,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -13,7 +12,7 @@ import {
   Tag,
   Tile,
 } from '@carbon/react';
-import { ConfigurableLink, isDesktop, useLayoutType, useSession } from '@openmrs/esm-framework';
+import { ConfigurableLink, isDesktop, TablePagination, useLayoutType, useSession } from '@openmrs/esm-framework';
 import { CardHeader, EmptyDataIllustration } from '@openmrs/esm-patient-common-lib';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -155,7 +154,7 @@ const CaseManagementListInActive: React.FC<CaseManagementListInActiveProps> = ({
           </TableContainer>
         )}
       />
-      <Pagination
+      <TablePagination
         page={safeCurrentPage}
         pageSize={pageSize}
         pageSizes={[5, 10, 15]}

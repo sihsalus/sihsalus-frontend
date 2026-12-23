@@ -72,6 +72,9 @@ const DyakuPatientComparison: React.FC<DyakuPatientComparisonProps> = ({
   const isInactive = patient.active === false;
   const canSave = config.dyaku.syncEnabled && !isInactive;
   const isAbsent = !localPatient && !localProblem;
+  // Saved, but the search does not find it: offering to register again could duplicate the patient.
+  const isUnconfirmed = isAbsent && wasRegistered && !isSaving;
+  const noticeKey = saveProblem ?? (isUnconfirmed ? 'syncWriteUnconfirmed' : undefined);
   const missingToRegister = getMissingToRegister(minsa);
   const recordNumber = localPatient?.identifiers.find(
     ({ identifierType, voided }) => !voided && identifierType.uuid === config.dyaku.hscIdentifierTypeUuid,
@@ -136,13 +139,13 @@ const DyakuPatientComparison: React.FC<DyakuPatientComparisonProps> = ({
           title={t('patientRegistered', 'Patient registered')}
         />
       ) : null}
-      {saveProblem ? (
+      {noticeKey ? (
         <InlineNotification
           hideCloseButton
           kind="error"
           lowContrast
           role="alert"
-          subtitle={problemTexts[saveProblem]}
+          subtitle={problemTexts[noticeKey]}
           title={t('notCompleted', 'It could not be completed')}
         />
       ) : null}
@@ -220,7 +223,7 @@ const DyakuPatientComparison: React.FC<DyakuPatientComparisonProps> = ({
 
       <footer className={styles.actions}>
         {isSaving ? <InlineLoading description={t('saving', 'Saving…')} /> : null}
-        {!isSaving && canSave && isAbsent && !missingToRegister.length ? (
+        {!isSaving && canSave && isAbsent && !wasRegistered && !missingToRegister.length ? (
           <UserHasAccess privilege={['Add Patients', 'Edit Patient Identifiers']}>
             <Button onClick={register} size="md">
               {t('registerPatient', 'Register patient')}

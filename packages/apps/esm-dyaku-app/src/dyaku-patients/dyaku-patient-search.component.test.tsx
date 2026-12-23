@@ -75,7 +75,10 @@ beforeEach(() => {
         locationBehavior: 'NOT_USED',
       });
     }
-    return url.includes('/idgen/') ? ok({ identifier: 'HC-1' }) : ok({ results: localPatients });
+    if (url.includes('/idgen/')) return ok({ identifier: 'HC-1' });
+    // OpenMRS finds nobody when a search without a name has a parameter it does not know.
+    const isKnownSearch = new URLSearchParams(url.split('?')[1]).get('s') === 'patientByIdentifier';
+    return ok({ results: isKnownSearch ? localPatients : [] });
   });
 });
 
@@ -163,6 +166,21 @@ describe('patient that SIH.SALUS does not have', () => {
       'href',
       '/openmrs/spa/patient/local-uuid/edit',
     );
+    expect(savedBodies).toHaveLength(1);
+  });
+
+  it('does not offer to register again a patient that was saved but is not found', async () => {
+    mockSaves(() => buildLocalPatient());
+    const fallback = mockOpenmrsFetch.getMockImplementation();
+    mockOpenmrsFetch.mockImplementation((url, options) =>
+      url.startsWith('/ws/rest/v1/patient?') ? Promise.resolve(ok({ results: [] })) : fallback(url, options),
+    );
+    const user = await search();
+    await user.click(await screen.findByRole('button', { name: 'Register patient' }));
+
+    const message = await screen.findByText(/The server did not confirm the change\./);
+    expect(message.closest('[role="alert"]')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Register patient' })).not.toBeInTheDocument();
     expect(savedBodies).toHaveLength(1);
   });
 

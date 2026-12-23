@@ -208,6 +208,8 @@ const localPatientRepresentation =
 
 export async function findLocalPatient(identifier: string, identifierType: string): Promise<LocalPatient | null> {
   const query = new URLSearchParams({
+    // Named, because with a parameter it does not know the server skips this search and finds nobody.
+    s: 'patientByIdentifier',
     identifier,
     v: localPatientRepresentation,
     // A unique URL also prevents an offline service-worker cache hit from

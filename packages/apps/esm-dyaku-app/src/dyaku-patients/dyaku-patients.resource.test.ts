@@ -199,9 +199,13 @@ describe('local identity lookup', () => {
       rejectOnAuthFailure: true,
       headers: { 'x-omrs-offline-caching-strategy': 'network-only-or-cache-only' },
     });
-    expect(new URLSearchParams(url.split('?')[1]).get('v')).toContain(
+    const query = new URLSearchParams(url.split('?')[1]);
+    expect(query.get('v')).toContain(
       'preferredName:(uuid,prefix,givenName,middleName,familyNamePrefix,familyName,familyName2,familyNameSuffix,degree)',
     );
+    // Without its name, OpenMRS ignores the search because of the parameter that makes the URL unique.
+    expect(query.get('s')).toBe('patientByIdentifier');
+    expect(query.get('identifier')).toBe(testDni);
   });
 
   it('confirms the absence only with a valid empty list', async () => {

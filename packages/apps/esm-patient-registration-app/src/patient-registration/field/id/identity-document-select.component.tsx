@@ -1,4 +1,4 @@
-import { Select, SelectItem } from '@carbon/react';
+import { Layer, Select, SelectItem } from '@carbon/react';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -57,23 +57,25 @@ export const IdentityDocumentSelect: React.FC<IdentityDocumentSelectProps> = ({ 
   };
 
   return (
-    <Select
-      id="patient-document-type"
-      labelText={t('documentTypeLabel', 'Document type')}
-      value={mainTypeUuid ?? (isUndocumentedPatient(values.attributes) ? undocumentedOption : '')}
-      onChange={(event: React.ChangeEvent<HTMLSelectElement>) => selectDocumentType(event.target.value)}
-    >
-      {!mainTypeUuid && !isUndocumentedPatient(values.attributes) ? (
-        <SelectItem value="" text={t('documentTypePlaceholder', 'Select the document')} disabled hidden />
-      ) : null}
-      {selectableTypes.map((identifierType: PatientIdentifierType) => (
-        <SelectItem
-          key={identifierType.uuid}
-          value={identifierType.uuid}
-          text={labels[identifierType.uuid] ?? identifierType.name}
-        />
-      ))}
-      <SelectItem value={undocumentedOption} text={t('documentTypeNone', 'No document')} />
-    </Select>
+    <Layer>
+      <Select
+        id="patient-document-type"
+        labelText={t('documentTypeLabel', 'Document type')}
+        value={mainTypeUuid ?? (isUndocumentedPatient(values.attributes) ? undocumentedOption : '')}
+        onChange={(event: React.ChangeEvent<HTMLSelectElement>) => selectDocumentType(event.target.value)}
+      >
+        {!mainTypeUuid && !isUndocumentedPatient(values.attributes) ? (
+          <SelectItem value="" text={t('documentTypePlaceholder', 'Select the document')} disabled hidden />
+        ) : null}
+        {selectableTypes.map((identifierType: PatientIdentifierType) => (
+          <SelectItem
+            key={identifierType.uuid}
+            value={identifierType.uuid}
+            text={labels[identifierType.uuid] ?? identifierType.name}
+          />
+        ))}
+        <SelectItem value={undocumentedOption} text={t('documentTypeNone', 'No document')} />
+      </Select>
+    </Layer>
   );
 };

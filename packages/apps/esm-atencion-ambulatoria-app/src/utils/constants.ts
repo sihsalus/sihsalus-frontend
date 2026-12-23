@@ -15,6 +15,8 @@ export const moduleName = '@sihsalus/esm-atencion-ambulatoria-app';
 export const patientFormEntryWorkspace = 'patient-form-entry-workspace';
 export const visitNotesFormWorkspace = 'visit-notes-form-workspace';
 export const institutionalReferralWorkspace = 'institutional-referral-form-workspace';
+/** Owned by @sihsalus/esm-referrals-app. */
+export const counterReferralModal = 'counter-referral-modal';
 
 // Same conditions extension as the Antecedents dashboard, with this module owning the slot.
 export const consultaExternaAntecedentsSlot = 'consulta-externa-antecedents-slot';

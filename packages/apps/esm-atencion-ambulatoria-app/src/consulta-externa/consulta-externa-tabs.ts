@@ -21,3 +21,9 @@ export type ConsultaExternaTabId = (typeof consultaExternaTabIds)[number];
 export function getConsultaExternaTabIndex(tabId: ConsultaExternaTabId): number {
   return consultaExternaTabIds.indexOf(tabId);
 }
+
+/** Tab requested by another module through `?tab=`, e.g. the referrals list. */
+export function getRequestedConsultaExternaTabIndex(search: string): number {
+  const requested = new URLSearchParams(search).get('tab') as ConsultaExternaTabId;
+  return Math.max(getConsultaExternaTabIndex(requested), 0);
+}

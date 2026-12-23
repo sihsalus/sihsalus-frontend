@@ -26,15 +26,48 @@
   background-color: colors.$white;
 }
 
-.tableToolbar {
+.filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: layout.$spacing-03 layout.$spacing-05;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
 }
 
-.tabPanel {
-  padding: layout.$spacing-05 0 0;
+.views {
+  flex: 1 1 28rem;
+  max-width: 44rem;
+}
+
+.filterFields {
+  display: flex;
+  flex: 1 1 24rem;
+  gap: layout.$spacing-03;
+  max-width: 36rem;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.secondary {
+  display: block;
+  color: colors.$gray-70;
+}
+
+.longText {
+  min-width: 12rem;
+  max-width: 24rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.patientSearch {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-05;
+  margin-bottom: layout.$spacing-05;
 }
 
 .emptyState {
@@ -43,29 +76,8 @@
   min-height: 8rem;
 }
 
-.linkButton {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: colors.$blue-60;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-}
-
-.workspaceForm {
-  padding: layout.$spacing-05;
-}
-
-.buttonSet {
-  margin-top: layout.$spacing-06;
-}
-
-:global(.referrals-action-set) {
-  display: inline-flex;
-  gap: layout.$spacing-03;
+.updating {
+  padding: 0 layout.$spacing-05;
 }
 
 @media (max-width: 671px) {

@@ -140,7 +140,7 @@
   "returnToOrderBasket": "Regresar a la canasta de órdenes",
   "saveAndClose": "Guardar y cerrar",
   "saveDrugOrderFailed": "Error al solicitar {{orderName}}",
-  "saveLabResults": "Guardar resultados de laboratorio",
+  "saveLabResults": "Resultados de laboratorio guardados",
   "saveOrder": "Guardar orden",
   "saving": "Guardando",
   "scheduledDate": "Fecha programada",

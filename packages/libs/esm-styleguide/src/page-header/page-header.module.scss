@@ -6,6 +6,8 @@
   @include type.type-style('body-compact-02');
   color: $text-02;
   min-height: layout.$spacing-12;
+  // A grid or a row would otherwise stretch the header to fill the page.
+  align-self: start;
   width: 100%;
   display: flex;
   justify-content: space-between;

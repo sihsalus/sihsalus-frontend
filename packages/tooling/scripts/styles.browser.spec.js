@@ -877,8 +877,9 @@ window.headerStyles = header;`,
   t.after(() => context.close());
   const page = await context.newPage();
   await page.setContent(
-    '<div id="header"><div id="content"><svg width="80" height="80"></svg>' +
-      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div>',
+    '<div id="omrs-apps-container"><main style="display: grid; flex: 1">' +
+      '<div id="header"><div id="content"><svg width="80" height="80"></svg>' +
+      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div></main></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
     await page.addStyleTag({ path: path.join(outputPath, asset) });
@@ -898,10 +899,13 @@ window.headerStyles = header;`,
     }
   }
   assert.ok(uses.size > 0, 'the apps read Carbon tokens');
-  const missing = await page.evaluate((tokens) => {
-    const root = getComputedStyle(document.documentElement);
-    return tokens.filter((token) => !root.getPropertyValue(token).trim());
-  }, [...uses.keys()]);
+  const missing = await page.evaluate(
+    (tokens) => {
+      const root = getComputedStyle(document.documentElement);
+      return tokens.filter((token) => !root.getPropertyValue(token).trim());
+    },
+    [...uses.keys()],
+  );
   assert.deepEqual(
     missing.map((token) => `${token} in ${uses.get(token)}`),
     [],

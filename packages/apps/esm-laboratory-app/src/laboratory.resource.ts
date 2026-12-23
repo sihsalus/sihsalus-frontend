@@ -101,7 +101,7 @@ export function useLabOrders(params: Partial<UseLabOrdersParams> = useLabOrdersD
     const ordersInRange = orders.filter((order) => isInDateRange(order, dateRange));
     const previousOrders = orders
       .filter((order) => !isInDateRange(order, dateRange) && isPendingFromBefore(order, dateRange))
-      .map((order) => ({ ...order, pendingSince: getDueDate(order).toDate() }));
+      .map((order): Order => ({ ...order, pendingSince: getDueDate(order).toDate() }));
 
     return {
       labOrders: includePrevious ? [...ordersInRange, ...previousOrders] : ordersInRange,

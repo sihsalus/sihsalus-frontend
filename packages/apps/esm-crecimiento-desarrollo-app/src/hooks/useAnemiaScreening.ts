@@ -5,8 +5,27 @@ import useSWR from 'swr';
 
 import type { ConfigObject } from '../config-schema';
 
+interface AnemiaClassification {
+  display: string;
+  needsAttention: boolean;
+}
+
+interface HemoglobinObservation {
+  value: number | string;
+  obsDatetime?: string;
+  encounter?: {
+    obs?: Array<{
+      voided?: boolean;
+      concept?: { uuid: string };
+      value?: { uuid?: string; display?: string } | number | string | null;
+    }>;
+  };
+}
+
 interface AnemiaScreeningResult {
   lastHb: number | null;
+  /** Classification recorded together with the last hemoglobin; never taken from another date. */
+  classification: AnemiaClassification | null;
   lastDate: string | null;
   nextDueDate: string | null;
   isLoading: boolean;
@@ -26,10 +45,12 @@ export function useAnemiaScreening(patientUuid: string): AnemiaScreeningResult {
   const config = useConfig<ConfigObject>();
   const { patient, isLoading: isPatientLoading, error: patientError } = usePatient(patientUuid);
   const conceptUuid = config.anemiaScreening?.hemoglobinaConceptUuid;
+  const classificationConceptUuid = config.anemiaScreening?.classificationConceptUuid;
+  const noAnemiaConceptUuid = config.anemiaScreening?.noAnemiaConceptUuid;
 
   const url = useMemo(() => {
     if (!patientUuid || !conceptUuid) return null;
-    return `${restBaseUrl}/obs?patient=${patientUuid}&concept=${conceptUuid}&v=custom:(uuid,value,obsDatetime)&limit=1&s=default`;
+    return `${restBaseUrl}/obs?patient=${patientUuid}&concept=${conceptUuid}&v=custom:(uuid,value,obsDatetime,encounter:(uuid,obs:(voided,concept:(uuid),value:(uuid,display))))&limit=1&s=default`;
   }, [patientUuid, conceptUuid]);
 
   const {
@@ -43,10 +64,11 @@ export function useAnemiaScreening(patientUuid: string): AnemiaScreeningResult {
   });
 
   const result = useMemo(() => {
-    const obs = data?.results?.[0];
+    const obs: HemoglobinObservation | undefined = data?.results?.[0];
     if (!obs) {
       return {
         lastHb: null,
+        classification: null,
         lastDate: null,
         nextDueDate: null,
       };
@@ -62,10 +84,11 @@ export function useAnemiaScreening(patientUuid: string): AnemiaScreeningResult {
 
     return {
       lastHb: Number.isNaN(hbValue) ? null : hbValue,
+      classification: findClassification(obs, classificationConceptUuid, noAnemiaConceptUuid),
       lastDate: obsDate,
       nextDueDate,
     };
-  }, [data, patient?.birthDate]);
+  }, [classificationConceptUuid, data, noAnemiaConceptUuid, patient?.birthDate]);
 
   return {
     ...result,
@@ -73,6 +96,21 @@ export function useAnemiaScreening(patientUuid: string): AnemiaScreeningResult {
     error: (patientError ?? observationError ?? null) as Error | null,
     mutate,
   };
+}
+
+function findClassification(
+  hemoglobin: HemoglobinObservation,
+  classificationConceptUuid: string | undefined,
+  noAnemiaConceptUuid: string | undefined,
+): AnemiaClassification | null {
+  if (!classificationConceptUuid) return null;
+
+  const value = hemoglobin.encounter?.obs?.find(
+    (obs) => !obs.voided && obs.concept?.uuid === classificationConceptUuid,
+  )?.value;
+  return value && typeof value === 'object' && value.display
+    ? { display: value.display, needsAttention: value.uuid !== noAnemiaConceptUuid }
+    : null;
 }
 
 export function getAnemiaScreeningIntervalMonths(birthDate?: string, screeningDate?: string): 3 | 6 | 12 | null {

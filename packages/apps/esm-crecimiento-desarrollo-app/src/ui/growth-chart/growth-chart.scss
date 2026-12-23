@@ -15,6 +15,7 @@
 }
 
 .growthChartContainer {
+  container: growth-chart / inline-size;
   display: flex;
   margin: 0 layout.$spacing-05;
   flex-direction: row;
@@ -26,7 +27,6 @@
   flex-grow: 1;
   margin: layout.$spacing-03 0;
   min-width: 0;
-  padding-right: layout.$spacing-05;
 
   // This is a hack to override the max-width of the overflow menu button
   :global(
@@ -42,6 +42,12 @@
   :global(.cds--chart-holder),
   :global(.cds--cc--chart-wrapper) {
     min-width: 0;
+  }
+
+  // On a phone the indicator would be cut. The chart measures its header, so a second line is safe.
+  :global(.cds--cc--title p.title) {
+    text-wrap: balance;
+    white-space: normal;
   }
 }
 
@@ -74,6 +80,9 @@
 }
 
 .tab {
+  // Carbon reads the line height of a two-line tab from this variable, which the app does not define.
+  --cds-body-compact-01-line-height: 1.28572;
+
   outline: 0;
   outline-offset: 0;
 
@@ -96,13 +105,25 @@
   }
 }
 
+// Carbon places the indicators beside the chart by window size. With a workspace open the window
+// is still wide but this card is not, so they go above the chart.
+@container growth-chart (width < 40rem) {
+  .growthArea {
+    :global(.cds--tabs.cds--tabs--vertical),
+    :global(.cds--tabs--vertical ~ .cds--tab-content) {
+      grid-column: 1 / -1;
+    }
+
+    :global(.cds--tabs.cds--tabs--vertical .cds--tabs__nav-item) {
+      block-size: auto;
+      min-block-size: 2.5rem;
+    }
+  }
+}
+
 @media (max-width: 42rem) {
   .growthChartContainer {
     margin: 0 layout.$spacing-03;
-  }
-
-  .growthArea {
-    padding-right: 0;
   }
 
   .chartSummary {

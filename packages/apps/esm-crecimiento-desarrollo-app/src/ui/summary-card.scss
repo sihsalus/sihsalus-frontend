@@ -1,93 +1,90 @@
 @use "@carbon/layout";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
 
 .widgetCard {
-  min-width: 0;
-  border: 1px solid $ui-03;
-  background: $ui-background;
+  container: cred-card / inline-size;
+  min-inline-size: 0;
+  border: 1px solid theme.$border-subtle-01;
+  background: theme.$background;
 
-  // CardHeader owns the typography; allow its title and action group to wrap together.
+  // CardHeader sets a fixed height; let its title and actions wrap together instead.
   > :first-child {
-    height: auto;
-    min-height: layout.$spacing-09;
+    block-size: auto;
+    min-block-size: layout.$spacing-09;
     gap: layout.$spacing-03 layout.$spacing-05;
     flex-wrap: wrap;
     padding: layout.$spacing-04 layout.$spacing-05;
 
     > h4 {
-      min-width: 0;
-      flex: 1 1 12rem;
+      flex: 1 1 7rem;
+      min-inline-size: 0;
     }
   }
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: layout.$spacing-02;
-  margin-inline-start: auto;
-}
-
 .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: layout.$spacing-04;
   padding: 0 layout.$spacing-05 layout.$spacing-05;
 
-  :global(.cds--structured-list) {
-    margin-bottom: 0;
-    width: 100%;
-    table-layout: fixed;
+  // Carbon cuts this label at one line, which hides the amounts on a phone.
+  :global(.cds--progress-bar__label-text) {
+    overflow: visible;
+    white-space: normal;
   }
+}
+
+.rows {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.row {
+  @include type.type-style("body-compact-01");
+  display: grid;
+  gap: layout.$spacing-02 layout.$spacing-05;
+  padding-block: layout.$spacing-03;
+  border-block-end: 1px solid theme.$border-subtle-01;
+
+  > dd {
+    margin: 0;
+  }
+}
+
+.label {
+  color: theme.$text-secondary;
 }
 
 .label,
 .value {
-  vertical-align: top;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.label {
-  width: 42%;
-  color: $text-02;
-}
-
-.value {
-  font-weight: 400;
-  text-align: start;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
 }
 
 .noData {
-  color: $text-02;
+  color: theme.$text-secondary;
   font-style: italic;
 }
 
-.sectionTitle {
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
-  color: $text-02;
+.note {
+  @include type.type-style("helper-text-01");
+  color: theme.$text-secondary;
 }
 
-.summaryRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03 layout.$spacing-05;
-  padding-block: layout.$spacing-03;
-}
-
-.generateSection {
-  margin-top: layout.$spacing-04;
-  padding-top: layout.$spacing-03;
-  border-top: 1px solid $ui-03;
-}
-
-@media (max-width: 672px) {
-  .widgetCard > :first-child {
-    padding-inline: layout.$spacing-04;
+// A third cell, when the row has its own action, takes only the width it needs.
+// The rows share their columns, so the values line up even if the actions differ in width.
+@container cred-card (width >= 26rem) {
+  .rows {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    column-gap: layout.$spacing-05;
   }
 
-  .container {
-    padding-inline: layout.$spacing-04;
+  .row {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: subgrid;
   }
 }

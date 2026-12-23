@@ -32,8 +32,9 @@ Al registrar:
   con los conceptos de `sihsalus-content` (`src/emergency-workflow/emergency-intake-concepts.ts`).
   Las alertas del paciente y la tabla de emergencia los leen de ahí.
 - El responsable se guarda como `Person` vinculada con `Relationship` (madre, padre, apoderado o
-  acompañante), igual que en Admisión. Si ese paso falla, el registro continúa y el dato pasa a las
-  observaciones de la visita.
+  acompañante), igual que en Admisión. Requiere `Add People` y `Add Relationships`. Sin esos
+  permisos, o si el servidor falla, el registro continúa y el dato pasa a las observaciones de la
+  visita.
 - Si el paciente llegó solo, se elige `Llegó sin acompañante` y no se pide un nombre.
 - De un paciente no identificado no se guarda dirección, documento ni seguro.
 

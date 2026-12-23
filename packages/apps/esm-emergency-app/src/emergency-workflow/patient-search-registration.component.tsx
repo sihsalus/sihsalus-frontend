@@ -18,7 +18,15 @@ import {
 } from '@carbon/react';
 import { CheckmarkFilled, SendFilled, User, UserFollow } from '@carbon/react/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { age, getUserFacingErrorMessage, OpenmrsDatePicker, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import {
+  age,
+  getUserFacingErrorMessage,
+  OpenmrsDatePicker,
+  showSnackbar,
+  useConfig,
+  userHasAccess,
+  useSession,
+} from '@openmrs/esm-framework';
 import {
   calendarDateToLocalDate,
   estimatePatientBirthdateFromAge,
@@ -144,6 +152,8 @@ function getBirthdatePickerValue(value?: string) {
 const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ onPatientQueued }) => {
   const { t } = useTranslation();
   const config = useConfig<Config>();
+  const session = useSession();
+  const canLinkResponsiblePerson = userHasAccess(['Add People', 'Add Relationships'], session?.user);
   const {
     data: nationalityOptions,
     error: nationalityOptionsError,
@@ -438,17 +448,15 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         const response = await saveEmergencyPatient(patientPayload);
         const savedPatient = response.data;
 
-        // 7.5. Vincular a quien acompaña o representa al paciente. Un fallo aquí no detiene la
-        // atención: el dato pasa a las observaciones de la visita para que no se pierda.
-        let { administrativeNotes } = data;
+        // 7.5. Vincular a quien acompaña o representa al paciente. Si el perfil no puede hacerlo o el
+        // servidor falla, la atención sigue y el dato pasa a las observaciones de la visita.
         const responsiblePerson = buildEmergencyResponsiblePerson(data);
-        if (responsiblePerson) {
+        let isResponsiblePersonLinked = false;
+        if (responsiblePerson && canLinkResponsiblePerson) {
           try {
             await saveEmergencyResponsiblePerson(savedPatient.uuid, responsiblePerson);
+            isResponsiblePersonLinked = true;
           } catch {
-            administrativeNotes = [administrativeNotes, describeEmergencyResponsiblePerson(data)]
-              .filter(Boolean)
-              .join('\n');
             showSnackbar({
               title: t('responsiblePersonNotSaved', 'No se pudo registrar al responsable'),
               subtitle: t(
@@ -459,6 +467,10 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
             });
           }
         }
+        const administrativeNotes =
+          responsiblePerson && !isResponsiblePersonLinked
+            ? [data.administrativeNotes, describeEmergencyResponsiblePerson(data)].filter(Boolean).join('\n')
+            : data.administrativeNotes;
 
         const savedPatientIdentifiers = Array.isArray(savedPatient.identifiers)
           ? savedPatient.identifiers
@@ -540,7 +552,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         setIsRegistering(false);
       }
     },
-    [t, config, identityDocumentTypes, allowedNationalityConceptUuids],
+    [t, config, identityDocumentTypes, allowedNationalityConceptUuids, canLinkResponsiblePerson],
   );
 
   const handleSendToQueue = useCallback(async () => {

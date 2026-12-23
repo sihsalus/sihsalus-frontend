@@ -1,4 +1,4 @@
-import { getDefaultsFromConfigSchema, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -45,6 +45,12 @@ const colombiaConceptUuid = 'b4c6023d-4e90-4803-a0cf-b089994a9ba1';
 const mockSaveEmergencyPatient = vi.mocked(saveEmergencyPatient);
 const mockSaveResponsiblePerson = vi.mocked(saveEmergencyResponsiblePerson);
 
+function signInWith(...privileges: Array<string>) {
+  vi.mocked(useSession).mockReturnValue({
+    user: { privileges: privileges.map((display) => ({ display })) },
+  } as never);
+}
+
 describe('PatientSearchRegistration', () => {
   beforeEach(() => {
     const config = getDefaultsFromConfigSchema(configSchema) as Config;
@@ -70,6 +76,7 @@ describe('PatientSearchRegistration', () => {
     vi.mocked(generateIdentifier).mockResolvedValue({ data: { identifier: '10045' } } as never);
     mockSaveEmergencyPatient.mockResolvedValue({ data: { uuid: 'patient-uuid' } } as never);
     mockSaveResponsiblePerson.mockResolvedValue(undefined);
+    signInWith('Add People', 'Add Relationships');
   });
 
   // El tipeo tecla a tecla (8 dígitos + combobox) supera el timeout por defecto
@@ -129,8 +136,7 @@ describe('PatientSearchRegistration', () => {
     expect(person).not.toHaveProperty('addresses');
   }, 15_000);
 
-  it('keeps the responsible person in the visit notes when they cannot be saved', async () => {
-    mockSaveResponsiblePerson.mockRejectedValue(new Error('Forbidden'));
+  async function expectResponsiblePersonInVisitNotes() {
     const onPatientQueued = vi.fn();
     const user = userEvent.setup({ delay: null });
     render(<PatientSearchRegistration onPatientQueued={onPatientQueued} />);
@@ -138,9 +144,6 @@ describe('PatientSearchRegistration', () => {
     await registerUnidentifiedPatient(user);
     await user.click(await screen.findByRole('button', { name: 'Enviar a atención inmediata' }));
 
-    expect(vi.mocked(showSnackbar)).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'warning', title: 'No se pudo registrar al responsable' }),
-    );
     expect(onPatientQueued).toHaveBeenCalledWith(
       'patient-uuid',
       expect.objectContaining({
@@ -150,6 +153,25 @@ describe('PatientSearchRegistration', () => {
       }),
       'emergency',
     );
+  }
+
+  it('keeps the responsible person in the visit notes when they cannot be saved', async () => {
+    mockSaveResponsiblePerson.mockRejectedValue(new Error('Server error'));
+
+    await expectResponsiblePersonInVisitNotes();
+
+    expect(vi.mocked(showSnackbar)).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'warning', title: 'No se pudo registrar al responsable' }),
+    );
+  }, 15_000);
+
+  it('does not create a loose person when the profile cannot link them', async () => {
+    signInWith('Add People');
+
+    await expectResponsiblePersonInVisitNotes();
+
+    expect(mockSaveResponsiblePerson).not.toHaveBeenCalled();
+    expect(vi.mocked(showSnackbar)).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }));
   }, 15_000);
 
   it('asks for no name when the patient arrived alone', async () => {

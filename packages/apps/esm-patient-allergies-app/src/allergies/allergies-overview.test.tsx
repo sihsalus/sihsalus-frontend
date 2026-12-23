@@ -17,16 +17,17 @@ mockUserHasAccess.mockReturnValue(true);
 void React;
 
 describe('AllergiesOverview', () => {
-  it('renders an empty state view if allergy data is unavailable', async () => {
-    mockOpenmrsFetch.mockReturnValueOnce({ data: [] });
+  it('offers to record allergies when nobody has asked about them', async () => {
+    mockOpenmrsFetch.mockReturnValueOnce({ status: 204, data: null });
     renderWithSwr(React.createElement(AllergiesOverview, { patient: mockFhirPatient, basePath: patientChartBasePath }));
 
     await waitForLoadingToFinish();
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /allergies/i })).toBeInTheDocument();
-    expect(screen.getByText(/There are no allergy intolerances to display for this patient/i)).toBeInTheDocument();
-    expect(screen.getByText(/Record allergy intolerances/i)).toBeInTheDocument();
+    expect(screen.getByText('Not assessed. Ask the patient')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Record allergy intolerances/i })).toBeInTheDocument();
+    expect(screen.queryByText(/there was a problem displaying this information/i)).not.toBeInTheDocument();
   });
 
   it('renders an error state view if there is a problem fetching allergies data', async () => {

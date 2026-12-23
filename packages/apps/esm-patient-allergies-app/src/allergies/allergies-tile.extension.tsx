@@ -10,7 +10,7 @@ interface AllergyTileProps {
 
 const AllergyTile: React.FC<AllergyTileProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
-  const { allergies, error, isLoading } = useAllergies(patientUuid);
+  const { allergies, error, isLoading, status } = useAllergies(patientUuid);
 
   if (isLoading) {
     return <TagSkeleton />;
@@ -41,7 +41,11 @@ const AllergyTile: React.FC<AllergyTileProps> = ({ patientUuid }) => {
   return (
     <div>
       <p className={styles.label}>{t('allergies', 'Allergies')}</p>
-      <p className={styles.content}>{t('unknown', 'Unknown')}</p>
+      <p className={styles.content}>
+        {status === 'noneKnown'
+          ? t('noKnownAllergies', 'No known allergies')
+          : t('allergiesNotAssessed', 'Not assessed. Ask the patient')}
+      </p>
     </div>
   );
 };

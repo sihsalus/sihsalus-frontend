@@ -13,7 +13,7 @@ interface AllergyListProps {
 }
 
 const AllergyList: React.FC<AllergyListProps> = ({ patientUuid }) => {
-  const { allergies, error, isLoading } = useAllergies(patientUuid);
+  const { allergies, error, isLoading, status } = useAllergies(patientUuid);
 
   const sortedAllergies = allergies?.sort((a, b) => {
     const severityA = a.reactionSeverity ? severityOrder[a.reactionSeverity] : undefined;
@@ -68,7 +68,10 @@ const AllergyList: React.FC<AllergyListProps> = ({ patientUuid }) => {
 
   return (
     <div className={classNames(styles.label, styles.container)}>
-      {translateFrom(moduleName, 'allergies', 'Allergies')}: {getCoreTranslation('unknown')}
+      {translateFrom(moduleName, 'allergies', 'Allergies')}:{' '}
+      {status === 'noneKnown'
+        ? translateFrom(moduleName, 'noKnownAllergies', 'No known allergies')
+        : translateFrom(moduleName, 'allergiesNotAssessed', 'Not assessed. Ask the patient')}
     </div>
   );
 };

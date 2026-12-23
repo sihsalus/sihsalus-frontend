@@ -35,7 +35,7 @@ interface PhotoObs {
 // the patient's avatar.
 const legacyAttachmentImageConceptUuid = '7cac8397-53cd-4f00-a6fe-028e8d743f8e';
 const legacyPatientPhotoComment = 'patient photo';
-const legacyPatientPhotoFilename = 'patient-photo.png';
+const legacyPatientPhotoFilename = /(^|[/|]\s*)patient-photo\.(png|jpe?g)$/;
 
 function getObsDatetime(obs: PhotoObs) {
   const timestamp = new Date(obs.obsDatetime).getTime();
@@ -57,14 +57,21 @@ function isLegacyPatientPhoto(obs: PhotoObs) {
   const displays = [obs.display, obs.value?.display]
     .filter((display): display is string => Boolean(display))
     .map((display) => display.trim().toLowerCase());
-  const hasPatientPhotoFilename = displays.some(
-    (display) =>
-      display === legacyPatientPhotoFilename ||
-      display.endsWith(`/${legacyPatientPhotoFilename}`) ||
-      display.endsWith(`|${legacyPatientPhotoFilename}`),
-  );
+  const hasPatientPhotoFilename = displays.some((display) => legacyPatientPhotoFilename.test(display));
 
   return comment === legacyPatientPhotoComment || hasPatientPhotoFilename;
+}
+
+/**
+ * The server writes its own address in the link, which behind the gateway is not
+ * the one of the page: the browser would block the image as coming from elsewhere.
+ */
+function toPagePath(uri: string) {
+  if (!uri) {
+    return uri;
+  }
+  const { pathname, search } = new URL(uri, window.location.origin);
+  return `${pathname}${search}`;
 }
 
 export function usePatientPhoto(patientUuid: string): UsePatientPhotoResult {
@@ -103,7 +110,7 @@ export function usePatientPhoto(patientUuid: string): UsePatientPhotoResult {
     data: item
       ? {
           dateTime: item?.obsDatetime,
-          imageSrc: item?.value?.links?.uri,
+          imageSrc: toPagePath(item?.value?.links?.uri),
         }
       : null,
     error: legacy.error ?? primary.error,

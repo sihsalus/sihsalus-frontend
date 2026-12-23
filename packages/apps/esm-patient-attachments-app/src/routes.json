@@ -34,7 +34,7 @@
       "name": "capture-photo-widget",
       "component": "capturePhotoWidget",
       "slot": "capture-patient-photo-slot",
-      "privileges": "app:opciones.registrarPaciente"
+      "privileges": ["app:opciones.registrarPaciente", "Add Observations"]
     }
   ],
   "modals": [

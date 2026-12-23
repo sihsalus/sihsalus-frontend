@@ -3,10 +3,10 @@ import { useAllowedFileExtensions } from '@openmrs/esm-patient-common-lib';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileAsString } from '../utils';
-import CameraMediaUploaderContext from './camera-media-uploader-context.resources';
 import CameraMediaUploaderModal from './camera-media-uploader.component';
+import CameraMediaUploaderContext from './camera-media-uploader-context.resources';
 import UploadStatusComponent from './upload-status.component';
 
 vi.mock('../utils', async (importOriginal) => ({
@@ -40,8 +40,15 @@ const batch: Array<UploadedFile> = images.map((file) => ({
   fileType: 'image',
 }));
 
+const failWith = (status: number) => Object.assign(new Error('private backend detail'), { response: { status } });
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // happy-dom does not decode photos.
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ close: vi.fn(), height: 480, width: 640 })),
+  );
   vi.mocked(useConfig).mockReturnValue({ maxFileSize: 1 });
   vi.mocked(useAllowedFileExtensions).mockReturnValue({
     allowedFileExtensions: ['png', 'pdf'],
@@ -50,6 +57,10 @@ beforeEach(() => {
     isLoading: false,
   });
   vi.mocked(readFileAsString).mockResolvedValue('data:image/png;base64,c3ludGhldGlj');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 function renderPicker(multipleFiles = true) {
@@ -78,7 +89,7 @@ describe('selecting a batch of attachments', () => {
     const user = userEvent.setup();
     const { input, saveFile, onCompletion } = renderPicker();
 
-    expect(screen.getByText(/You can select several files together/)).toBeInTheDocument();
+    expect(screen.getByText(/You can select several files and review each one/)).toBeInTheDocument();
     fireEvent.change(input, { target: { files: images } });
     expect(input).toBeDisabled();
     await act(async () => reads[2].resolve('data:image/png;base64,dGhpcmQ='));
@@ -88,7 +99,7 @@ describe('selecting a batch of attachments', () => {
     await act(async () => reads[1].resolve('data:image/png;base64,c2Vjb25k'));
 
     for (let index = 0; index < images.length; index++) {
-      expect(screen.getByText(`(File ${index + 1} of 3)`, { exact: false })).toBeInTheDocument();
+      expect(await screen.findByText(`(File ${index + 1} of 3)`, { exact: false })).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Image name' })).toHaveValue(images[index].name.replace('.png', ''));
       expect(saveFile).not.toHaveBeenCalled();
       await user.type(screen.getByRole('textbox', { name: 'Image description' }), `Synthetic description ${index + 1}`);
@@ -109,8 +120,8 @@ describe('selecting a batch of attachments', () => {
     [new File(['unsupported'], 'invalid.html', { type: 'text/html' }), 'Unsupported file type'],
     [new File(['unsupported'], 'extensionless'), 'Unsupported file type'],
     [
-      new File([new Uint8Array(1024 * 1024 + 1)], 'large.png', {
-        type: 'image/png',
+      new File([new Uint8Array(1024 * 1024 + 1)], 'large.pdf', {
+        type: 'application/pdf',
       }),
       'File size limit exceeded',
     ],
@@ -142,9 +153,10 @@ describe('selecting a batch of attachments', () => {
     const { input } = renderPicker();
     fireEvent.change(input, { target: { files: images } });
     fireEvent.change(input, { target: { files: images } });
-    expect(readFileAsString).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(readFileAsString).toHaveBeenCalledTimes(3));
     await act(async () => read.resolve('data:image/png;base64,c3ludGhldGlj'));
-    expect(screen.getByText('(File 1 of 3)', { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText('(File 1 of 3)', { exact: false })).toBeInTheDocument();
+    expect(readFileAsString).toHaveBeenCalledTimes(3);
   });
 
   it('rejects multiple dropped PDFs when the consumer only permits one file, then accepts one PDF', async () => {
@@ -194,10 +206,13 @@ describe('uploading a confirmed batch', () => {
     await act(async () => upload.resolve({} as FetchResponse<unknown>));
     expect(saveFile).toHaveBeenCalledTimes(3);
     expect(onCompletion).toHaveBeenCalledTimes(1);
-    expect(showSnackbar).toHaveBeenCalledTimes(3);
-    for (const [notification] of vi.mocked(showSnackbar).mock.calls) {
-      expect(notification).toEqual({ title: 'Upload complete', kind: 'success', isLowContrast: true });
-    }
+    expect(showSnackbar).toHaveBeenCalledTimes(1);
+    expect(showSnackbar).toHaveBeenCalledWith({
+      isLowContrast: true,
+      kind: 'success',
+      subtitle: '3 files saved',
+      title: 'Upload complete',
+    });
   });
 
   it('uploads each file once under StrictMode and callback rerenders, waiting for every success', async () => {
@@ -234,10 +249,10 @@ describe('uploading a confirmed batch', () => {
     expect(onCompletion).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Add more attachments' })).toBeEnabled();
     expect(saveFile).toHaveBeenCalledTimes(3);
-    expect(showSnackbar).toHaveBeenCalledTimes(3);
+    expect(showSnackbar).toHaveBeenCalledTimes(1);
   });
 
-  it('shows partial failures safely, leaves remaining files pending, and never reports batch completion or retries', async () => {
+  it('shows partial failures safely, refreshes the list for the saved files and does not repeat an unconfirmed upload', async () => {
     const uploads = images.map(() => deferred<FetchResponse<unknown>>());
     const saveFile = vi.fn((file: UploadedFile) => uploads[batch.indexOf(file)].promise);
     const onCompletion = vi.fn();
@@ -267,14 +282,75 @@ describe('uploading a confirmed batch', () => {
         <UploadStatusComponent />
       </CameraMediaUploaderContext.Provider>,
     );
-    expect(onCompletion).not.toHaveBeenCalled();
+    expect(onCompletion).toHaveBeenCalledTimes(1);
     expect(saveFile).toHaveBeenCalledTimes(3);
     expect(screen.getByRole('button', { name: 'Add more attachments' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(showSnackbar).toHaveBeenCalledTimes(1);
     expect(showSnackbar).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: 'error',
-        subtitle: expect.stringContaining('reload the attachments'),
+        subtitle: expect.stringContaining('Check the list of attachments'),
       }),
     );
+  });
+
+  function renderUpload(saveFile: (file: UploadedFile) => Promise<FetchResponse<unknown>>, files = [batch[0]]) {
+    const onCompletion = vi.fn();
+    render(
+      <CameraMediaUploaderContext.Provider value={{ filesToUpload: files, saveFile, onCompletion }}>
+        <UploadStatusComponent />
+      </CameraMediaUploaderContext.Provider>,
+    );
+    return { onCompletion };
+  }
+
+  it.each([
+    [400, /Check that it is a valid image or PDF/],
+    [403, /Your user does not have permission to save attachments/],
+    [413, /it is too large/],
+    [415, /Check that it is a valid image or PDF/],
+  ])('explains an HTTP %s answer and does not offer to send the same file again', async (status, explanation) => {
+    const { onCompletion } = renderUpload(vi.fn().mockRejectedValue(failWith(status)));
+
+    expect(await screen.findByText(explanation)).toBeInTheDocument();
+    expect(screen.queryByText(/private backend detail/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add more attachments' })).toBeEnabled();
+    expect(onCompletion).not.toHaveBeenCalled();
+  });
+
+  it.each([408, 502, 504])('treats an HTTP %s answer as a file that may have been saved', async (status) => {
+    renderUpload(vi.fn().mockRejectedValue(failWith(status)));
+
+    expect(await screen.findByText(/Upload could not be confirmed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add more attachments' })).toBeDisabled();
+  });
+
+  it('sends again only the file that the server could not save', async () => {
+    const user = userEvent.setup();
+    let hasFailed = false;
+    const saveFile = vi.fn(async (file: UploadedFile) => {
+      if (file.fileName === 'second.png' && !hasFailed) {
+        hasFailed = true;
+        throw failWith(500);
+      }
+      return {} as FetchResponse<unknown>;
+    });
+    const { onCompletion } = renderUpload(saveFile, batch);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again: second.png' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /try again/i })).not.toBeInTheDocument());
+    expect(saveFile.mock.calls.map(([file]) => file.fileName)).toEqual([
+      'first.png',
+      'second.png',
+      'third.png',
+      'second.png',
+    ]);
+    // Once for the two files saved at first and once for the one sent again.
+    expect(onCompletion).toHaveBeenCalledTimes(2);
+    expect(showSnackbar).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'success' }));
   });
 });

@@ -15,7 +15,9 @@ pdf,jpg,jpeg,png
 Generic attachment flows deliberately disable file and camera uploads when this
 property is missing, empty, unavailable, or contains no valid extensions.
 Values are normalized to lowercase alphanumeric extensions; wildcards and
-malformed values are rejected. Camera capture requires `png` in the allowlist.
+malformed values are rejected. Camera capture requires `jpg`, `jpeg` or `png` in
+the allowlist, and the browser only opens the camera over HTTPS. When the camera
+is not available, the same tab offers the device's own camera or gallery.
 A workflow can explicitly opt in to a scoped allowlist to avoid a duplicate
 frontend configuration request. Existing callers continue to intersect their
 requested types with the configured allowlist. Neither mode replaces backend
@@ -23,32 +25,43 @@ validation or configuration.
 
 This browser-side check is defense in depth. The attachments backend remains
 responsible for enforcing the same allowlist and validating the uploaded
-content rather than trusting the filename or browser MIME type. PDF previews
-are rendered in a fully sandboxed iframe with no referrer information.
+content rather than trusting the filename or browser MIME type. PDFs open in
+their own browser tab, without access to this page and with no referrer
+information, because browsers do not render a PDF inside a sandboxed iframe.
 
 ## Selecting and uploading files
 
 The chart uploader accepts several files in one selection, including three or
 more images. The complete selection is validated and read before review opens,
-and review preserves selection order. If any file is unsupported, oversized,
-or unreadable, no part of that selection proceeds to review. The user can
-correct the selection and try again; no upload has started at that point.
-Single-file consumers, including supplemental laboratory PDFs and patient
-photos, reject multiple files even when supplied through drag and drop.
+and review preserves selection order. If any file is unsupported, empty,
+oversized, or unreadable, the message names it and no part of that selection
+proceeds to review. The user can correct the selection and try again; no upload
+has started at that point. Single-file consumers, including supplemental
+laboratory PDFs and patient photos, reject multiple files even when supplied
+through drag and drop.
+
+Photos are drawn again before review: large ones are reduced so the server does
+not have to, and all of them are turned upright, because the server drops the
+orientation that phones write in the file. PDFs are never modified.
+
+Review allows removing one file without losing the others. Cancelling, closing,
+or pressing Escape asks before discarding what was selected.
 
 After the user reviews each file, each upload is attempted once per batch.
-Pending, successful, and failed files remain distinguishable. Completion is
-reported only when all uploads succeed. Adding another batch is disabled while
-uploads are pending or have an unconfirmed outcome; after a failure, close the
-window and reload the attachment list to check what was saved before retrying.
+Pending, successful, and failed files remain distinguishable, and a failed file
+says why. "Try again" is offered only for the answers in which the server did
+not store the file; when the outcome is unknown, close the window and check the
+attachment list before sending the file again. The attachment list is refreshed
+when at least one file was saved.
 Closing the generic uploader does not cancel an in-flight request. The existing
 laboratory PDF consumer also prevents closing during its in-flight request.
 Background notifications omit filenames when an upload completes after the
 user has moved away from the patient context.
 
-Local regression coverage includes out-of-order reads of three images,
-validation/read failures, single-file restrictions, review order, callback
-rerenders/StrictMode, and partial upload failure. Before clinical rollout,
+Regression coverage includes out-of-order reads of three images, validation and
+read failures, single-file restrictions, review order, removing and discarding
+files, camera errors, callback rerenders/StrictMode, partial upload failure, and
+retries by HTTP status. Before clinical rollout,
 validate selecting, reviewing, saving, and reloading at least three synthetic
 images in coordinated DEV/QLTY, plus the restricted single-PDF workflow and a
 failed upload; confirm the deployed build and synthetic fixture cleanup.

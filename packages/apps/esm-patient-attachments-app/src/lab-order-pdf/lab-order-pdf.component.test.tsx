@@ -3,13 +3,13 @@ import {
   showModal,
   useConfig,
   useConnectivity,
-  useSession,
   userHasAccess,
+  useSession,
 } from '@openmrs/esm-framework';
 import type { Order } from '@openmrs/esm-patient-common-lib';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachmentsConfigSchema, type AttachmentsConfig } from '../attachments-config-schema';
+import { type AttachmentsConfig, attachmentsConfigSchema } from '../attachments-config-schema';
 import LabOrderPdf from './lab-order-pdf.component';
 import { getLabOrderPdfAttachments } from './lab-order-pdf.resource';
 
@@ -261,8 +261,7 @@ describe('LabOrderPdf', () => {
     ).rejects.toThrow('The PDF could not be attached. Try again.');
   });
 
-  it('renders only a sandboxed read-only preview for a matched PDF', async () => {
-    window.openmrsBase = 'about:blank#';
+  it('opens a matched PDF in its own tab, isolated from the clinical page', async () => {
     mockGetLabOrderPdfAttachments.mockResolvedValue([
       {
         bytesContentFamily: 'PDF',
@@ -274,14 +273,13 @@ describe('LabOrderPdf', () => {
       },
     ]);
 
-    render(<LabOrderPdf order={{ ...inProgressOrder, fulfillerStatus: 'COMPLETED' }} />);
-    const documentButton = await screen.findByRole('button', { name: /Laboratory PDF —/ });
+    const { container } = render(<LabOrderPdf order={{ ...inProgressOrder, fulfillerStatus: 'COMPLETED' }} />);
+    const link = await screen.findByRole('link', { name: /Laboratory PDF —/ });
     expect(screen.queryByText('matched.pdf')).not.toBeInTheDocument();
-    fireEvent.click(documentButton);
-
-    const preview = screen.getByTitle('Laboratory PDF preview');
-    expect(preview).toHaveAttribute('sandbox', '');
-    expect(preview).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(link).toHaveAttribute('href', expect.stringMatching(/44444444-4444-4444-4444-444444444444\/bytes$/));
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(container.querySelector('iframe')).toBeNull();
     expect(screen.queryByRole('button', { name: /delete|remove|replace/i })).not.toBeInTheDocument();
   });
 });

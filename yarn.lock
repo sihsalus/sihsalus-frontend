@@ -969,6 +969,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@emnapi/core@npm:2.0.0-beta.2":
+  version: 2.0.0-beta.2
+  resolution: "@emnapi/core@npm:2.0.0-beta.2"
+  dependencies:
+    "@emnapi/wasi-threads": "npm:2.2.0"
+    tslib: "npm:^2.4.0"
+  checksum: 10c0/b59f3f2ac95a6d32b45d4fa030834bdf388700bed6ef024707da1ed0489af10d98b94afce86c1033a270b4e9a71b1ff72fec0e5620ffcff1248a2b203edcd057
+  languageName: node
+  linkType: hard
+
 "@emnapi/core@npm:2.0.0-beta.3":
   version: 2.0.0-beta.3
   resolution: "@emnapi/core@npm:2.0.0-beta.3"
@@ -985,6 +995,15 @@ __metadata:
   dependencies:
     tslib: "npm:^2.4.0"
   checksum: 10c0/d8d500059fe9c0864571c79ce29439c1b6fb44d7ec4ac865a2aaaa7469194e5d91ebdc820cabd37c3d373478b725a8b60771733e4743cfef41fc86d9a1f2eab0
+  languageName: node
+  linkType: hard
+
+"@emnapi/runtime@npm:2.0.0-beta.2":
+  version: 2.0.0-beta.2
+  resolution: "@emnapi/runtime@npm:2.0.0-beta.2"
+  dependencies:
+    tslib: "npm:^2.4.0"
+  checksum: 10c0/d50727fb82133a273569aec52a0b30bf6483eb081d88c16a8bf19860b2214e24cec8e19cdea150601e098c2e695bd1e3b34569b828ae956ca71cb67580e63f9b
   languageName: node
   linkType: hard
 
@@ -2807,6 +2826,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@napi-rs/wasm-runtime@npm:1.2.6":
+  version: 1.2.6
+  resolution: "@napi-rs/wasm-runtime@npm:1.2.6"
+  dependencies:
+    "@tybys/wasm-util": "npm:^0.10.3"
+  peerDependencies:
+    "@emnapi/core": ^1.7.1 || 2.0.0-beta.2
+    "@emnapi/runtime": ^1.7.1 || 2.0.0-beta.2
+  checksum: 10c0/8fd47200ba18df97149dceb194d405cf1110c785f00c774746b8e6413c892c1cc3c3af41ebc6efee33b235e9f67b18ccc8c0fc35dfcd9c2f0567e5e782dac47e
+  languageName: node
+  linkType: hard
+
 "@napi-rs/wasm-runtime@npm:1.2.7":
   version: 1.2.7
   resolution: "@napi-rs/wasm-runtime@npm:1.2.7"
@@ -2881,7 +2912,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     rimraf: "npm:^6.1.3"
     rxjs: "npm:^7.8.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-config": 10.x
@@ -2973,7 +3004,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     rimraf: "npm:^6.1.3"
     single-spa: "npm:^6.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-globals": 10.x
@@ -3010,7 +3041,7 @@ __metadata:
     happy-dom: "npm:^21.0.3"
     jsdom: "npm:^30.1.3"
     rimraf: "npm:^6.1.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     vitest-fetch-mock: "npm:^0.4.5"
   peerDependencies:
@@ -3038,7 +3069,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     rimraf: "npm:^6.1.3"
     rxjs: "npm:^7.8.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-api": 10.x
@@ -3061,7 +3092,7 @@ __metadata:
     cross-env: "npm:^10.1.0"
     happy-dom: "npm:^21.0.3"
     rimraf: "npm:^6.1.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-globals": 10.x
@@ -3088,7 +3119,7 @@ __metadata:
     cross-env: "npm:^10.1.0"
     jsep: "npm:^1.6.0"
     rimraf: "npm:^6.1.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   languageName: unknown
   linkType: soft
@@ -3117,7 +3148,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     rimraf: "npm:^6.1.3"
     single-spa: "npm:^6.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-api": 10.x
@@ -3164,7 +3195,7 @@ __metadata:
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
     react-error-boundary: "npm:^6.1.6"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -3216,7 +3247,7 @@ __metadata:
     typedoc-plugin-markdown: "npm:^4.14.0"
     typedoc-plugin-no-inherit: "npm:^1.6.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     dayjs: 1.x
@@ -3242,7 +3273,7 @@ __metadata:
     concurrently: "npm:^10.0.6"
     rimraf: "npm:^6.1.3"
     single-spa: "npm:^6.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     single-spa: 6.x
@@ -3268,7 +3299,7 @@ __metadata:
     lodash: "npm:4.18.1"
     path-to-regexp: "npm:^8.3.0"
     rimraf: "npm:^6.1.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-state": 10.x
@@ -3304,7 +3335,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     single-spa: "npm:^6.0.3"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     workbox-window: "npm:^6.1.5"
   peerDependencies:
@@ -3333,7 +3364,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     swr: "npm:2.x"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -3381,7 +3412,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     single-spa-react: "npm:^6.0.2"
     swr: "npm:2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-api": 10.x
@@ -3427,7 +3458,7 @@ __metadata:
     happy-dom: "npm:^21.0.3"
     rimraf: "npm:^6.1.3"
     single-spa: "npm:^6.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     vitest-fetch-mock: "npm:^0.4.5"
   peerDependencies:
@@ -3456,7 +3487,7 @@ __metadata:
     concurrently: "npm:^10.0.6"
     cross-env: "npm:^10.1.0"
     rimraf: "npm:^6.1.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zustand: "npm:^5.0.15"
   peerDependencies:
@@ -3569,7 +3600,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     semver: "npm:^7.8.6"
     timezone-mock: "npm:^1.4.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-globals": 10.x
@@ -3965,10 +3996,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:=0.153.0, @oxc-project/types@npm:^0.153.0":
-  version: 0.153.0
-  resolution: "@oxc-project/types@npm:0.153.0"
-  checksum: 10c0/32011227bc4f0e6536c07ef79ce9254e5a453cdbfdb51b6717d0edc06b7d85a9a2a8ca12102de3b71f91a0e78d4facb538d17b28e6a7b6527ffc8901d8cd82c6
+"@oxc-project/types@npm:=0.156.0":
+  version: 0.156.0
+  resolution: "@oxc-project/types@npm:0.156.0"
+  checksum: 10c0/7f101d33e967179c10d38708c71c8c602ad862843a788603d6b8c2accebf2fce420ca95a26d74d90bc35db36daa0a8285c3af1589c38ae20e46e47153549313f
   languageName: node
   linkType: hard
 
@@ -3976,6 +4007,13 @@ __metadata:
   version: 0.148.0
   resolution: "@oxc-project/types@npm:0.148.0"
   checksum: 10c0/23700196086ec996dcaf8cb494d0d378257a4f6f8ac4dfa0ee732bdf9a8a519da535cb33c8654ee6ea771872ae5801f9963c9d402767a4d13c2fa128cf7c42d2
+  languageName: node
+  linkType: hard
+
+"@oxc-project/types@npm:^0.153.0":
+  version: 0.153.0
+  resolution: "@oxc-project/types@npm:0.153.0"
+  checksum: 10c0/32011227bc4f0e6536c07ef79ce9254e5a453cdbfdb51b6717d0edc06b7d85a9a2a8ca12102de3b71f91a0e78d4facb538d17b28e6a7b6527ffc8901d8cd82c6
   languageName: node
   linkType: hard
 
@@ -4506,107 +4544,118 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rolldown/binding-android-arm-eabi@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.13"
+"@rolldown/binding-android-arm-eabi@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.19"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
-"@rolldown/binding-android-arm64@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-android-arm64@npm:1.2.13"
+"@rolldown/binding-android-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-android-arm64@npm:1.2.19"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-darwin-arm64@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-darwin-arm64@npm:1.2.13"
+"@rolldown/binding-darwin-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-darwin-arm64@npm:1.2.19"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-darwin-x64@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-darwin-x64@npm:1.2.13"
+"@rolldown/binding-darwin-x64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-darwin-x64@npm:1.2.19"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-freebsd-x64@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-freebsd-x64@npm:1.2.13"
+"@rolldown/binding-freebsd-x64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-freebsd-x64@npm:1.2.19"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm-gnueabihf@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-arm-gnueabihf@npm:1.2.13"
+"@rolldown/binding-linux-arm-gnueabihf@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm-gnueabihf@npm:1.2.19"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm64-gnu@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.2.13"
+"@rolldown/binding-linux-arm64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-arm64-musl@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-arm64-musl@npm:1.2.13"
+"@rolldown/binding-linux-arm64-musl@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-arm64-musl@npm:1.2.19"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-ppc64-gnu@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.2.13"
+"@rolldown/binding-linux-ppc64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-ppc64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-s390x-gnu@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-s390x-gnu@npm:1.2.13"
+"@rolldown/binding-linux-s390x-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-s390x-gnu@npm:1.2.19"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-gnu@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-x64-gnu@npm:1.2.13"
+"@rolldown/binding-linux-x64-gnu@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-x64-gnu@npm:1.2.19"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@rolldown/binding-linux-x64-musl@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-linux-x64-musl@npm:1.2.13"
+"@rolldown/binding-linux-x64-musl@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-linux-x64-musl@npm:1.2.19"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@rolldown/binding-openharmony-arm64@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-openharmony-arm64@npm:1.2.13"
+"@rolldown/binding-openharmony-arm64@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-openharmony-arm64@npm:1.2.19"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-win32-arm64-msvc@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.2.13"
+"@rolldown/binding-wasm32-wasi@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-wasm32-wasi@npm:1.2.19"
+  dependencies:
+    "@emnapi/core": "npm:2.0.0-beta.2"
+    "@emnapi/runtime": "npm:2.0.0-beta.2"
+    "@napi-rs/wasm-runtime": "npm:1.2.6"
+  conditions: cpu=wasm32
+  languageName: node
+  linkType: hard
+
+"@rolldown/binding-win32-arm64-msvc@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-win32-arm64-msvc@npm:1.2.19"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@rolldown/binding-win32-x64-msvc@npm:1.2.13":
-  version: 1.2.13
-  resolution: "@rolldown/binding-win32-x64-msvc@npm:1.2.13"
+"@rolldown/binding-win32-x64-msvc@npm:1.2.19":
+  version: 1.2.19
+  resolution: "@rolldown/binding-win32-x64-msvc@npm:1.2.19"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -4995,7 +5044,7 @@ __metadata:
     classnames: "npm:^2.3.2"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5026,7 +5075,7 @@ __metadata:
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     yup: "npm:^0.32.11"
     zod: "npm:^4.6.7"
@@ -5071,7 +5120,7 @@ __metadata:
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/colors": 11.x
@@ -5098,7 +5147,7 @@ __metadata:
     "@openmrs/esm-framework": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     react: "npm:^18.3.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "workspace:*"
@@ -5120,7 +5169,7 @@ __metadata:
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5170,7 +5219,7 @@ __metadata:
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5246,7 +5295,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5289,7 +5338,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     turbo: "npm:^2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5329,7 +5378,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5376,7 +5425,7 @@ __metadata:
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5411,7 +5460,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5450,7 +5499,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5473,7 +5522,7 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/colors": 1.x
@@ -5510,7 +5559,7 @@ __metadata:
     react-hook-form: "npm:^7.92.0"
     swr: "npm:^2.5.1"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5555,7 +5604,7 @@ __metadata:
     turbo: "npm:^2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5599,7 +5648,7 @@ __metadata:
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -5649,7 +5698,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5696,7 +5745,7 @@ __metadata:
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "workspace:*"
@@ -5723,7 +5772,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     react-error-boundary: "npm:^6.1.6"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5751,7 +5800,7 @@ __metadata:
     exceljs: "npm:^4.4.0"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5778,7 +5827,7 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5805,7 +5854,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-i18next: "npm:^17.0.11"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5828,7 +5877,7 @@ __metadata:
     i18next: "npm:^26.4.7"
     i18next-cli: "npm:1.75.3"
     openmrs: "npm:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5856,7 +5905,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5891,7 +5940,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -5915,7 +5964,7 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/colors": 11.x
@@ -5956,7 +6005,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     react-to-print: "npm:^3.1.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -5988,7 +6037,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6014,7 +6063,7 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zustand: "npm:^5.0.15"
   peerDependencies:
@@ -6045,7 +6094,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
     swr: "npm:2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -6070,7 +6119,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6095,7 +6144,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6121,7 +6170,7 @@ __metadata:
     linkify-react: "npm:^4.4.0"
     linkifyjs: "npm:^4.4.0"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6149,7 +6198,7 @@ __metadata:
     openmrs: "workspace:*"
     react-barcode: "npm:^1.5.3"
     react-to-print: "npm:^3.1.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6180,7 +6229,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -6211,7 +6260,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6235,7 +6284,7 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6261,7 +6310,7 @@ __metadata:
     fuzzy: "npm:^0.1.3"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6306,7 +6355,7 @@ __metadata:
     swr: "npm:^2.x"
     turbo: "npm:^2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.x"
   peerDependencies:
@@ -6337,7 +6386,7 @@ __metadata:
     classnames: "npm:^2.5.1"
     openmrs: "workspace:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6361,7 +6410,7 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6385,7 +6434,7 @@ __metadata:
     fuzzy: "npm:^0.1.3"
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6406,7 +6455,7 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6434,7 +6483,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6461,7 +6510,7 @@ __metadata:
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6487,7 +6536,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6514,7 +6563,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6540,7 +6589,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6575,7 +6624,7 @@ __metadata:
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
     uuid: "npm:^14.0.3"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     yup: "npm:^0.29.1"
   peerDependencies:
@@ -6604,7 +6653,7 @@ __metadata:
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6628,7 +6677,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6655,7 +6704,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6682,7 +6731,7 @@ __metadata:
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
     react-to-print: "npm:^3.1.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6714,7 +6763,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     rxjs: "npm:^7.8.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -6747,7 +6796,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -6770,7 +6819,7 @@ __metadata:
     "@sihsalus/esm-audit-logger": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     react: "npm:^18.3.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": ">=1.0.0"
@@ -6791,7 +6840,7 @@ __metadata:
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/colors": 11.x
@@ -6822,7 +6871,7 @@ __metadata:
     dayjs: "npm:^1.11.23"
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6864,7 +6913,7 @@ __metadata:
     sass: "npm:^1.108.2"
     single-spa: "npm:^6.0.3"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6895,7 +6944,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -6928,7 +6977,7 @@ __metadata:
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -6953,7 +7002,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:1.x"
     openmrs: "workspace:*"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -6997,7 +7046,7 @@ __metadata:
     swc-loader: "npm:^0.2.3"
     swr: "npm:^2.5.1"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -7022,7 +7071,7 @@ __metadata:
     lodash-es: "npm:^4.17.21"
     openmrs: "npm:*"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -7051,7 +7100,7 @@ __metadata:
     react-i18next: "npm:^17.0.11"
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -7082,7 +7131,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     sass: "npm:^1.108.2"
     swr: "npm:^2.5.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@carbon/react": 1.x
@@ -7124,7 +7173,7 @@ __metadata:
     rxjs: "npm:^7.8.2"
     swc-loader: "npm:^0.2.3"
     turbo: "npm:^2.11.9"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
   peerDependencies:
     "@openmrs/esm-framework": "*"
@@ -7150,7 +7199,7 @@ __metadata:
     lodash-es: "npm:^4.17.15"
     openmrs: "npm:*"
     react-hook-form: "npm:^7.92.0"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     zod: "npm:^4.6.7"
   peerDependencies:
@@ -7201,11 +7250,11 @@ __metadata:
     react-doctor: "npm:^0.9.18"
     react-dom: "npm:^18.3.1"
     swc-loader: "npm:0.2.7"
-    tar: "npm:8.0.2"
+    tar: "npm:8.0.3"
     turbo: "npm:2.11.9"
     typescript: "npm:@typescript/typescript6@6.0.2"
     undici: "npm:7.30.1"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:5.0.5"
     webpack: "npm:^5.112.0"
     workbox-routing: "npm:7.4.1"
@@ -11623,13 +11672,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"entities@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "entities@npm:8.0.0"
-  checksum: 10c0/938e631664c19451823344a351aeeafd74fae2d5fa51e4d5b6ff635afaefd4bacf0f609989888c04c42733f46ffdac15211608267ebb02488005891a4793e94d
-  languageName: node
-  linkType: hard
-
 "entities@npm:^9.0.0":
   version: 9.0.0
   resolution: "entities@npm:9.0.0"
@@ -11689,14 +11731,15 @@ __metadata:
   linkType: hard
 
 "es-toolkit@npm:^1.27.0":
-  version: 1.45.1
-  resolution: "es-toolkit@npm:1.45.1"
+  version: 1.53.1
+  resolution: "es-toolkit@npm:1.53.1"
   dependenciesMeta:
     "@trivago/prettier-plugin-sort-imports@4.3.0":
       unplugged: true
     prettier-plugin-sort-re-exports@0.0.1:
       unplugged: true
-  checksum: 10c0/b19180c778af8fe2fb450e8e05a5793166c91e0aa66b87d9fcfcc5618bd33e6ceec9c103e074458d32b2044972dc4fc63631b3b615834fde261917e9561f6f59
+    vitepress-plugin-sandpack@1.1.4:
+      unplugged: true
   languageName: node
   linkType: hard
 
@@ -15499,9 +15542,9 @@ __metadata:
     rimraf: "npm:^6.0.1"
     semver: "npm:^7.8.6"
     ssri: "npm:^13.0.0"
-    tar: "npm:8.0.2"
+    tar: "npm:8.0.3"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.3.4"
+    vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
     yargs: "npm:^18.2.0"
   bin:
@@ -15969,21 +16012,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"parse5@npm:8.1.1":
+"parse5@npm:8.1.1, parse5@npm:^8.0.1":
   version: 8.1.1
   resolution: "parse5@npm:8.1.1"
   dependencies:
     entities: "npm:^9.0.0"
   checksum: 10c0/b0c248e09baf90ad137ccc3542ecb6d942b6b98e38cd693da20b392d6d440ac4475dbf97fa58eecd01bbaadba39b738d88c6dfce5d8ae2681ef561e0481e69a7
-  languageName: node
-  linkType: hard
-
-"parse5@npm:^8.0.1":
-  version: 8.0.1
-  resolution: "parse5@npm:8.0.1"
-  dependencies:
-    entities: "npm:^8.0.0"
-  checksum: 10c0/c3c1c5aab55f6e4be5245599790e56e64be7764a4a0edd7f98db4fe3bb380f63add752fa047dff0496446c25f4104f0c7c1967723de640bde92306a7bb67ed2f
   languageName: node
   linkType: hard
 
@@ -17203,26 +17237,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rolldown@npm:~1.2.12":
-  version: 1.2.13
-  resolution: "rolldown@npm:1.2.13"
+"rolldown@npm:~1.2.18":
+  version: 1.2.19
+  resolution: "rolldown@npm:1.2.19"
   dependencies:
-    "@oxc-project/types": "npm:=0.153.0"
-    "@rolldown/binding-android-arm-eabi": "npm:1.2.13"
-    "@rolldown/binding-android-arm64": "npm:1.2.13"
-    "@rolldown/binding-darwin-arm64": "npm:1.2.13"
-    "@rolldown/binding-darwin-x64": "npm:1.2.13"
-    "@rolldown/binding-freebsd-x64": "npm:1.2.13"
-    "@rolldown/binding-linux-arm-gnueabihf": "npm:1.2.13"
-    "@rolldown/binding-linux-arm64-gnu": "npm:1.2.13"
-    "@rolldown/binding-linux-arm64-musl": "npm:1.2.13"
-    "@rolldown/binding-linux-ppc64-gnu": "npm:1.2.13"
-    "@rolldown/binding-linux-s390x-gnu": "npm:1.2.13"
-    "@rolldown/binding-linux-x64-gnu": "npm:1.2.13"
-    "@rolldown/binding-linux-x64-musl": "npm:1.2.13"
-    "@rolldown/binding-openharmony-arm64": "npm:1.2.13"
-    "@rolldown/binding-win32-arm64-msvc": "npm:1.2.13"
-    "@rolldown/binding-win32-x64-msvc": "npm:1.2.13"
+    "@oxc-project/types": "npm:=0.156.0"
+    "@rolldown/binding-android-arm-eabi": "npm:1.2.19"
+    "@rolldown/binding-android-arm64": "npm:1.2.19"
+    "@rolldown/binding-darwin-arm64": "npm:1.2.19"
+    "@rolldown/binding-darwin-x64": "npm:1.2.19"
+    "@rolldown/binding-freebsd-x64": "npm:1.2.19"
+    "@rolldown/binding-linux-arm-gnueabihf": "npm:1.2.19"
+    "@rolldown/binding-linux-arm64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-arm64-musl": "npm:1.2.19"
+    "@rolldown/binding-linux-ppc64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-s390x-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-x64-gnu": "npm:1.2.19"
+    "@rolldown/binding-linux-x64-musl": "npm:1.2.19"
+    "@rolldown/binding-openharmony-arm64": "npm:1.2.19"
+    "@rolldown/binding-wasm32-wasi": "npm:1.2.19"
+    "@rolldown/binding-win32-arm64-msvc": "npm:1.2.19"
+    "@rolldown/binding-win32-x64-msvc": "npm:1.2.19"
     "@rolldown/pluginutils": "npm:^1.0.0"
   dependenciesMeta:
     "@rolldown/binding-android-arm-eabi":
@@ -17251,13 +17286,15 @@ __metadata:
       optional: true
     "@rolldown/binding-openharmony-arm64":
       optional: true
+    "@rolldown/binding-wasm32-wasi":
+      optional: true
     "@rolldown/binding-win32-arm64-msvc":
       optional: true
     "@rolldown/binding-win32-x64-msvc":
       optional: true
   bin:
     rolldown: ./bin/cli.mjs
-  checksum: 10c0/20106c8531c4d90a88de8c2094885f1e2fd748cd05e3317d01292ab338ffa435d6acb678f4fdd8677d1b29be4212d29d3e3ca591ff06abd8423d817fe9e2729c
+  checksum: 10c0/96eac4282fb209b20d790fbc78205f9ef4b16d25645924b6a54ae30a6486acc6c038ab7e86f61739d75dc710cd0ce2cfcc623d4693ad7fd4e9e66cc04452ebed
   languageName: node
   linkType: hard
 
@@ -18365,10 +18402,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:8.0.2":
-  version: 8.0.2
-  resolution: "tar@npm:8.0.2"
-  checksum: 10c0/fbdf2240bbcf40e8a04a33f5ce5a0de51265bebc09a6a9fdefe913cd0ed15b26d7144d94fb5f535d8b2f1ab6a122b492b197310f533a73c9d5e7aee040a33157
+"tar@npm:8.0.3":
+  version: 8.0.3
+  resolution: "tar@npm:8.0.3"
+  checksum: 10c0/6d7653252422b4fd9b0964d2f4880abf605ca180cd9391765cc373d99af2569fe4e8a59c8b8ba85a9ac6fae3c6c905889cbab19c164385ffa6a02b86a2595614
   languageName: node
   linkType: hard
 
@@ -19175,19 +19212,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:8.3.4":
-  version: 8.3.4
-  resolution: "vite@npm:8.3.4"
+"vite@npm:8.3.7":
+  version: 8.3.7
+  resolution: "vite@npm:8.3.7"
   dependencies:
     fsevents: "npm:~2.3.3"
     lightningcss: "npm:^1.33.0"
     picomatch: "npm:^4.0.7"
-    postcss: "npm:^8.5.29"
-    rolldown: "npm:~1.2.12"
+    postcss: "npm:^8.5.32"
+    rolldown: "npm:~1.2.18"
     tinyglobby: "npm:^0.2.17"
   peerDependencies:
     "@types/node": ^20.19.0 || >=22.12.0
-    "@vitejs/devtools": ^0.7.1
+    "@vitejs/devtools": ^0.7.1 || ^0.8.0
     esbuild: ^0.27.0 || ^0.28.0
     jiti: ">=1.21.0"
     less: ^4.0.0
@@ -19228,7 +19265,7 @@ __metadata:
       optional: true
   bin:
     vite: bin/vite.js
-  checksum: 10c0/63d7351fa21580fb646f0b594c64e97a56cdf15c55a57372a7adefe6287995fa7384cb5ddca14695ff7dca738ba00e0a3352fc24df711d9c501c5576f40f0867
+  checksum: 10c0/5433e9c0120edd79479e02d943bcde19ecd74be4c6e8e220bdb120693229425858620d07665baa4adafbcc3d1096a70c86ef179653fa310d777aaed8f6fe74cf
   languageName: node
   linkType: hard
 

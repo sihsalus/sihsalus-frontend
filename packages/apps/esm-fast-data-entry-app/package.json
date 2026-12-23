@@ -71,7 +71,7 @@
     "swr": "^2.5.1",
     "turbo": "^2.11.9",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.3.4",
+    "vite": "8.3.7",
     "vitest": "^5.0.5"
   },
   "dependencies": {

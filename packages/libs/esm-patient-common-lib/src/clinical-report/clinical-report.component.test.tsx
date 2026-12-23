@@ -1,6 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { ClinicalReport, type ClinicalReportProps, ReportDetails } from './clinical-report.component';
 
+vi.mock('@openmrs/esm-framework', async () => ({
+  ...(await vi.importActual('@openmrs/esm-framework')),
+  getCoreTranslation: (key: string) => `core ${key}`,
+}));
+
 const medicalRecordTypeUuid = 'medical-record-type';
 
 const report: ClinicalReportProps = {
@@ -26,6 +31,14 @@ function detail(term: string) {
 }
 
 describe('ClinicalReport', () => {
+  beforeAll(() => {
+    vi.stubGlobal('i18next', { language: 'en' });
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('says who the patient is, when it was issued and who signs it', () => {
     render(<ClinicalReport {...report} />);
 
@@ -34,8 +47,8 @@ describe('ClinicalReport', () => {
     expect(detail('Patient')).toHaveTextContent('Test Patient');
     expect(detail('Medical record no.')).toHaveTextContent('100248');
     expect(detail('DNI')).toHaveTextContent('00000001');
-    expect(detail('Age')).toHaveTextContent(/\d+ yr/);
-    expect(detail('Sex')).toHaveTextContent('Female');
+    expect(detail('Age')).toHaveTextContent(/^\d+ years/);
+    expect(detail('Sex')).toHaveTextContent('core female');
     expect(detail('Issued on')).toHaveTextContent('2026');
     expect(screen.getByText('Findings')).toBeInTheDocument();
     expect(screen.getByText('Test Radiologist')).toBeInTheDocument();

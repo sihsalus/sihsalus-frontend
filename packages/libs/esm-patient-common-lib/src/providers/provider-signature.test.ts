@@ -2,6 +2,8 @@ import { type FetchResponse, openmrsFetch } from '@openmrs/esm-framework';
 import { renderHook, waitFor } from '@testing-library/react';
 import { getProviderProfessionalRegistration, useUserSignatureDetails } from './provider-signature';
 
+vi.mock('@openmrs/esm-framework', () => ({ openmrsFetch: vi.fn(), restBaseUrl: '/ws/rest/v1' }));
+
 describe('provider professional registration', () => {
   const attributeTypeUuid = '0da4d3db-4385-40de-a4b0-fd8d89c4ec10';
 

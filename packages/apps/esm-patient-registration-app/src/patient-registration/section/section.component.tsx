@@ -7,6 +7,7 @@ import { PossibleDuplicates } from './demographics/possible-duplicates.component
 import { FiliationSection } from './filiation-section.component';
 import { GenericSection } from './generic-section.component';
 import { InsuranceSection } from './insurance/insurance-section.component';
+import { PatientInformant } from './patient-relationships/patient-informant.component';
 import { RelationshipsSection } from './patient-relationships/relationships-section.component';
 
 export interface SectionProps {
@@ -28,6 +29,7 @@ export function Section({ sectionDefinition }: SectionProps) {
       return (
         <>
           {sectionDefinition.fields.length ? <GenericSection sectionDefinition={sectionDefinition} /> : null}
+          <PatientInformant />
           <RelationshipsSection defaultNewRelationship />
         </>
       );

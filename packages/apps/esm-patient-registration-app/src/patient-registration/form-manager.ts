@@ -19,6 +19,7 @@ import {
   getIdentifierLocationPayload,
 } from './identifier-location-behavior';
 import {
+  getPersonDocument,
   identityVerificationSourceConceptUuids,
   identityVerificationStatusConceptUuids,
   personIdentityVerificationSourceAttributeTypeUuid,
@@ -27,12 +28,7 @@ import {
 } from './identity/identity-documents';
 import { fetchPersonForPromotion, isPersonAlreadyPatient } from './identity/identity-search.resource';
 import { verifyIdentityForPromotion } from './identity/identity-verification.resource';
-import {
-  buildDocumentIdentifierForPromotion,
-  getPersonDocument,
-  getPreferredAddress,
-  getPreferredName,
-} from './identity/promotion';
+import { buildDocumentIdentifierForPromotion, getPreferredAddress, getPreferredName } from './identity/promotion';
 import {
   addPatientIdentifier,
   deletePatientIdentifier,

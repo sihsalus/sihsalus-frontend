@@ -1,15 +1,22 @@
 import { useConfig } from '@openmrs/esm-framework';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Form, Formik } from 'formik';
 import * as reactI18next from 'react-i18next';
+import { SWRConfig } from 'swr';
 import es from '../../../../translations/es.json';
 
 import { type RegistrationConfig } from '../../../config-schema';
 import { type Resources, ResourcesContext } from '../../../offline.resources';
+import {
+  admissionInformantAttributeTypeUuid,
+  documentTypeConceptUuids,
+  impersonalInformantConceptUuids,
+} from '../../identity/identity-documents';
 import { fetchPerson, savePerson } from '../../patient-registration.resource';
-import { type FormValues } from '../../patient-registration.types';
+import { type FormValues, type PatientIdentifierType, type RelationshipValue } from '../../patient-registration.types';
 import { PatientRegistrationContext } from '../../patient-registration-context';
+import { peruDniPatientIdentifierTypeUuid } from '../../peru-registration-config';
 
 import { RelationshipsSection } from './relationships-section.component';
 
@@ -455,7 +462,7 @@ describe('RelationshipsSection', () => {
     );
   });
 
-  it('warns when a family link is incomplete and prevents adding another row', () => {
+  it('explains why another family link cannot be added yet', () => {
     mockResourcesContextValue = {
       ...mockResourcesContextValue,
       relationshipTypes,
@@ -482,10 +489,7 @@ describe('RelationshipsSection', () => {
       </ResourcesContext.Provider>,
     );
 
-    expect(screen.getByText('Complete the pending family link')).toBeInTheDocument();
-    expect(
-      screen.getByText('Select the relationship and the related person before adding another family link.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Complete the family link above before adding another one.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add family link/i })).toBeDisabled();
   });
 
@@ -600,57 +604,57 @@ describe('RelationshipsSection', () => {
     expect(setFieldValue).toHaveBeenCalledWith('relationships[1].action', 'UPDATE');
   });
 
-  it.each([
-    false,
-    true,
-  ])('handles an underage relative with responsible selection %s and translates validation errors', (isCompanion) => {
-    const translation = vi.spyOn(reactI18next, 'useTranslation').mockReturnValue({
-      t: (key: string) => es[key as keyof typeof es] ?? key,
-    } as unknown as ReturnType<typeof reactI18next.useTranslation>);
-    const formValues = {
-      ...minorPatientValues,
-      yearsEstimated: 30,
-      relationships: [
-        {
-          action: 'ADD',
-          isCompanion,
-          relatedPersonUuid: 'synthetic-minor',
-          relatedPersonName: 'Persona sintética',
-          relatedPersonAge: 1,
-          relationshipType: 'synthetic-relative/aIsToB',
-        },
-      ],
-    } as FormValues;
-    mockResourcesContextValue = { ...mockResourcesContextValue, relationshipTypes };
-    try {
-      render(
-        <ResourcesContext.Provider value={mockResourcesContextValue}>
-          <Formik
-            initialValues={formValues}
-            initialErrors={isCompanion ? { relationships: 'responsiblePersonMustBeAdult' } : {}}
-            initialTouched={{ relationships: true }}
-            onSubmit={vi.fn()}
-          >
-            <Form>
-              <PatientRegistrationContext.Provider value={{ ...initialContextValues, values: formValues }}>
-                <RelationshipsSection />
-              </PatientRegistrationContext.Provider>
-            </Form>
-          </Formik>
-        </ResourcesContext.Provider>,
-      );
-      const checkbox = screen.getByRole('checkbox', { name: /Persona sintética/i });
-      if (isCompanion) {
-        expect(checkbox).toBeEnabled(); // Existing invalid assignments can be cleared.
-        expect(screen.getAllByText(es.responsiblePersonMustBeAdult).length).toBeGreaterThan(0);
-        expect(screen.queryByText('responsiblePersonMustBeAdult')).not.toBeInTheDocument();
-      } else {
-        expect(checkbox).toBeDisabled();
+  it.each([false, true])(
+    'handles an underage relative with responsible selection %s and translates validation errors',
+    (isCompanion) => {
+      const translation = vi.spyOn(reactI18next, 'useTranslation').mockReturnValue({
+        t: (key: string) => es[key as keyof typeof es] ?? key,
+      } as unknown as ReturnType<typeof reactI18next.useTranslation>);
+      const formValues = {
+        ...minorPatientValues,
+        yearsEstimated: 30,
+        relationships: [
+          {
+            action: 'ADD',
+            isCompanion,
+            relatedPersonUuid: 'synthetic-minor',
+            relatedPersonName: 'Persona sintética',
+            relatedPersonAge: 1,
+            relationshipType: 'synthetic-relative/aIsToB',
+          },
+        ],
+      } as FormValues;
+      mockResourcesContextValue = { ...mockResourcesContextValue, relationshipTypes };
+      try {
+        render(
+          <ResourcesContext.Provider value={mockResourcesContextValue}>
+            <Formik
+              initialValues={formValues}
+              initialErrors={isCompanion ? { relationships: 'responsiblePersonMustBeAdult' } : {}}
+              initialTouched={{ relationships: true }}
+              onSubmit={vi.fn()}
+            >
+              <Form>
+                <PatientRegistrationContext.Provider value={{ ...initialContextValues, values: formValues }}>
+                  <RelationshipsSection />
+                </PatientRegistrationContext.Provider>
+              </Form>
+            </Formik>
+          </ResourcesContext.Provider>,
+        );
+        const checkbox = screen.getByRole('checkbox', { name: /Persona sintética/i });
+        if (isCompanion) {
+          expect(checkbox).toBeEnabled(); // Existing invalid assignments can be cleared.
+          expect(screen.getAllByText(es.responsiblePersonMustBeAdult).length).toBeGreaterThan(0);
+          expect(screen.queryByText('responsiblePersonMustBeAdult')).not.toBeInTheDocument();
+        } else {
+          expect(checkbox).toBeDisabled();
+        }
+      } finally {
+        translation.mockRestore();
       }
-    } finally {
-      translation.mockRestore();
-    }
-  });
+    },
+  );
 
   it('shows an error when the patient has more than one active mother', () => {
     const relationships = [
@@ -777,7 +781,7 @@ describe('RelationshipsSection', () => {
 
     await user.click(screen.getByRole('button', { name: /register patient/i }));
 
-    expect(await screen.findByText('Select an existing person')).toBeInTheDocument();
+    expect(await screen.findByText('Choose somebody from the search or register a new person')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /search existing person/i })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /register new person/i })).toHaveAttribute('aria-selected', 'false');
   });
@@ -815,7 +819,7 @@ describe('RelationshipsSection', () => {
       'For minors, record a responsible family member, guardian, or legal representative.',
     );
     expect(screen.getByRole('combobox', { name: /relationship/i })).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Select an existing person')).toBeInTheDocument();
+    expect(screen.getByText('Choose somebody from the search or register a new person')).toBeInTheDocument();
   });
 
   it('limits responsible person name inputs when creating a new person', async () => {
@@ -1064,9 +1068,10 @@ describe('RelationshipsSection', () => {
         mobilePhone: '+51987654321',
         address: {},
         relationshipType: '057de23f-3d9c-4314-9391-4452970739c6/aIsToB',
+        documentTypeConceptUuid: documentTypeConceptUuids.dni,
+        documentNumber: '',
       }),
     );
-    expect(setFieldValue).toHaveBeenCalledWith('relationships[0].relatedPersonName', 'María Quispe Paredes');
     expect(setFieldValue).toHaveBeenCalledWith(
       'relationships[0].relationshipType',
       '057de23f-3d9c-4314-9391-4452970739c6/aIsToB',
@@ -1178,5 +1183,248 @@ describe('RelationshipsSection', () => {
     expect(screen.getByRole('textbox', { name: /first name/i })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('textbox', { name: /^family name$/i })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('genderRequired')).toBeInTheDocument();
+  });
+
+  describe('with the values of the form', () => {
+    const motherType = 'e6be4def-dbc8-462a-8714-53da66903cb8/aIsToB';
+    const guardianType = '057de23f-3d9c-4314-9391-4452970739c6/aIsToB';
+    const siblingType = 'synthetic-sibling/aIsToB';
+    const unidentifiedMarker = 'unidentified-patient-attribute';
+    const dniType = { uuid: peruDniPatientIdentifierTypeUuid, fieldName: 'dni', name: 'DNI' } as PatientIdentifierType;
+    const newborn = { birthdateEstimated: true, yearsEstimated: 0 };
+
+    let formValues: FormValues;
+
+    function renderForm(values: Partial<FormValues>, identifierTypes: Array<PatientIdentifierType> = []) {
+      const resources = {
+        ...mockResourcesContextValue,
+        identifierTypes,
+        relationshipTypes: {
+          results: [
+            { displayAIsToB: 'Mother', displayBIsToA: 'Child', uuid: motherType.split('/')[0] },
+            { displayAIsToB: 'Guardian', displayBIsToA: 'Ward', uuid: guardianType.split('/')[0] },
+            { displayAIsToB: 'Sibling', displayBIsToA: 'Sibling', uuid: siblingType.split('/')[0] },
+          ],
+        },
+      } as Resources;
+
+      render(
+        <SWRConfig value={{ provider: () => new Map() }}>
+          <ResourcesContext.Provider value={resources}>
+            <Formik initialValues={values as FormValues} onSubmit={vi.fn()}>
+              {(formik) => {
+                formValues = formik.values;
+                return (
+                  <PatientRegistrationContext.Provider
+                    value={{
+                      ...initialContextValues,
+                      setFieldTouched: formik.setFieldTouched,
+                      setFieldValue: formik.setFieldValue,
+                      values: formik.values,
+                    }}
+                  >
+                    <RelationshipsSection defaultNewRelationship />
+                  </PatientRegistrationContext.Provider>
+                );
+              }}
+            </Formik>
+          </ResourcesContext.Provider>
+        </SWRConfig>,
+      );
+    }
+
+    const getRelationshipSelect = () => screen.getByRole('combobox', { name: /relationship/i });
+
+    async function fillNewPerson(user: ReturnType<typeof userEvent.setup>, age: string) {
+      await user.type(screen.getByRole('textbox', { name: /first name/i }), 'Rosa');
+      await user.type(screen.getByRole('textbox', { name: /^family name/i }), 'Quispe');
+      await user.type(screen.getByRole('textbox', { name: /second family name/i }), 'Paredes');
+      await user.click(screen.getByRole('radio', { name: /female/i }));
+      await user.click(screen.getByRole('tab', { name: /^no$/i }));
+      await user.type(screen.getByRole('spinbutton', { name: /approximate age/i }), age);
+    }
+
+    beforeEach(() => {
+      const config = mockUseConfig();
+      mockUseConfig.mockReturnValue({
+        ...config,
+        fieldConfigurations: {
+          ...config.fieldConfigurations,
+          name: { unidentifiedPatientAttributeTypeUuid: unidentifiedMarker },
+        },
+        relationshipOptions: { minorResponsibleRelationshipTypes: [motherType, guardianType] },
+      } as RegistrationConfig);
+    });
+
+    it('keeps an adolescent mother as the responsible person without asking to save her first', async () => {
+      const user = userEvent.setup();
+      renderForm(newborn);
+
+      await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
+      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await fillNewPerson(user, '16');
+
+      expect(await screen.findByRole('checkbox', { name: /Rosa Quispe Paredes.*Mother/ })).toBeChecked();
+      expect(formValues.relationships[0]).toMatchObject({
+        isCompanion: true,
+        newPerson: { givenName: 'Rosa', estimatedAge: '16' },
+        relationshipType: motherType,
+      });
+    });
+
+    it('does not keep a person whose data is no longer complete', async () => {
+      const user = userEvent.setup();
+      renderForm(newborn);
+
+      await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
+      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await fillNewPerson(user, '16');
+      await user.click(screen.getByRole('button', { name: /save companion or responsible person/i }));
+      expect(screen.queryByRole('textbox', { name: /first name/i })).not.toBeInTheDocument();
+
+      // A guardian must be an adult, so the form opens again to correct the age.
+      await user.selectOptions(getRelationshipSelect(), guardianType);
+
+      expect(screen.getByRole('spinbutton', { name: /approximate age/i })).toBeInvalid();
+      expect(screen.getByRole('textbox', { name: /first name/i })).toHaveValue('Rosa');
+      expect(formValues.relationships[0].newPerson).toBeUndefined();
+    });
+
+    it('leaves the last word to whoever unmarks the responsible person', async () => {
+      const user = userEvent.setup();
+      const mother: RelationshipValue = {
+        action: 'ADD',
+        relatedPersonAge: 30,
+        relatedPersonName: 'Rosa Quispe',
+        relatedPersonUuid: 'synthetic-mother',
+        relation: 'Mother',
+        relationshipType: motherType,
+      };
+      renderForm({ ...newborn, relationships: [mother] });
+
+      const responsible = await screen.findByRole('checkbox', { name: /Rosa Quispe/ });
+      await waitFor(() => expect(responsible).toBeChecked());
+
+      await user.click(responsible);
+      expect(responsible).not.toBeChecked();
+      expect(formValues.relationships[0].isCompanion).toBe(false);
+    });
+
+    it('explains why a young relative cannot be the responsible person and unmarks them', async () => {
+      renderForm({
+        ...newborn,
+        relationships: [
+          {
+            action: 'ADD',
+            isCompanion: true,
+            relatedPersonAge: 12,
+            relatedPersonName: 'Luis Quispe',
+            relatedPersonUuid: 'synthetic-brother',
+            relationshipType: siblingType,
+          },
+        ],
+      });
+
+      const brother = await screen.findByRole('checkbox', { name: /Luis Quispe/ });
+      await waitFor(() => expect(brother).not.toBeChecked());
+      expect(brother).toBeDisabled();
+      expect(screen.getByText('Responsible person must be an adult')).toBeInTheDocument();
+    });
+
+    it('takes the document that found nobody to the new person', async () => {
+      const user = userEvent.setup();
+      mockFetchPerson.mockResolvedValue([]);
+      renderForm(newborn, [dniType]);
+
+      await user.type(await screen.findByRole('searchbox', { name: 'Full name or document number' }), '45678912');
+      expect(await screen.findByText('Nobody registered matches this search.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Register new person' }));
+
+      expect(screen.getByRole('textbox', { name: /document number/i })).toHaveValue('45678912');
+      expect(screen.getByRole('textbox', { name: /first name/i })).toHaveFocus();
+    });
+
+    it('requires the document of a parent, or to say that there is none', async () => {
+      const user = userEvent.setup();
+      mockFetchPerson.mockResolvedValue([]);
+      renderForm(newborn, [dniType]);
+
+      await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
+      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await fillNewPerson(user, '30');
+      await user.click(screen.getByRole('button', { name: /save companion or responsible person/i }));
+
+      expect(screen.getByRole('textbox', { name: 'Document number' })).toBeInvalid();
+      expect(formValues.relationships[0].newPerson).toBeUndefined();
+
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Document type' }),
+        documentTypeConceptUuids.undocumented,
+      );
+
+      expect(screen.queryByRole('textbox', { name: /document number/i })).not.toBeInTheDocument();
+      expect(formValues.relationships[0].newPerson).toMatchObject({
+        documentTypeConceptUuid: documentTypeConceptUuids.undocumented,
+      });
+    });
+
+    it('does not take the document of the patient as the one of their mother', async () => {
+      const user = userEvent.setup();
+      mockFetchPerson.mockResolvedValue([]);
+      const identifiers = { dni: { identifierValue: '45678912' } } as unknown as FormValues['identifiers'];
+      renderForm({ ...newborn, identifiers }, [dniType]);
+
+      await user.click(await screen.findByRole('tab', { name: /register new person/i }));
+      await user.type(screen.getByRole('textbox', { name: /document number/i }), '45678912');
+      await user.tab();
+
+      expect(screen.getByRole('textbox', { name: /document number/i })).toBeInvalid();
+      expect(screen.getByText('responsibleDocumentIsFromPatient')).toBeInTheDocument();
+    });
+
+    it('offers the person already registered with the document instead of creating them again', async () => {
+      const user = userEvent.setup();
+      mockFetchPerson.mockResolvedValue([
+        { uuid: 'other-person', display: 'Rosa Quispe', age: 50, documentNumber: '99999999' },
+        {
+          uuid: 'registered-mother',
+          display: 'ROSA QUISPE',
+          age: 30,
+          documentNumber: '45678912',
+          documentTypeConceptUuid: documentTypeConceptUuids.dni,
+        },
+      ]);
+      renderForm(newborn, [dniType]);
+
+      await user.selectOptions(await screen.findByRole('combobox', { name: /relationship/i }), motherType);
+      await user.click(screen.getByRole('tab', { name: /register new person/i }));
+      await user.type(screen.getByRole('textbox', { name: 'Document number' }), '45678912');
+      await user.click(await screen.findByRole('button', { name: 'Use this person' }));
+
+      expect(formValues.relationships[0]).toMatchObject({ relatedPersonUuid: 'registered-mother' });
+      expect(await screen.findByRole('checkbox', { name: /Rosa Quispe.*Mother/ })).toBeChecked();
+
+      await user.click(screen.getByRole('button', { name: 'Choose another person' }));
+      expect(screen.getByRole('searchbox', { name: 'Full name or document number' })).toHaveFocus();
+      expect(formValues.relationships[0].relatedPersonUuid).toBe('');
+    });
+
+    it('asks who comes with an unidentified adult, unless nobody or an authority brought them', async () => {
+      const attributes = { [unidentifiedMarker]: 'true' };
+      renderForm({ attributes, birthdateEstimated: true, yearsEstimated: 40, relationships: [] });
+
+      expect(await screen.findByRole('combobox', { name: /relationship/i })).toBeInTheDocument();
+
+      cleanup();
+      renderForm({
+        attributes: { ...attributes, [admissionInformantAttributeTypeUuid]: impersonalInformantConceptUuids.nobody },
+        birthdateEstimated: true,
+        yearsEstimated: 40,
+        relationships: [],
+      });
+
+      expect(screen.getByRole('button', { name: /add family link/i })).toBeEnabled();
+      expect(screen.queryByRole('combobox', { name: /relationship/i })).not.toBeInTheDocument();
+    });
   });
 });

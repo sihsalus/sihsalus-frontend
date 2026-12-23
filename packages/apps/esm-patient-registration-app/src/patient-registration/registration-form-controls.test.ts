@@ -63,6 +63,38 @@ describe('focusFirstPendingField', () => {
     expect(document.getElementById('ethnicity')).toHaveFocus();
   });
 
+  describe('in a section solved as a whole', () => {
+    const relationshipErrors = { relationships: 'responsibleRequired' } as FormikErrors<FormValues>;
+
+    it('focuses its first field instead of the button that deletes a row', () => {
+      document.body.innerHTML = `
+        <section id="responsiblePerson" data-registration-section>
+          <button type="button">Delete</button><select id="link"></select><input id="search">
+        </section>
+      `;
+      focusFirstPendingField(relationshipErrors);
+      expect(document.getElementById('link')).toHaveFocus();
+    });
+
+    it('focuses the field with the error once it is marked', () => {
+      document.body.innerHTML = `
+        <section id="responsiblePerson" data-registration-section>
+          <button type="button">Delete</button><select id="link"></select><input id="search" aria-invalid="true">
+        </section>
+      `;
+      focusFirstPendingField(relationshipErrors);
+      expect(document.getElementById('search')).toHaveFocus();
+    });
+
+    it('focuses the button when there is nothing else', () => {
+      document.body.innerHTML = `
+        <section id="responsiblePerson" data-registration-section><button type="button" id="add">Add</button></section>
+      `;
+      focusFirstPendingField(relationshipErrors);
+      expect(document.getElementById('add')).toHaveFocus();
+    });
+  });
+
   it('tells when the error is not shown on the page', () => {
     expect(focusFirstPendingField({ telephoneNumber: 'fieldRequired' })).toBe(false);
   });

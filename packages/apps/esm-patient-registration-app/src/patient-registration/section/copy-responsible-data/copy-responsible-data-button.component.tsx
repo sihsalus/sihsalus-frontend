@@ -310,16 +310,7 @@ export function CopyResponsibleDataButton({ mode }: CopyResponsibleDataButtonPro
         >
           <SelectItem value="" text={t('copyResponsibleData.sourcePlaceholder', 'Seleccione un responsable')} />
           {responsibleSources.map(({ key, relationship }) => (
-            <SelectItem
-              key={key}
-              value={key}
-              text={
-                relationship.relatedPersonName ??
-                relationship.newPerson?.givenName ??
-                relationship.relatedPersonUuid ??
-                key
-              }
-            />
+            <SelectItem key={key} value={key} text={getRelativeName(relationship) || key} />
           ))}
         </Select>
       ) : null}

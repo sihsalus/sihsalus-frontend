@@ -11,7 +11,7 @@
   border-top-width: 0;
   list-style: none;
   margin-top: 0;
-  max-height: 143px;
+  max-height: 16rem;
   overflow-y: auto;
   padding-left: 0;
   width: 100%;
@@ -44,6 +44,17 @@
   color: #161616;
 }
 
+.suggestionDescription {
+  @include type.type-style("label-01");
+  display: block;
+  margin-block-start: layout.$spacing-01;
+}
+
+.searchStatus:not(:empty) {
+  @include type.type-style("body-compact-01");
+  margin-block: layout.$spacing-03;
+}
+
 .suggestions li:not(:last-of-type) {
   border-bottom: 1px solid #999;
 }
@@ -67,5 +78,7 @@
 }
 
 .invalidMsg {
+  @include type.type-style("label-01");
   color: var(--cds-text-error, #da1e28);
+  margin-block-start: layout.$spacing-02;
 }

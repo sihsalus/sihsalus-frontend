@@ -64,9 +64,30 @@
   gap: layout.$spacing-04;
 }
 
-.emptyResponsibleText {
+.informant {
+  max-inline-size: 32rem;
+  margin-block-end: layout.$spacing-07;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03 layout.$spacing-05;
+}
+
+.actionNote {
   @include type.type-style("body-compact-01");
   color: $text-02;
+}
+
+.registeredPerson {
+  @include type.type-style("body-compact-01");
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  margin-block-start: layout.$spacing-03;
 }
 
 .personEntrySwitcher {

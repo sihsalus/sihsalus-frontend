@@ -2,8 +2,8 @@ import type { FormikErrors } from 'formik';
 
 import type { FormValues } from './patient-registration.types';
 
-const focusableSelector =
-  'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex="0"]';
+const fieldSelector = 'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+const focusableSelector = `${fieldSelector}, button:not(:disabled), a[href], [tabindex="0"]`;
 
 const alternativeSelectors: Record<string, string> = {
   // The estimated age replaces the date picker on the page.
@@ -60,9 +60,13 @@ export function focusFirstPendingField(errors: FormikErrors<FormValues>) {
     return false;
   }
 
+  // A whole section is solved from its first field with an error. Its first button may be the one that deletes a row.
+  const firstField = control.matches('[data-registration-section]')
+    ? (control.querySelector<HTMLElement>('[aria-invalid="true"]') ?? control.querySelector<HTMLElement>(fieldSelector))
+    : null;
   const target = control.matches(focusableSelector)
     ? control
-    : (control.querySelector<HTMLElement>(focusableSelector) ?? control);
+    : (firstField ?? control.querySelector<HTMLElement>(focusableSelector) ?? control);
 
   target.scrollIntoView?.({ behavior: getScrollBehavior(), block: 'center' });
   target.focus({ preventScroll: true });

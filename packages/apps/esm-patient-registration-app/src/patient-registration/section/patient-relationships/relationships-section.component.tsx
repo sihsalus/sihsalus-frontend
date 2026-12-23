@@ -14,7 +14,7 @@ import {
   TextInput,
 } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
-import { OpenmrsDatePicker, useConfig } from '@openmrs/esm-framework';
+import { age, OpenmrsDatePicker, useConfig } from '@openmrs/esm-framework';
 import {
   calculatePatientAge,
   calendarDateToLocalDate,
@@ -35,6 +35,13 @@ import { moduleName } from '../../../constants';
 import { ResourcesContext } from '../../../offline.resources';
 import { AddressComponent } from '../../field/address/address-field.component';
 import fieldStyles from '../../field/field.scss';
+import { usesPeruIdentityDocuments } from '../../field/id/identifier-utils';
+import {
+  documentTypeConceptUuids,
+  getDocumentTypeDefinitionByConcept,
+  isValidDocumentNumber,
+  normalizeDocumentNumber,
+} from '../../identity/identity-documents';
 import { Autosuggest } from '../../input/custom-input/autosuggest/autosuggest.component';
 import { patientFamilyNameMaxLength, patientGivenNameMaxLength } from '../../patient-name-limits';
 import { fetchPerson, type PersonSearchResult } from '../../patient-registration.resource';
@@ -42,6 +49,8 @@ import { type FormValues, type RelationshipValue } from '../../patient-registrat
 import { PatientRegistrationContext } from '../../patient-registration-context';
 import { getEffectiveRegistrationConfig } from '../../peru-registration-config';
 import {
+  getMinimumResponsibleAge,
+  getOnlyPossibleResponsibleIndex,
   hasMultipleFatherRelationships,
   hasMultipleMotherRelationships,
   hasMultiplePrimaryResponsiblePersons,
@@ -51,11 +60,13 @@ import {
   hasUnderageResponsibleRelationship,
   isMinorPatient,
   isUnderageResponsibleRelationship,
+  needsResponsiblePerson,
 } from '../../validation/patient-registration-validation';
 import sectionStyles from '../section.scss';
 import styles from './relationships.scss';
+import { ResponsibleDocumentFields } from './responsible-document-fields.component';
 import {
-  getResponsiblePersonDisplayName,
+  getRelativeName,
   hasResponsiblePersonFormErrors,
   type ResponsiblePersonFormValues,
   type ResponsiblePersonValidationErrors,
@@ -160,6 +171,8 @@ const initialResponsiblePersonValues: ResponsiblePersonFormValues = {
   mobilePhone: '',
   address: {},
   relationshipType: '',
+  documentTypeConceptUuid: documentTypeConceptUuids.dni,
+  documentNumber: '',
 };
 
 function getRelationshipClientId() {
@@ -274,6 +287,12 @@ function getDisplayRelationshipTypes(
   );
 }
 
+function getMinimumAgeText(t: ReturnType<typeof useTranslation>['t'], relationshipType: string) {
+  return getMinimumResponsibleAge(relationshipType) < 18
+    ? t('responsibleParentAgeTooLow', 'Check the age: a parent must be at least 10 years old')
+    : t('responsiblePersonMustBeAdult', 'Responsible person must be an adult');
+}
+
 function getLocalizedRelationshipLabel(label: string, t: ReturnType<typeof useTranslation>['t']) {
   const normalizedLabel = normalizeRelationshipLabel(label);
 
@@ -322,9 +341,9 @@ function getPersonSearchResultDisplay(person?: PersonSearchResult | null) {
   return formatPersonName(person?.person?.display ?? person?.display);
 }
 
-function isMinorPersonSearchResult(person?: PersonSearchResult | null) {
-  const age = getPersonSearchResultAge(person);
-  return typeof age === 'number' && age < 18;
+function getPersonSearchResultDescription(person: PersonSearchResult) {
+  const birthdate = person.person?.birthdate ?? person.birthdate;
+  return [birthdate ? age(birthdate) : null, person.documentNumber].filter(Boolean).join(' · ');
 }
 
 function sanitizePhoneInput(value: string, allowCountryCode = false) {
@@ -395,20 +414,21 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
   const { t } = useTranslation(moduleName);
   const config = useConfig<RegistrationConfig>();
   const effectiveConfig = config?.sections ? getEffectiveRegistrationConfig(config) : config;
-  const { setFieldValue, values, isOffline } = React.useContext(PatientRegistrationContext);
-  const [isInvalid, setIsInvalid] = useState(false);
+  const resources = useContext(ResourcesContext);
+  const { identifierTypes, setFieldValue, values, isOffline } = React.useContext(PatientRegistrationContext);
+  const hasDocumentFields = usesPeruIdentityDocuments(resources?.identifierTypes ?? identifierTypes);
   const [selectedExistingPerson, setSelectedExistingPerson] = useState<PersonSearchResult | null>(null);
-  const [selectedPersonInvalidText, setSelectedPersonInvalidText] = useState<string | null>(null);
-  const [personEntryMode, setPersonEntryMode] = useState<PersonEntryMode>('search');
+  const [personEntryMode, setPersonEntryMode] = useState<PersonEntryMode>(relationship.newPerson ? 'create' : 'search');
+  const [isEditingNewPerson, setIsEditingNewPerson] = useState(!relationship.newPerson);
+  const [focusedControlId, setFocusedControlId] = useState<string | null>(null);
   const [newPersonValues, setNewPersonValues] = useState<ResponsiblePersonFormValues>({
     ...initialResponsiblePersonValues,
+    ...relationship.newPerson,
     relationshipType: relationship.relationshipType ?? '',
   });
   const [touchedFields, setTouchedFields] = useState<Partial<Record<ResponsiblePersonField, boolean>>>({});
+  const searchBoxId = `relationships[${index}].relatedPersonUuid`;
   const newRelationship = !relationship.uuid;
-  const requiresRelatedPerson = newRelationship && !relationship.relatedPersonUuid && !relationship.newPerson;
-  const showMissingExistingPersonError =
-    personEntryMode === 'search' && requiresRelatedPerson && showMissingPersonSelectionError;
   const isPendingNewPerson = !relationship.relatedPersonUuid && !!relationship.newPerson;
   const genderOptions = config?.fieldConfigurations?.gender ?? defaultGenderOptions;
   const today = new Date();
@@ -426,17 +446,47 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
     [newPersonValues, relationship.relationshipType],
   );
 
-  const requiresAdultResponsible = useMemo(
-    () =>
-      !!relationship.isCompanion ||
-      (isMinorPatient(values) && minorResponsibleRelationshipTypes.includes(personFormValues.relationshipType)),
-    [minorResponsibleRelationshipTypes, personFormValues.relationshipType, relationship.isCompanion, values],
+  // A parent or guardian answers for a minor by law. Any other relative does so only when chosen.
+  const isMinor = isMinorPatient(values);
+  const isLegalResponsible = isMinor && minorResponsibleRelationshipTypes.includes(personFormValues.relationshipType);
+  const minimumAge = isLegalResponsible ? getMinimumResponsibleAge(personFormValues.relationshipType) : undefined;
+  const requiresDocument = hasDocumentFields && (isLegalResponsible || (isMinor && !!relationship.isCompanion));
+
+  const usesPatientDocument = Object.values(values.identifiers ?? {}).some(
+    ({ identifierValue }) => !!identifierValue && identifierValue === personFormValues.documentNumber,
   );
 
   const personFormErrors = useMemo(
-    () => validateResponsiblePersonForm(personFormValues, { requireAdult: requiresAdultResponsible }),
-    [personFormValues, requiresAdultResponsible],
+    () =>
+      validateResponsiblePersonForm(personFormValues, {
+        minimumAge,
+        requireDocument: requiresDocument,
+        usesPatientDocument,
+      }),
+    [minimumAge, personFormValues, requiresDocument, usesPatientDocument],
   );
+  const isNewPersonComplete = personEntryMode === 'create' && !hasResponsiblePersonFormErrors(personFormErrors);
+  // A saved person opens again when a change in the patient or in the family link leaves something missing.
+  const isChoosingPerson =
+    newRelationship && !relationship.relatedPersonUuid && (isEditingNewPerson || !isNewPersonComplete);
+  const showMissingExistingPersonError =
+    personEntryMode === 'search' && isChoosingPerson && showMissingPersonSelectionError;
+
+  // Complete data counts without pressing the button below, so that registering the patient never loses it.
+  useEffect(() => {
+    const nextPerson = isNewPersonComplete ? personFormValues : undefined;
+
+    if (isChoosingPerson && relationship.newPerson !== nextPerson) {
+      setFieldValue(`relationships[${index}].newPerson`, nextPerson);
+    }
+  }, [index, isChoosingPerson, isNewPersonComplete, personFormValues, relationship.newPerson, setFieldValue]);
+
+  useLayoutEffect(() => {
+    if (focusedControlId) {
+      document.getElementById(focusedControlId)?.focus();
+      setFocusedControlId(null);
+    }
+  }, [focusedControlId]);
 
   const handleRelationshipTypeChange = useCallback(
     (event) => {
@@ -454,65 +504,77 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
     [index, relationship?.action, setFieldValue],
   );
 
-  const handleSuggestionSelected = useCallback(
-    (field: string, selectedSuggestion?: string, selectedPerson?: unknown) => {
-      const selectedPersonResult = selectedPerson as PersonSearchResult | undefined;
-      const selectedPersonAge = getPersonSearchResultAge(selectedPersonResult);
-      setSelectedExistingPerson(selectedPersonResult ?? null);
-      const selectedPersonIsUnderage =
-        requiresAdultResponsible && typeof selectedPersonAge === 'number' && selectedPersonAge < 18;
-      const selectedPersonAgeIsUnknown = requiresAdultResponsible && typeof selectedPersonAge !== 'number';
+  const saveRelatedPerson = useCallback(
+    (person: PersonSearchResult | null) => {
+      const relatedPerson = {
+        relatedPersonUuid: person?.uuid ?? '',
+        relatedPersonName: person ? getPersonSearchResultDisplay(person) : '',
+        relatedPersonAge: getPersonSearchResultAge(person),
+        relatedPersonBirthdate: person?.person?.birthdate ?? person?.birthdate,
+        relatedPersonBirthdateEstimated: person?.person?.birthdateEstimated ?? person?.birthdateEstimated,
+      };
 
-      if (selectedPersonIsUnderage || selectedPersonAgeIsUnknown) {
-        setIsInvalid(true);
-        setSelectedPersonInvalidText(
-          selectedPersonAgeIsUnknown
-            ? t('responsiblePersonAgeUnknown', 'The responsible person must have a known age or date of birth')
-            : t('responsibleExistingPersonMustBeAdult', 'Responsible person must be an adult'),
-        );
-        setFieldValue(field, '');
-        setFieldValue(`relationships[${index}].relatedPersonName`, '');
-        setFieldValue(`relationships[${index}].relatedPersonAge`, undefined);
-        setFieldValue(`relationships[${index}].relatedPersonBirthdate`, undefined);
-        setFieldValue(`relationships[${index}].relatedPersonBirthdateEstimated`, undefined);
-        return;
-      }
-
-      setSelectedPersonInvalidText(null);
-      setIsInvalid(!selectedSuggestion);
-      setFieldValue(field, selectedSuggestion ?? '');
-      setFieldValue(
-        `relationships[${index}].relatedPersonName`,
-        selectedSuggestion ? getPersonSearchResultDisplay(selectedPersonResult) : '',
-      );
-      setFieldValue(`relationships[${index}].relatedPersonAge`, selectedPersonAge);
-      setFieldValue(
-        `relationships[${index}].relatedPersonBirthdate`,
-        selectedPersonResult?.person?.birthdate ?? selectedPersonResult?.birthdate,
-      );
-      setFieldValue(
-        `relationships[${index}].relatedPersonBirthdateEstimated`,
-        selectedPersonResult?.person?.birthdateEstimated ?? selectedPersonResult?.birthdateEstimated,
-      );
+      Object.entries(relatedPerson).forEach(([field, value]) => {
+        setFieldValue(`relationships[${index}].${field}`, value);
+      });
     },
-    [index, requiresAdultResponsible, setFieldValue, t],
+    [index, setFieldValue],
   );
 
+  const getUnsuitableAgeText = useCallback(
+    (person: PersonSearchResult | null) => {
+      const personAge = getPersonSearchResultAge(person);
+
+      if (!person || !minimumAge || (typeof personAge === 'number' && personAge >= minimumAge)) {
+        return null;
+      }
+
+      return typeof personAge === 'number'
+        ? getMinimumAgeText(t, personFormValues.relationshipType)
+        : t('responsiblePersonAgeUnknown', 'The responsible person must have a known age or date of birth');
+    },
+    [minimumAge, personFormValues.relationshipType, t],
+  );
+  const unsuitablePersonText = getUnsuitableAgeText(selectedExistingPerson);
+
+  const selectExistingPerson = useCallback(
+    (person: PersonSearchResult | null) => {
+      setSelectedExistingPerson(person);
+
+      if (person || relationship.relatedPersonUuid) {
+        saveRelatedPerson(getUnsuitableAgeText(person) ? null : person);
+      }
+      if (person && relationship.newPerson) {
+        setFieldValue(`relationships[${index}].newPerson`, undefined);
+      }
+      if (person && !getUnsuitableAgeText(person)) {
+        onPersonConfirmed(index);
+      }
+    },
+    [
+      getUnsuitableAgeText,
+      index,
+      onPersonConfirmed,
+      relationship.newPerson,
+      relationship.relatedPersonUuid,
+      saveRelatedPerson,
+      setFieldValue,
+    ],
+  );
+
+  // The family link or the age of the patient can change after the person was chosen.
   useEffect(() => {
-    if (requiresAdultResponsible && isMinorPersonSearchResult(selectedExistingPerson)) {
-      setIsInvalid(true);
-      setSelectedPersonInvalidText(t('responsibleExistingPersonMustBeAdult', 'Responsible person must be an adult'));
-      setFieldValue(`relationships[${index}].relatedPersonUuid`, '');
-      setFieldValue(`relationships[${index}].relatedPersonName`, '');
-      setFieldValue(`relationships[${index}].relatedPersonAge`, undefined);
-      setFieldValue(`relationships[${index}].relatedPersonBirthdate`, undefined);
-      setFieldValue(`relationships[${index}].relatedPersonBirthdateEstimated`, undefined);
+    const suitablePerson = unsuitablePersonText ? null : selectedExistingPerson;
+
+    if (selectedExistingPerson && (relationship.relatedPersonUuid ?? '') !== (suitablePerson?.uuid ?? '')) {
+      saveRelatedPerson(suitablePerson);
     }
-  }, [index, requiresAdultResponsible, selectedExistingPerson, setFieldValue, t]);
+  }, [relationship.relatedPersonUuid, saveRelatedPerson, selectedExistingPerson, unsuitablePersonText]);
 
   const searchPerson = async (query: string) => {
     const abortController = new AbortController();
-    return await fetchPerson(query, abortController, { requireFreshNetwork: !isOffline });
+    const people = await fetchPerson(query, abortController, { requireFreshNetwork: !isOffline });
+    return people.filter((person) => person.uuid !== values.patientUuid);
   };
 
   const deleteRelationship = useCallback(() => {
@@ -532,8 +594,40 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
   }, [index, setFieldValue, relationship]);
 
   const handlePersonEntryModeChange = useCallback((event) => {
+    setSelectedExistingPerson(null);
     setPersonEntryMode(event.name as PersonEntryMode);
   }, []);
+
+  const handleRegisterNewPerson = (query: string) => {
+    const dniDefinition = getDocumentTypeDefinitionByConcept(documentTypeConceptUuids.dni);
+    const documentNumber = normalizeDocumentNumber(query, dniDefinition);
+    const searchedByDni = hasDocumentFields && isValidDocumentNumber(documentNumber, dniDefinition);
+
+    if (searchedByDni) {
+      setNewPersonValues((currentValues) => ({
+        ...currentValues,
+        documentTypeConceptUuid: documentTypeConceptUuids.dni,
+        documentNumber,
+      }));
+    }
+    setPersonEntryMode('create');
+    setFocusedControlId(
+      `relationships[${index}].newPerson.${hasDocumentFields && !searchedByDni ? 'documentNumber' : 'givenName'}`,
+    );
+  };
+
+  const handleChangePerson = () => {
+    selectExistingPerson(null);
+    setPersonEntryMode('search');
+    setFocusedControlId(searchBoxId);
+  };
+
+  const handleUseRegisteredPerson = (person: PersonSearchResult) => {
+    selectExistingPerson(person);
+    setPersonEntryMode('search');
+    // The search box is there only when the person cannot be chosen, and it tells why.
+    setFocusedControlId(searchBoxId);
+  };
 
   const handleNewPersonFieldChange = useCallback(
     (field: ResponsiblePersonField) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -603,6 +697,7 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
       mobilePhone: true,
       address: true,
       relationshipType: true,
+      documentNumber: true,
     });
   }, []);
 
@@ -616,38 +711,26 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
   // at form submit, right before its relationship, so abandoning the registration never
   // leaves an orphaned person in the database.
   const handleConfirmNewPerson = useCallback(() => {
-    const errors = validateResponsiblePersonForm(personFormValues, { requireAdult: requiresAdultResponsible });
-
-    if (hasResponsiblePersonFormErrors(errors)) {
+    if (!isNewPersonComplete) {
       markAllNewPersonFieldsTouched();
       return;
     }
 
     setFieldValue(`relationships[${index}].newPerson`, personFormValues);
-    setFieldValue(
-      `relationships[${index}].relatedPersonName`,
-      formatPersonName(getResponsiblePersonDisplayName(personFormValues)),
-    );
     setFieldValue(`relationships[${index}].relationshipType`, personFormValues.relationshipType);
     setFieldValue(`relationships[${index}].action`, 'ADD');
+    setIsEditingNewPerson(false);
     onPersonConfirmed(index);
-  }, [
-    index,
-    markAllNewPersonFieldsTouched,
-    onPersonConfirmed,
-    personFormValues,
-    requiresAdultResponsible,
-    setFieldValue,
-  ]);
+  }, [index, isNewPersonComplete, markAllNewPersonFieldsTouched, onPersonConfirmed, personFormValues, setFieldValue]);
 
   const handleEditPendingPerson = useCallback(() => {
     if (relationship.newPerson) {
       setNewPersonValues({ ...initialResponsiblePersonValues, ...relationship.newPerson });
     }
-    setFieldValue(`relationships[${index}].newPerson`, undefined);
-    setFieldValue(`relationships[${index}].relatedPersonName`, '');
     setPersonEntryMode('create');
-  }, [index, relationship.newPerson, setFieldValue]);
+    setIsEditingNewPerson(true);
+    setFocusedControlId(`relationships[${index}].newPerson.givenName`);
+  }, [index, relationship.newPerson]);
 
   return relationship.action !== 'DELETE' ? (
     <div className={styles.relationship}>
@@ -688,7 +771,7 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
           </Layer>
         </div>
       </div>
-      {requiresRelatedPerson ? (
+      {isChoosingPerson ? (
         <div className={styles.personEntry}>
           <ContentSwitcher
             className={styles.personEntrySwitcher}
@@ -702,26 +785,50 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
           {personEntryMode === 'search' ? (
             <div className={styles.searchBox}>
               <Autosuggest<PersonSearchResult>
-                id={`relationships[${index}].relatedPersonUuid`}
-                labelText={t('relativeFullNameLabelText', 'Full name')}
-                placeholder={t('relativeNamePlaceholder', 'Firstname Familyname')}
+                id={searchBoxId}
+                labelText={
+                  hasDocumentFields
+                    ? t('relativeSearchLabelText', 'Full name or document number')
+                    : t('relativeFullNameLabelText', 'Full name')
+                }
+                placeholder={t('relativeSearchPlaceholder', 'Search')}
+                closeButtonLabelText={t('clearSearch', 'Clear search')}
                 defaultValue={relationship.relatedPersonName}
-                onSuggestionSelected={handleSuggestionSelected}
-                invalid={isInvalid || showMissingExistingPersonError}
+                onSuggestionSelected={(_field, _uuid, person) => selectExistingPerson(person ?? null)}
+                invalid={!!unsuitablePersonText || showMissingExistingPersonError}
                 invalidText={
-                  showMissingExistingPersonError
-                    ? t('responsibleExistingPersonRequired', 'Select an existing person')
-                    : (selectedPersonInvalidText ??
-                      t('relationshipPersonMustExist', 'Family member or companion must be an existing person'))
+                  unsuitablePersonText ??
+                  t('responsibleExistingPersonRequired', 'Choose somebody from the search or register a new person')
                 }
                 getSearchResults={searchPerson}
                 getDisplayValue={(item) => getPersonSearchResultDisplay(item)}
+                getDescription={getPersonSearchResultDescription}
                 getFieldValue={(item) => item.uuid}
+                noResultsText={t('relativeNotFound', 'Nobody registered matches this search.')}
+                renderNoResultsAction={(query) => (
+                  <Button type="button" kind="tertiary" size="sm" onClick={() => handleRegisterNewPerson(query)}>
+                    {t('createResponsiblePerson', 'Register new person')}
+                  </Button>
+                )}
+                searchingText={t('searching', 'Searching...')}
+                searchFailedText={t('relativeSearchFailed', 'The search failed. Try again.')}
               />
             </div>
           ) : (
             <div className={styles.responsiblePersonForm}>
               <div className={styles.responsiblePersonGrid}>
+                {hasDocumentFields ? (
+                  <ResponsibleDocumentFields
+                    document={newPersonValues}
+                    idPrefix={`relationships[${index}].newPerson`}
+                    invalidText={getFieldError('documentNumber', personFormErrors)}
+                    isRequired={requiresDocument}
+                    onBlur={markNewPersonFieldTouched('documentNumber')}
+                    onChange={(document) => setNewPersonValues((currentValues) => ({ ...currentValues, ...document }))}
+                    onUsePerson={handleUseRegisteredPerson}
+                    searchPerson={searchPerson}
+                  />
+                ) : null}
                 <h4 className={`${fieldStyles.productiveHeading02Light} ${styles.formSubheading}`}>
                   {t('fullNameLabelText', 'Full Name')}
                 </h4>
@@ -798,7 +905,7 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
                         type="number"
                         labelText={t('responsibleEstimatedAgeRequiredLabel', 'Approximate age')}
                         value={newPersonValues.estimatedAge}
-                        min={requiresAdultResponsible ? 18 : 0}
+                        min={minimumAge ?? 0}
                         max={MAX_PATIENT_AGE_YEARS}
                         onKeyDown={preventInvalidResponsibleAgeKey}
                         onPaste={preventInvalidResponsibleAgePaste}
@@ -900,7 +1007,7 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
         <div className={styles.selectedPerson}>
           <span className={styles.labelText}>{t('relativeFullNameLabelText', 'Full name')}</span>
           <p className={styles.bodyShort02}>
-            {formatPersonName(relationship.relatedPersonName) || t('selectedPerson', 'Selected person')}
+            {getRelativeName(relationship) || t('selectedPerson', 'Selected person')}
           </p>
           {isPendingNewPerson ? (
             <>
@@ -909,6 +1016,10 @@ const RelationshipView: React.FC<RelationshipViewProps> = ({
                 {t('editPendingResponsiblePerson', 'Edit companion or responsible person')}
               </Button>
             </>
+          ) : newRelationship ? (
+            <Button type="button" kind="ghost" size="sm" onClick={handleChangePerson}>
+              {t('changeRelatedPerson', 'Choose another person')}
+            </Button>
           ) : null}
         </div>
       )}
@@ -929,11 +1040,16 @@ interface RelationshipsSectionProps {
 }
 
 interface PrimaryResponsibleSectionProps {
+  onChosen: () => void;
   relationships?: Array<RelationshipValue>;
   setFieldValue: (field: string, value: unknown) => void;
 }
 
-const PrimaryResponsibleSection: React.FC<PrimaryResponsibleSectionProps> = ({ relationships = [], setFieldValue }) => {
+const PrimaryResponsibleSection: React.FC<PrimaryResponsibleSectionProps> = ({
+  onChosen,
+  relationships = [],
+  setFieldValue,
+}) => {
   const { t } = useTranslation(moduleName);
   const availableRelationships = relationships
     .map((relationship, index) => ({ relationship, index }))
@@ -944,6 +1060,7 @@ const PrimaryResponsibleSection: React.FC<PrimaryResponsibleSectionProps> = ({ r
 
   const handlePrimaryResponsibleChange = useCallback(
     (selectedIndex: number, checked: boolean) => {
+      onChosen();
       relationships.forEach((relationship, index) => {
         const shouldBePrimary = checked && index === selectedIndex;
         if (!!relationship.isCompanion === shouldBePrimary) {
@@ -956,8 +1073,12 @@ const PrimaryResponsibleSection: React.FC<PrimaryResponsibleSectionProps> = ({ r
         }
       });
     },
-    [relationships, setFieldValue],
+    [onChosen, relationships, setFieldValue],
   );
+
+  if (!availableRelationships.length) {
+    return null;
+  }
 
   return (
     <div id="patient-responsible-section" className={styles.relationshipSection}>
@@ -972,37 +1093,24 @@ const PrimaryResponsibleSection: React.FC<PrimaryResponsibleSectionProps> = ({ r
           title={t('patientCanOnlyHaveOnePrimaryResponsible', 'Select only one primary responsible person')}
         />
       ) : null}
-      {availableRelationships.length ? (
-        <div className={styles.responsibleOptions}>
-          {availableRelationships.map(({ relationship, index }) => {
-            const personName = formatPersonName(
-              relationship.relatedPersonName ||
-                (relationship.newPerson ? getResponsiblePersonDisplayName(relationship.newPerson) : ''),
-            );
-            const relationshipLabel = relationship.relation ? ` · ${formatSentenceCase(relationship.relation)}` : '';
+      <div className={styles.responsibleOptions}>
+        {availableRelationships.map(({ relationship, index }) => {
+          const relationshipLabel = relationship.relation ? ` · ${formatSentenceCase(relationship.relation)}` : '';
+          const isTooYoung = isUnderageResponsibleRelationship({ ...relationship, isCompanion: true });
 
-            return (
-              <Checkbox
-                key={`responsible-${getRelationshipKey(relationship)}`}
-                id={`relationships[${index}].isCompanion`}
-                labelText={`${personName}${relationshipLabel}`}
-                checked={!!relationship.isCompanion}
-                disabled={
-                  !relationship.isCompanion && isUnderageResponsibleRelationship({ ...relationship, isCompanion: true })
-                }
-                onChange={(_event, { checked }) => handlePrimaryResponsibleChange(index, checked)}
-              />
-            );
-          })}
-        </div>
-      ) : (
-        <p className={styles.emptyResponsibleText}>
-          {t(
-            'patientResponsibleEmptyText',
-            'Add a patient family link before selecting the primary responsible person.',
-          )}
-        </p>
-      )}
+          return (
+            <Checkbox
+              key={`responsible-${getRelationshipKey(relationship)}`}
+              id={`relationships[${index}].isCompanion`}
+              labelText={`${getRelativeName(relationship)}${relationshipLabel}`}
+              checked={!!relationship.isCompanion}
+              disabled={!relationship.isCompanion && isTooYoung}
+              helperText={isTooYoung ? getMinimumAgeText(t, relationship.relationshipType) : undefined}
+              onChange={(_event, { checked }) => handlePrimaryResponsibleChange(index, checked)}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -1017,10 +1125,13 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
   const config = configuredConfig?.sections ? getEffectiveRegistrationConfig(configuredConfig) : configuredConfig;
   const [hasSeededDefaultRelationship, setHasSeededDefaultRelationship] = useState(false);
   const [pendingResponsibleSelectionIndex, setPendingResponsibleSelectionIndex] = useState<number | null>(null);
-  const previouslyRequiredResponsibleRelationship = useRef(false);
+  const previouslyRequiredResponsiblePerson = useRef(false);
+  const hasChosenResponsible = useRef(false);
   const [, relationshipsMeta] = useField<Array<RelationshipValue>>('relationships');
   const { t } = useTranslation(moduleName);
-  const requiresResponsibleRelationship = isMinorPatient(values);
+  const isMinor = isMinorPatient(values);
+  const requiresResponsiblePerson = needsResponsiblePerson(values, config);
+  const requiresResponsibleRelationship = isMinor && requiresResponsiblePerson;
   const minorResponsibleRelationshipTypes = config?.relationshipOptions?.minorResponsibleRelationshipTypes ?? [];
   const companionRelationshipTypeUuid = config?.relationshipOptions?.companionRelationshipType?.split('/')[0];
   const hasRelationshipTypes = !!relationshipTypeResults?.length;
@@ -1056,7 +1167,10 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
     values.relationships,
     minorResponsibleRelationshipTypes,
   );
-  const hasAdultResponsible = hasResponsibleRelationship(values.relationships, minorResponsibleRelationshipTypes);
+  const hasResponsible = hasResponsibleRelationship(values.relationships, minorResponsibleRelationshipTypes);
+  const couldBeResponsible = hasResponsibleRelationship(
+    values.relationships?.map((relationship) => ({ ...relationship, isCompanion: true })),
+  );
   const hasResponsibleWithUnknownAge = hasResponsibleRelationshipWithUnknownAge(
     values.relationships,
     minorResponsibleRelationshipTypes,
@@ -1070,25 +1184,44 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
     requiresResponsibleRelationship &&
     !hasUnderageResponsible &&
     !hasResponsibleWithUnknownAge &&
-    !hasAdultResponsible
-      ? t(
-          'responsibleRelationshipRequiredForMinor',
-          'For minors, record a responsible family member, guardian, or legal representative.',
-        )
+    !hasResponsible
+      ? couldBeResponsible
+        ? t('choosePrimaryResponsible', 'Choose who is the primary responsible person.')
+        : t(
+            'responsibleRelationshipRequiredForMinor',
+            'For minors, record a responsible family member, guardian, or legal representative.',
+          )
       : null;
   const relationshipError =
     unknownResponsibleAgeError ??
     missingResponsibleRelationshipError ??
     (relationshipsMeta.touched && typeof relationshipsMeta.error === 'string' ? t(relationshipsMeta.error) : null);
   const visibleRelationshipTypes = useMemo(
-    () =>
-      getDisplayRelationshipTypes(
-        displayRelationshipTypes,
-        requiresResponsibleRelationship,
-        companionRelationshipTypeUuid,
-      ),
-    [companionRelationshipTypeUuid, displayRelationshipTypes, requiresResponsibleRelationship],
+    () => getDisplayRelationshipTypes(displayRelationshipTypes, isMinor, companionRelationshipTypeUuid),
+    [companionRelationshipTypeUuid, displayRelationshipTypes, isMinor],
   );
+  const onlyPossibleResponsibleIndex = requiresResponsiblePerson
+    ? getOnlyPossibleResponsibleIndex(values.relationships)
+    : -1;
+
+  const noLongerResponsibleIndex =
+    values.relationships?.findIndex(
+      (relationship) => relationship.action === 'ADD' && isUnderageResponsibleRelationship(relationship),
+    ) ?? -1;
+
+  // With a single candidate there is nothing to choose. Whoever unmarks it has the last word.
+  useEffect(() => {
+    if (onlyPossibleResponsibleIndex >= 0 && !hasChosenResponsible.current) {
+      setFieldValue?.(`relationships[${onlyPossibleResponsibleIndex}].isCompanion`, true);
+    }
+  }, [onlyPossibleResponsibleIndex, setFieldValue]);
+
+  // Correcting the age or the family link of a relative being added can rule them out as responsible.
+  useEffect(() => {
+    if (noLongerResponsibleIndex >= 0) {
+      setFieldValue?.(`relationships[${noLongerResponsibleIndex}].isCompanion`, false);
+    }
+  }, [noLongerResponsibleIndex, setFieldValue]);
 
   useLayoutEffect(() => {
     if (pendingResponsibleSelectionIndex === null) {
@@ -1100,15 +1233,18 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
     if (responsibleOption) {
       responsibleSection?.scrollIntoView({ block: 'center', inline: 'nearest' });
       responsibleOption.focus({ preventScroll: true });
-      setPendingResponsibleSelectionIndex(null);
+    } else {
+      // The person was found before telling who they are to the patient: that is what is missing.
+      document.getElementById(`relationships[${pendingResponsibleSelectionIndex}].relationshipType`)?.focus();
     }
+    setPendingResponsibleSelectionIndex(null);
   }, [pendingResponsibleSelectionIndex]);
 
   useEffect(() => {
-    const wasRequired = previouslyRequiredResponsibleRelationship.current;
-    previouslyRequiredResponsibleRelationship.current = requiresResponsibleRelationship;
+    const wasRequired = previouslyRequiredResponsiblePerson.current;
+    previouslyRequiredResponsiblePerson.current = requiresResponsiblePerson;
 
-    if (wasRequired && !requiresResponsibleRelationship && setFieldValue) {
+    if (wasRequired && !requiresResponsiblePerson && setFieldValue) {
       const relationships = values.relationships ?? [];
       const completedOrEditedRelationships = relationships.filter(
         (relationship) => !isEmptyNewRelationship(relationship),
@@ -1119,12 +1255,12 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
       }
       setHasSeededDefaultRelationship(false);
     }
-  }, [requiresResponsibleRelationship, setFieldValue, values.relationships]);
+  }, [requiresResponsiblePerson, setFieldValue, values.relationships]);
 
   useEffect(() => {
     if (
       defaultNewRelationship &&
-      requiresResponsibleRelationship &&
+      requiresResponsiblePerson &&
       hasRelationshipTypes &&
       !hasSeededDefaultRelationship &&
       setFieldValue &&
@@ -1143,7 +1279,7 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
     defaultNewRelationship,
     hasRelationshipTypes,
     hasSeededDefaultRelationship,
-    requiresResponsibleRelationship,
+    requiresResponsiblePerson,
     setFieldValue,
     values.relationships?.length,
   ]);
@@ -1189,23 +1325,16 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
             <div className={styles.relationshipSection}>
               <div className={styles.sectionHeading}>
                 <h3>{t('patientFamilyLinksSection', 'Patient family links')}</h3>
-                <p>{t('patientFamilyLinksHelpText', 'Add the family members linked to the patient.')}</p>
+                <p>
+                  {requiresResponsibleRelationship
+                    ? t('minorFamilyLinksHelpText', 'Add the mother, the father or the guardian.')
+                    : t('patientFamilyLinksHelpText', 'Add the family members linked to the patient.')}
+                </p>
               </div>
               {relationshipError ? (
                 <div className={`${fieldStyles.fieldError} ${styles.sectionError}`} role="alert">
                   {relationshipError}
                 </div>
-              ) : null}
-              {hasIncompleteRelationship(relationships) ? (
-                <InlineNotification
-                  kind="warning"
-                  lowContrast
-                  title={t('incompleteRelationshipTitle', 'Complete the pending family link')}
-                  subtitle={t(
-                    'incompleteRelationshipHelpText',
-                    'Select the relationship and the related person before adding another family link.',
-                  )}
-                />
               ) : null}
               {hasMultipleFatherRelationships(relationships) ? (
                 <InlineNotification
@@ -1263,9 +1392,20 @@ export const RelationshipsSection: React.FC<RelationshipsSectionProps> = ({ defa
                 >
                   {t('addFamilyLinkButtonText', 'Add family link')}
                 </Button>
+                {hasIncompleteRelationship(relationships) ? (
+                  <p className={styles.actionNote}>
+                    {t('incompleteRelationshipHelpText', 'Complete the family link above before adding another one.')}
+                  </p>
+                ) : null}
               </div>
             </div>
-            <PrimaryResponsibleSection relationships={relationships} setFieldValue={setFieldValue} />
+            <PrimaryResponsibleSection
+              onChosen={() => {
+                hasChosenResponsible.current = true;
+              }}
+              relationships={relationships}
+              setFieldValue={setFieldValue}
+            />
           </div>
         )}
       </FieldArray>

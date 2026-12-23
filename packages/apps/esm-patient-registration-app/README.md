@@ -98,14 +98,18 @@ El registro debe permitir crear un paciente aunque no exista DNI, nombre legal c
 
 `sihsalus-content` calcula sus alertas (`Paciente no identificado`, `Datos de identidad pendientes`, `Requiere responsable`) con ese mismo atributo, `787f1ea9-1792-45e5-9076-699b1a0638cb`. Se configura en `fieldConfigurations.name` con `unidentifiedPatientAttributeTypeUuid` y `unidentifiedPatientAttributeValue`. El tipo anterior, `8b56eac7-…`, ya no existe en `sihsalus-content`: enviarlo hace fallar todo el registro. Al presentar el documento, el estado pasa a confirmado.
 
-Cuando el paciente está no identificado o no puede comunicar datos/consentimiento, el formulario debe exigir un responsable, acompañante, institución o autoridad. Los datos mínimos esperados son:
+Cuando el paciente no está identificado, el formulario pregunta quién lo trajo (`Tipo de Informante o Responsable al Ingreso`, `0f2f2f40-c978-491f-8931-8febaafeec84`):
 
-- una persona responsable seleccionada o registrada,
-- tipo de relación con el paciente,
-- sexo administrativo de la persona responsable,
-- edad aproximada si el flujo local la conoce.
+- **Un familiar o acompañante:** hay que elegirlo o registrarlo, con su vínculo, su sexo y su edad.
+- **La PNP, el SAMU, personal de salud, una institución, la fiscalía o nadie:** no se pide una persona. La alerta `Requiere responsable` de `sihsalus-content` sigue en la historia hasta que se registre a una.
 
-El DNI y el teléfono no son obligatorios en este modo. Deben quedar como desconocidos, no disponibles o pendientes de confirmar hasta que el paciente o responsable pueda aportar información confiable.
+## Responsable del paciente
+
+- **Menores de edad:** el responsable es obligatorio, y también el documento de la madre, del padre o del apoderado (NTS 139-MINSA, 4.2.1). Quien no lo tiene se registra como `Sin documento`.
+- **Edad:** la madre y el padre pueden ser menores de edad, porque la NTS 139 no pone un límite y la NTS 238-MINSA (6.9.1) sigue a los hijos de padres adolescentes. Por debajo de 10 años se asume un error al escribir. Cualquier otro responsable debe ser mayor de edad.
+- **Elección:** si solo una persona puede ser responsable, queda marcada. Se puede desmarcar.
+- **Búsqueda:** por nombre o número de documento. Los resultados muestran la edad y el documento, para distinguir a quienes se llaman igual. Al registrar a alguien nuevo, el número también se busca para no duplicarlo.
+- **Al registrar al paciente:** los datos completos de una persona nueva se guardan aunque no se haya pulsado `Guardar acompañante o responsable`. Si falta algo, el registro se detiene y lo indica.
 
 Modelo de persistencia:
 

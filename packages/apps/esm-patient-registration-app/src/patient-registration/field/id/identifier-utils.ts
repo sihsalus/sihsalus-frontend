@@ -1,6 +1,7 @@
 import {
   admissionIdentificationStatusAttributeTypeUuid,
   admissionIdentificationStatusConceptUuids,
+  admissionInformantAttributeTypeUuid,
   documentTypeConceptUuids,
   getDocumentTypeDefinitionByIdentifierType,
   identityVerificationStatusConceptUuids,
@@ -288,6 +289,12 @@ export function getIdentityStatusAttributes({
     )
       ? confirmed
       : '';
+  }
+
+  // The form only asks who brought the patient while the name is unknown: do not save an answer nobody can see.
+  const savedInformant = initialAttributes?.[admissionInformantAttributeTypeUuid] ?? '';
+  if (!isUnidentified && (attributes?.[admissionInformantAttributeTypeUuid] ?? '') !== savedInformant) {
+    changes[admissionInformantAttributeTypeUuid] = savedInformant;
   }
 
   return changes;

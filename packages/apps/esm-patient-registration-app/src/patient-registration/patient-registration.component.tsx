@@ -741,7 +741,8 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
           if (errors && typeof errors === 'object' && Object.keys(errors).length) {
             props.setTouched(getTouchedFields(errors) as FormikTouched<FormValues>, false);
             displayErrors(errors);
-            focusFirstPendingField(errors);
+            // Waits for the errors to be on the page, because a section is solved from the first one it shows.
+            setTimeout(() => focusFirstPendingField(errors));
             return;
           }
 

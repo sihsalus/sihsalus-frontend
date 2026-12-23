@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { Formik } from 'formik';
 
 import { type RegistrationConfig } from '../../config-schema';
+import { admissionInformantAttributeTypeUuid, impersonalInformantConceptUuids } from '../identity/identity-documents';
 import { SectionWrapper } from './section-wrapper.component';
 
 vi.mock('./section.component', () => ({
@@ -75,6 +76,32 @@ describe('SectionWrapper', () => {
     );
 
     expect(screen.getByText('Section content').closest('[aria-invalid="true"]')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['nobody was registered', {}, true],
+    ['nobody brought them', { [admissionInformantAttributeTypeUuid]: impersonalInformantConceptUuids.nobody }, false],
+  ])('checks who comes with an unidentified adult when %s', (_case, informant, isInvalid) => {
+    mockUseConfig.mockReturnValue({
+      fieldConfigurations: { name: { unidentifiedPatientAttributeTypeUuid: 'unidentified-patient' } },
+    } as RegistrationConfig);
+    render(
+      <Formik
+        initialErrors={{ relationships: 'responsibleRequiredForUnidentifiedPatient' }}
+        initialTouched={{ relationships: true }}
+        initialValues={{
+          attributes: { 'unidentified-patient': 'true', ...informant },
+          birthdate: dayjs().subtract(40, 'years').toDate(),
+          relationships: [],
+        }}
+        onSubmit={vi.fn()}
+      >
+        <SectionWrapper index={2} sectionDefinition={sectionDefinition} />
+      </Formik>,
+    );
+
+    const section = screen.getByText('Section content').closest('#responsiblePerson');
+    expect(section?.getAttribute('aria-invalid') ?? null).toBe(isInvalid ? 'true' : null);
   });
 
   it('does not highlight the section when an adult responsible person is registered', () => {

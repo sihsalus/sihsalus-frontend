@@ -1,6 +1,6 @@
 import { Button, DataTableSkeleton, Link, OverflowMenu, OverflowMenuItem, Pagination } from '@carbon/react';
 import { AddIcon, navigate, showModal, showSnackbar, type Visit } from '@openmrs/esm-framework';
-import { EmptyState } from '@openmrs/esm-patient-common-lib';
+import { EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -92,7 +92,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
   const [pageSize, setPageSize] = useState(10);
 
   const { formsJson, isLoading: isLoadingFormsJson } = useFormsJson(formList?.[0]?.uuid);
-  const { encounters, total, isLoading, onFormSave, mutate } = useEncounterRows(
+  const { encounters, total, isLoading, error, onFormSave, mutate } = useEncounterRows(
     patientUuid,
     encounterType,
     filter,
@@ -321,6 +321,10 @@ export const EncounterList: React.FC<EncounterListProps> = ({
 
   if (isLoading === true || isLoadingFormsJson === true) {
     return <DataTableSkeleton rowCount={10} />;
+  }
+
+  if (error && !encounters.length) {
+    return <ErrorState error={error} headerTitle={t(headerTitle)} />;
   }
 
   return (

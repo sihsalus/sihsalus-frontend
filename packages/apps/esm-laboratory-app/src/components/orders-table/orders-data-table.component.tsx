@@ -25,8 +25,11 @@ import {
 import { Download } from '@carbon/react/icons';
 import {
   ErrorState,
+  fetchConfiguredLabsets,
   fetchVisitInsurance,
   getSisFinancingState,
+  type LabsetMember,
+  type LabsetResponse,
   type SisFinancingState,
 } from '@openmrs/esm-patient-common-lib';
 import {
@@ -48,7 +51,6 @@ import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type Config } from '../../config-schema';
 import { editLabResultsModalName, printLabResultsModalName, laboratoryEditPrivilege } from '../../constants';
-import { fetchConfiguredLabsets, type LabsetMember, type LabsetResponse } from '../../labsets.resource';
 import { useLabOrders } from '../../laboratory.resource';
 import { type FlattenedOrder, type FulfillerStatus, type Order } from '../../types';
 import { getFulfillerStatusDisplay } from '../../utils/order-display';

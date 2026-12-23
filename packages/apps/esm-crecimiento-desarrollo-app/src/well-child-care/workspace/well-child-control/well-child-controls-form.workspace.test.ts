@@ -87,6 +87,17 @@ describe('CRED consultation chronology', () => {
     expect(error).toBe('future');
   });
 
+  it('accepts a control started in the same minute as its visit', () => {
+    const error = getCREDConsultationChronologyError(
+      new Date(2026, 6, 14, 10, 5, 0),
+      new Date(2026, 4, 10),
+      new Date(2026, 6, 14, 10, 6),
+      new Date(2026, 6, 14, 10, 5, 30),
+    );
+
+    expect(error).toBeNull();
+  });
+
   it('rejects a consultation before the visit start datetime', () => {
     const error = getCREDConsultationChronologyError(
       new Date(2026, 6, 14, 9),

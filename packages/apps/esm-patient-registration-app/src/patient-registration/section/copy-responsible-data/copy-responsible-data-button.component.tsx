@@ -24,6 +24,7 @@ import {
   replacePeruInsuranceCoverageInForm,
 } from '../../peru-registration-config';
 import { isMinorPatient } from '../../validation/patient-registration-validation';
+import { getRelativeName } from '../patient-relationships/responsible-person.utils';
 
 import styles from './copy-responsible-data-button.scss';
 

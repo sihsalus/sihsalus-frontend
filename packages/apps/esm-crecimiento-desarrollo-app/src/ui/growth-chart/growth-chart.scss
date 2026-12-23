@@ -43,6 +43,12 @@
   :global(.cds--cc--chart-wrapper) {
     min-width: 0;
   }
+
+  // On a phone the indicator would be cut. The chart measures its header, so a second line is safe.
+  :global(.cds--cc--title p.title) {
+    text-wrap: balance;
+    white-space: normal;
+  }
 }
 
 .growthLabel {

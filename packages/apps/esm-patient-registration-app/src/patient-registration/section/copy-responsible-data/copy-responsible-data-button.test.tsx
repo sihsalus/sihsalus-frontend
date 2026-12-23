@@ -475,6 +475,7 @@ describe('CopyResponsibleDataButton', () => {
             gender: 'M',
             estimatedAge: '40',
             phone: '',
+            address: {},
             relationshipType,
           },
         },

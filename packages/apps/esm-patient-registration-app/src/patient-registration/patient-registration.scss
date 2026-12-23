@@ -199,4 +199,10 @@
   .readyToRegister {
     grid-column: 1 / -1;
   }
+
+  // Carbon keeps room for an icon that these buttons do not have, and the text wraps on a phone.
+  .bottomActionPanel .submitButton,
+  .bottomActionPanel .cancelButton {
+    padding-inline-end: layout.$spacing-05;
+  }
 }

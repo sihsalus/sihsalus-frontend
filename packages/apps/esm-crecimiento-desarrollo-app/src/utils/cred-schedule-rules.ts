@@ -117,6 +117,21 @@ export function generateCREDSchedule(birthDate: string | Date): CREDScheduledCon
   });
 }
 
+/**
+ * Names each control after its configured age group. Newborn groups are linked by
+ * control number because their labels are configurable; matching on the label text
+ * silently left controls 1 and 2 without a column.
+ */
+export function assignConfiguredAgeGroups<T extends CREDControlDefinition>(
+  schedule: T[],
+  ageGroups: Array<{ label: string; neonatalControl?: number }> = [],
+): T[] {
+  return schedule.map((control) => {
+    const group = ageGroups.find(({ neonatalControl }) => neonatalControl === control.controlNumber);
+    return group ? { ...control, ageGroupLabel: group.label } : control;
+  });
+}
+
 function getDateAtAge(birth: dayjs.Dayjs, definition: CREDControlDefinition): dayjs.Dayjs {
   if (definition.targetAgeMonths !== undefined) {
     return birth.add(definition.targetAgeMonths, 'month');

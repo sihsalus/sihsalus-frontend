@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { mkdtemp, readdir, rm, writeFile } = require('node:fs/promises');
+const { glob, mkdtemp, readdir, readFile, rm, writeFile } = require('node:fs/promises');
 const { createRequire } = require('node:module');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -776,7 +776,8 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   await page.setContent(
     '<div id="omrs-top-nav-app-container"></div><div id="omrs-left-nav-container"></div>' +
       '<div id="omrs-workspaces-container"><div id="menu"><div id="windows"></div>' +
-      '<aside id="rail"><div id="sideRail"><div id="actions"><button>Forms</button></div></div></aside></div></div>' +
+      '<aside id="rail"><div id="sideRail"><div id="actions"><div id="slot"><button aria-label="Forms" style="width:40px"></button></div></div></div></aside>' +
+      '</div></div>' +
       '<div id="omrs-apps-container"><main><header>Test chart</header><section>Chart content</section></main></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
@@ -784,7 +785,9 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   }
   await page.addScriptTag({ path: path.join(outputPath, 'styles.js') });
   await page.addStyleTag({
-    content: 'body{margin:0;--omrs-navbar-height:48px}*{box-sizing:border-box}main{min-height:1200px}',
+    content:
+      'body{margin:0;--omrs-navbar-height:48px}*{box-sizing:border-box}main{min-height:1200px}' +
+      ':where(#actions,#slot){box-sizing:content-box}',
   });
   await page.evaluate(() => {
     const { menu, rail } = window.layoutStyles;
@@ -793,6 +796,7 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
     document.querySelector('#rail').className = rail.sideRailVisible;
     document.querySelector('#sideRail').className = rail.sideRail;
     document.querySelector('#actions').className = rail.container;
+    document.querySelector('#slot').className = rail.container;
   });
   for (const [width, height] of [
     [1920, 1080],
@@ -807,6 +811,10 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
       const app = await page.locator('#omrs-apps-container').boundingBox();
       const rail = await page.locator('#rail').boundingBox();
       assert.equal(rail.width, 48);
+      assert.equal((await page.locator('#actions').boundingBox()).width, 48, 'the rail border stays inside its width');
+      assert.equal((await page.locator('#slot').boundingBox()).width, 47, 'the slot does not repeat the rail border');
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.equal(pageWidth, width, `${width} ${direction}: the rail must not widen the page`);
       assert.equal(app.width, width - rail.width, `${width} ${direction}: chart must reserve the rail`);
       assert.ok(direction === 'ltr' ? app.x + app.width <= rail.x : rail.x + rail.width <= app.x);
       await page.evaluate(() => {
@@ -840,6 +848,101 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   await expect(page.locator('#sideRail')).toHaveCSS('position', 'fixed');
   const bottomRail = await page.locator('#sideRail').boundingBox();
   assert.equal(bottomRail.y + bottomRail.height, 1024);
+});
+
+test('shared styles declare the Carbon colors that the apps read and keep page titles inside their header', async (t) => {
+  const fixture = await mkdtemp(path.join(tmpdir(), 'shared-styles-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  const workspace = path.join(repositoryRoot, 'packages/libs/esm-styleguide');
+  const config = loadConfig(workspace, 'rspack.config.cjs');
+  const outputPath = path.join(fixture, 'dist');
+  const source = (file) => JSON.stringify(path.join(workspace, 'src', file));
+  await writeFile(
+    path.join(fixture, 'entry.js'),
+    `import ${source('_all.scss')};
+import header from ${source('page-header/page-header.module.scss')};
+window.headerStyles = header;`,
+  );
+  await compile(
+    {
+      context: workspace,
+      mode: config.mode,
+      entry: path.join(fixture, 'entry.js'),
+      output: { ...config.output, path: outputPath, filename: 'styles.js', publicPath: '' },
+      module: config.module,
+      resolve: config.resolve,
+      optimization: config.optimization,
+      plugins: config.plugins.filter((plugin) => plugin instanceof rspack.CssExtractRspackPlugin),
+      devtool: false,
+      performance: false,
+    },
+    rspack,
+  );
+  const context = await browser.newContext({ offline: true });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.setContent(
+    '<div id="omrs-apps-container"><main style="display: grid; flex: 1">' +
+      '<div id="header"><div id="content"><svg width="80" height="80"></svg>' +
+      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div></main></div>',
+  );
+  for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
+    await page.addStyleTag({ path: path.join(outputPath, asset) });
+  }
+  await page.addScriptTag({ path: path.join(outputPath, 'styles.js') });
+
+  // A token without a value drops the whole declaration, so a border, a
+  // background or a focus outline disappears without any error.
+  const uses = new Map();
+  for await (const file of glob('packages/{apps,libs,templates}/*/src/**/*.{scss,css,ts,tsx}', {
+    cwd: repositoryRoot,
+  })) {
+    for (const [, token] of (await readFile(path.join(repositoryRoot, file), 'utf8')).matchAll(
+      /var\((--cds-[\w-]+)\)/g,
+    )) {
+      if (!uses.has(token)) uses.set(token, file);
+    }
+  }
+  assert.ok(uses.size > 0, 'the apps read Carbon tokens');
+  const missing = await page.evaluate(
+    (tokens) => {
+      const root = getComputedStyle(document.documentElement);
+      return tokens.filter((token) => !root.getPropertyValue(token).trim());
+    },
+    [...uses.keys()],
+  );
+  assert.deepEqual(
+    missing.map((token) => `${token} in ${uses.get(token)}`),
+    [],
+  );
+
+  await page.evaluate(() => {
+    const { headerStyles } = window;
+    document.getElementById('header').className = headerStyles.pageHeader;
+    document.getElementById('content').className = headerStyles.pageHeaderContent;
+    document.getElementById('labels').className = headerStyles.pageLabels;
+    document.getElementById('title').className = headerStyles.pageName;
+  });
+  for (const [width, breakpoint] of [
+    [320, 'omrs-breakpoint-lt-tablet omrs-breakpoint-lt-desktop'],
+    [820, 'omrs-breakpoint-lt-desktop'],
+    [1440, 'omrs-breakpoint-gt-tablet'],
+  ]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.evaluate((className) => {
+      document.body.className = className;
+    }, breakpoint);
+    const box = await page.locator('#header').boundingBox();
+    assert.ok(box.height >= 96 && (width < 600 || box.height === 96), `header height at ${width}px: ${box.height}`);
+    for (const label of await page.locator('#labels p').all()) {
+      const text = await label.boundingBox();
+      assert.ok(
+        text.y >= box.y + 8 && text.y + text.height <= box.y + box.height - 8,
+        `the title keeps its distance from the header edges at ${width}px: ${JSON.stringify({ box, text })}`,
+      );
+      assert.ok(text.x + text.width <= width, `the title fits at ${width}px`);
+    }
+  }
 });
 
 test('mobile workspace actions stay above the intrinsic action menu when labels wrap or change', async (t) => {

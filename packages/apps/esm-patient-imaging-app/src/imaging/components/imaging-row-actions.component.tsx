@@ -1,7 +1,7 @@
 import { Button, Layer, OverflowMenu } from '@carbon/react';
 import { Launch } from '@carbon/react/icons';
 import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OrthancConfiguration } from '../../types';
 import { buildOhifViewerUrl, buildOrthancStudyUrl } from '../utils/help';
@@ -81,14 +81,25 @@ export const RowMenu: React.FC<RowMenuProps> = ({ children, name }) => {
   const { t } = useTranslation();
   const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const items = React.Children.toArray(children).filter(React.isValidElement);
-  // Carbon names the button with `iconDescription` and the open menu with `aria-label`.
+  const labelId = useId();
   const label = t('moreOptionsFor', 'More options: {{name}}', { name, interpolation: { escapeValue: false } });
 
   if (!items.length) return null;
 
   return (
     <Layer>
-      <OverflowMenu align="left" aria-label={label} flipped iconDescription={label} size={size}>
+      {/* The tooltip stays short and above the button, so that it does not cover the row's main action. */}
+      <span hidden id={labelId}>
+        {label}
+      </span>
+      <OverflowMenu
+        align="top-end"
+        aria-label={label}
+        aria-labelledby={labelId}
+        flipped
+        iconDescription={t('moreOptions', 'More options')}
+        size={size}
+      >
         {items}
       </OverflowMenu>
     </Layer>

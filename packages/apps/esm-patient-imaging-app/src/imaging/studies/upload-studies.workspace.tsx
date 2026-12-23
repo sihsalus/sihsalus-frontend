@@ -60,7 +60,6 @@ const UploadStudiesWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({ patien
     control,
     handleSubmit,
     reset,
-    resetField,
     formState: { errors, isSubmitting },
   } = useForm<UploadStudiesFormData>({
     mode: 'all',
@@ -68,14 +67,12 @@ const UploadStudiesWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({ patien
     defaultValues: { configurationId: '' },
   });
 
+  const onlyServerId = servers?.length === 1 ? String(servers[0].id) : '';
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: Changing patients must discard the previous patient's server selection.
   useEffect(() => {
-    reset();
-  }, [patientUuid, reset]);
-
-  useEffect(() => {
-    if (servers?.length === 1) resetField('configurationId', { defaultValue: String(servers[0].id) });
-  }, [servers, resetField]);
+    reset({ configurationId: onlyServerId });
+  }, [onlyServerId, patientUuid, reset]);
 
   const onSubmit = useCallback(
     async ({ configurationId }: UploadStudiesFormData) => {

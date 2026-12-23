@@ -37,7 +37,6 @@ const LinkStudiesWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({ patientU
     control,
     handleSubmit,
     reset,
-    resetField,
     formState: { errors },
   } = useForm<LinkStudiesFormData>({
     mode: 'all',
@@ -45,14 +44,12 @@ const LinkStudiesWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({ patientU
     defaultValues: { configurationId: '', fetchOption: 'newest' },
   });
 
+  const onlyServerId = servers?.length === 1 ? String(servers[0].id) : '';
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: Changing patients must discard the previous patient's form selection.
   useEffect(() => {
-    reset();
-  }, [patientUuid, reset]);
-
-  useEffect(() => {
-    if (servers?.length === 1) resetField('configurationId', { defaultValue: String(servers[0].id) });
-  }, [servers, resetField]);
+    reset({ configurationId: onlyServerId, fetchOption: 'newest' });
+  }, [onlyServerId, patientUuid, reset]);
 
   const fetchOptions = useMemo(
     () => [

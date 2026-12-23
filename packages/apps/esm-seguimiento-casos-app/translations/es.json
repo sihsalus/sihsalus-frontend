@@ -49,6 +49,7 @@
   "manager": "Responsable del seguimiento",
   "missedAppointmentDate": "Fecha de cita perdida",
   "missedFollowUp": "Pérdida de seguimiento",
+  "missedFollowUpEpisodes": "episodios de pérdida de seguimiento",
   "names": "Nombres",
   "noActiveCasesToDisplay": "No hay seguimientos activos para mostrar.",
   "noEncounterToDisplay": "No hay atenciones de seguimiento para este paciente.",

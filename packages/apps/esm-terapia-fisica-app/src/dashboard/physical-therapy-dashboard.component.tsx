@@ -83,7 +83,7 @@ const PhysicalTherapyDashboard: React.FC<PhysicalTherapyDashboardProps> = ({ pat
     return (
       <EmptyState
         headerTitle={clinicalFormTitle}
-        displayText={clinicalFormTitle}
+        displayText={t('physicalTherapyEncounters', 'Physical therapy encounters')}
         launchForm={canEdit ? () => launchPhysicalTherapyForm() : undefined}
       />
     );

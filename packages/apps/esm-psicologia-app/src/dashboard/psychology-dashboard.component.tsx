@@ -83,7 +83,7 @@ const PsychologyDashboard: React.FC<PsychologyDashboardProps> = ({ patientUuid }
     return (
       <EmptyState
         headerTitle={clinicalFormTitle}
-        displayText={clinicalFormTitle}
+        displayText={t('psychologyEncounters', 'Psychology encounters')}
         launchForm={canEdit ? () => launchPsychologyForm() : undefined}
       />
     );

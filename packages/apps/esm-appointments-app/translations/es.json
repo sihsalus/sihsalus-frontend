@@ -248,7 +248,7 @@
   "no": "No",
   "noAppointmentsToDisplay": "No hay citas para mostrar",
   "noContent": "No hay Contenido",
-  "noCurrentAppointments": "No hay citas programadas para hoy para mostrar para este paciente.",
+  "noCurrentAppointments": "Este paciente no tiene citas para hoy.",
   "noEncountersFound": "No se encontraron atenciones",
   "noMatchingAppointments": "No se encontraron citas que coincidan con la búsqueda",
   "noPastAppointments": "No hay citas anteriores para mostrar para este paciente",

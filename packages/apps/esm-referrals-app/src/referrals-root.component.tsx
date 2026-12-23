@@ -177,11 +177,9 @@ const ReferralsList: React.FC = () => {
               hideCloseButton
               kind="info"
               lowContrast
-              title={t(
-                'partialList',
-                'Only the {{count}} most recent referrals are shown. Choose a shorter period.',
-                { count: referrals.length },
-              )}
+              title={t('partialList', 'Only the {{count}} most recent referrals are shown. Choose a shorter period.', {
+                count: referrals.length,
+              })}
             />
           ) : null}
           <TableContainer>

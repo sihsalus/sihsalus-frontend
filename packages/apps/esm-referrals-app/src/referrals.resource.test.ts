@@ -45,10 +45,7 @@ it('saves the condition and then the response without posting to the encounter',
   mockReferral([]);
   await saveCounterReferral(answer);
 
-  expect(posted().map(({ url }) => url)).toEqual([
-    expect.stringMatching(/\/obs$/),
-    expect.stringMatching(/\/obs$/),
-  ]);
+  expect(posted().map(({ url }) => url)).toEqual([expect.stringMatching(/\/obs$/), expect.stringMatching(/\/obs$/)]);
   expect(posted().map(({ body }) => body)).toEqual([
     expect.objectContaining({
       concept: concepts.counterReferralCondition,

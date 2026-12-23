@@ -129,4 +129,12 @@ describe('AllergyList', () => {
     const aspirinSevereTag = severeTags.find((tag) => tag.textContent?.includes('Aspirin'));
     expect(aspirinSevereTag).toBeDefined();
   });
+
+  it('does not report a failed request as an unknown allergy status', async () => {
+    mockOpenmrsFetch.mockRejectedValueOnce(new Error('Synthetic failure'));
+    renderWithSwr(React.createElement(AllergyList, { patientUuid: mockFhirPatient.id }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/allergiesNotLoaded/);
+    expect(screen.queryByText(/unknown/i)).not.toBeInTheDocument();
+  });
 });

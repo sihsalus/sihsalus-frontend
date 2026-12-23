@@ -3,14 +3,13 @@
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .action {
-  margin-bottom: layout.$spacing-03;
+  margin: 0;
 }
 
 .content {
   @include type.type-style('heading-compact-01');
   color: $text-02;
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
+  margin: 0;
 }
 
 .desktopHeading {
@@ -29,9 +28,11 @@
 
 .desktopHeading,
 .tabletHeading {
-  text-align: left;
-  text-transform: capitalize;
-  margin-bottom: layout.$spacing-05;
+  grid-column: 1 / -1;
+
+  h4:first-letter {
+    text-transform: uppercase;
+  }
 
   h4:after {
     content: '';
@@ -51,6 +52,15 @@
 }
 
 .tile {
-  text-align: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: layout.$spacing-04 layout.$spacing-05;
+  text-align: left;
   border: 1px solid $ui-03;
+
+  > svg {
+    width: layout.$spacing-08;
+    height: layout.$spacing-08;
+  }
 }

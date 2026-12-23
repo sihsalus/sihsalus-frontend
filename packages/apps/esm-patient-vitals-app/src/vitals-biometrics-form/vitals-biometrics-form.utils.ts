@@ -247,9 +247,9 @@ export function isValueWithinReferenceRange(
     return true;
   }
 
-  return isNumber(concept?.lowAbsolute) && isNumber(concept?.hiAbsolute)
-    ? Number(value) >= Number(concept.lowAbsolute) && Number(value) <= Number(concept.hiAbsolute)
-    : true;
+  const aboveMinimum = !isNumber(concept?.lowAbsolute) || Number(value) >= concept.lowAbsolute;
+  const belowMaximum = !isNumber(concept?.hiAbsolute) || Number(value) <= concept.hiAbsolute;
+  return aboveMinimum && belowMaximum;
 }
 
 // Convert age into an integer (whole number)

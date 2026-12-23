@@ -1,8 +1,9 @@
-import { usePatient } from '@openmrs/esm-framework';
+import { useConfig, usePatient } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { useMemo } from 'react';
+import type { ConfigObject } from '../config-schema';
 import { getNextCREDControlRecommendation } from '../utils/cred-control-intervals';
-import { type CREDScheduledControl, generateCREDSchedule } from '../utils/cred-schedule-rules';
+import { assignConfiguredAgeGroups, type CREDScheduledControl, generateCREDSchedule } from '../utils/cred-schedule-rules';
 
 import useAppointmentsCRED from './useAppointmentsCRED';
 import useEncountersCRED, { type CREDEncounter } from './useEncountersCRED';
@@ -163,6 +164,7 @@ export function matchAppointmentsToControls(
 }
 
 export function useCREDSchedule(patientUuid: string): UseCREDScheduleResult {
+  const ageGroupsCRED = useConfig<ConfigObject>()?.ageGroupsCRED;
   const { patient, isLoading: isPatientLoading, error: patientError } = usePatient(patientUuid);
   const {
     encounters,
@@ -186,7 +188,7 @@ export function useCREDSchedule(patientUuid: string): UseCREDScheduleResult {
   const controls = useMemo<CREDControlWithStatus[]>(() => {
     if (!patient?.birthDate || isLoading || error) return [];
 
-    const schedule = generateCREDSchedule(patient.birthDate);
+    const schedule = assignConfiguredAgeGroups(generateCREDSchedule(patient.birthDate), ageGroupsCRED);
     const today = dayjs();
 
     // Match encounters to the age window in which each control occurred.
@@ -233,7 +235,7 @@ export function useCREDSchedule(patientUuid: string): UseCREDScheduleResult {
         appointmentDate: appointment?.date,
       };
     });
-  }, [patient?.birthDate, realControls, appointments, isLoading, error]);
+  }, [patient?.birthDate, realControls, appointments, ageGroupsCRED, isLoading, error]);
 
   const nextDueControl = useMemo(() => {
     if (!patient?.birthDate || isLoading || error || neonatal.missingDischarge) return null;
@@ -251,7 +253,7 @@ export function useCREDSchedule(patientUuid: string): UseCREDScheduleResult {
     );
     if (!recommendation) return null;
 
-    const schedule = generateCREDSchedule(patient.birthDate);
+    const schedule = assignConfiguredAgeGroups(generateCREDSchedule(patient.birthDate), ageGroupsCRED);
     const recommendationDate = dayjs(recommendation.targetDate);
     const scheduleContext =
       schedule.find(
@@ -275,6 +277,7 @@ export function useCREDSchedule(patientUuid: string): UseCREDScheduleResult {
       appointmentDate: recommendation.appointmentDate,
     };
   }, [
+    ageGroupsCRED,
     appointments,
     patient?.birthDate,
     realControls,

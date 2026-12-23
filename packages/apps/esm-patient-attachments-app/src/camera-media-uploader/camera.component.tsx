@@ -42,7 +42,7 @@ const CameraComponent: React.FC = () => {
   const [camera, setCamera] = useState<{ deviceId?: string }>({});
   const [otherCameraId, setOtherCameraId] = useState<string | null>(null);
   const [isReady, setIsReady] = useState(false);
-  const [problem, setProblem] = useState<CameraProblem | null>(null);
+  const [cameraProblem, setCameraProblem] = useState<CameraProblem | null>(null);
 
   const reviewPhoto = useCallback(
     (files: Array<UploadedFile>) => setFilesToUpload?.(files.map((file) => ({ ...file, capturedFromWebcam: true }))),
@@ -56,10 +56,10 @@ const CameraComponent: React.FC = () => {
 
     const startCamera = async () => {
       setIsReady(false);
-      setProblem(null);
+      setCameraProblem(null);
       // Browsers only offer the camera on https pages.
       if (!navigator.mediaDevices?.getUserMedia) {
-        setProblem('insecure');
+        setCameraProblem('insecure');
         return;
       }
 
@@ -81,7 +81,7 @@ const CameraComponent: React.FC = () => {
         const [track] = newStream.getVideoTracks();
         track?.addEventListener('ended', () => {
           if (isCurrent) {
-            setProblem('busy');
+            setCameraProblem('busy');
           }
         });
         if (videoRef.current) {
@@ -96,7 +96,7 @@ const CameraComponent: React.FC = () => {
         }
       } catch (error) {
         if (isCurrent) {
-          setProblem(getCameraProblem(error));
+          setCameraProblem(getCameraProblem(error));
         }
       }
     };
@@ -119,12 +119,12 @@ const CameraComponent: React.FC = () => {
       const size = { width: video.videoWidth, height: video.videoHeight };
       await selectFiles([await createPhotoFile(video, size, name, allowedExtensions)]);
     } catch {
-      setProblem('unknown');
+      setCameraProblem('unknown');
     }
   }, [allowedExtensions, selectFiles, t]);
 
-  const getProblemText = (cameraProblem: CameraProblem) => {
-    switch (cameraProblem) {
+  const getProblemText = (kind: CameraProblem) => {
+    switch (kind) {
       case 'insecure':
         return t(
           'cameraNeedsHttps',
@@ -146,12 +146,12 @@ const CameraComponent: React.FC = () => {
 
   return (
     <div className={styles.camera}>
-      {problem && (
+      {cameraProblem && (
         <InlineNotification
           hideCloseButton
           kind="warning"
           lowContrast
-          subtitle={getProblemText(problem)}
+          subtitle={getProblemText(cameraProblem)}
           title={t('cameraError', 'The camera is not available')}
         />
       )}
@@ -164,21 +164,21 @@ const CameraComponent: React.FC = () => {
           title={message.title}
         />
       )}
-      {!problem && !isReady && <InlineLoading description={t('cameraStarting', 'Opening the camera')} />}
+      {!cameraProblem && !isReady && <InlineLoading description={t('cameraStarting', 'Opening the camera')} />}
       <video
         aria-label={t('webcamPreview', 'Camera preview')}
         autoPlay
         className={styles.video}
-        hidden={Boolean(problem)}
+        hidden={Boolean(cameraProblem)}
         muted
         onLoadedMetadata={() => setIsReady(true)}
         playsInline
         ref={videoRef}
       />
       <div className={styles.actions}>
-        {problem ? (
+        {cameraProblem ? (
           <>
-            {problem !== 'insecure' && (
+            {cameraProblem !== 'insecure' && (
               <Button kind="tertiary" onClick={() => setCamera({})} renderIcon={Renew}>
                 {t('tryAgain', 'Try again')}
               </Button>

@@ -91,7 +91,7 @@ it('does not offer the camera when only documents are permitted', () => {
 
   expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   expect(screen.queryByText(/Large photos are reduced/)).not.toBeInTheDocument();
-  expect(screen.getByText('Choose files or drag them here')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Choose files or drag them here' })).toBeInTheDocument();
 });
 
 it('gives all the reviewed files to a caller that sends them later', async () => {

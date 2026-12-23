@@ -55,12 +55,12 @@ export function translateCredControlLabel(t: Translate, label: string): string {
     return t(newbornEntry[0], newbornEntry[1]);
   }
 
-  const monthsMatch = /^(\d+) meses$/.exec(label);
+  const monthsMatch = /^(\d+) mes(?:es)?$/.exec(label);
   if (monthsMatch) {
     return t('ageMonths', '{{count}} meses', { count: Number(monthsMatch[1]) });
   }
 
-  const yearsMatch = /^(\d+) años$/.exec(label);
+  const yearsMatch = /^(\d+) años?$/.exec(label);
   if (yearsMatch) {
     return t('ageYears', '{{count}} años', { count: Number(yearsMatch[1]) });
   }

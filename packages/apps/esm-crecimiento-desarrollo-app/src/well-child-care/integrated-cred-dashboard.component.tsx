@@ -84,17 +84,6 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
     control: (
       <RequirePrivilege privilege={growthDevelopmentPrivilege}>
         <div className={styles.panel}>
-          <p className={styles.description}>{t('credControlInstructions')}</p>
-          <RequirePrivilege privilege={growthDevelopmentWritePrivileges} hideUnauthorized>
-            <Button
-              className={styles.formAction}
-              kind="tertiary"
-              renderIcon={DocumentMultiple_01}
-              onClick={() => launchControl({ patientUuid })}
-            >
-              {t('credOpenControlForms')}
-            </Button>
-          </RequirePrivilege>
           <CredControlsMatrix patientUuid={patientUuid} />
           {isOnline && (
             <RequirePrivilege privilege="app:hoja.clinica.odontologia" hideUnauthorized>
@@ -184,7 +173,6 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
       patient={patient}
       patientUuid={patientUuid}
       titleKey="CRED"
-      descriptionKey="credDashboardDescription"
       tabs={tabs}
       ariaLabelKey="credIntegratedTabs"
       translationNamespace={translationNamespace}

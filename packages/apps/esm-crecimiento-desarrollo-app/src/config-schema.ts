@@ -325,6 +325,8 @@ export const configSchema = {
       newbornEvaluationUuid: 'ebe4e1c4-7f4f-4779-a8b3-8b2e5a5cc9b6',
       cordClampingUuid: 'b7f5376f-b025-4da5-80e2-bb20065a1b30',
       skinToSkinContactUuid: '3bbebee4-ccc8-4a01-a5e8-14f9222a6827',
+      skinToSkinDurationUuid: 'ff8d124f-6858-466d-94fb-1e1655aea36b',
+      neonatalScreeningResultUuid: '8f634c38-562a-441e-bf8c-097cbddb78bd',
       oxygenSupportUuid: '06e7e25f-23c5-4035-800a-d86f598d50cf',
       vitaminKAdminUuid: '5da8b9b1-f566-411f-b50b-f634ed6321c0',
       heartRateUuid: '5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',

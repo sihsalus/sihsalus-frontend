@@ -1,4 +1,4 @@
-import { Button, InlineLoading, InlineNotification } from '@carbon/react';
+import { Button, InlineLoading } from '@carbon/react';
 import { ArrowRight, DocumentMultiple_01, Report, Time } from '@carbon/react/icons';
 import {
   ExtensionSlot,
@@ -36,6 +36,7 @@ import SupplementationTracker from './components/supplementation/supplementation
 import styles from './integrated-cred-dashboard.scss';
 import IntegratedCredSummary from './integrated-cred-summary.component';
 import { canReadIntegratedCred, type IntegratedCredSectionId, integratedCredSections } from './integrated-cred-tabs';
+import ProgramNotActive from './program-not-active.component';
 
 const translationNamespace = '@sihsalus/esm-cred-app';
 const patientVisitsPrivilege = 'app:hoja.clinica.visitas';
@@ -230,15 +231,7 @@ function EnrolledCredDashboard({ patient, patientUuid }: { patient: fhir.Patient
   if (isLoading) return <InlineLoading description={t('credLoadingProgram')} />;
   if (error) return <ErrorState error={error} headerTitle={t('CRED')} />;
   if (!evaluateShowWhenExpression(wellChildCareNavGroup.showWhenExpression, patient, activePatientEnrollment)) {
-    return (
-      <InlineNotification
-        kind="info"
-        lowContrast
-        hideCloseButton
-        title={t('credProgramNotActive')}
-        subtitle={t('credProgramNotActiveDescription')}
-      />
-    );
+    return <ProgramNotActive />;
   }
 
   return <IntegratedCredPatientDashboard patient={patient} patientUuid={patientUuid} />;

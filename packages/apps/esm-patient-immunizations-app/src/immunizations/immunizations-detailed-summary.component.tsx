@@ -46,6 +46,7 @@ import {
 import SequenceTable from './components/immunizations-sequence-table.component';
 import ImmunizationEncounterRepairState from './immunization-encounter-repair-state.component';
 import styles from './immunizations-detailed-summary.scss';
+import ScheduledDoses from './scheduled-doses.component';
 import { getLatestCompletedDose, immunizationFormSub, linkConfiguredSequences } from './utils';
 
 interface ImmunizationsDetailedSummaryProps {
@@ -283,7 +284,18 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
       />
     );
 
-  return <RequirePrivilege privilege={immunizationPrivilege}>{content}</RequirePrivilege>;
+  return (
+    <RequirePrivilege privilege={immunizationPrivilege}>
+      {content}
+      {!isLoading && !error && (
+        <ScheduledDoses
+          patientUuid={patientUuid}
+          definitions={sequenceDefinitions}
+          immunizations={consolidatedImmunizations}
+        />
+      )}
+    </RequirePrivilege>
+  );
 };
 
 export default ImmunizationsDetailedSummary;

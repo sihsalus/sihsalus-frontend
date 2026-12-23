@@ -1,4 +1,5 @@
 {
+  "credEnrollInProgram": "Enroll in program",
   "requiredFieldsHint": "Fields marked with * are required.",
   "chartExportCSV": "Export as CSV",
   "chartExportPNG": "Export as PNG",

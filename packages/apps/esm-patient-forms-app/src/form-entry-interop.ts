@@ -9,7 +9,7 @@ import { isEmpty } from 'lodash-es';
 export function launchFormEntryOrHtmlForms(
   currentVisit: Visit | undefined,
   formUuid: string,
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   htmlFormEntryForms: Array<HtmlFormEntryForm>,
   encounterUuid?: string,
   formName?: string,

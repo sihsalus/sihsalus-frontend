@@ -378,14 +378,14 @@ describe('isUpssQueueLocation', () => {
   it.each([
     { resourceType: 'Location', name: 'UPSS - CONSULTA EXTERNA' },
     { resourceType: 'Location', name: 'Consulta externa', meta: { tag: [{ code: 'UPSS' }] } },
-  ] as Array<fhir.Location>)('recognizes an UPSS by its canonical name or metadata', (location) => {
+  ] as Array<fhir4.Location>)('recognizes an UPSS by its canonical name or metadata', (location) => {
     expect(isUpssQueueLocation(location)).toBe(true);
   });
 
   it.each([
     { resourceType: 'Location', name: 'Hospital Santa Clotilde' },
     { resourceType: 'Location', name: 'Casita Azul' },
-  ] as Array<fhir.Location>)('does not classify a physical facility as an UPSS', (location) => {
+  ] as Array<fhir4.Location>)('does not classify a physical facility as an UPSS', (location) => {
     expect(isUpssQueueLocation(location)).toBe(false);
   });
 });

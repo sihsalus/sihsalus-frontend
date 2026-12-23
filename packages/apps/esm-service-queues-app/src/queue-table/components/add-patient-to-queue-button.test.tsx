@@ -79,12 +79,12 @@ describe('AddPatientToQueueButton', () => {
     const { onPatientSelected } = searchWorkspaceProps as {
       onPatientSelected: (
         patientUuid: string,
-        patient: fhir.Patient,
+        patient: fhir4.Patient,
         launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
         closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
       ) => void;
     };
-    onPatientSelected('patient-uuid', { id: 'patient-uuid' } as fhir.Patient, launchChildWorkspace, vi.fn());
+    onPatientSelected('patient-uuid', { id: 'patient-uuid' } as fhir4.Patient, launchChildWorkspace, vi.fn());
 
     const requiredVisitLocation = {
       uuid: 'queue-location-uuid',

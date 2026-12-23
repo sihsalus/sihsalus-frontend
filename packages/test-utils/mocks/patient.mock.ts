@@ -2,7 +2,7 @@ import type { Patient, PersonAddress } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { mockAddress } from './address.mock';
 
-export const mockFhirPatient: fhir.Patient = {
+export const mockFhirPatient: fhir4.Patient = {
   resourceType: 'Patient',
   id: 'bfa09dac-ec9e-47c1-9ad3-e3ebdd5d722d',
   meta: {

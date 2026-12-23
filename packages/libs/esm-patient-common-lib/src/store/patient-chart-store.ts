@@ -4,7 +4,7 @@ import { getOrCreateGlobalSingleton } from './global-singleton';
 
 export interface PatientChartStore {
   patientUuid: string | null;
-  patient: fhir.Patient | null;
+  patient: fhir4.Patient | null;
   visitContext: Visit | null;
   mutateVisitContext: (() => void) | null;
 }
@@ -21,7 +21,7 @@ const patientChartStore = getOrCreateGlobalSingleton<StoreApi<PatientChartStore>
 );
 
 const patientChartStoreActions = {
-  setPatient(patientStoreState, patient: fhir.Patient | null): Pick<PatientChartStore, 'patient' | 'patientUuid'> {
+  setPatient(patientStoreState, patient: fhir4.Patient | null): Pick<PatientChartStore, 'patient' | 'patientUuid'> {
     void patientStoreState;
     return { patient, patientUuid: patient?.id ?? null };
   },
@@ -36,7 +36,7 @@ const patientChartStoreActions = {
 } satisfies Actions<PatientChartStore>;
 
 type PatientChartStoreWithActions = PatientChartStore & {
-  setPatient(patient: fhir.Patient | null): void;
+  setPatient(patient: fhir4.Patient | null): void;
   setVisitContext(visitContext: Visit | null, mutateVisitContext?: (() => void) | null): void;
 };
 

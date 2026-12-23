@@ -35,7 +35,7 @@ const AdmissionRequestsWorkspace: React.FC<Workspace2DefinitionProps<AdmissionRe
       workspaceTitle: t('addPatientToWard', 'Add patient to ward'),
       onPatientSelected(
         _patientUuid: string,
-        patient: fhir.Patient,
+        patient: fhir4.Patient,
         launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
         _closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
       ) {

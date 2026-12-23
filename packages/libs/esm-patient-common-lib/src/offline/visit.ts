@@ -161,7 +161,7 @@ export async function createOfflineVisitForPatient(
   startDatetime: Date,
 ): Promise<OfflineVisit> {
   const { getSynchronizationItems, queueSynchronizationItem } = await import('@openmrs/esm-framework');
-  const patientRegistrationSyncItems = await getSynchronizationItems<{ fhirPatient: fhir.Patient }>(
+  const patientRegistrationSyncItems = await getSynchronizationItems<{ fhirPatient: fhir4.Patient }>(
     'patient-registration',
   );
   const isVisitForOfflineRegisteredPatient = patientRegistrationSyncItems.some(

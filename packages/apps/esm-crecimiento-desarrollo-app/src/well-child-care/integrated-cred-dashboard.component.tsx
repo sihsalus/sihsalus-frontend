@@ -42,11 +42,11 @@ const patientVisitsPrivilege = 'app:hoja.clinica.visitas';
 const GrowthChartOverview = lazy(() => import('../ui/growth-chart/growth-chart-overview.component'));
 
 interface IntegratedCredDashboardProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 
-function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhir.Patient; patientUuid: string }) {
+function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhir4.Patient; patientUuid: string }) {
   const { t } = useTranslation(translationNamespace);
   const session = useSession();
   const isOnline = useConnectivity();
@@ -223,7 +223,7 @@ function IntegratedCredPatientDashboard({ patient, patientUuid }: { patient: fhi
   );
 }
 
-function EnrolledCredDashboard({ patient, patientUuid }: { patient: fhir.Patient; patientUuid: string }) {
+function EnrolledCredDashboard({ patient, patientUuid }: { patient: fhir4.Patient; patientUuid: string }) {
   const { t } = useTranslation(translationNamespace);
   const { activePatientEnrollment, isLoading, error } = usePatientEnrollment(patientUuid);
 

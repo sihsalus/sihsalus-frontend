@@ -21,9 +21,9 @@ import {
  * @param options The options object
  * @returns a UseServerInfiniteReturnObject object
  */
-export function useFhirInfinite<T extends fhir.ResourceBase>(
+export function useFhirInfinite<T extends fhir4.Resource>(
   url: string | URL,
-  options: UseServerInfiniteOptions<fhir.Bundle> = {},
-): UseServerInfiniteReturnObject<T, fhir.Bundle> {
-  return useServerInfinite<T, fhir.Bundle>(url, getFhirServerPaginationHandlers(), options);
+  options: UseServerInfiniteOptions<fhir4.Bundle> = {},
+): UseServerInfiniteReturnObject<T, fhir4.Bundle> {
+  return useServerInfinite<T, fhir4.Bundle>(url, getFhirServerPaginationHandlers(), options);
 }

@@ -16,7 +16,7 @@ export function makeUrlUrl(path: string): URL {
  * @param patient - Patient object from FHIR
  * @returns Formatted name string
  */
-export function formatDeceasedName(patient: fhir.Patient): string {
+export function formatDeceasedName(patient: fhir4.Patient): string {
   if (!patient?.name?.[0]) return '';
 
   const nameObj = patient.name[0];
@@ -30,7 +30,7 @@ export function formatDeceasedName(patient: fhir.Patient): string {
   return `${familyName} ${givenNames}`.trim();
 }
 
-export function getSafePatientName(patient: fhir.Patient | null | undefined): string {
+export function getSafePatientName(patient: fhir4.Patient | null | undefined): string {
   return patient ? getPatientName(patient) : '';
 }
 

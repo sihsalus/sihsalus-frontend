@@ -19,7 +19,7 @@ type UnscheduledAppointment = {
   identifiers?: Array<Identifier>;
 };
 
-function getPhoneNumbers(patientInfo?: fhir.Patient | null): string {
+function getPhoneNumbers(patientInfo?: fhir4.Patient | null): string {
   return (
     patientInfo?.telecom
       ?.filter((contact) => !contact.system || contact.system === 'phone')
@@ -31,7 +31,7 @@ function getPhoneNumbers(patientInfo?: fhir.Patient | null): string {
 
 export function createAppointmentSpreadsheetRow(
   appointment: Appointment,
-  patientInfo: fhir.Patient | null,
+  patientInfo: fhir4.Patient | null,
   includePhoneNumbers: boolean,
   t: TFunction,
 ): Record<string, string | number> {

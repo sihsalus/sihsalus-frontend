@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import styles from './patient-name-table-cell.scss';
 
 export interface PatientNameTableCellProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   isNewlyRegistered?: boolean;
 }
 

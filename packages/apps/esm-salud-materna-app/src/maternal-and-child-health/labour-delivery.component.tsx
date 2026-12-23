@@ -9,7 +9,7 @@ import LinkNewbornToMother from './link-newborn-to-mother.component';
 const translationNamespace = '@sihsalus/esm-salud-materna-app';
 
 export interface LabourDeliveryProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 

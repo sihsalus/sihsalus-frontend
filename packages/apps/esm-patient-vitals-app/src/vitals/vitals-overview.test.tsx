@@ -27,7 +27,7 @@ const testProps = {
   pageSize: 5,
   pageUrl: '',
   urlLabel: '',
-  patient: mockFhirPatient as fhir.Patient,
+  patient: mockFhirPatient as fhir4.Patient,
 };
 
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);

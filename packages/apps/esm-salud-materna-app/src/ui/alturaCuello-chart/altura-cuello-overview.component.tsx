@@ -14,7 +14,7 @@ import AlturaCuelloChart from './altura-cuello-chart.component';
 import styles from './altura-cuello-overview.scss';
 
 interface AlturaCuelloOverviewProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
 }
 

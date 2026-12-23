@@ -35,7 +35,7 @@ const CompactPatientBanner = forwardRef<HTMLDivElement, CompactPatientBannerProp
   );
 
   const renderPatient = useCallback(
-    (patient: fhir.Patient & { id: string }, index: number) => {
+    (patient: fhir4.Patient & { id: string }, index: number) => {
       const patientName = formatPersonName(getPatientName(patient));
 
       return (

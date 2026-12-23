@@ -16,3 +16,8 @@ patient-level attachment behavior.
 
 Location and visit-type observables import operators from the public
 `rxjs/operators` entry point, compatible with the monorepo's RxJS 7 runtime.
+
+Offline registration reads expose FHIR R4 Patient resources to the chart and the
+offline patient list. Registrations queued by older clients can omit the
+resource type or use OpenMRS administrative gender codes. The reader converts
+the display data in memory and leaves the queued synchronization payload intact.

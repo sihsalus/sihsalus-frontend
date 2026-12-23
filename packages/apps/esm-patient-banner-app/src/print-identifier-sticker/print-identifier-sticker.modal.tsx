@@ -14,11 +14,11 @@ import styles from './print-identifier-sticker.scss';
 
 interface PrintIdentifierStickerProps {
   closeModal: () => void;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 interface PrintComponentProps extends Partial<ConfigObject> {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const PrintIdentifierSticker: React.FC<PrintIdentifierStickerProps> = ({ closeModal, patient }) => {

@@ -38,7 +38,7 @@ const FillPrescriptionButton: React.FC<{}> = () => {
         workspaceTitle: t('fillPrescriptionForPatient', 'Register a manual prescription'),
         onPatientSelected(
           patientUuid: string,
-          patient: fhir.Patient,
+          patient: fhir4.Patient,
           _launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
           closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
         ) {

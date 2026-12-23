@@ -35,7 +35,7 @@ const jsonResponse = (body: unknown, status = 200) =>
     status,
     headers: { 'Content-Type': 'application/json' },
   });
-const bundle = (observations: fhir.Observation[], total: number | undefined = observations.length) => ({
+const bundle = (observations: fhir4.Observation[], total: number | undefined = observations.length) => ({
   resourceType: 'Bundle',
   type: 'searchset',
   total,
@@ -57,7 +57,7 @@ function setupApi() {
       },
     ],
   ]);
-  const observations: fhir.Observation[] = [
+  const observations: fhir4.Observation[] = [
     {
       resourceType: 'Observation',
       id: 'synthetic-observation',
@@ -174,7 +174,7 @@ describe('recent laboratory results', () => {
       conceptClass: { name: 'LabSet', display: 'LabSet' },
     });
     state.observations[0].valueQuantity.value = 150;
-    const panel: fhir.Observation = {
+    const panel: fhir4.Observation = {
       ...state.observations[0],
       id: 'synthetic-panel-observation',
       code: { coding: [{ code: 'synthetic-panel' }] },

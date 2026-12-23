@@ -20,7 +20,7 @@ interface BiometricsBaseProps {
   pageUrl: string;
   patientUuid: string;
   urlLabel: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 }
 
 const BiometricsBase: React.FC<BiometricsBaseProps> = ({ patientUuid, pageSize, urlLabel, pageUrl, patient }) => {

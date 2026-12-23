@@ -5,13 +5,13 @@ import { SWRConfig } from 'swr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ConfigObject } from '../config-schema';
-import { useObs } from './useObs';
+import { type ObservationSearchBundle, useObs } from './useObs';
 
 const concept = '5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
-const mockFetch = vi.mocked(openmrsFetch<fhir.Bundle>);
+const mockFetch = vi.mocked(openmrsFetch<ObservationSearchBundle>);
 const mockConfig = vi.mocked(useConfig<ConfigObject>);
 
-function createBundle(): fhir.Bundle {
+function createBundle(): ObservationSearchBundle {
   return {
     resourceType: 'Bundle',
     type: 'searchset',
@@ -71,7 +71,7 @@ describe('useObs', () => {
 
   it('maps observations without encounters, retains zero values and excludes encounter resources', async () => {
     const bundle = createBundle();
-    mockFetch.mockResolvedValue({ data: bundle } as FetchResponse<fhir.Bundle>);
+    mockFetch.mockResolvedValue({ data: bundle } as FetchResponse<ObservationSearchBundle>);
     const { result } = renderObservations();
 
     await waitFor(() => expect(result.current.data).toHaveLength(2));
@@ -92,7 +92,7 @@ describe('useObs', () => {
     // Isolate cache mutation from the independent missing-encounter regression.
     bundle.entry.splice(1, 1);
     const original = structuredClone(bundle);
-    mockFetch.mockResolvedValue({ data: bundle } as FetchResponse<fhir.Bundle>);
+    mockFetch.mockResolvedValue({ data: bundle } as FetchResponse<ObservationSearchBundle>);
     const { result } = renderObservations();
 
     await waitFor(() => expect(result.current.data[0]?.encounter?.name).toBe('Synthetic encounter'));
@@ -106,7 +106,7 @@ describe('useObs', () => {
     } as ConfigObject);
     mockFetch.mockResolvedValue({
       data: { resourceType: 'Bundle', type: 'searchset', entry: [] },
-    } as FetchResponse<fhir.Bundle>);
+    } as FetchResponse<ObservationSearchBundle>);
     const { result } = renderObservations(false);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     const url = new URL(String(mockFetch.mock.calls[0][0]), 'https://synthetic.invalid');

@@ -27,7 +27,7 @@ export const PatientSearchContext = createContext<PatientSearchContextProps>({})
 export interface PatientSearchContext2Props {
   onPatientSelected?(
     patientUuid: string,
-    patient: fhir.Patient,
+    patient: fhir4.Patient,
     launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
     closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
   ): void;

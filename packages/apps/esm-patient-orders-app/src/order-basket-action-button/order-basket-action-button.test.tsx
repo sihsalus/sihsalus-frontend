@@ -17,7 +17,7 @@ const mockUsePatient = vi.mocked(usePatient);
 const mockUseWorkspaces = useWorkspaces as Mock;
 const MockActionMenuButton = vi.mocked(ActionMenuButton);
 const mockUseLaunchWorkspaceRequiringVisit = useLaunchWorkspaceRequiringVisit as Mock;
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 
 MockActionMenuButton.mockImplementation(({ handler, label, tagContent }) => (
   <button type="button" onClick={handler}>

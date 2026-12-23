@@ -22,13 +22,13 @@ import BiometricsOverview from './biometrics-overview.component';
 const testProps = {
   basePath: patientChartBasePath,
   patientUuid: mockPatient.id,
-  patient: mockFhirPatient as fhir.Patient,
+  patient: mockFhirPatient as fhir4.Patient,
 };
 
 const pediatricPatient = {
   ...mockFhirPatient,
   birthDate: new Date(new Date().setFullYear(new Date().getFullYear() - 2)).toISOString().slice(0, 10),
-} as fhir.Patient;
+} as fhir4.Patient;
 
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 const mockUseVitalsAndBiometrics = vi.mocked(useVitalsAndBiometrics);
@@ -266,7 +266,7 @@ describe('BiometricsOverview', () => {
   });
 
   it('hides BMI column when bmiMinimumAge is set and patient is under the minimum age', async () => {
-    const minorPatient = { ...mockFhirPatient, birthDate: '2020-01-01' } as fhir.Patient;
+    const minorPatient = { ...mockFhirPatient, birthDate: '2020-01-01' } as fhir4.Patient;
 
     mockUseConfig.mockReturnValue({
       ...(getDefaultsFromConfigSchema(configSchema) as Record<string, unknown>),

@@ -31,7 +31,7 @@ interface VitalsOverviewProps {
   pageSize: number;
   urlLabel: string;
   pageUrl: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
 }
 
 const VitalsOverview: React.FC<VitalsOverviewProps> = ({ patientUuid, pageSize, urlLabel, pageUrl, patient }) => {

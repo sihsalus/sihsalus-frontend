@@ -1,8 +1,9 @@
 /** @module @category API */
 import { type FetchConfig, type FetchResponse, fhirBaseUrl, openmrsFetch } from '@openmrs/esm-api';
 import { getSynchronizationItems } from '@openmrs/esm-offline';
+import { toFhirAdministrativeGender } from '@openmrs/esm-utils';
 
-export type CurrentPatient = fhir.Patient | FetchResponse<fhir.Patient>;
+export type CurrentPatient = fhir4.Patient | FetchResponse<fhir4.Patient>;
 
 export interface CurrentPatientOptions {
   includeConfig?: boolean;
@@ -45,11 +46,11 @@ export async function fetchCurrentPatient(
   patientUuid: PatientUuid,
   fetchInit?: FetchConfig,
   includeOfflinePatients: boolean = true,
-): Promise<fhir.Patient | null> {
+): Promise<fhir4.Patient | null> {
   if (patientUuid) {
     const [onlinePatientResult, offlinePatientResult] = await Promise.allSettled([
-      openmrsFetch<fhir.Patient>(`${fhirBaseUrl}/Patient/${patientUuid}`, fetchInit),
-      includeOfflinePatients ? getOfflineRegisteredPatientAsFhirPatient(patientUuid) : Promise.resolve(null),
+      openmrsFetch<fhir4.Patient>(`${fhirBaseUrl}/Patient/${patientUuid}`, fetchInit),
+      includeOfflinePatients ? getOfflineRegistrationPatients() : Promise.resolve([]),
     ]);
 
     // The server remains authoritative when it returned a valid patient. A local
@@ -59,8 +60,9 @@ export async function fetchCurrentPatient(
       return onlinePatientResult.value.data;
     }
 
-    if (offlinePatientResult.status === 'fulfilled' && offlinePatientResult.value) {
-      return offlinePatientResult.value;
+    if (offlinePatientResult.status === 'fulfilled') {
+      const queuedPatient = offlinePatientResult.value.find((patient) => patient.id === patientUuid);
+      if (queuedPatient) return queuedPatient;
     }
 
     // Preserve the primary online error when neither source can provide a
@@ -79,11 +81,18 @@ export async function fetchCurrentPatient(
   return null;
 }
 
-async function getOfflineRegisteredPatientAsFhirPatient(patientUuid: string): Promise<fhir.Patient | null> {
-  const patientRegistrationSyncItems = await getSynchronizationItems<{
-    fhirPatient: fhir.Patient;
-  }>('patient-registration');
-  const patientSyncItem = patientRegistrationSyncItems.find((item) => item.fhirPatient.id === patientUuid);
+type QueuedPatient = Omit<fhir4.Patient, 'resourceType' | 'gender'> & {
+  resourceType?: string;
+  gender?: string;
+};
 
-  return patientSyncItem?.fhirPatient ?? null;
+/** Reads patient-registration projections, including records queued before FHIR R4 normalization. */
+export async function getOfflineRegistrationPatients(): Promise<fhir4.Patient[]> {
+  const registrations = await getSynchronizationItems<{ fhirPatient?: QueuedPatient }>('patient-registration');
+  return registrations.flatMap<fhir4.Patient>(({ fhirPatient }) => {
+    if (!fhirPatient?.id || (fhirPatient.resourceType !== undefined && fhirPatient.resourceType !== 'Patient')) {
+      return [];
+    }
+    return [{ ...fhirPatient, resourceType: 'Patient', gender: toFhirAdministrativeGender(fhirPatient.gender) }];
+  });
 }

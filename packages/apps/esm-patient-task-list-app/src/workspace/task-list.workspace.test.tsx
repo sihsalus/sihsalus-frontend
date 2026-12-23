@@ -69,7 +69,7 @@ const defaultProps = {
   workspaceProps: null,
   windowProps: null,
   groupProps: {
-    patient: { id: 'patient-uuid-123' },
+    patient: { resourceType: 'Patient', id: 'patient-uuid-123' },
     patientUuid: 'patient-uuid-123',
     visitContext: { uuid: 'visit-uuid' } as Visit,
     mutateVisitContext: vi.fn(),

@@ -49,7 +49,7 @@ const mockOpenmrsDatePicker = vi.mocked(OpenmrsDatePicker);
 const mockUseConceptSearch = vi.mocked(useConceptSearch);
 const mockUseConceptSearchField = vi.mocked(useConceptSearchField);
 const mockUseProcedureTypes = vi.mocked(useProcedureTypes);
-const mockFhirPatient = mockPatient as unknown as fhir.Patient;
+const mockFhirPatient = mockPatient as unknown as fhir4.Patient;
 
 type MockDatePickerProps = {
   id?: string;

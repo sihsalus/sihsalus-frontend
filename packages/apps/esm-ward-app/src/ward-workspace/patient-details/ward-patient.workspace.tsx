@@ -28,7 +28,7 @@ export default function WardPatientWorkspace({
         patient: {
           id: patient.uuid,
           birthDate: patient.person?.birthdate,
-        } as fhir.Patient,
+        } as fhir4.Patient,
         visitContext: visit,
       });
     },

@@ -34,7 +34,7 @@ import { getLatestCompletedDose } from './utils';
 
 export interface ImmunizationsOverviewProps {
   basePath: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
 }
 

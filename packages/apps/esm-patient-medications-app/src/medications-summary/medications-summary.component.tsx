@@ -7,7 +7,7 @@ import MedicationsDetailsTable from '../components/medications-details-table.com
 import styles from './medications-summary.scss';
 
 export interface MedicationsSummaryProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 export default function MedicationsSummary({ patient }: MedicationsSummaryProps) {

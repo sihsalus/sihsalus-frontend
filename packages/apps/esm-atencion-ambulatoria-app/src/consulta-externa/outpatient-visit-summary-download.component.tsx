@@ -56,7 +56,7 @@ interface VerifiedOutpatientSummary {
   summary: OutpatientVisitSummary;
 }
 
-function getIdentifierLabel(identifier: fhir.Identifier): string {
+function getIdentifierLabel(identifier: fhir4.Identifier): string {
   return (
     identifier.type?.text ??
     identifier.type?.coding?.find((coding) => coding.display)?.display ??
@@ -65,7 +65,7 @@ function getIdentifierLabel(identifier: fhir.Identifier): string {
   );
 }
 
-function formatPatientAddress(patient: fhir.Patient): string | null {
+function formatPatientAddress(patient: fhir4.Patient): string | null {
   const address = patient.address?.find((candidate) => candidate.use === 'home') ?? patient.address?.[0];
   if (!address) return null;
   const parts = [
@@ -81,7 +81,7 @@ function formatPatientAddress(patient: fhir.Patient): string | null {
   return [...new Set(parts)].join(', ') || null;
 }
 
-export function toSummaryPatient(patient: fhir.Patient): OutpatientSummaryPatient | null {
+export function toSummaryPatient(patient: fhir4.Patient): OutpatientSummaryPatient | null {
   if (!patient.id) return null;
   const name = formatDeceasedName(patient);
   if (!name) return null;

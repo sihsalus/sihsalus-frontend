@@ -62,17 +62,17 @@ function formatRelationshipAge(birthdate: string | undefined, ageInYears: number
   }`;
 }
 
-function getAddressExtensions(address?: fhir.Address) {
+function getAddressExtensions(address?: fhir4.Address) {
   return address?.extension?.flatMap((extensionContainer) => extensionContainer.extension ?? []) ?? [];
 }
 
-function getAddressExtensionValue(address: fhir.Address | undefined, field: string) {
+function getAddressExtensionValue(address: fhir4.Address | undefined, field: string) {
   return getAddressExtensions(address).find(
     (addressExtension) => getAddressExtensionField(addressExtension.url) === field,
   )?.valueString;
 }
 
-function isBirthAddress(address: fhir.Address) {
+function isBirthAddress(address: fhir4.Address) {
   return getAddressExtensionValue(address, birthAddressMarkerField) === birthAddressMarker;
 }
 
@@ -84,7 +84,7 @@ function getAddressFieldLabel(field: string) {
     : getCoreTranslation(field as CoreTranslationKey, field);
 }
 
-function getAddressDetails(address?: fhir.Address) {
+function getAddressDetails(address?: fhir4.Address) {
   if (!address) {
     return [];
   }
@@ -144,7 +144,7 @@ function getAddressDetails(address?: fhir.Address) {
   );
 }
 
-const AddressDetails: React.FC<{ address?: fhir.Address }> = ({ address }) => {
+const AddressDetails: React.FC<{ address?: fhir4.Address }> = ({ address }) => {
   const details = getAddressDetails(address);
 
   return (

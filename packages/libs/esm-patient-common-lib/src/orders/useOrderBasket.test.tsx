@@ -24,8 +24,8 @@ const preparePostData: PostDataPrepFunction = (order, patientUuid, encounterUuid
   patient: patientUuid,
 });
 
-const patientA = { id: 'patient-a' } as fhir.Patient & { id: string };
-const patientB = { id: 'patient-b' } as fhir.Patient & { id: string };
+const patientA = { id: 'patient-a' } as fhir4.Patient & { id: string };
+const patientB = { id: 'patient-b' } as fhir4.Patient & { id: string };
 
 describe('useOrderBasket', () => {
   beforeEach(() => {

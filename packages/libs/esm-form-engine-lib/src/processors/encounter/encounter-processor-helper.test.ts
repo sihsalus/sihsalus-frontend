@@ -41,7 +41,7 @@ const createFormContext = (overrides: Partial<FormContextProps> = {}): FormConte
   }) as FormContextProps;
 
 describe('hasDuplicatePatientIdentifiers', () => {
-  const patient = { id: 'current-patient-uuid' } as fhir.Patient;
+  const patient = { id: 'current-patient-uuid' } as fhir4.Patient;
 
   beforeEach(() => {
     vi.clearAllMocks();

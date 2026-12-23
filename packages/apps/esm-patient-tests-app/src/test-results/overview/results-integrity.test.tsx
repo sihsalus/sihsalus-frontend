@@ -22,7 +22,7 @@ vi.mock('./common-datatable.scss', () => ({
   },
 }));
 
-const observation = (id = 'synthetic-obs', concept = 'synthetic-concept'): fhir.Observation => ({
+const observation = (id = 'synthetic-obs', concept = 'synthetic-concept'): fhir4.Observation => ({
   resourceType: 'Observation',
   id,
   status: 'final',
@@ -36,7 +36,7 @@ const response = (body: unknown) =>
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
-const bundle = (entries: fhir.Observation[], total?: number, next?: string) => ({
+const bundle = (entries: fhir4.Observation[], total?: number, next?: string) => ({
   resourceType: 'Bundle',
   type: 'searchset',
   total,

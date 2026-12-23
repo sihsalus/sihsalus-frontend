@@ -7,7 +7,7 @@ const patientGenderMap = {
   unknown: 'U',
 };
 
-type AugmentedPatient = fhir.Patient & {
+type AugmentedPatient = fhir4.Patient & {
   age?: number;
   sex?: string;
   gender?: keyof typeof patientGenderMap;

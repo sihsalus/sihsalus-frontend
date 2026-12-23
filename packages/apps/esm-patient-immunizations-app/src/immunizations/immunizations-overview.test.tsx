@@ -23,7 +23,7 @@ import ImmunizationsOverview from './immunizations-overview.component';
 
 const testProps = {
   basePath: patientChartBasePath,
-  patient: mockPatient as unknown as fhir.Patient,
+  patient: mockPatient as unknown as fhir4.Patient,
   patientUuid: mockPatient.id,
 };
 

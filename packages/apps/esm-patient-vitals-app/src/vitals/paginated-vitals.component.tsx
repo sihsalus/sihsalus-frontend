@@ -36,7 +36,7 @@ interface PaginatedVitalsProps {
   tableHeaders: Array<VitalsTableHeader>;
   tableRows: Array<VitalsTableRow>;
   urlLabel: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   /** Whether the server has more observation pages beyond the rows loaded so far */
   hasMoreData?: boolean;
   isLoadingMoreData?: boolean;

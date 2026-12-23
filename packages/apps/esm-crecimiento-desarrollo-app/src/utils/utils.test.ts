@@ -21,7 +21,7 @@ describe('getSafePatientName', () => {
   });
 
   it('delegates to framework getPatientName when the patient exists', () => {
-    const patient = { id: 'patient-123' } as fhir.Patient;
+    const patient = { id: 'patient-123' } as fhir4.Patient;
     mockGetPatientName.mockReturnValue('Ada Lovelace');
 
     expect(getSafePatientName(patient)).toBe('Ada Lovelace');

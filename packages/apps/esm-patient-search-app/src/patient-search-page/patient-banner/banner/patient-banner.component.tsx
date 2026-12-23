@@ -26,7 +26,7 @@ interface ClickablePatientContainerProps {
   canAccessPatientChart: boolean;
   canEditPatient: boolean;
   children: React.ReactNode;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   patientUuid: string;
 }
 

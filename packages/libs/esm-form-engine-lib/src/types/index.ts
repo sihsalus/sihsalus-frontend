@@ -8,7 +8,7 @@ export type SessionMode = 'edit' | 'enter' | 'view' | 'embedded-view';
 
 export interface FormProcessorContextProps {
   isPreview?: boolean;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   formJson: FormSchema;
   visit: Visit;
   sessionMode: SessionMode;
@@ -120,7 +120,7 @@ export interface FormSchemaTransformer {
 export interface PostSubmissionAction {
   applyAction(
     formSession: {
-      patient: fhir.Patient;
+      patient: fhir4.Patient;
       encounters: Array<OpenmrsEncounter>;
       sessionMode: SessionMode;
     },

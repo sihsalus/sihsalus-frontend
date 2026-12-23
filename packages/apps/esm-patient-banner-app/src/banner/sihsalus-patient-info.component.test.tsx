@@ -27,7 +27,7 @@ describe('SihsalusPatientInfo', () => {
       ],
       name: [{ text: 'Lucía Quispe' }],
       resourceType: 'Patient',
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     render(<SihsalusPatientInfo patient={patient} />);
 

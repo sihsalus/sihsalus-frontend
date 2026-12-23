@@ -58,7 +58,7 @@ export const PatientIdentifierAdapter: FormFieldValueAdapter = {
   },
 };
 
-type FhirIdentifier = NonNullable<fhir.Patient['identifier']>[number];
+type FhirIdentifier = NonNullable<fhir4.Patient['identifier']>[number];
 
 function toOpenmrsIdentifierResource(identifier: FhirIdentifier | undefined): OpenmrsResource | undefined {
   if (!identifier?.value) {

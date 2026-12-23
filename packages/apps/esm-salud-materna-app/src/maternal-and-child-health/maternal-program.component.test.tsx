@@ -54,7 +54,7 @@ vi.mock('../hooks/usePrenatalMeasurements', () => ({
   },
 }));
 
-const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-mother-a', gender: 'female' };
+const patient: fhir4.Patient = { resourceType: 'Patient', id: 'synthetic-mother-a', gender: 'female' };
 let privileges: string[];
 
 beforeEach(() => {
@@ -115,7 +115,7 @@ it('removes clinical readers when privileges are revoked', async () => {
 it('resets to overview when the patient changes', async () => {
   const { rerender } = render(<IntegratedMaternalDashboard patient={patient} patientUuid={patient.id} />);
   await userEvent.click(screen.getByRole('tab', { name: 'maternalPrenatalTab' }));
-  const next: fhir.Patient = { ...patient, id: 'synthetic-mother-b' };
+  const next: fhir4.Patient = { ...patient, id: 'synthetic-mother-b' };
   rerender(<IntegratedMaternalDashboard patient={next} patientUuid={next.id} />);
   expect(screen.getByRole('tab', { name: 'maternalOverview' })).toHaveAttribute('aria-selected', 'true');
   expect(screen.queryByText(/Prenatal reader/)).not.toBeInTheDocument();

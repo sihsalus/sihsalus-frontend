@@ -21,7 +21,7 @@ import styles from './allergies-detailed-summary.scss';
 import { useAllergies } from './allergy-intolerance.resource';
 
 interface AllergiesDetailedSummaryProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const AllergiesDetailedSummary: React.FC<AllergiesDetailedSummaryProps> = ({ patient }) => {

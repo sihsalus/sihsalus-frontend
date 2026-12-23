@@ -7,5 +7,5 @@ export default function useLocations(
 ) {
   const searchParams = new URLSearchParams(filterCriteria);
   const urlWithSearchParams = `${fhirBaseUrl}/Location?${searchParams.toString()}`;
-  return useFhirPagination<fhir.Location>(skip ? null : urlWithSearchParams, pageSize, { immutable: true });
+  return useFhirPagination<fhir4.Location>(skip ? null : urlWithSearchParams, pageSize, { immutable: true });
 }

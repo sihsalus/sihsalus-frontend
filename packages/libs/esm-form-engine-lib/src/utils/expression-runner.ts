@@ -30,7 +30,7 @@ export interface ExpressionContext {
   visit?: Visit;
 }
 
-export interface ExpressionPatient extends fhir.Patient {
+export interface ExpressionPatient extends fhir4.Patient {
   age?: number;
   sex?: string;
   birthDate?: string;

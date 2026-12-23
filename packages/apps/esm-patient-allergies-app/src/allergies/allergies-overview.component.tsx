@@ -27,7 +27,7 @@ import { useAllergies } from './allergy-intolerance.resource';
 
 interface AllergiesOverviewProps {
   basePath: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const AllergiesOverview: React.FC<AllergiesOverviewProps> = ({ patient }) => {

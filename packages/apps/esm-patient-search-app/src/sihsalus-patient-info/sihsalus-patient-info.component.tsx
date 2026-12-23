@@ -4,13 +4,13 @@ import React, { useMemo } from 'react';
 import styles from './sihsalus-patient-info.scss';
 
 interface SihsalusPatientInfoProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   renderedFrom?: string;
 }
 
 const dniIdentifierTypeUuid = '550e8400-e29b-41d4-a716-446655440001';
 
-function isDniIdentifier(identifier: fhir.Identifier) {
+function isDniIdentifier(identifier: fhir4.Identifier) {
   const type = identifier.type;
   const typeText = type?.text?.trim().toLowerCase();
   const coding = type?.coding?.[0];
@@ -22,7 +22,7 @@ function isDniIdentifier(identifier: fhir.Identifier) {
   );
 }
 
-function isClinicalHistoryIdentifier(identifier: fhir.Identifier) {
+function isClinicalHistoryIdentifier(identifier: fhir4.Identifier) {
   const type = identifier.type;
   const typeText = type?.text?.trim().toLowerCase() ?? '';
   const coding = type?.coding?.[0];
@@ -39,7 +39,7 @@ function isClinicalHistoryIdentifier(identifier: fhir.Identifier) {
   );
 }
 
-function getIdentifierOrder(identifier: fhir.Identifier) {
+function getIdentifierOrder(identifier: fhir4.Identifier) {
   if (isDniIdentifier(identifier)) {
     return 0;
   }
@@ -66,7 +66,7 @@ function getGenderDisplay(gender?: string) {
   }
 }
 
-function Identifier({ identifier, highlighted }: { identifier: fhir.Identifier; highlighted: boolean }) {
+function Identifier({ identifier, highlighted }: { identifier: fhir4.Identifier; highlighted: boolean }) {
   const label = identifier.type?.text;
 
   return (
@@ -81,7 +81,7 @@ function Identifier({ identifier, highlighted }: { identifier: fhir.Identifier; 
   );
 }
 
-function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }) {
+function PatientIdentifiers({ identifiers }: { identifiers?: fhir4.Identifier[] }) {
   const filteredIdentifiers = [
     ...(identifiers?.filter((identifier) => identifier.value && !isClinicalHistoryIdentifier(identifier)) ?? []),
   ].sort(

@@ -4,7 +4,7 @@ import { fetchCurrentPatient } from '@openmrs/esm-emr-api';
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 
-export type NullablePatient = fhir.Patient | null;
+export type NullablePatient = fhir4.Patient | null;
 
 function getPatientUuidFromUrl() {
   const match = /\/patient\/([a-zA-Z0-9-]+)\/?/.exec(location.pathname);

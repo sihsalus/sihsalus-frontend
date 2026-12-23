@@ -5,7 +5,7 @@ import { type PatientProgram, safeEvaluateExpression } from '@openmrs/esm-patien
  */
 export const evaluateExpression = (
   expression: string,
-  patient: fhir.Patient | null | undefined,
+  patient: fhir4.Patient | null | undefined,
   enrollments: Array<PatientProgram> | null | undefined,
 ): boolean => {
   if (!expression) {

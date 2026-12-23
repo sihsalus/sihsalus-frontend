@@ -11,7 +11,7 @@ export interface PatientSearchWorkspaceProps {
   workspaceTitle: string;
   onPatientSelected(
     patientUuid: string,
-    patient: fhir.Patient,
+    patient: fhir4.Patient,
     launchChildWorkspace: (workspaceName: string, workspaceProps?: object) => void,
     closeWorkspace: () => void,
   ): void;

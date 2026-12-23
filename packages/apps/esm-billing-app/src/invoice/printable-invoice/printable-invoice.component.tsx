@@ -20,7 +20,7 @@ import PrintableInvoiceHeader from './printable-invoice-header.component';
 
 type PrintableInvoiceProps = {
   bill: MappedBill;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   componentRef: React.RefObject<HTMLDivElement>;
   defaultFacility: SessionLocation;
 };

@@ -19,7 +19,7 @@ vi.mock('react-i18next', async () => {
 const patient = {
   id: 'synthetic-child',
   birthDate: '2026-10-01',
-} as fhir.Patient;
+} as fhir4.Patient;
 
 function setPrivileges(privileges: string[], authenticated = true) {
   vi.mocked(useSession).mockReturnValue({

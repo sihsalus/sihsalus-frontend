@@ -29,7 +29,7 @@ export interface DashboardConfig {
 interface DashboardViewProps {
   dashboard: DashboardConfig;
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 export function DashboardView({ dashboard, patientUuid, patient }: DashboardViewProps) {

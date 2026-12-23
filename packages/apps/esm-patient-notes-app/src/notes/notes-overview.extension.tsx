@@ -17,7 +17,7 @@ import { useVisitNotes } from './visit-notes.resource';
 
 interface NotesOverviewProps {
   patientUuid?: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   basePath?: string;
 }
 

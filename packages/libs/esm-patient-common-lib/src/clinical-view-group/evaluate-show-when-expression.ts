@@ -6,7 +6,7 @@ import type { PatientProgram } from '../types';
  */
 export const evaluateShowWhenExpression = (
   expression: string | null | undefined,
-  patient: fhir.Patient | null | undefined,
+  patient: fhir4.Patient | null | undefined,
   enrollments: Array<PatientProgram> | null | undefined,
 ): boolean => {
   const normalizedExpression = expression?.trim();

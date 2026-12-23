@@ -6,7 +6,7 @@ import { useCauseOfDeath } from '../hooks/useCauseOfDeath';
 import styles from './deceased-patient-tag.scss';
 
 interface DeceasedPatientBannerTagProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const DeceasedPatientBannerTag: React.FC<DeceasedPatientBannerTagProps> = ({ patient }) => {

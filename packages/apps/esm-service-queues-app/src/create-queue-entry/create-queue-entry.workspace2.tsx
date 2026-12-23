@@ -43,7 +43,7 @@ interface CreateQueueEntryWorkspace2Props {
   onQueueEntryAdded?: () => void | Promise<void>;
   startVisitWorkspaceName?: string;
   visitFormOpenedFrom?: string;
-  patient?: fhir.Patient;
+  patient?: fhir4.Patient;
   requestedUpssName?: string;
   requestedServiceName?: string;
   requiredVisitLocation?: {

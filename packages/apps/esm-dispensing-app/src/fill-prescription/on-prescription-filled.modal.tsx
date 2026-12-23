@@ -28,7 +28,7 @@ import {
 import styles from './on-prescription-filled.scss';
 
 interface OnPrescriptionFilledModalProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 
   /**
    * The encounter with which the user just placed the fill prescription order.

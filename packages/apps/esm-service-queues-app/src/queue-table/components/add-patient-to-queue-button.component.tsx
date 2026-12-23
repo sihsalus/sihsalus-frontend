@@ -73,7 +73,7 @@ const AddPatientToQueueButton: React.FC = () => {
               workspaceTitle: t('addPatientToQueue', 'Add patient to queue'),
               onPatientSelected(
                 patientUuid: string,
-                patient: fhir.Patient,
+                patient: fhir4.Patient,
                 launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
                 _closeWorkspace: Workspace2DefinitionProps['closeWorkspace'],
               ) {

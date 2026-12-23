@@ -40,8 +40,8 @@ describe('useGetPatient', () => {
   });
 
   it('ignores stale responses after patientUuid changes', async () => {
-    const patientARequest = createDeferred<fhir.Patient>();
-    const patientBRequest = createDeferred<fhir.Patient>();
+    const patientARequest = createDeferred<fhir4.Patient>();
+    const patientBRequest = createDeferred<fhir4.Patient>();
 
     mockFetchCurrentPatient.mockImplementation((uuid) => {
       if (uuid === 'patient-a') {
@@ -60,14 +60,14 @@ describe('useGetPatient', () => {
     rerender(<TestHarness patientUuid="patient-b" />);
 
     await act(async () => {
-      patientBRequest.resolve({ id: 'patient-b', name: 'Patient B' } as unknown as fhir.Patient);
+      patientBRequest.resolve({ id: 'patient-b', name: 'Patient B' } as unknown as fhir4.Patient);
       await patientBRequest.promise;
     });
 
     expect(screen.getByTestId('patient-name')).toHaveTextContent('Patient B');
 
     await act(async () => {
-      patientARequest.resolve({ id: 'patient-a', name: 'Patient A' } as unknown as fhir.Patient);
+      patientARequest.resolve({ id: 'patient-a', name: 'Patient A' } as unknown as fhir4.Patient);
       await patientARequest.promise;
     });
 
@@ -77,10 +77,10 @@ describe('useGetPatient', () => {
   });
 
   it('clears the previous patient while the next patient is loading', async () => {
-    const patientBRequest = createDeferred<fhir.Patient>();
+    const patientBRequest = createDeferred<fhir4.Patient>();
     mockFetchCurrentPatient.mockImplementation((uuid) => {
       if (uuid === 'patient-a') {
-        return Promise.resolve({ id: 'patient-a', name: 'Patient A' } as unknown as fhir.Patient);
+        return Promise.resolve({ id: 'patient-a', name: 'Patient A' } as unknown as fhir4.Patient);
       }
 
       if (uuid === 'patient-b') {
@@ -100,7 +100,7 @@ describe('useGetPatient', () => {
   });
 
   it('clears the patient and skips fetching when patientUuid is removed', async () => {
-    mockFetchCurrentPatient.mockResolvedValue({ id: 'patient-a', name: 'Patient A' } as unknown as fhir.Patient);
+    mockFetchCurrentPatient.mockResolvedValue({ id: 'patient-a', name: 'Patient A' } as unknown as fhir4.Patient);
 
     const { rerender } = render(<TestHarness patientUuid="patient-a" />);
 

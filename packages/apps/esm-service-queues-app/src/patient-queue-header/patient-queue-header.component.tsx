@@ -30,7 +30,7 @@ type ServiceOption = { id: string; name: string };
  * This header is specifically an UPSS filter, so physical facilities must not
  * be exposed as if they were clinical service units.
  */
-export function isUpssQueueLocation(location: fhir.Location): boolean {
+export function isUpssQueueLocation(location: fhir4.Location): boolean {
   const normalizedName = location.name?.trim().toLocaleLowerCase() ?? '';
   const hasUpssTag = location.meta?.tag?.some((tag) =>
     [tag.code, tag.display].some((value) => value?.trim().toLocaleLowerCase() === 'upss'),

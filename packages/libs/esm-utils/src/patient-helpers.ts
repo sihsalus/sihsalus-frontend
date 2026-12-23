@@ -3,6 +3,27 @@
 import { type NameUse } from '@openmrs/esm-globals';
 import { formatPersonName } from './display-text';
 
+/** Maps OpenMRS gender codes and FHIR administrative gender values to FHIR R4. */
+export function toFhirAdministrativeGender(gender: unknown): fhir4.Patient['gender'] {
+  switch (gender) {
+    case 'M':
+      return 'male';
+    case 'F':
+      return 'female';
+    case 'O':
+      return 'other';
+    case 'U':
+      return 'unknown';
+    case 'male':
+    case 'female':
+    case 'other':
+    case 'unknown':
+      return gender;
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Gets the formatted display name for a patient.
  *
@@ -12,13 +33,13 @@ import { formatPersonName } from './display-text';
  * @param patient The patient details in FHIR format.
  * @returns The patient's display name or an empty string if name is not present.
  */
-export function getPatientName(patient: fhir.Patient): string {
+export function getPatientName(patient: fhir4.Patient): string {
   const name = selectPreferredName(patient, 'usual', 'official');
   return formatPatientName(name);
 }
 
 /** @deprecated Use `getPatientName` */
-export function displayName(patient: fhir.Patient): string {
+export function displayName(patient: fhir4.Patient): string {
   return getPatientName(patient);
 }
 
@@ -27,13 +48,13 @@ export function displayName(patient: fhir.Patient): string {
  * @param name The name to be formatted.
  * @returns The formatted display name or an empty string if name is undefined.
  */
-export function formatPatientName(name: fhir.HumanName | undefined): string {
+export function formatPatientName(name: fhir4.HumanName | undefined): string {
   if (name) return formatPersonName(name.text ?? defaultFormat(name));
   return '';
 }
 
 /** @deprecated Use `formatPatientName` */
-export function formattedName(name: fhir.HumanName | undefined): string {
+export function formattedName(name: fhir4.HumanName | undefined): string {
   return formatPatientName(name);
 }
 
@@ -58,7 +79,7 @@ export function formattedName(name: fhir.HumanName | undefined): string {
  * selectPreferredName(patient, 'usual', 'nickname', 'official')
  * ```
  */
-export function selectPreferredName(patient: fhir.Patient, ...preferredNames: NameUse[]): fhir.HumanName | undefined {
+export function selectPreferredName(patient: fhir4.Patient, ...preferredNames: NameUse[]): fhir4.HumanName | undefined {
   if (preferredNames.length === 0) {
     preferredNames = ['usual'];
   }
@@ -76,7 +97,7 @@ export function selectPreferredName(patient: fhir.Patient, ...preferredNames: Na
  * @param name the person's name.
  * @returns the person's name as a string.
  */
-function defaultFormat(name: fhir.HumanName): string {
+function defaultFormat(name: fhir4.HumanName): string {
   const forenames: string[] = name.given ?? [];
   const names: string[] = name.family ? forenames.concat(name.family) : forenames;
   return names.join(' ');
@@ -90,7 +111,7 @@ function defaultFormat(name: fhir.HumanName): string {
  * @param name the name to test.
  * @param usage the NameUse to test for.
  */
-function nameUsageMatches(name: fhir.HumanName, usage: NameUse): boolean {
+function nameUsageMatches(name: fhir4.HumanName, usage: NameUse): boolean {
   if (!name.use)
     // a name with no usage is treated as 'usual'
     return usage === 'usual';

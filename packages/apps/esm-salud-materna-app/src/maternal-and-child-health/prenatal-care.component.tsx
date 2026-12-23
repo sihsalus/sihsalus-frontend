@@ -9,7 +9,7 @@ import MaternalNtsCompliance from './components/maternal-nts-compliance.componen
 const translationNamespace = '@sihsalus/esm-salud-materna-app';
 
 export interface PrenatalCareProps {
-  patient?: fhir.Patient | null;
+  patient?: fhir4.Patient | null;
   patientUuid?: string | null;
 }
 

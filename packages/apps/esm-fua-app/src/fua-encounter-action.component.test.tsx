@@ -60,7 +60,7 @@ describe('FuaEncounterAction', () => {
     startDatetime: '2026-06-16T10:00:00.000-05:00',
     stopDatetime: null,
   };
-  const patient = { id: 'patient-uuid' } as fhir.Patient;
+  const patient = { id: 'patient-uuid' } as fhir4.Patient;
 
   it('protects patient FUA viewing with the read privilege', () => {
     render(

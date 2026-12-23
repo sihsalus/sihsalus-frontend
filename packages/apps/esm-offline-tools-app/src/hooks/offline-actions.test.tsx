@@ -105,7 +105,7 @@ describe('offline action hooks', () => {
   });
 
   it('drops previous-owner patient hydration while the next owner read rejects', async () => {
-    const userBPatient = createDeferred<fhir.Patient | null>();
+    const userBPatient = createDeferred<fhir4.Patient | null>();
     const syncItems = [
       {
         content: {},

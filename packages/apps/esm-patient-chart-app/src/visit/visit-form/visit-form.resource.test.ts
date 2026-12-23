@@ -36,7 +36,7 @@ const selfFinancedConceptUuid = 'cc72568e-d0d9-46a8-a618-91f0d679f518';
 const addressExtensionUrl = 'http://openmrs.org/fhir/StructureDefinition/address';
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
-function buildFhirIdentifier(value: string, identifierTypeUuid?: string): fhir.Identifier {
+function buildFhirIdentifier(value: string, identifierTypeUuid?: string): fhir4.Identifier {
   return {
     value,
     ...(identifierTypeUuid ? { type: { coding: [{ code: identifierTypeUuid }] } } : {}),
@@ -201,7 +201,7 @@ describe('getPatientIdentifierReferences', () => {
           buildFhirIdentifier(' E-12345678 ', SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID),
           buildFhirIdentifier('72344001'),
         ],
-      } as fhir.Patient),
+      } as fhir4.Patient),
     ).toEqual([
       { value: 'E-12345678', identifierTypeUuid: SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID },
       { value: '72344001', identifierTypeUuid: null },
@@ -262,7 +262,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
 
   it('prefills the insurance number when it is distinct from the patient identifiers', () => {
     const defaults = getDefaultVisitAttributesFromPersonAttributes(
-      { identifier: [{ value: '99990030' }] } as fhir.Patient,
+      { identifier: [{ value: '99990030' }] } as fhir4.Patient,
       [
         {
           uuid: 'insurance-code-attribute',
@@ -279,7 +279,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
 
   it('does not use a patient identifier as the insurance number', () => {
     const defaults = getDefaultVisitAttributesFromPersonAttributes(
-      { identifier: [{ value: '99990030' }, { value: '10000KM' }] } as fhir.Patient,
+      { identifier: [{ value: '99990030' }, { value: '10000KM' }] } as fhir4.Patient,
       [
         {
           uuid: 'contaminated-insurance-code-attribute',
@@ -298,7 +298,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
     const defaults = getDefaultVisitAttributesFromPersonAttributes(
       {
         identifier: [buildFhirIdentifier('E-12345678', SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID)],
-      } as fhir.Patient,
+      } as fhir4.Patient,
       coverageAttributes(sisConceptUuid, 'E-12345678'),
       mapping,
       configuredAttributeUuids,
@@ -316,7 +316,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
     const defaults = getDefaultVisitAttributesFromPersonAttributes(
       {
         identifier: [buildFhirIdentifier('E-12345678', SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID)],
-      } as fhir.Patient,
+      } as fhir4.Patient,
       coverageAttributes(sisConceptUuid, 'E-12345678', evidenceOverride),
       mapping,
       configuredAttributeUuids,
@@ -327,10 +327,10 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
 
   it('does not prefill E-######## from empty or stale FHIR identifiers', () => {
     for (const patient of [
-      {} as fhir.Patient,
+      {} as fhir4.Patient,
       {
         identifier: [buildFhirIdentifier('E-87654321', SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID)],
-      } as fhir.Patient,
+      } as fhir4.Patient,
     ]) {
       expect(
         getDefaultVisitAttributesFromPersonAttributes(
@@ -347,7 +347,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
     for (const identifier of [buildFhirIdentifier('E-12345678', 'hce-type'), buildFhirIdentifier('E-12345678')]) {
       expect(
         getDefaultVisitAttributesFromPersonAttributes(
-          { identifier: [identifier] } as fhir.Patient,
+          { identifier: [identifier] } as fhir4.Patient,
           coverageAttributes(sisConceptUuid, 'E-12345678'),
           mapping,
           configuredAttributeUuids,
@@ -359,7 +359,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
   it('honors the configured deployment-specific temporary identifier type', () => {
     expect(
       getDefaultVisitAttributesFromPersonAttributes(
-        { identifier: [buildFhirIdentifier('E-12345678', 'custom-temporary-sis-type')] } as fhir.Patient,
+        { identifier: [buildFhirIdentifier('E-12345678', 'custom-temporary-sis-type')] } as fhir4.Patient,
         coverageAttributes(sisConceptUuid, 'E-12345678'),
         mapping,
         configuredAttributeUuids,
@@ -370,7 +370,7 @@ describe('getDefaultVisitAttributesFromPersonAttributes', () => {
 
   it('normalizes a legacy SIS plan when prefilling the visit financer', () => {
     const defaults = getDefaultVisitAttributesFromPersonAttributes(
-      {} as fhir.Patient,
+      {} as fhir4.Patient,
       [
         {
           uuid: 'legacy-sis-attribute',
@@ -607,7 +607,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           country: 'PERU',
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,
@@ -636,7 +636,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           extension: [openmrsAddressExtensions(openmrsAddressExtension('address1', 'Loreto'))],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,
@@ -681,7 +681,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           extension: [openmrsAddressExtensions(openmrsAddressExtension('address1', 'Residencia region'))],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,
@@ -724,7 +724,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           ],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,
@@ -752,7 +752,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           city: 'San Rafael',
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,
@@ -781,7 +781,7 @@ describe('getDefaultVisitAttributesFromPatientAddress', () => {
           extension: [openmrsAddressExtensions(openmrsAddressExtension('address1', 'Loreto'))],
         },
       ],
-    } as fhir.Patient;
+    } as fhir4.Patient;
 
     const defaults = getDefaultVisitAttributesFromPatientAddress(
       patient,

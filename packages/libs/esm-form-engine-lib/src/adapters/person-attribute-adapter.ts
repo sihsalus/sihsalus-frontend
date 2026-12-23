@@ -55,7 +55,7 @@ export const PersonAttributeAdapter: FormFieldValueAdapter = {
   },
 };
 
-function toOpenmrsAttributeResource(attribute: fhir.Extension | undefined): OpenmrsResource | undefined {
+function toOpenmrsAttributeResource(attribute: fhir4.Extension | undefined): OpenmrsResource | undefined {
   if (!attribute) {
     return undefined;
   }

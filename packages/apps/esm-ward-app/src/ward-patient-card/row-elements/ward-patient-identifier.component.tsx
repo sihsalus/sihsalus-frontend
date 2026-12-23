@@ -11,7 +11,7 @@ export interface WardPatientIdentifierProps {
 const WardPatientIdentifier: React.FC<WardPatientIdentifierProps> = ({ id, patient }) => {
   const config = useElementConfig('patientIdentifier', id);
 
-  const fhirIdentifiers: fhir.Identifier[] = patient.identifiers.map((identifier: PatientIdentifier) => ({
+  const fhirIdentifiers: fhir4.Identifier[] = patient.identifiers.map((identifier: PatientIdentifier) => ({
     value: identifier.identifier,
     type: {
       text: identifier.identifierType.name,

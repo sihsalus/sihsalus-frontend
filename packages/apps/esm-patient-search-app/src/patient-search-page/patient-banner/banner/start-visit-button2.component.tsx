@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 interface StartVisitButtonProps {
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   startVisitWorkspaceName: string;
   startVisitWorkspaceProps?: object;
   launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'];

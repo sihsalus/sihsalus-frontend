@@ -35,7 +35,7 @@ export interface FormEntryProps {
   form: Form;
   encounterUuid?: string;
   patientUuid: string;
-  patient: fhir.Patient | null;
+  patient: fhir4.Patient | null;
   visitContext: Visit | null;
   mutateVisitContext: (() => void) | null;
   additionalProps?: Record<string, unknown>;

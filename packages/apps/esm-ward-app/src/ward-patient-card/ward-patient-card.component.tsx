@@ -1,4 +1,4 @@
-import { getPatientName, launchWorkspace2 } from '@openmrs/esm-framework';
+import { launchWorkspace2 } from '@openmrs/esm-framework';
 import React, { type ReactNode } from 'react';
 import { type WardPatient } from '../types';
 import styles from './ward-patient-card.scss';
@@ -23,6 +23,7 @@ const WardPatientCard: React.FC<Props> = ({ children, wardPatient, relatedTransf
       <button
         type="button"
         className={styles.wardPatientCardButton}
+        aria-label={patient.person?.preferredName?.display || patient.person?.display || patient.display}
         onClick={() => {
           launchWorkspace2(
             'ward-patient-workspace',
@@ -34,9 +35,7 @@ const WardPatientCard: React.FC<Props> = ({ children, wardPatient, relatedTransf
             },
           );
         }}
-      >
-        {getPatientName(patient.person)}
-      </button>
+      />
     </div>
   );
 };

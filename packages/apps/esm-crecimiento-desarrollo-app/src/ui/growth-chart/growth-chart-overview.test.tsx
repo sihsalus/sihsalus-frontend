@@ -35,7 +35,7 @@ const patient = {
   gender: 'female',
   birthDate: '2025-06-01',
   name: [{ given: ['Niña'], family: 'Prueba' }],
-} as unknown as fhir.Patient;
+} as unknown as fhir4.Patient;
 
 describe('GrowthChartOverview', () => {
   afterEach(() => vi.useRealTimers());
@@ -149,7 +149,7 @@ describe('GrowthChartOverview', () => {
 
   it('warns instead of plotting when the patient has no valid birth date', () => {
     mockUseSession.mockReturnValue(sessionWithEditPrivilege);
-    const patientWithoutBirthDate = { ...patient, birthDate: undefined } as unknown as fhir.Patient;
+    const patientWithoutBirthDate = { ...patient, birthDate: undefined } as unknown as fhir4.Patient;
 
     render(<GrowthChartOverview patient={patientWithoutBirthDate} patientUuid="patient-1" />);
 
@@ -159,7 +159,7 @@ describe('GrowthChartOverview', () => {
 
   it('warns instead of plotting when the patient gender is not male or female', () => {
     mockUseSession.mockReturnValue(sessionWithEditPrivilege);
-    const patientWithOtherGender = { ...patient, gender: 'other' } as unknown as fhir.Patient;
+    const patientWithOtherGender = { ...patient, gender: 'other' } as unknown as fhir4.Patient;
 
     render(<GrowthChartOverview patient={patientWithOtherGender} patientUuid="patient-1" />);
 

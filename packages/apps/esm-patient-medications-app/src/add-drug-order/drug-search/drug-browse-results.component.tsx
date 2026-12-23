@@ -13,7 +13,7 @@ interface DrugBrowseResultsProps {
   isLoading: boolean;
   errors?: Array<Error>;
   hasSelection: boolean;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visit: Visit;
   closeWorkspace: Workspace2DefinitionProps['closeWorkspace'];
   openOrderForm: (item: DrugOrderBasketItem) => void;

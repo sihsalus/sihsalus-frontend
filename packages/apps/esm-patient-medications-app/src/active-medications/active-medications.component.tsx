@@ -5,7 +5,7 @@ import { useActivePatientOrders } from '../api/api';
 import MedicationsDetailsTable from '../components/medications-details-table.component';
 
 interface ActiveMedicationsProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
 }
 
 const ActiveMedications: React.FC<ActiveMedicationsProps> = ({ patient }) => {

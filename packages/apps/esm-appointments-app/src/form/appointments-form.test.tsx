@@ -223,7 +223,7 @@ describe('AppointmentForm', () => {
     mockUsePatient.mockReturnValue({
       error: null,
       isLoading: false,
-      patient: { id: mockPatient.uuid, gender: 'male' } as fhir.Patient,
+      patient: { id: mockPatient.uuid, gender: 'male' } as fhir4.Patient,
       patientUuid: mockPatient.uuid,
     });
     mockUseLocations.mockReturnValue(mockLocations.data.results);
@@ -281,7 +281,7 @@ describe('AppointmentForm', () => {
         id: mockPatient.uuid,
         gender: 'male',
         deceasedDateTime: '2026-08-12T15:41:28.000Z',
-      } as fhir.Patient,
+      } as fhir4.Patient,
       patientUuid: mockPatient.uuid,
     });
 
@@ -1668,7 +1668,7 @@ describe('AppointmentForm', () => {
     mockUsePatient.mockReturnValue({
       error: null,
       isLoading: false,
-      patient: { id: mockPatient.uuid, gender: 'male' } as fhir.Patient,
+      patient: { id: mockPatient.uuid, gender: 'male' } as fhir4.Patient,
       patientUuid: mockPatient.uuid,
     });
     mockUseConfig.mockReturnValue({

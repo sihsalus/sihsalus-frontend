@@ -24,7 +24,7 @@ describe('FormRenderer', () => {
   const defaultProps = {
     formUuid: 'test-form-uuid',
     patientUuid: 'test-patient-uuid',
-    patient: { id: 'test-patient-uuid' } as fhir.Patient,
+    patient: { id: 'test-patient-uuid' } as fhir4.Patient,
     closeWorkspace: vi.fn(),
     closeWorkspaceWithSavedChanges: vi.fn(),
     promptBeforeClosing: vi.fn(),

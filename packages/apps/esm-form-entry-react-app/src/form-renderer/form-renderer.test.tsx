@@ -76,7 +76,7 @@ const mockFormEngine = vi.mocked(formEngineRuntime.FormEngine);
 const defaultProps = {
   formUuid: 'test-form-uuid',
   patientUuid: 'test-patient-uuid',
-  patient: {} as fhir.Patient,
+  patient: {} as fhir4.Patient,
   view: 'form',
   visitUuid: 'test-visit-uuid',
   visitStartDatetime: '2024-01-01T08:00:00.000+0000',
@@ -91,7 +91,7 @@ const defaultProps = {
 const canonicalProps = {
   formUuid: 'test-form-uuid',
   patientUuid: 'test-patient-uuid',
-  patient: {} as fhir.Patient,
+  patient: {} as fhir4.Patient,
   visit: {
     uuid: 'test-visit-uuid',
     startDatetime: '2024-01-01T08:00:00.000+0000',

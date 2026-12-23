@@ -158,7 +158,7 @@ export function evaluateDisabled(
   allFields: FormField[],
   allValues: Record<string, unknown>,
   sessionMode: SessionMode,
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   expressionRunnerFn: ExpressionRunner,
 ): boolean {
   const disableExpression =
@@ -177,7 +177,7 @@ export function evaluateHide(
   allFields: FormField[],
   allValues: Record<string, unknown>,
   sessionMode: SessionMode,
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   expressionRunnerFn: ExpressionRunner,
   updateFormFieldFn: (field: FormField) => void | null,
 ): void {

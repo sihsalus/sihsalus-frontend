@@ -58,7 +58,7 @@ export function validateForm(context: FormContextProps): boolean {
 export async function processPostSubmissionActions(
   postSubmissionHandlers: PostSubmissionActionMeta[],
   submissionResults: Array<OpenmrsResource | SubmissionFetchResponse>,
-  patient: fhir.Patient,
+  patient: fhir4.Patient,
   sessionMode: SessionMode,
   t: TFunction,
 ): Promise<void[]> {

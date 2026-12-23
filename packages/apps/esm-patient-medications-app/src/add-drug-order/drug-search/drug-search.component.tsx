@@ -20,7 +20,7 @@ import MissingCatalogItem from './missing-catalog-item.component';
 export interface DrugSearchProps {
   openOrderForm: (searchResult: DrugOrderBasketItem) => void;
   closeWorkspace: Workspace2DefinitionProps['closeWorkspace'];
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   visit: Visit;
   searchTerm: string;
   onSearchTermChange: (term: string) => void;

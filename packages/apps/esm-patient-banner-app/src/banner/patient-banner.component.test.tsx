@@ -27,7 +27,7 @@ const mockPatient = {
   resourceType: 'Patient',
   gender: 'male',
   birthDate: '1998-05-07',
-} as fhir.Patient;
+} as fhir4.Patient;
 
 let resizeObserverWidth = 1024;
 

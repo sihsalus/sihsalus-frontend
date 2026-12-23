@@ -202,7 +202,7 @@ const AddStockUserRoleScope: React.FC<AddStockUserRoleScopeProps> = ({ model, ed
     }
   };
 
-  const findCheckedLocation = (location: fhir.Location): UserRoleScopeLocation | null => {
+  const findCheckedLocation = (location: fhir4.Location): UserRoleScopeLocation | null => {
     const result = formModel?.locations?.filter((x) => x.locationUuid === location.id);
     return result && result.length > 0 ? result[0] : null;
   };

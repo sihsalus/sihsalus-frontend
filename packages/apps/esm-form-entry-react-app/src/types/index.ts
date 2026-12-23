@@ -32,7 +32,7 @@ export interface FormEntryReactConfig {
 export interface LegacyFormWidgetProps extends DefaultWorkspaceProps {
   formUuid: string;
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   view: string;
   visitUuid: string;
   visitTypeUuid?: string;

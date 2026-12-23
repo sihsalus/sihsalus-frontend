@@ -71,7 +71,7 @@ describe('Ward bed', () => {
           bed={mockBed}
         />,
       );
-      expect(screen.getByText('Alice Johnson')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Alice Johnson' })).toBeInTheDocument();
       expect(screen.getByText('26 years 6 months 21 days')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();

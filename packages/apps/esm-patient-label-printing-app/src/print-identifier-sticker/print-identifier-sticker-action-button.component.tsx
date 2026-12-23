@@ -7,7 +7,7 @@ import { useStickerPdfPrinter } from '../hooks/useStickerPdfPrinter';
 import styles from './print-identifier-sticker-action-button.scss';
 
 interface PrintIdentifierStickerOverflowMenuItemProps {
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   closeMenu?: () => void;
 }
 

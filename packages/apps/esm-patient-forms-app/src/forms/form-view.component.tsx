@@ -39,7 +39,7 @@ interface FormViewProps {
   category?: FormsCategory;
   forms: Array<CompletedFormInfo>;
   patientUuid: string;
-  patient: fhir.Patient;
+  patient: fhir4.Patient;
   pageSize: number;
   pageUrl: string;
   urlLabel: string;

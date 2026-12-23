@@ -144,6 +144,12 @@ form value. Loading an existing encounter or resetting a form must update the
 display without submitting a change; removing one answer preserves the others.
 The input must not maintain a second copy of the persisted selection.
 
+For coded radio questions, the group reports each new choice once. Activating
+the already selected answer clears it. Changing answers by label or keyboard
+keeps the checked option aligned with the value sent to the form, including
+when editing a loaded observation. Loading or resetting the field emits no
+change. The radio component tests exercise these behaviors in the local fork.
+
 Non-searchable checkbox groups display the same schema validation errors and
 warnings as searchable multi-selects using Carbon's group validation props.
 The visible group message describes each checkbox for keyboard and screen-reader

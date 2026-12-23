@@ -1,3 +1,4 @@
+export * from './fetchAllOrders';
 export * from './order-priority';
 export * from './orderable-concept-matching';
 export * from './postOrders';

@@ -4,7 +4,8 @@ import styles from './lab-summary-tile.scss';
 
 interface LabSummaryTileProps {
   label: string;
-  value: number;
+  /** `null` while the number is unknown. */
+  value: number | null;
   headerLabel: string;
   children?: React.ReactNode;
 }
@@ -21,7 +22,7 @@ const LabSummaryTile: React.FC<LabSummaryTileProps> = ({ label, value, headerLab
         </div>
         <div>
           <label className={styles.totalsLabel}>{label}</label>
-          <p className={styles.totalsValue}>{value}</p>
+          <p className={styles.totalsValue}>{value ?? '—'}</p>
         </div>
       </Tile>
     </Layer>

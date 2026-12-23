@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import {
   buildResponseObsPayload,
   deriveStatus,
-  fetchInterconsultaOrders,
   getAvailableProvidersFromResults,
   getDestinationServicesFromConceptResults,
   interconsultaOrdersUrl,
@@ -250,57 +249,6 @@ describe('interconsultation cache invalidation', () => {
       expect(unrelatedFetcher).toHaveBeenCalledTimes(1);
     },
   );
-});
-
-describe('fetchInterconsultaOrders', () => {
-  const url = interconsultaOrdersUrl('order-type-uuid');
-  const page = Array.from({ length: 100 }, (_, index) => makeOrder({ uuid: `order-${index}` }));
-  const response = (results: Array<InterconsultaOrder>, hasNext = false) =>
-    ({
-      data: { results, links: hasNext ? [{ rel: 'next' }] : [] },
-      ok: true,
-      status: 200,
-    }) as FetchResponse<{
-      results: Array<InterconsultaOrder>;
-      links: Array<{ rel: string }>;
-    }>;
-
-  beforeEach(() => {
-    mockOpenmrsFetch.mockReset();
-  });
-
-  it('includes orders beyond the first 100 for tray filtering', async () => {
-    const lastOrder = makeOrder({
-      uuid: 'order-100',
-      fulfillerStatus: 'RECEIVED',
-    });
-    mockOpenmrsFetch.mockResolvedValueOnce(response(page, true)).mockResolvedValueOnce(response([lastOrder]));
-
-    const orders = await fetchInterconsultaOrders(url);
-
-    expect(orders).toHaveLength(101);
-    expect(orders.at(-1)).toEqual(lastOrder);
-    expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(1, url);
-    expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(2, `${url}&startIndex=100`);
-  });
-
-  it('does not silently accept a repeated page when pagination stops advancing', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce(response(page, true)).mockResolvedValueOnce(response(page, true));
-
-    await expect(fetchInterconsultaOrders(url)).rejects.toThrow('pagination did not advance');
-  });
-
-  it('does not accept a repeated short final page as a complete result', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce(response(page, true)).mockResolvedValueOnce(response(page.slice(0, 5)));
-
-    await expect(fetchInterconsultaOrders(url)).rejects.toThrow('pagination did not advance');
-  });
-
-  it('rejects the entire result when a later page fails', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce(response(page, true)).mockRejectedValueOnce(new Error('Network error'));
-
-    await expect(fetchInterconsultaOrders(url)).rejects.toThrow('Network error');
-  });
 });
 
 describe('getDestinationServicesFromConceptResults', () => {

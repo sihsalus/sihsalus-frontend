@@ -112,9 +112,12 @@ export function initializeIdentifier(identifierType: PatientIdentifierType, iden
   };
 }
 
-/** Whether the server offers the Peruvian documents, whose status person attributes come from sihsalus-content. */
+/**
+ * Whether the server offers the Peruvian documents, whose status person attributes come from sihsalus-content.
+ * Only the DNI tells: DIE and CNV reuse the UUIDs of two identifier types that every OpenMRS server has.
+ */
 export function usesPeruIdentityDocuments(identifierTypes: Array<PatientIdentifierType> = []) {
-  return identifierTypes.some((type) => !!getDocumentTypeDefinitionByIdentifierType(type.uuid));
+  return identifierTypes.some((type) => type.uuid === peruDniPatientIdentifierTypeUuid);
 }
 
 export function isIdentityDocumentIdentifier(
@@ -127,7 +130,9 @@ export function isIdentityDocumentIdentifier(
     (type) => type.fieldName === identifierFieldName || type.uuid === identifier?.identifierTypeUuid,
   );
 
-  if (identifierType && usesPeruIdentityDocuments(identifierTypes)) {
+  const hasDocumentDefinitions = identifierTypes.some((type) => !!getDocumentTypeDefinitionByIdentifierType(type.uuid));
+
+  if (identifierType && hasDocumentDefinitions) {
     return (
       identifierType.uuid === peruOtherPatientIdentifierTypeUuid ||
       identifierType.uuid === peruTemporaryAffiliationPatientIdentifierTypeUuid ||

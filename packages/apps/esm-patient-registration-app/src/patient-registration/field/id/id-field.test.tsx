@@ -385,9 +385,9 @@ describe('Identifiers', () => {
     );
 
     expect(screen.getByText('Identifiers')).toBeInTheDocument();
-    const configureButton = screen.getByRole('button', { name: 'Add another document' });
-    expect(configureButton).toBeInTheDocument();
-    expect(configureButton).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add another document' })).toBeEnabled();
+    // These servers have no DNI, although two of their types share the UUID of a Peruvian document.
+    expect(screen.queryByRole('combobox', { name: 'Document type' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('nationality-field')).not.toBeInTheDocument();
   });
 

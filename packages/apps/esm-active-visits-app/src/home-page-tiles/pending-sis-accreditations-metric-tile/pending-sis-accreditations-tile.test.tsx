@@ -34,9 +34,9 @@ describe('PendingSisAccreditationsTile', () => {
 
     render(<PendingSisAccreditationsTile />);
 
-    expect(screen.getByText('Pacientes pendientes de acreditación')).toBeInTheDocument();
+    expect(screen.getByText('Pacientes por acreditar')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Pacientes pendientes de acreditaci/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Pacientes por acreditar/i })).toHaveAttribute(
       'href',
       `${globalThis.spaBase}/home/home#pending-sis-accreditations`,
     );

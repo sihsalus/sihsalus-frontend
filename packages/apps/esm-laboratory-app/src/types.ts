@@ -11,6 +11,8 @@ export type Order = Omit<FrameworkOrder, 'encounter' | 'fulfillerStatus' | 'fulf
   };
   fulfillerStatus?: FulfillerStatus;
   fulfillerComment?: string | null;
+  /** When it was due, for an order that is still pending from the days before the chosen dates. */
+  pendingSince?: Date;
 };
 
 export interface FlattenedOrder {
@@ -37,11 +39,15 @@ export interface GroupedOrders {
   patientSex?: string;
   visitUuids: Array<string>;
   totalOrders: number;
+  pendingSince?: Date;
   orders: Array<FlattenedOrder>;
   originalOrders: Array<Order>;
 }
 
 export type DateFilterContext = {
-  dateRange: [Date, Date] | null;
-  setDateRange: React.Dispatch<React.SetStateAction<[Date, Date] | null>>;
+  dateRange: [Date, Date];
+  setDateRange: (dateRange: [Date, Date]) => void;
+  /** Also list the orders that are still pending from the days before the range. */
+  includePrevious: boolean;
+  setIncludePrevious: (includePrevious: boolean) => void;
 };

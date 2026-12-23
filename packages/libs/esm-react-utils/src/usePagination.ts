@@ -13,7 +13,7 @@ const defaultResultsPerPage = 10;
  * @returns
  */
 export function usePagination<T>(data: Array<T> = [], resultsPerPage = defaultResultsPerPage) {
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const totalPages = useMemo(
     () =>
       typeof resultsPerPage === 'number' && resultsPerPage > 0
@@ -21,6 +21,8 @@ export function usePagination<T>(data: Array<T> = [], resultsPerPage = defaultRe
         : 1,
     [data.length, resultsPerPage],
   );
+  // A filter or a refresh can shorten the list and leave the requested page without rows.
+  const page = Math.min(requestedPage, totalPages);
 
   const results = useMemo(() => {
     const lowerBound = (page - 1) * resultsPerPage;

@@ -1,10 +1,21 @@
-import { type Order, openmrsFetch, restBaseUrl, useAppContext, useConfig } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
-import { useCallback } from 'react';
+import { openmrsFetch, restBaseUrl, useConfig } from '@openmrs/esm-framework';
+import { fetchAllOrders } from '@openmrs/esm-patient-common-lib';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useCallback, useMemo } from 'react';
 import useSWR, { mutate } from 'swr';
 import { type Config } from './config-schema';
-import type { DateFilterContext, FulfillerStatus } from './types';
+import { useDateFilter } from './laboratory-date-filter';
+import type { DateFilterContext, FulfillerStatus, Order } from './types';
 import { extractPriorityFromInstructions } from './utils/priority-parser';
+
+type DateRange = DateFilterContext['dateRange'];
+
+// The server repeats the whole search for each page, so a few large pages cost less than many small ones.
+const ordersPerPage = 500;
+const previousDays = 30;
+const pendingOrdersRefreshInterval = 60_000;
+const closedStatuses: Array<FulfillerStatus> = ['COMPLETED', 'DECLINED', 'EXCEPTION'];
+const scheduledUrgencies = ['65CF194E-05A7-4832-BA6D-9B7C9940A7C2', 'ON_SCHEDULED_DATE'];
 
 const useLabOrdersDefaultParams: UseLabOrdersParams = {
   status: null,
@@ -20,11 +31,39 @@ interface UseLabOrdersParams {
   includePatientId: boolean;
 }
 
+/** Day for which the laboratory received the order: the scheduled one, or the day it was requested. */
+function getDueDate(order: Order): Dayjs {
+  const { urgency } = extractPriorityFromInstructions(order.instructions, order.urgency);
+  return scheduledUrgencies.includes(urgency?.toUpperCase()) && order.scheduledDate
+    ? dayjs(order.scheduledDate.substring(0, 10)) // Only the day: its time zone could move it to another one.
+    : dayjs(order.dateActivated);
+}
+
+/** Tells whether the order was requested or is scheduled within the chosen dates. */
+export function isInDateRange(order: Order, [start, end]: DateRange): boolean {
+  return [dayjs(order.dateActivated), getDueDate(order)].some(
+    (date) => !date.isBefore(start, 'day') && !date.isAfter(end, 'day'),
+  );
+}
+
 /**
- * Custom hook for retrieving laboratory orders.
+ * Tells whether the order was due before the chosen dates and nobody has finished it. Dates that
+ * ended before today are a query about the past, so they do not bring pending orders.
+ */
+export function isPendingFromBefore(order: Order, [start, end]: DateRange): boolean {
+  return (
+    !closedStatuses.includes(order.fulfillerStatus) &&
+    getDueDate(order).isBefore(start, 'day') &&
+    !dayjs(end).isBefore(dayjs(), 'day')
+  );
+}
+
+/**
+ * Custom hook for retrieving the laboratory orders of the dates chosen in the dashboard, plus those
+ * still pending from the previous 30 days unless the user leaves them out.
  *
  * @param status - The fulfiller status to filter by (e.g. 'IN_PROGRESS', 'COMPLETED')
- * @param newOrdersOnly - Whether to return only new orders that haven't been picked (action=NEW, fulfillerStatus=null). Filtered client-side as the REST API doesn't support this query natively.
+ * @param newOrdersOnly - Whether to return only new orders that haven't been picked (action=NEW|REVISE, fulfillerStatus=null)
  * @param excludeCanceled - Whether to exclude canceled, discontinued and expired orders
  * @param includePatientId - Whether to include patient identifiers in the response
  */
@@ -34,87 +73,56 @@ export function useLabOrders(params: Partial<UseLabOrdersParams> = useLabOrdersD
     ...useLabOrdersDefaultParams,
     ...definedParams,
   };
-  const { dateRange } = useAppContext<DateFilterContext>('laboratory-date-filter') ?? {
-    dateRange: [dayjs().startOf('day').toDate(), new Date()],
-  };
+  const { dateRange, includePrevious } = useDateFilter();
+  const { laboratoryOrderTypeUuid } = useConfig<Config>();
 
-  const { laboratoryOrderTypeUuid } = useConfig();
   const customRepresentation = `custom:(uuid,orderNumber,patient:(uuid,display,person:(uuid,display,age,birthdate,gender)${
     includePatientId ? ',identifiers' : ''
   }),concept:(uuid,display),action,careSetting:(uuid,display,description,careSettingType,display),previousOrder,dateActivated,scheduledDate,dateStopped,autoExpireDate,encounter:(uuid,display,visit:(uuid)),orderer:(uuid,display),orderReason,orderReasonNonCoded,orderType:(uuid,display,name,description,conceptClasses,parent),urgency,instructions,commentToFulfiller,display,fulfillerStatus,fulfillerComment,accessionNumber,specimenSource,laterality,clinicalHistory,frequency,numberOfRepeats)`;
-  let url = `${restBaseUrl}/order?orderTypes=${laboratoryOrderTypeUuid}&v=${customRepresentation}`;
-  url = status ? url + `&fulfillerStatus=${status}` : url;
-  url = excludeCanceled ? `${url}&excludeCanceledAndExpired=true&excludeDiscontinueOrders=true` : url;
-  const extendedStartDate =
-    dateRange && dateRange.at(0) ? dayjs(dateRange.at(0)).subtract(30, 'day').startOf('day').toDate() : null;
+  const url = [
+    `${restBaseUrl}/order?orderTypes=${laboratoryOrderTypeUuid}`,
+    `v=${customRepresentation}`,
+    ...(status ? [`fulfillerStatus=${status}`] : newOrdersOnly ? ['includeNullFulfillerStatus=true'] : []),
+    ...(excludeCanceled ? ['excludeCanceledAndExpired=true', 'excludeDiscontinueOrders=true'] : []),
+    `activatedOnOrAfterDate=${dayjs(dateRange[0]).subtract(previousDays, 'day').startOf('day').toISOString()}`,
+    `activatedOnOrBeforeDate=${dayjs(dateRange[1]).endOf('day').toISOString()}`,
+    `limit=${ordersPerPage}`,
+  ].join('&');
 
-  url =
-    dateRange && extendedStartDate
-      ? `${url}&activatedOnOrAfterDate=${extendedStartDate.toISOString()}&activatedOnOrBeforeDate=${dayjs(
-          dateRange.at(1),
-        )
-          .endOf('day')
-          .toDate()
-          .toISOString()}`
-      : url;
-
-  const { data, error, mutate, isLoading, isValidating } = useSWR<{
-    data: { results: Array<Order> };
-  }>(`${url}`, openmrsFetch);
-
-  const filteredOrders = data?.data?.results?.filter((order) => {
-    if (
-      newOrdersOnly &&
-      !((order?.action === 'NEW' || order?.action === 'REVISE') && order?.fulfillerStatus === null)
-    ) {
-      return false;
-    }
-
-    if (!dateRange) {
-      return true;
-    }
-
-    const dateActivated = dayjs(order.dateActivated);
-    const filterStart = dayjs(dateRange.at(0)).startOf('day');
-    const filterEnd = dayjs(dateRange.at(1)).endOf('day');
-
-    const isInRange = (d: dayjs.Dayjs) => {
-      return (d.isAfter(filterStart) || d.isSame(filterStart)) && (d.isBefore(filterEnd) || d.isSame(filterEnd));
-    };
-
-    const { urgency } = extractPriorityFromInstructions(order.instructions, order.urgency);
-    const esProgramada =
-      urgency?.toUpperCase() === '65CF194E-05A7-4832-BA6D-9B7C9940A7C2' ||
-      urgency?.toUpperCase() === 'ON_SCHEDULED_DATE';
-
-    if (!esProgramada) {
-      return isInRange(dateActivated);
-    }
-
-    // Lógica para orden programada:
-    // 1. Creada en el rango seleccionado
-    const creadaEnRango = isInRange(dateActivated);
-
-    // 2. Programada para el rango seleccionado (se trunca para evitar desfasamientos por zona horaria)
-    const scheduledDate = order.scheduledDate ? dayjs(order.scheduledDate.substring(0, 10)) : null;
-    const programadaEnRango = scheduledDate && isInRange(scheduledDate);
-
-    // 3. Pendiente del pasado (para evitar que se pierda)
-    const esPendiente =
-      order.fulfillerStatus !== 'COMPLETED' &&
-      order.fulfillerStatus !== 'DECLINED' &&
-      order.fulfillerStatus !== 'EXCEPTION';
-    const pendienteYPasada = esPendiente && scheduledDate && scheduledDate.isBefore(filterStart);
-
-    return creadaEnRango || programadaEnRango || pendienteYPasada;
+  const { data, error, mutate, isLoading, isValidating } = useSWR<Array<Order>>(url, fetchAllOrders, {
+    refreshInterval: closedStatuses.includes(status) ? 0 : pendingOrdersRefreshInterval,
   });
+
+  const { labOrders, previousOrdersCount } = useMemo(() => {
+    const orders = (data ?? []).filter(
+      (order) =>
+        !newOrdersOnly || ((order.action === 'NEW' || order.action === 'REVISE') && order.fulfillerStatus === null),
+    );
+    const ordersInRange = orders.filter((order) => isInDateRange(order, dateRange));
+    const previousOrders = orders
+      .filter((order) => !isInDateRange(order, dateRange) && isPendingFromBefore(order, dateRange))
+      .map((order) => ({ ...order, pendingSince: getDueDate(order).toDate() }));
+
+    return {
+      labOrders: includePrevious ? [...ordersInRange, ...previousOrders] : ordersInRange,
+      previousOrdersCount: previousOrders.length,
+    };
+  }, [data, dateRange, includePrevious, newOrdersOnly]);
+
   return {
-    labOrders: filteredOrders ?? [],
+    labOrders,
+    previousOrdersCount,
     isLoading,
     isError: error,
     mutate,
     isValidating,
   };
+}
+
+/** Number of orders in a list, or `null` while it is unknown: a zero would mean that nothing is pending. */
+export function useLabOrdersCount(params: Partial<UseLabOrdersParams>): number | null {
+  const { labOrders, isLoading, isError } = useLabOrders(params);
+  return isLoading || (isError && !labOrders.length) ? null : labOrders.length;
 }
 
 export function setFulfillerStatus(orderId: string, status: FulfillerStatus, abortController: AbortController) {

@@ -508,7 +508,7 @@
   "maternalFormsNotConfigured": "forms not configured",
   "motherChildLinkedChildren": "Linked children",
   "motherChildLinkedMother": "Linked mother",
-  "motherChildRelationshipHelp": "Only registered mother–child relationships are shown. Open the related patient’s chart to review their own records.",
+  "motherChildRelationshipHelp": "Only recorded mother–child links.",
   "motherChildRelationshipError": "Relationships could not be loaded",
   "motherChildRelationshipErrorHelp": "The relationship could not be verified. Try again later or contact support.",
   "motherChildRelationshipLoading": "Loading registered relationships…",

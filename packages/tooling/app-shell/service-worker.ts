@@ -1,4 +1,5 @@
 import './offline-profile';
+import './precache-limit';
 import '@openmrs/esm-app-shell/default-service-worker';
 import { registerRoute } from 'workbox-routing';
 import { NetworkOnly } from 'workbox-strategies';

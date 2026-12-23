@@ -93,6 +93,10 @@ para lecturas GET que solicitan conjuntamente `cache: 'no-store'` y
 red fresca; las demás estrategias offline mantienen su comportamiento. El cambio
 requiere activar el worker actualizado y cerrar las pestañas de la versión anterior.
 
+`packages/tooling/app-shell/precache-limit.ts` descarga como máximo ocho archivos a la
+vez al preparar el uso sin conexión y omite los que ya están guardados con hash en el
+nombre. Sin ese límite, el navegador rechaza solicitudes por falta de recursos.
+
 ## Validación de formularios
 
 Consulta [Zod 4 y React Hook Form](zod-form-validation.md) para los contratos de

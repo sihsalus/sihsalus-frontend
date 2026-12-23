@@ -50,6 +50,11 @@ export function SummaryCard({
 }: SummaryCardProps) {
   const { t } = useTranslation('@sihsalus/esm-cred-app');
 
+  // A page that fails partway leaves the request loading, so the error goes first.
+  if (error) {
+    return <ErrorState error={error} headerTitle={title} />;
+  }
+
   if (isLoading) {
     return (
       <DataTableSkeleton
@@ -62,10 +67,6 @@ export function SummaryCard({
         aria-label={t('loadingData', 'Loading data...')}
       />
     );
-  }
-
-  if (error) {
-    return <ErrorState error={error} headerTitle={title} />;
   }
 
   return (

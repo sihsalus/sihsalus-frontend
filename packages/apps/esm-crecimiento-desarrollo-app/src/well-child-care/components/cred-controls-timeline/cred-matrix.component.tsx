@@ -29,6 +29,8 @@ const CredControlsMatrix: React.FC<CredControlsMatrixProps> = ({ patientUuid }) 
     { phase: 'school', label: t('credStageFiveToElevenYears', '5 a 11 años') },
   ];
 
+  if (error) return <ErrorState error={error} headerTitle={headerTitle} />;
+
   if (isLoading)
     return (
       <DataTableSkeleton
@@ -41,7 +43,6 @@ const CredControlsMatrix: React.FC<CredControlsMatrixProps> = ({ patientUuid }) 
         aria-label={t('loadingData', 'Loading data...')}
       />
     );
-  if (error) return <ErrorState error={error} headerTitle={headerTitle} />;
 
   return (
     <section className={cardStyles.widgetCard}>

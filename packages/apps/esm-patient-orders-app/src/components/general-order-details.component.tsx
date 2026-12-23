@@ -57,7 +57,7 @@ const GeneralOrderDetails: React.FC<{ order: Order }> = ({ order }) => {
         </dl>
       )}
       {isLoading ? (
-        <SkeletonText lineCount={2} paragraph role="progressbar" />
+        <SkeletonText lineCount={2} paragraph />
       ) : error ? (
         <InlineNotification
           hideCloseButton

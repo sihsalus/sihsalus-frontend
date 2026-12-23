@@ -108,9 +108,9 @@ describe('GeneralOrderDetails', () => {
 
   it('waits for the result', () => {
     mockEncounter({ isLoading: true });
-    render(<GeneralOrderDetails order={order} />);
+    const { container } = render(<GeneralOrderDetails order={order} />);
 
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(container.querySelector('.cds--skeleton__text')).toBeInTheDocument();
     expect(screen.queryByText('There is no result yet.')).not.toBeInTheDocument();
   });
 });

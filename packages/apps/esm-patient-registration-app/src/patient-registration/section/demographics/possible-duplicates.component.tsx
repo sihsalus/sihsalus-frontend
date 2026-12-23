@@ -1,6 +1,6 @@
 import { Link } from '@carbon/react';
 import { Launch, WarningAltFilled } from '@carbon/react/icons';
-import { age, type FetchResponse, interpolateUrl, openmrsFetch, useConfig, useDebounce } from '@openmrs/esm-framework';
+import { age, type FetchResponse, openmrsFetch, useConfig, useDebounce, useSession } from '@openmrs/esm-framework';
 import { formatPersonName } from '@openmrs/esm-utils';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import {
   isPossibleDuplicate,
   type PatientNameSearchResult,
 } from '../../identity/possible-duplicates';
+import { getPatientPageUrl } from '../../patient-links';
 import { PatientRegistrationContext } from '../../patient-registration-context';
 import { peruMedicalRecordPatientIdentifierTypeUuid } from '../../peru-registration-config';
 import { isUnidentifiedPatient } from '../../validation/patient-registration-validation';
@@ -29,6 +30,7 @@ const maxVisiblePatients = 3;
 export const PossibleDuplicates: React.FC = () => {
   const { t } = useTranslation(moduleName);
   const config = useConfig<RegistrationConfig>();
+  const session = useSession();
   const { inEditMode, isOffline, values } = useContext(PatientRegistrationContext);
   const canSearch = !inEditMode && !isOffline && !values.personUuidToPromote && !isUnidentifiedPatient(values, config);
   const searchUrl = useDebounce(canSearch ? getPatientNameSearchUrl(values) : null, searchDelay);
@@ -81,13 +83,13 @@ export const PossibleDuplicates: React.FC = () => {
                   <strong>{patientName}</strong> {details.join(' · ')}
                 </span>
                 <Link
-                  href={interpolateUrl(`\${openmrsSpaBase}/patient/${uuid}/chart`)}
+                  href={getPatientPageUrl(uuid, session, medicalRecordNumber)}
                   target="_blank"
                   rel="noreferrer"
                   renderIcon={Launch}
-                  aria-label={t('openSimilarPatient', 'Open chart of {{patientName}} in a new tab', { patientName })}
+                  aria-label={t('openSimilarPatient', 'Open {{patientName}} in a new tab', { patientName })}
                 >
-                  {t('openChart', 'Open chart')}
+                  {t('openPatient', 'Open patient')}
                 </Link>
               </li>
             );

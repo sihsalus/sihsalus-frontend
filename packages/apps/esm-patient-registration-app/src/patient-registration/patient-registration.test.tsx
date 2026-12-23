@@ -2,6 +2,7 @@ import {
   type FetchResponse,
   getDefaultsFromConfigSchema,
   getUserFacingErrorMessage,
+  navigate,
   showSnackbar,
   useConfig,
   usePatient,
@@ -577,6 +578,30 @@ describe('Registering a new patient', () => {
           subtitle: 'Paul Gaihre Materno',
         }),
       ),
+    );
+  });
+
+  it('shows staff without access to the chart the patient they registered', async () => {
+    const user = userEvent.setup();
+    mockUseConfig.mockReturnValue({
+      ...mockOpenmrsConfig,
+      links: { submitButton: `\${openmrsSpaBase}/patient/\${patientUuid}/chart` },
+    });
+    const savePatientForm = vi.fn(async (...args) => {
+      (args[10] as SavePatientTransactionManager).generatedIdentifiers['OpenMRS ID'] = '10045';
+      return 'new-pt-uuid';
+    });
+
+    render(<PatientRegistration isOffline={false} savePatientForm={savePatientForm} />, { wrapper: Wrapper });
+
+    await fillRequiredFields();
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() =>
+      expect(vi.mocked(navigate)).toHaveBeenCalledWith({ to: expect.stringMatching(/\/search\?query=10045$/) }),
+    );
+    expect(mockShowSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'success', subtitle: 'Paul Gaihre Materno · Record 10045' }),
     );
   });
 

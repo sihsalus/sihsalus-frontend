@@ -1,6 +1,6 @@
 import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { Search, UserFollow } from '@carbon/react/icons';
-import { navigate, useFeatureFlag } from '@openmrs/esm-framework';
+import { navigate, useFeatureFlag, useSession } from '@openmrs/esm-framework';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { v4 } from 'uuid';
@@ -22,6 +22,7 @@ import {
   searchLocalIdentityByDocument,
 } from '../../identity/identity-search.resource';
 import { applyPersonToRegistrationForm, clearPromotionSelection } from '../../identity/promotion';
+import { getPatientPageUrl } from '../../patient-links';
 import { PatientRegistrationContext } from '../../patient-registration-context';
 import styles from '../field.scss';
 import { isUndocumentedPatient } from '../id/identifier-utils';
@@ -93,6 +94,7 @@ export function applyReniecIdentityToForm(
 export const IdentityLookupField = () => {
   const { t } = useTranslation(moduleName);
   const externalLookupsEnabled = useFeatureFlag(externalIdentityLookupsFlag);
+  const session = useSession();
   const { identifierTypes, values, setFieldValue, setFieldTouched, inEditMode, isOffline } =
     useContext(PatientRegistrationContext);
   const [pendingAction, setPendingAction] = useState<PendingIdentityAction>(null);
@@ -417,7 +419,7 @@ export const IdentityLookupField = () => {
         return;
       }
 
-      navigate({ to: `\${openmrsSpaBase}/patient/${verifiedPatient.uuid}/chart` });
+      navigate({ to: getPatientPageUrl(verifiedPatient.uuid, session, normalizedDocumentNumber) });
     } catch (error) {
       if (!isCurrentRequest(request, expectedDocumentKey)) {
         return;

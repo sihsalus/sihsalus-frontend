@@ -1,7 +1,6 @@
 import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import {
   getUserFacingErrorMessage,
-  interpolateUrl,
   logError,
   navigate,
   showSnackbar,
@@ -26,6 +25,7 @@ import { getDocumentTypeDefinitionByIdentifierType } from './identity/identity-d
 import { fetchPersonForPromotion, searchLocalIdentityByDocument } from './identity/identity-search.resource';
 import { applyPersonToRegistrationForm } from './identity/promotion';
 import { DummyDataInput } from './input/dummy-data/dummy-data-input.component';
+import { getMedicalRecordNumber, getPatientPageUrl, getUrlAfterSaving } from './patient-links';
 import styles from './patient-registration.scss';
 import { type CapturePhotoProps, type FormValues } from './patient-registration.types';
 import { PatientRegistrationContext } from './patient-registration-context';
@@ -444,13 +444,24 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
 
       const rawAfterUrl = new URLSearchParams(search).get('afterUrl');
       const afterUrl = resolveRegistrationAfterUrl(rawAfterUrl, savedOrExistingPatientUuid);
+      const medicalRecordNumber = getMedicalRecordNumber(
+        updatedFormValues.identifiers,
+        savePatientTransactionManager.current.generatedIdentifiers,
+      );
+      const patientName = isUnidentifiedPatient(values, config)
+        ? t('unidentifiedPatient', 'Unidentified patient')
+        : [values.givenName, values.middleName, values.familyName, values.familyName2].filter(Boolean).join(' ');
 
       showSnackbar({
         subtitle: inEditMode
           ? t('updatePatientSuccessSnackbarSubtitle', "The patient's information has been successfully updated")
-          : isUnidentifiedPatient(values, config)
-            ? t('unidentifiedPatient', 'Unidentified patient')
-            : [values.givenName, values.middleName, values.familyName, values.familyName2].filter(Boolean).join(' '),
+          : [
+              patientName,
+              medicalRecordNumber &&
+                t('medicalRecordNumberValue', 'Record {{number}}', { number: medicalRecordNumber }),
+            ]
+              .filter(Boolean)
+              .join(' · '),
         title: inEditMode
           ? t('updatePatientSuccessSnackbarTitle', 'Patient Details Updated')
           : t('registerPatientSuccessSnackbarTitle', 'New Patient Created'),
@@ -464,13 +475,11 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
             }
           : {}),
       });
-      const redirectUrl =
-        afterUrl ??
-        interpolateUrl(config.links.submitButton, {
-          patientUuid: savedOrExistingPatientUuid,
-        });
 
-      setTarget(redirectUrl);
+      setTarget(
+        afterUrl ??
+          getUrlAfterSaving(config.links.submitButton, savedOrExistingPatientUuid, currentSession, medicalRecordNumber),
+      );
     } catch (error: unknown) {
       const errorTitle = inEditMode
         ? t('updatePatientErrorSnackbarTitle', 'Patient Details Update Failed')
@@ -582,12 +591,7 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
           ...(existingPatientUuid
             ? {
                 actionButtonLabel: t('identityLookupOpenPatient', 'Open existing patient'),
-                onActionButtonClick: () =>
-                  navigate({
-                    to: interpolateUrl(config.links.submitButton, {
-                      patientUuid: existingPatientUuid,
-                    }),
-                  }),
+                onActionButtonClick: () => navigate({ to: getPatientPageUrl(existingPatientUuid, currentSession) }),
               }
             : {}),
         });

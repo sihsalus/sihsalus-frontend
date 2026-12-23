@@ -1,4 +1,4 @@
-import { getDefaultsFromConfigSchema, openmrsFetch, useConfig } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, openmrsFetch, useConfig, useSession } from '@openmrs/esm-framework';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 
@@ -50,6 +50,7 @@ function renderCheck(values: FormValues = typedPatient, context: Partial<Patient
 describe('PossibleDuplicates', () => {
   beforeEach(() => {
     mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(esmPatientRegistrationSchema));
+    vi.mocked(useSession).mockReturnValue({ user: { privileges: [] } } as never);
     mockOpenmrsFetch.mockResolvedValue({ data: { results: [registeredPatient] } } as never);
   });
 
@@ -62,9 +63,19 @@ describe('PossibleDuplicates', () => {
     expect(patient).toHaveTextContent('Record 1000123');
     expect(patient).not.toHaveTextContent('12345678');
 
-    const link = within(patient).getByRole('link', { name: 'Open chart of Rosa Quispe Mamani in a new tab' });
-    expect(link).toHaveAttribute('href', expect.stringContaining('/patient/registered-patient/chart'));
+    const link = within(patient).getByRole('link', { name: 'Open Rosa Quispe Mamani in a new tab' });
+    expect(link).toHaveAttribute('href', expect.stringMatching(/\/search\?query=1000123$/));
     expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('opens the chart for those who have access to it', async () => {
+    vi.mocked(useSession).mockReturnValue({ user: { privileges: [{ display: 'app:hoja.clinica' }] } } as never);
+    renderCheck();
+
+    expect(await screen.findByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringContaining('/patient/registered-patient/chart'),
+    );
   });
 
   it('says nothing when the matches are other people', async () => {

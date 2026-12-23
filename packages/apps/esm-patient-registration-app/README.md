@@ -85,6 +85,10 @@ conserva el UUID al guardar; comprobar los avisos de catálogo incompleto/ambigu
 pruebas controladas y limpiar los recursos sintéticos. Registrar por separado el SHA
 frontend y la versión de content del ambiente.
 
+## Al guardar
+
+El aviso final muestra el nombre y el número de historia clínica, y ofrece registrar a otro paciente. Después se abre `links.submitButton`, que por defecto es la historia. Quien no tiene `app:hoja.clinica`, como el rol `Admision`, no puede abrirla: llega al paciente en la búsqueda, desde donde sigue con la visita, la cita o los datos (`src/patient-registration/patient-links.ts`).
+
 ## Pacientes no identificados o incapaces de comunicarse
 
 El registro debe permitir crear un paciente aunque no exista DNI, nombre legal confirmado, teléfono, dirección o fecha exacta de nacimiento. Hay dos situaciones distintas:

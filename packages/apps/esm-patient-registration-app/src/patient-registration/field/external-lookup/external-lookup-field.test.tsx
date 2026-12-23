@@ -172,9 +172,7 @@ describe('IdentityLookupField', () => {
     await user.click(screen.getByRole('button', { name: /abrir paciente existente/i }));
 
     await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith({
-        to: `\${openmrsSpaBase}/patient/patient-uuid/chart`,
-      }),
+      expect(mockNavigate).toHaveBeenCalledWith({ to: expect.stringMatching(/\/search\?query=12345678$/) }),
     );
     expect(mockSearchLocalIdentityByDocument).toHaveBeenCalledTimes(2);
     expect(setFieldValue).not.toHaveBeenCalled();

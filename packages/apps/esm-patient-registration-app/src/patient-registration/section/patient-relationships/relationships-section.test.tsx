@@ -268,10 +268,7 @@ describe('RelationshipsSection', () => {
     expect(screen.getByRole('button', { name: /add family link/i })).toBeDisabled();
     expect(screen.getByRole('option', { name: /mother/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /guardian/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Search person',
-      'New person',
-    ]);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Search person', 'New person']);
     expect(screen.getByRole('tab', { name: /search person/i })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /new person/i })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('searchbox', { name: /full name/i })).toBeInTheDocument();

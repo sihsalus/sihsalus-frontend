@@ -5,7 +5,7 @@
 .pageHeader {
   @include type.type-style('body-compact-02');
   color: $text-02;
-  height: layout.$spacing-12;
+  min-height: layout.$spacing-12;
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -15,13 +15,21 @@
   display: flex;
   flex-direction: row;
   align-items: center;
+  min-inline-size: 0;
 }
 
 .pageName {
   @include type.type-style('heading-04');
 }
 
+:global(.omrs-breakpoint-lt-tablet) .pageName {
+  @include type.type-style('heading-03');
+}
+
 .pageLabels {
+  min-inline-size: 0;
+  padding-block: layout.$spacing-03;
+
   p:first-of-type {
     margin-bottom: layout.$spacing-02;
   }

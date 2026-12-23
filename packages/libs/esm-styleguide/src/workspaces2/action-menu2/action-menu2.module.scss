@@ -28,6 +28,7 @@ $actionPanelOffset: layout.$spacing-09;
 
     .container {
       background: $ui-01;
+      box-sizing: border-box;
       width: $actionPanelOffset;
       height: 100%;
       border-inline-start: 1px solid $color-gray-30;

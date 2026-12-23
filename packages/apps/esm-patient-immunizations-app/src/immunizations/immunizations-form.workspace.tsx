@@ -67,7 +67,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
   const activeVisitLocationUuid = visitContext?.location?.uuid;
   const isTablet = useLayoutType() === 'tablet';
   const { t } = useTranslation('@sihsalus/esm-patient-immunizations-app');
-  const { immunizationsConceptSet } = useImmunizationsConceptSet(config);
+  const { immunizationsConceptSet, selectableVaccines } = useImmunizationsConceptSet(config);
   const {
     data: existingImmunizations,
     error: immunizationsError,
@@ -586,7 +586,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
                       itemToString={(item) =>
                         immunizationsConceptSet?.answers.find((candidate) => candidate.uuid === item)?.display
                       }
-                      items={immunizationsConceptSet?.answers?.map((item) => item.uuid) || []}
+                      items={selectableVaccines.map((item) => item.uuid)}
                       label={t('selectImmunization', 'Select immunization')}
                       onChange={(val) => {
                         onChange(val.selectedItem);

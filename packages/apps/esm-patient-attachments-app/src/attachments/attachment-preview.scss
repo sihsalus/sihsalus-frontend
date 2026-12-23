@@ -64,6 +64,17 @@
   a {
     color: colors.$blue-30;
   }
+
+  > a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-block-size: layout.$spacing-06;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
 }
 
 .title {

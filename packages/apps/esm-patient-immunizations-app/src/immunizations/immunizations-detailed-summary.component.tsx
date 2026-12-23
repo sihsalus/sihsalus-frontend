@@ -93,6 +93,26 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
     launchWorkspace2('vacunacion-form-workspace');
   }, [visitContext, launchStartVisitPrompt]);
 
+  const recordDose = useCallback(
+    (vaccineUuid: string, doseNumber: number | null) => {
+      if (visitContext) {
+        immunizationFormSub.next({
+          vaccineUuid,
+          immunizationId: null,
+          vaccinationDate: null,
+          doseNumber,
+          nextDoseDate: null,
+          note: '',
+          expirationDate: null,
+          lotNumber: null,
+          manufacturer: null,
+        });
+      }
+      launchImmunizationsForm();
+    },
+    [launchImmunizationsForm, visitContext],
+  );
+
   const sortedImmunizations = useMemo(() => {
     return consolidatedImmunizations.slice().sort((a, b) => {
       const latestTime = (imm: ImmunizationGrouped) => {
@@ -146,27 +166,14 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
               hasIconOnly
               iconDescription={t('add', 'Add')}
               kind="ghost"
-              onClick={() => {
-                immunizationFormSub.next({
-                  vaccineUuid: immunization.vaccineUuid,
-                  immunizationId: null,
-                  vaccinationDate: null,
-                  doseNumber: 0,
-                  nextDoseDate: null,
-                  note: '',
-                  expirationDate: null,
-                  lotNumber: null,
-                  manufacturer: null,
-                });
-                launchImmunizationsForm();
-              }}
+              onClick={() => recordDose(immunization.vaccineUuid, null)}
               renderIcon={(props: ComponentProps<typeof AddIcon>) => <AddIcon size={16} {...props} />}
               size="sm"
             />
           ) : null,
         };
       }),
-    [canEdit, launchImmunizationsForm, sortedImmunizations, t],
+    [canEdit, recordDose, sortedImmunizations, t],
   );
 
   const { results: paginatedImmunizations, currentPage, goTo } = usePagination(tableRows, 10);
@@ -292,6 +299,7 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
           patientUuid={patientUuid}
           definitions={sequenceDefinitions}
           immunizations={consolidatedImmunizations}
+          onRecordDose={canEdit ? recordDose : undefined}
         />
       )}
     </RequirePrivilege>

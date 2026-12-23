@@ -1,7 +1,4 @@
 {
-  "ageInDaysValue": "{{days}} días",
-  "ageInMonthsValue": "{{months}} meses",
-  "atBirth": "Al nacer",
   "clinicalProviderRequired": "Se requiere un profesional clínico vinculado a la sesión para registrar una inmunización.",
   "dose": "Dosis",
   "doseNotRecorded": "Sin registro",
@@ -120,5 +117,17 @@
   "viewingScheduleVersion": "viendo v{{version}}",
   "registrationTimeAtSave": "La fecha de registro se guarda automáticamente.",
   "unverifiedStatus": "Estado no verificado",
-  "immunizationStatusRequired": "Seleccione un estado de administración antes de guardar"
+  "immunizationStatusRequired": "Seleccione un estado de administración antes de guardar",
+  "ageInYears_one": "{{count}} año",
+  "ageInYears_many": "{{count}} años",
+  "ageInYears_other": "{{count}} años",
+  "doseConditional": "Según indicación",
+  "doseOutOfAge": "Fuera de edad",
+  "doseUntil": "hasta el {{date}}",
+  "otherDose": "Otra dosis",
+  "recordScheduledDose": "Registrar {{vaccine}}: {{dose}}",
+  "yearlyDoseWarning": "La dosis de este año ya fue registrada",
+  "minimumIntervalWarning": "Hay otra dosis del {{date}}. El intervalo mínimo es de {{days}} días.",
+  "liveVaccineIntervalWarning": "{{vaccine}} se aplicó el {{date}}. Entre vacunas vivas inyectables debe pasar al menos un mes, salvo el mismo día.",
+  "minsaCatchUpWarning": "El rescate de esta dosis terminó el {{date}}. Regístrela solo si es campaña, brote o indicación especial."
 }

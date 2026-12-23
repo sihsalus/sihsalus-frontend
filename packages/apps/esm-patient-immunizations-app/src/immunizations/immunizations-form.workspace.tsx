@@ -52,7 +52,8 @@ import {
   savePatientImmunizationViaAmpathForm,
 } from './immunizations.resource';
 import styles from './immunizations-form.scss';
-import { immunizationFormSub } from './utils';
+import { findIntervalConflict, getCatchUpEnd, getDateAtAge, getRecommendedStart } from './scheduled-doses';
+import { formatDay, immunizationFormSub } from './utils';
 
 const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string, never>, Record<string, never>>> = ({
   closeWorkspace,
@@ -187,9 +188,19 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
     return scheduleSequences.length ? scheduleSequences : config.sequenceDefinitions;
   }, [config.sequenceDefinitions, scheduleData]);
 
+  const selectedSequence = useMemo(() => {
+    if (!vaccineUuid || doseNumber == null) return null;
+
+    return activeScheduleSequenceDefinitions
+      .find((sequence) => sequence.vaccineConceptUuid === vaccineUuid)
+      ?.sequences.find((sequence) => sequence.sequenceNumber === doseNumber);
+  }, [activeScheduleSequenceDefinitions, doseNumber, vaccineUuid]);
+
   const duplicateDoseWarning = useMemo(() => {
     if (!vaccineUuid || doseNumber == null) return undefined;
 
+    // A yearly dose repeats its number, so only another one of the same year is a duplicate.
+    const isYearly = selectedSequence?.yearlyUntilMonths != null;
     const isDuplicate = existingImmunizations?.some((group) => {
       if (group.vaccineUuid !== vaccineUuid) {
         return false;
@@ -200,60 +211,100 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
           dose.doseNumber != null &&
           dose.status === 'completed' &&
           Number(dose.doseNumber) === Number(doseNumber) &&
-          dose.immunizationObsUuid !== immunizationToEditMeta?.immunizationObsUuid,
+          dose.immunizationObsUuid !== immunizationToEditMeta?.immunizationObsUuid &&
+          (!isYearly || dayjs(dose.occurrenceDateTime).isSame(vaccinationDate, 'year')),
       );
     });
 
-    return isDuplicate
-      ? t('duplicateDoseWarning', 'Dose {{dose}} has already been recorded for this vaccine', { dose: doseNumber })
-      : undefined;
-  }, [doseNumber, existingImmunizations, immunizationToEditMeta?.immunizationObsUuid, t, vaccineUuid]);
+    if (!isDuplicate) return undefined;
 
-  const selectedSequence = useMemo(() => {
-    if (!vaccineUuid || doseNumber == null) return null;
-
-    return activeScheduleSequenceDefinitions
-      .find((sequence) => sequence.vaccineConceptUuid === vaccineUuid)
-      ?.sequences.find((sequence) => sequence.sequenceNumber === doseNumber);
-  }, [activeScheduleSequenceDefinitions, doseNumber, vaccineUuid]);
+    return isYearly
+      ? t('yearlyDoseWarning', "This year's dose has already been recorded")
+      : t('duplicateDoseWarning', 'Dose {{dose}} has already been recorded for this vaccine', { dose: doseNumber });
+  }, [
+    doseNumber,
+    existingImmunizations,
+    immunizationToEditMeta?.immunizationObsUuid,
+    selectedSequence?.yearlyUntilMonths,
+    t,
+    vaccinationDate,
+    vaccineUuid,
+  ]);
 
   const minsaAgeWarning = useMemo(() => {
     if (!selectedSequence || !vaccinationDate || !patient.birthDate || immunizationStatus === 'not-done') return null;
 
     // Age limits are warnings, not blockers. MINSA allows rescue schedules,
     // campaigns and special indications that still need clinical validation.
-    const ageInDays = dayjs(vaccinationDate).startOf('day').diff(dayjs(patient.birthDate).startOf('day'), 'day');
-    const minAge = selectedSequence.minAgeInDays;
-    const minAgeInMonths = selectedSequence.minAgeInMonths;
-    const maxAge = selectedSequence.maxAgeInDays;
+    const day = dayjs(vaccinationDate).startOf('day');
+    const { allowedAgainFromMonths, maxAgeInDays, minsaLabel } = selectedSequence;
+    const label = minsaLabel ? ` (${minsaLabel})` : '';
 
-    const beforeMinimumMonth =
-      typeof minAgeInMonths === 'number' &&
-      dayjs(vaccinationDate)
-        .startOf('day')
-        .isBefore(dayjs(patient.birthDate).startOf('day').add(minAgeInMonths, 'month'));
-    if (beforeMinimumMonth || (typeof minAge === 'number' && ageInDays < minAge)) {
+    const recommendedStart = getRecommendedStart(patient.birthDate, selectedSequence);
+    if (recommendedStart && day.isBefore(recommendedStart)) {
       return t(
         'minsaMinimumAgeWarning',
         'La fecha seleccionada está antes de la edad recomendada por MINSA para esta dosis{{label}}.',
-        {
-          label: selectedSequence.minsaLabel ? ` (${selectedSequence.minsaLabel})` : '',
-        },
+        { label },
       );
     }
 
-    if (typeof maxAge === 'number' && ageInDays > maxAge) {
+    if (allowedAgainFromMonths != null && !day.isBefore(getDateAtAge(patient.birthDate, allowedAgainFromMonths))) {
+      return null;
+    }
+
+    const catchUpEnd = getCatchUpEnd(patient.birthDate, selectedSequence);
+    if (catchUpEnd && !day.isBefore(catchUpEnd)) {
+      return t(
+        'minsaCatchUpWarning',
+        'El rescate de esta dosis terminó el {{date}}. Regístrela solo si es campaña, brote o indicación especial.',
+        { date: formatDay(catchUpEnd.subtract(1, 'day').toDate()) },
+      );
+    }
+
+    if (maxAgeInDays != null && day.isAfter(getDateAtAge(patient.birthDate, 0, maxAgeInDays))) {
       return t(
         'minsaMaximumAgeWarning',
         'La fecha seleccionada está después de la edad recomendada por MINSA para esta dosis{{label}}. Verifique si corresponde a rescate, campaña o indicación especial.',
-        {
-          label: selectedSequence.minsaLabel ? ` (${selectedSequence.minsaLabel})` : '',
-        },
+        { label },
       );
     }
 
     return null;
   }, [immunizationStatus, patient.birthDate, selectedSequence, t, vaccinationDate]);
+
+  const intervalWarning = useMemo(() => {
+    if (!vaccineUuid || !vaccinationDate || immunizationStatus === 'not-done') return null;
+
+    const conflict = findIntervalConflict(
+      activeScheduleSequenceDefinitions,
+      existingImmunizations ?? [],
+      vaccineUuid,
+      vaccinationDate,
+      immunizationToEditMeta?.immunizationObsUuid,
+    );
+    if (!conflict) return null;
+
+    const date = formatDay(parseDate(conflict.occurrenceDateTime));
+    return conflict.minIntervalInDays
+      ? t('minimumIntervalWarning', 'Hay otra dosis del {{date}}. El intervalo mínimo es de {{days}} días.', {
+          date,
+          days: conflict.minIntervalInDays,
+        })
+      : t(
+          'liveVaccineIntervalWarning',
+          '{{vaccine}} se aplicó el {{date}}. Entre vacunas vivas inyectables debe pasar al menos un mes, salvo el mismo día.',
+          { date, vaccine: conflict.vaccineName },
+        );
+  }, [
+    activeScheduleSequenceDefinitions,
+    existingImmunizations,
+    immunizationStatus,
+    immunizationToEditMeta?.immunizationObsUuid,
+    t,
+    vaccinationDate,
+    vaccineUuid,
+  ]);
 
   useEffect(() => {
     const sub = immunizationFormSub.subscribe((props) => {
@@ -614,6 +665,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
                     control={control}
                     render={({ field, fieldState }) => (
                       <DoseInput
+                        key={vaccineUuid}
                         vaccine={vaccineUuid}
                         sequences={activeScheduleSequenceDefinitions}
                         field={field}
@@ -700,12 +752,12 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
                   />
                 </ResponsiveWrapper>
               ) : null}
-              {minsaAgeWarning ? (
+              {minsaAgeWarning || intervalWarning ? (
                 <InlineNotification
                   kind="warning"
                   lowContrast
                   title={t('minsaScheduleWarning', 'Advertencia de esquema MINSA')}
-                  subtitle={minsaAgeWarning}
+                  subtitle={[minsaAgeWarning, intervalWarning].filter(Boolean).join(' ')}
                 />
               ) : null}
               <div className={styles.vaccineBatchHeading}>

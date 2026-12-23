@@ -6,9 +6,11 @@
   display: flex;
   justify-content: space-between;
   background-color: $ui-02;
-  height: layout.$spacing-10;
+  min-height: layout.$spacing-10;
   align-items: center;
-  padding: 0 layout.$spacing-05;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  padding: layout.$spacing-03 layout.$spacing-05;
 }
 
 .metricsTitle {
@@ -19,5 +21,6 @@
 .metricsContent {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: layout.$spacing-05;
 }

@@ -60,8 +60,13 @@
 // proper rendering when the workspace area is opened.
 @container dashboard (width <= 68.25rem) {
   .dashboard {
-    grid-template-columns: 1fr;
+    // `1fr` alone grows to the widest child, which pushes every panel off screen.
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.extension {
+  min-width: 0;
 }
 
 .extensionWrapper {
@@ -104,7 +109,7 @@
 }
 
 :global(.omrs-breakpoint-lt-desktop) .dashboard {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :global(.omrs-breakpoint-lt-tablet) .container {

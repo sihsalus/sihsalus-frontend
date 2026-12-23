@@ -19,9 +19,9 @@ const ageGroupLabelKeys: Record<string, [string, string]> = {
 };
 
 const ageGroupSublabelKeys: Record<string, [string, string]> = {
-  'CONTROL 1 (3 A 6 DÍAS)': ['credControl1Sublabel', 'Control 1 (3 a 6 días)'],
-  'CONTROL 2 (7 A 13 DÍAS)': ['credControl2Sublabel', 'Control 2 (7 a 13 días)'],
-  'CONTROL 3 (14 A 21 DÍAS)': ['credControl3Sublabel', 'Control 3 (14 a 21 días)'],
+  'CONTROL 1': ['credControl1Sublabel', 'Control 1'],
+  'CONTROL 2': ['credControl2Sublabel', 'Control 2'],
+  'CONTROL 3': ['credControl3Sublabel', 'Control 3'],
   '1 A 11 MESES': ['credAgeGroup1To11Months', '1 a 11 meses'],
   '12 A 23 MESES': ['credAgeGroup12To23Months', '12 a 23 meses'],
   '24 A 35 MESES': ['credAgeGroup24To35Months', '24 a 35 meses'],
@@ -55,12 +55,12 @@ export function translateCredControlLabel(t: Translate, label: string): string {
     return t(newbornEntry[0], newbornEntry[1]);
   }
 
-  const monthsMatch = /^(\d+) meses$/.exec(label);
+  const monthsMatch = /^(\d+) mes(?:es)?$/.exec(label);
   if (monthsMatch) {
     return t('ageMonths', '{{count}} meses', { count: Number(monthsMatch[1]) });
   }
 
-  const yearsMatch = /^(\d+) años$/.exec(label);
+  const yearsMatch = /^(\d+) años?$/.exec(label);
   if (yearsMatch) {
     return t('ageYears', '{{count}} años', { count: Number(yearsMatch[1]) });
   }

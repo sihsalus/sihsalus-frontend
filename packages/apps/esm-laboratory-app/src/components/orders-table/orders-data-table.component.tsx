@@ -24,7 +24,12 @@ import {
   Tile,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
-import { fetchVisitInsurance, getSisFinancingState, type SisFinancingState } from '@openmrs/esm-patient-common-lib';
+import {
+  ErrorState,
+  fetchVisitInsurance,
+  getSisFinancingState,
+  type SisFinancingState,
+} from '@openmrs/esm-patient-common-lib';
 import {
   age,
   ExtensionSlot,
@@ -242,7 +247,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
     return options;
   }, [fetchedLabsets, t]);
 
-  const { labOrders, isLoading } = useLabOrders({
+  const { labOrders, isError, isLoading } = useLabOrders({
     status: props.useFilter ? filter : props.fulfillerStatus,
     newOrdersOnly: props.newOrdersOnly,
     excludeCanceled: props.excludeCanceledAndDiscontinuedOrders,
@@ -623,6 +628,11 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />;
+  }
+
+  // An empty table would read as "no pending orders".
+  if (isError && !labOrders?.length) {
+    return <ErrorState error={isError} headerTitle={t('orders', 'Orders')} />;
   }
 
   return (

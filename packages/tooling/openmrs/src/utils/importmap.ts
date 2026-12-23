@@ -1,8 +1,8 @@
 import { exec } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { glob } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { URL } from 'node:url';
-import glob from 'glob';
 
 import { getAppRoutes, getMainBundle, type PackageManifest } from './dependencies';
 import { startDevServer } from './devserver';
@@ -134,29 +134,20 @@ export function checkRoutesJson(value: string) {
   }
 }
 
-async function matchAny(baseDir: string, patterns: Array<string>) {
+export async function matchAny(baseDir: string, patterns: Array<string>) {
   const matches: Array<string> = [];
-  await Promise.all(
-    patterns.map(
-      (pattern) =>
-        new Promise<void>((resolve, reject) => {
-          glob(
-            pattern,
-            {
-              cwd: baseDir,
-            },
-            (err, files) => {
-              if (err) {
-                reject(err);
-              } else {
-                matches.push(...files);
-                resolve();
-              }
-            },
-          );
-        }),
-    ),
-  );
+  for (const pattern of patterns) {
+    // Node's glob yields nothing for "." (the default source), so existing paths are used as given.
+    if (existsSync(resolve(baseDir, pattern))) {
+      matches.push(pattern);
+      continue;
+    }
+    const files: Array<string> = [];
+    for await (const file of glob(pattern, { cwd: baseDir })) {
+      files.push(file);
+    }
+    matches.push(...files.sort());
+  }
   return matches;
 }
 

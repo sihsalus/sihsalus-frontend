@@ -559,6 +559,40 @@ describe('Registering a new patient', () => {
     );
   });
 
+  it('confirms who was registered and offers to register the next patient', async () => {
+    const user = userEvent.setup();
+
+    render(<PatientRegistration isOffline={false} savePatientForm={vi.fn().mockResolvedValue('new-pt-uuid')} />, {
+      wrapper: Wrapper,
+    });
+
+    await fillRequiredFields();
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionButtonLabel: 'Register another patient',
+          kind: 'success',
+          subtitle: 'Paul Gaihre Materno',
+        }),
+      ),
+    );
+  });
+
+  it('takes the person to the first missing field when the registration is incomplete', async () => {
+    const user = userEvent.setup();
+    const savePatientForm = vi.fn();
+
+    render(<PatientRegistration isOffline={false} savePatientForm={savePatientForm} />, { wrapper: Wrapper });
+
+    const demographicsSection = await screen.findByLabelText('Demographics Section');
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() => expect(within(demographicsSection).getByLabelText(/first name/i)).toHaveFocus());
+    expect(savePatientForm).not.toHaveBeenCalled();
+  });
+
   it('does not rerun duplicate detection after a patient was partially saved', async () => {
     const user = userEvent.setup();
     const dniType = {

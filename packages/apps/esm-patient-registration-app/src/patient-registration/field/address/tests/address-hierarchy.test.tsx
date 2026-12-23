@@ -5,6 +5,10 @@ import { mockedAddressTemplate, mockedOrderedFields, mockOpenmrsId, mockPatient,
 
 import { esmPatientRegistrationSchema, type RegistrationConfig } from '../../../../config-schema';
 import { type Resources, ResourcesContext } from '../../../../offline.resources';
+import {
+  admissionIdentificationStatusAttributeTypeUuid,
+  admissionIdentificationStatusConceptUuids,
+} from '../../../identity/identity-documents';
 import { type AddressTemplate } from '../../../patient-registration.types';
 import {
   PatientRegistrationContext,
@@ -615,6 +619,47 @@ describe('Address hierarchy', () => {
     allFields.forEach((field) => {
       expect(screen.getByLabelText(`${getExpectedAddressLabel(field)} (optional)`)).toBeInTheDocument();
     });
+  });
+
+  it('lets staff type the address when the list of places cannot be loaded', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(esmPatientRegistrationSchema));
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: [],
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: new Error('Not found'),
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    renderAddressHierarchy(initialContextValues);
+
+    expect(screen.getByText('The list of places is not available')).toBeInTheDocument();
+    for (const label of ['Country', 'Province', 'District']) {
+      expect(screen.getByRole('textbox', { name: `${label} (optional)` })).toBeEnabled();
+    }
+  });
+
+  it('does not require the address of an unidentified patient', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(esmPatientRegistrationSchema));
+    mockUseOrderedAddressHierarchyLevels.mockReturnValue({
+      orderedFields: mockedOrderedFields,
+      requiredFields: new Set(['country', 'stateProvince']),
+      isLoadingFieldOrder: false,
+      errorFetchingFieldOrder: undefined,
+    });
+    mockResourcesContextValue.addressTemplate = mockedAddressTemplate;
+
+    renderAddressHierarchy({
+      ...initialContextValues,
+      values: {
+        ...mockInitialFormValues,
+        attributes: {
+          [admissionIdentificationStatusAttributeTypeUuid]: admissionIdentificationStatusConceptUuids.pending,
+        },
+      },
+    });
+
+    expect(screen.getByLabelText('Country (optional)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Province (optional)')).toBeInTheDocument();
   });
 
   it('uses required fields from address hierarchy and displays their inline validation error', async () => {

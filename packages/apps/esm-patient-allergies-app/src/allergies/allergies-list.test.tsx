@@ -134,7 +134,7 @@ describe('AllergyList', () => {
     mockOpenmrsFetch.mockRejectedValueOnce(new Error('Synthetic failure'));
     renderWithSwr(React.createElement(AllergyList, { patientUuid: mockFhirPatient.id }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/allergiesNotLoaded/);
     expect(screen.queryByText(/unknown/i)).not.toBeInTheDocument();
   });
 });

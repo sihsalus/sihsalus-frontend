@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockSessionDataResponse } from 'test-utils';
 import { type ConfigObject, configSchema } from '../../../config-schema';
-import { OrderForm } from './general-order-form.component';
+import { OrderForm, type OrderFormProps } from './general-order-form.component';
 
 const mocks = vi.hoisted(() => ({ setOrders: vi.fn(), useOrderBasket: vi.fn() }));
 vi.mock('@openmrs/esm-patient-common-lib', async (original) => ({
@@ -43,12 +43,24 @@ function renderForm(order = initialOrder) {
     <OrderForm
       initialOrder={order}
       orderTypeUuid="synthetic-order-type"
-      orderableConceptSets={[]}
       promptBeforeClosing={vi.fn()}
       returnToOrderBasket={returnToOrderBasket}
     />,
   );
   return returnToOrderBasket;
+}
+
+function imagingForm(props: Partial<OrderFormProps> = {}) {
+  return (
+    <OrderForm
+      initialOrder={initialOrder}
+      orderTypeUuid="synthetic-order-type"
+      promptBeforeClosing={vi.fn()}
+      returnToOrderBasket={vi.fn()}
+      requireDiagnosis
+      {...props}
+    />
+  );
 }
 
 it('discards only the selected concept from the basket', async () => {
@@ -80,4 +92,45 @@ it('shows validation feedback and keeps the basket unchanged for an invalid orde
   await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
   expect(await screen.findByText('Please fill all required fields.')).toBeInTheDocument();
   expect(mocks.setOrders).not.toHaveBeenCalled();
+});
+
+it('does not save a request without its presumptive diagnosis', async () => {
+  render(imagingForm());
+  await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
+
+  expect(await screen.findByText('Write the presumptive diagnosis')).toBeInTheDocument();
+  expect(mocks.setOrders).not.toHaveBeenCalled();
+});
+
+it('offers the diagnosis of the visit even when it arrives after the form is open', async () => {
+  const { rerender } = render(imagingForm());
+  rerender(imagingForm({ visitDiagnosis: 'Neumonía' }));
+
+  expect(await screen.findByDisplayValue('Neumonía')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
+  await waitFor(() => expect(mocks.setOrders).toHaveBeenCalled());
+  expect(mocks.setOrders.mock.calls[0][0][0]).toMatchObject({ orderReasonNonCoded: 'Neumonía' });
+});
+
+it('never replaces the diagnosis that the professional wrote', async () => {
+  const { rerender } = render(imagingForm());
+  const diagnosis = screen.getByRole('textbox', { name: /Presumptive diagnosis/ });
+  await userEvent.type(diagnosis, 'Fractura de radio');
+  rerender(imagingForm({ visitDiagnosis: 'Neumonía' }));
+
+  expect(diagnosis).toHaveValue('Fractura de radio');
+});
+
+it('shows the priority of an order that was saved without the institutional one', () => {
+  vi.mocked(useConfig).mockReturnValue(getDefaultsFromConfigSchema<ConfigObject>(configSchema));
+  renderForm({ ...initialOrder, urgency: 'ROUTINE' });
+
+  expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveDisplayValue('Rutina');
+});
+
+it('starts a new order as routine', () => {
+  vi.mocked(useConfig).mockReturnValue(getDefaultsFromConfigSchema<ConfigObject>(configSchema));
+  renderForm({ ...initialOrder, urgency: '' });
+
+  expect(screen.getByRole('combobox', { name: 'Priority' })).toHaveDisplayValue('Rutina');
 });

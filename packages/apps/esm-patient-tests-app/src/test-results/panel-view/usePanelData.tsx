@@ -43,7 +43,7 @@ export function useObservations() {
     },
     [patientUuid],
   );
-  const { data, size, setSize, isLoading } = useSWRInfinite<
+  const { data, error, size, setSize, isLoading } = useSWRInfinite<
     FetchResponse<FhirResponse<FHIRObservationResource>>,
     Error
   >(getUrl, openmrsFetch, {
@@ -66,10 +66,11 @@ export function useObservations() {
       : null;
     return {
       observations,
+      error,
       isLoading,
       conceptUuids: observations ? [...new Set(observations.map((obs) => getConceptUuid(obs)))] : null,
     };
-  }, [data, isLoading]);
+  }, [data, error, isLoading]);
 
   return results;
 }
@@ -104,7 +105,7 @@ function useConcepts(conceptUuids: Array<string>) {
 }
 
 export default function usePanelData() {
-  const { observations: fhirObservations, conceptUuids, isLoading: isLoadingObservations } = useObservations();
+  const { observations: fhirObservations, conceptUuids, error, isLoading: isLoadingObservations } = useObservations();
   const { concepts } = useConcepts(conceptUuids);
   const { patientUuid } = usePatient();
 
@@ -320,11 +321,12 @@ export default function usePanelData() {
   const panelsData = useMemo(
     () => ({
       panels,
+      error,
       isLoading: isLoadingObservations,
       groupedObservations,
       conceptData,
     }),
-    [panels, isLoadingObservations, groupedObservations, conceptData],
+    [panels, error, isLoadingObservations, groupedObservations, conceptData],
   );
 
   return panelsData;

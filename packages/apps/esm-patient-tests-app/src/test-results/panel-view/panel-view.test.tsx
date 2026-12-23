@@ -37,6 +37,15 @@ describe('PanelView', () => {
     expect(screen.getByText(/there are no panels to display for this patient/i)).toBeInTheDocument();
   });
 
+  it('does not report a failed request as an absence of results', () => {
+    mockUsePanelData.mockReturnValue({ ...mockPanelData, panels: [], error: new Error('Synthetic failure') });
+
+    render(<PanelView expanded={false} testUuid="" type="" basePath="" patientUuid="test-patient" />);
+
+    expect(screen.queryByText(/no panels found/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/there was a problem displaying this information/i)).toBeInTheDocument();
+  });
+
   it('renders the panel view when data is loaded', () => {
     mockUseLayoutType.mockReturnValue('large-desktop');
     mockIsDesktop.mockReturnValue(true);

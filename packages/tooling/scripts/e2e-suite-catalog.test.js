@@ -115,6 +115,7 @@ test('records browser CI coverage consistently with the central runner workflow'
   );
   assert.match(workflow, /run: yarn test:e2e:suite \$\{\{ matrix\.suite }}/);
   assert.doesNotMatch(workflow, /matrix\.command/);
+  assert.match(workflow, /name: Upload Playwright report\s+if: failure\(\) && inputs\.clinical_spec == ''/);
 });
 
 test('ignores modular authentication state and JUnit output paths without creating them', () => {
@@ -248,6 +249,48 @@ test('can inventory the recovered proposals without executing their setup or ESM
   assert.match(result.stdout, /Total: 2 tests in 2 files/);
   assert.match(result.stdout, /signed-orders.spec.ts/);
   assert.match(result.stdout, /runtime-notifications.spec.ts/);
+});
+
+test('a focused DEV dispatch discovers exactly one existing clinical file', () => {
+  const result = spawnSync(
+    process.execPath,
+    [runnerPath, 'clinical', '--list', '--project=desktop', '--reporter=json'],
+    {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      env: { DOTENV_CONFIG_QUIET: 'true', E2E_GATE_TARGET: 'DEV', E2E_CLINICAL_SPEC: 'social-history-save.spec.ts' },
+      timeout: 30_000,
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(
+    report.suites.map((suite) => suite.file),
+    ['social-history-save.spec.ts'],
+  );
+  assert.deepEqual(
+    report.suites[0].specs.flatMap((spec) => spec.tests.map((test) => test.projectName)),
+    ['desktop'],
+  );
+  assert.equal(report.config.preserveOutput, 'never');
+});
+
+test('rejects a focused clinical run outside DEV, an unknown file, a subdirectory or a glob', () => {
+  for (const [target, filename, reason] of [
+    ['QLTY', 'social-history-save.spec.ts', /requires DEV/],
+    ['DEV', 'missing.spec.ts', /existing clinical spec filename/],
+    ['DEV', '../laboratory/specs/orders.spec.ts', /existing clinical spec filename/],
+    ['DEV', '*.spec.ts', /existing clinical spec filename/],
+  ]) {
+    const result = spawnSync(process.execPath, [runnerPath, 'clinical', '--list', '--reporter=list'], {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      env: { DOTENV_CONFIG_QUIET: 'true', E2E_GATE_TARGET: target, E2E_CLINICAL_SPEC: filename },
+      timeout: 30_000,
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, reason);
+  }
 });
 
 test('rejects every Playwright config override form', () => {

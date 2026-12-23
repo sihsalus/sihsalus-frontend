@@ -189,7 +189,8 @@ describe('patient that SIH.SALUS does not have', () => {
     const user = await search();
     await user.click(await screen.findByRole('button', { name: 'Register patient' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The server did not confirm the change.');
+    const message = await screen.findByText(/The server did not confirm the change\./);
+    expect(message.closest('[role="alert"]')).toBeInTheDocument();
     expect(screen.getByText('The data matches')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Register patient' })).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('PRIVATE');

@@ -10,8 +10,8 @@ export type ReportTexts = Record<ReportField, string>;
 export interface ImagingReport {
   /** The saved observation of each part. A correction replaces it with another one. */
   observations: Partial<Record<ReportField, { uuid: string; value: string }>>;
-  /** User who wrote the last part. */
-  authorUuid?: string;
+  /** Person who wrote the last part. */
+  author?: { uuid: string; display?: string };
   /** Server date of the last part. The clocks of the hospital laptops are not reliable. */
   writtenOn?: string;
 }
@@ -22,7 +22,8 @@ interface ReportObservation {
   voided?: boolean;
   concept?: { uuid: string };
   order?: { uuid: string } | null;
-  auditInfo?: { creator?: { uuid: string }; dateCreated?: string };
+  creator?: { person?: { uuid: string; display?: string } | null };
+  dateCreated?: string;
   groupMembers?: Array<ReportObservation> | null;
 }
 
@@ -45,7 +46,7 @@ const getConcepts = (config: ReportConcepts): Array<[ReportField, string]> => [
 export async function fetchImagingReport(order: ImagingOrder, concepts: ReportConcepts): Promise<ImagingReport> {
   const { data } = await openmrsFetch<{ patient?: { uuid: string }; obs?: Array<ReportObservation> }>(
     `${restBaseUrl}/encounter/${order.encounter.uuid}?v=custom:(uuid,patient:(uuid),obs:(uuid,voided,order:(uuid),` +
-      'groupMembers:(uuid,value,voided,concept:(uuid),auditInfo)))',
+      'groupMembers:(uuid,value,voided,concept:(uuid),dateCreated,creator:(uuid,person:(uuid,display)))))',
     { cache: 'no-store' },
   );
   if (data?.patient?.uuid !== order.patient.uuid) {
@@ -62,10 +63,10 @@ export async function fetchImagingReport(order: ImagingOrder, concepts: ReportCo
     const part = parts.find(({ concept }) => concept?.uuid === conceptUuid);
     if (!part) continue;
     report.observations[field] = { uuid: part.uuid, value: String(part.value ?? '') };
-    const { creator, dateCreated } = part.auditInfo ?? {};
+    const { creator, dateCreated } = part;
     if (dateCreated && (!report.writtenOn || new Date(dateCreated) >= new Date(report.writtenOn))) {
       report.writtenOn = dateCreated;
-      report.authorUuid = creator?.uuid;
+      report.author = creator?.person ?? undefined;
     }
   }
   return report;

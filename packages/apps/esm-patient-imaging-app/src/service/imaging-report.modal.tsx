@@ -4,7 +4,7 @@ import {
   ClinicalReport,
   formatReportDate,
   ReportDetails,
-  useUserSignatureDetails,
+  usePersonSignatureDetails,
 } from '@openmrs/esm-patient-common-lib';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,8 +36,8 @@ const ImagingReportModal: React.FC<ImagingReportModalProps> = ({ closeModal, ord
   const { medicalRecordIdentifierTypeUuid, professionalRegistrationProviderAttributeTypeUuid } =
     useConfig<ImagingConfig>();
   const { data: report, isLoading, mutate } = useImagingReport(order);
-  const { providerSignatureDetails: author, isLoading: isLoadingAuthor } = useUserSignatureDetails(
-    report?.authorUuid,
+  const { providerSignatureDetails: author, isLoading: isLoadingAuthor } = usePersonSignatureDetails(
+    report?.author,
     professionalRegistrationProviderAttributeTypeUuid,
   );
   const contentRef = useRef<HTMLDivElement>(null);

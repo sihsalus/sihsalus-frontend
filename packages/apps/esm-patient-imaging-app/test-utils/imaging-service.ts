@@ -47,7 +47,8 @@ export const mockReportPart = (concept: string, value: string, changes: Record<s
   value,
   voided: false,
   concept: { uuid: concept },
-  auditInfo: { creator: { uuid: 'synthetic-radiologist' }, dateCreated: '2026-12-21T09:00:00.000-0500' },
+  creator: { person: { uuid: 'synthetic-radiologist', display: 'Synthetic radiologist' } },
+  dateCreated: '2026-12-21T09:00:00.000-0500',
   ...changes,
 });
 
@@ -105,14 +106,14 @@ export function mockImagingServer(...orders: Array<ImagingOrder>) {
     if (url.includes('/encounter/')) {
       return { ok: true, data: { patient: { uuid: mockPatientUuid }, obs: server.observations } };
     }
-    if (url.includes('/provider?user=')) {
+    if (url.includes('/provider?q=Synthetic%20radiologist')) {
       return {
         ok: true,
         data: {
           results: [
             {
               uuid: 'synthetic-provider',
-              person: { display: 'Synthetic radiologist' },
+              person: { uuid: 'synthetic-radiologist', display: 'Synthetic radiologist' },
               attributes: [
                 {
                   value: 'CMP 12345',

@@ -51,15 +51,27 @@ export function useProviderSignatureDetails(providerUuid?: string, professionalR
   };
 }
 
-/** The same data for the author of a record, whom OpenMRS keeps as a user. */
-export function useUserSignatureDetails(userUuid?: string, professionalRegistrationAttributeTypeUuid?: string) {
+/**
+ * The same data for the person who wrote a record. It looks the professional up by name, because a
+ * search by user needs the privilege "Get Users", which clinical roles do not have.
+ */
+export function usePersonSignatureDetails(
+  person?: { uuid: string; display?: string },
+  professionalRegistrationAttributeTypeUuid?: string,
+) {
   const { data, error, isLoading } = useSWR<{ data: { results: Array<RestProvider> } }, Error>(
-    userUuid ? `${restBaseUrl}/provider?user=${userUuid}&v=${providerRepresentation}` : null,
+    person?.display
+      ? `${restBaseUrl}/provider?q=${encodeURIComponent(person.display)}&v=${providerRepresentation}`
+      : null,
     openmrsFetch,
   );
+  const provider = data?.data?.results?.find((candidate) => candidate.person?.uuid === person?.uuid);
 
   return {
-    providerSignatureDetails: getSignatureDetails(data?.data?.results?.[0], professionalRegistrationAttributeTypeUuid),
+    providerSignatureDetails: {
+      ...getSignatureDetails(provider, professionalRegistrationAttributeTypeUuid),
+      name: person?.display,
+    },
     error,
     isLoading,
   };

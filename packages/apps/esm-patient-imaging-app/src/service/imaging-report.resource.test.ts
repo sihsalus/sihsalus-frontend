@@ -31,7 +31,8 @@ describe('fetchImagingReport', () => {
         mockReportPart(diagnosisConceptUuid, texts.diagnosis),
         mockReportPart(findingsConceptUuid, 'Previous version', { voided: true }),
         mockReportPart(findingsConceptUuid, texts.findings, {
-          auditInfo: { creator: { uuid: 'corrector' }, dateCreated: '2026-12-22T09:00:00.000-0500' },
+          creator: { person: { uuid: 'corrector', display: 'Synthetic corrector' } },
+          dateCreated: '2026-12-22T09:00:00.000-0500',
         }),
       ]),
     ];
@@ -41,7 +42,7 @@ describe('fetchImagingReport', () => {
         findings: { uuid: 'saved-No fracture lines', value: 'No fracture lines' },
         diagnosis: { uuid: 'saved-Normal knee', value: 'Normal knee' },
       },
-      authorUuid: 'corrector',
+      author: { uuid: 'corrector', display: 'Synthetic corrector' },
       writtenOn: '2026-12-22T09:00:00.000-0500',
     });
   });

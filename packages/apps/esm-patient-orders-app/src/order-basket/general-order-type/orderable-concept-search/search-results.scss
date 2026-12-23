@@ -8,43 +8,6 @@
   margin: layout.$spacing-03 layout.$spacing-05 0;
 }
 
-.separator {
-  @include type.type-style('body-01');
-  color: colors.$gray-90;
-  width: 12rem;
-  margin: layout.$spacing-05 auto layout.$spacing-03;
-  overflow: hidden;
-  text-align: center;
-
-  &::before,
-  &::after {
-    background-color: colors.$gray-40;
-    content: '';
-    display: inline-block;
-    height: 1px;
-    position: relative;
-    vertical-align: middle;
-    width: 50%;
-  }
-
-  &::before {
-    right: layout.$spacing-05;
-    margin-left: -50%;
-  }
-
-  &::after {
-    left: layout.$spacing-05;
-    margin-right: -50%;
-  }
-}
-.separatorContainer {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  margin-top: layout.$spacing-05;
-}
-
 .searchResultsCount {
   @include type.type-style('body-compact-01');
   color: $text-02;
@@ -122,10 +85,10 @@
   background-color: $ui-02;
 }
 
-.link {
-  color: $interactive-01;
-  text-decoration: underline;
-  cursor: pointer;
+.resultsNote {
+  @include type.type-style('body-compact-01');
+  color: $text-02;
+  margin-block-end: layout.$spacing-03;
 }
 
 .resultsContainer::-webkit-scrollbar {
@@ -141,6 +104,8 @@
   @include type.type-style('heading-01');
   color: colors.$gray-70;
   margin-bottom: layout.$spacing-03;
+  // Some catalog names are longer than 400 characters and include words joined without spaces.
+  overflow-wrap: anywhere;
 }
 
 .bodyShort01 {

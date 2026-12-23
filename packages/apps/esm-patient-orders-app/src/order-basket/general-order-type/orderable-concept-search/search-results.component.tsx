@@ -8,43 +8,53 @@ import {
   useSession,
 } from '@openmrs/esm-framework';
 import {
-  type OrderableConcept,
   type OrderBasketItem,
-  useOrderableConceptSets,
+  type SearchableConcept,
+  type SearchEquivalence,
   useOrderBasket,
 } from '@openmrs/esm-patient-common-lib';
 import classNames from 'classnames';
-import React, { type ComponentProps, useCallback, useMemo } from 'react';
+import React, { type ComponentProps, useCallback, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type ConfigObject } from '../../../config-schema';
+import { getPriorityConfig } from '../../../utils';
 import { createEmptyOrder, prepOrderPostData } from '../resources';
 
 import styles from './search-results.scss';
+import { useOrderableConcepts } from './useOrderableConcepts';
+
+// The imaging catalog has about 700 examinations: a longer list is slower to draw and to read than one more word.
+const maxVisibleResults = 50;
 
 interface OrderableConceptSearchResultsProps {
   searchTerm: string;
   openOrderForm: (order: OrderBasketItem) => void;
   focusAndClearSearchInput: () => void;
-  cancelOrder: () => void;
   orderableConceptSets: Array<string>;
   orderTypeUuid: string;
   returnToOrderBasket: (discardUnsavedChanges?: boolean) => void;
+  searchEquivalences?: Array<SearchEquivalence>;
+  requireDiagnosis?: boolean;
+  /** Diagnoses recorded in the current visit, to complete an order without opening its form. */
+  visitDiagnosis?: string;
 }
 
 const OrderableConceptSearchResults: React.FC<OrderableConceptSearchResultsProps> = ({
   searchTerm,
   openOrderForm,
   focusAndClearSearchInput,
-  cancelOrder,
   orderableConceptSets,
   orderTypeUuid,
   returnToOrderBasket,
+  searchEquivalences,
+  requireDiagnosis,
+  visitDiagnosis,
 }) => {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
-  const { careSettingUuid } = useConfig<ConfigObject>();
-  const { concepts, isLoading, error } = useOrderableConceptSets(searchTerm, orderableConceptSets);
+  const { results, isLoading, error } = useOrderableConcepts(searchTerm, orderableConceptSets, searchEquivalences);
+  const hasMoreResults = results.length > maxVisibleResults;
 
   if (isLoading) {
     return <TestTypeSearchSkeleton />;
@@ -54,58 +64,79 @@ const OrderableConceptSearchResults: React.FC<OrderableConceptSearchResultsProps
     return (
       <Tile className={styles.emptyState}>
         <div>
-          <h4 className={styles.heading}>
-            {t('errorFetchingTestTypes', 'Error fetching results for "{{searchTerm}}"', {
-              searchTerm,
-            })}
-          </h4>
+          <h4 className={styles.heading}>{t('catalogNotLoaded', 'The catalog could not be loaded')}</h4>
           <p className={styles.bodyShort01}>
-            <span>{t('trySearchingAgain', 'Please try searching again')}</span>
+            {t('catalogNotLoadedMessage', 'Check the connection. It will be tried again on its own.')}
           </p>
         </div>
       </Tile>
     );
   }
 
-  if (concepts?.length) {
+  if (!orderableConceptSets.length) {
     return (
-      <>
-        <div className={styles.container}>
-          {searchTerm && (
-            <div className={styles.orderBasketSearchResultsHeader}>
-              <span className={styles.searchResultsCount}>
-                {t('searchResultsMatchesForTerm', '{{count}} results for "{{searchTerm}}"', {
-                  count: concepts?.length,
-                  searchTerm,
-                })}
-              </span>
-              <Button kind="ghost" onClick={focusAndClearSearchInput} size={isTablet ? 'md' : 'sm'}>
-                {t('clearSearchResults', 'Clear results')}
-              </Button>
-            </div>
-          )}
-          <div className={styles.resultsContainer}>
-            {concepts.map((concept) => (
-              <TestTypeSearchResultItem
-                key={concept.uuid}
-                careSettingUuid={careSettingUuid}
-                openOrderForm={openOrderForm}
-                concept={concept}
-                orderTypeUuid={orderTypeUuid}
-                returnToOrderBasket={returnToOrderBasket}
-              />
-            ))}
-          </div>
-        </div>
-        {isTablet && (
-          <div className={styles.separatorContainer}>
-            <p className={styles.separator}>{t('or', 'or')}</p>
-            <Button iconDescription="Return to order basket" kind="ghost" onClick={cancelOrder}>
-              {t('returnToOrderBasket', 'Return to order basket')}
+      <Tile className={styles.emptyState}>
+        <p className={styles.bodyShort01}>
+          {t('noCatalogForOrderType', 'This order type does not have a catalog to choose from yet.')}
+        </p>
+      </Tile>
+    );
+  }
+
+  if (!searchTerm.trim() && hasMoreResults) {
+    return (
+      <Tile className={styles.emptyState}>
+        <p className={styles.bodyShort01}>
+          {t('typeToSearchCatalog', 'Type the name or the code. The catalog has {{count}} options.', {
+            count: results.length,
+          })}
+        </p>
+      </Tile>
+    );
+  }
+
+  if (results.length) {
+    return (
+      <div className={styles.container}>
+        {searchTerm && (
+          <div className={styles.orderBasketSearchResultsHeader}>
+            <span className={styles.searchResultsCount}>
+              {t('searchResultsMatchesForTerm', '{{count}} results for "{{searchTerm}}"', {
+                count: results.length,
+                searchTerm,
+              })}
+            </span>
+            <Button kind="ghost" onClick={focusAndClearSearchInput} size={isTablet ? 'md' : 'sm'}>
+              {t('clearSearchResults', 'Clear results')}
             </Button>
           </div>
         )}
-      </>
+        {hasMoreResults && (
+          <p className={styles.resultsNote}>
+            {t('showingFirstResults', 'These are the first {{shown}}. Add another word to narrow the search.', {
+              shown: maxVisibleResults,
+            })}
+          </p>
+        )}
+        {results[0].approximateMatch && (
+          <p className={styles.resultsNote}>
+            {t('similarNames', 'No name matches exactly. These are similar: check the name before ordering.')}
+          </p>
+        )}
+        <div className={styles.resultsContainer} role="list">
+          {results.slice(0, maxVisibleResults).map((concept) => (
+            <OrderableConceptResultItem
+              key={concept.conceptUuid}
+              openOrderForm={openOrderForm}
+              concept={concept}
+              orderTypeUuid={orderTypeUuid}
+              returnToOrderBasket={returnToOrderBasket}
+              requireDiagnosis={requireDiagnosis}
+              visitDiagnosis={visitDiagnosis}
+            />
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -117,24 +148,10 @@ const OrderableConceptSearchResults: React.FC<OrderableConceptSearchResultsProps
             searchTerm,
           })}
         </h4>
-        <p className={styles.bodyShort01}>
-          <span>{t('tryTo', 'Try to')}</span>{' '}
-          <span
-            className={styles.link}
-            role="link"
-            tabIndex={0}
-            onClick={focusAndClearSearchInput}
-            onKeyDown={(event: React.KeyboardEvent<HTMLSpanElement>) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                focusAndClearSearchInput();
-              }
-            }}
-          >
-            {t('searchAgain', 'search again')}
-          </span>{' '}
-          <span>{t('usingADifferentTerm', 'using a different term')}</span>
-        </p>
+        <p className={styles.bodyShort01}>{t('tryAnotherWord', 'Try another word, a shorter one or the code.')}</p>
+        <Button kind="ghost" onClick={focusAndClearSearchInput} size={isTablet ? 'md' : 'sm'}>
+          {t('clearSearchResults', 'Clear results')}
+        </Button>
       </div>
     </Tile>
   );
@@ -169,24 +186,28 @@ const TestTypeSearchSkeleton = () => {
   );
 };
 
-interface TestTypeSearchResultItemProps {
-  careSettingUuid: string;
-  concept: OrderableConcept;
+interface OrderableConceptResultItemProps {
+  concept: SearchableConcept;
   openOrderForm: (searchResult: OrderBasketItem) => void;
   orderTypeUuid: string;
   returnToOrderBasket: (discardUnsavedChanges?: boolean) => void;
+  requireDiagnosis?: boolean;
+  visitDiagnosis?: string;
 }
 
-const TestTypeSearchResultItem: React.FC<TestTypeSearchResultItemProps> = ({
-  careSettingUuid,
+const OrderableConceptResultItem: React.FC<OrderableConceptResultItemProps> = ({
   concept,
   openOrderForm,
   orderTypeUuid,
   returnToOrderBasket,
+  requireDiagnosis,
+  visitDiagnosis,
 }) => {
   const { t } = useTranslation();
+  const nameId = useId();
   const isTablet = useLayoutType() === 'tablet';
   const session = useSession();
+  const { careSettingUuid, priorityConfigs } = useConfig<ConfigObject>();
   const prepareOrderPostData = useCallback(
     (order: OrderBasketItem, patientUuid: string, encounterUuid: string | null) =>
       prepOrderPostData(order, patientUuid, encounterUuid, careSettingUuid),
@@ -195,27 +216,34 @@ const TestTypeSearchResultItem: React.FC<TestTypeSearchResultItemProps> = ({
   const { orders, setOrders } = useOrderBasket<OrderBasketItem>(orderTypeUuid, prepareOrderPostData);
 
   const orderAlreadyInBasket = useMemo(
-    () => orders?.some((order) => order.concept.uuid === concept.uuid),
+    () => orders?.some((order) => order.concept.uuid === concept.conceptUuid),
     [orders, concept],
   );
 
   const createOrderBasketItem = useCallback(
-    (testType: OrderableConcept) => {
-      return createEmptyOrder(testType, session.currentProvider?.uuid, orderTypeUuid);
-    },
-    [orderTypeUuid, session.currentProvider.uuid],
+    (): OrderBasketItem => ({
+      ...createEmptyOrder(
+        { uuid: concept.conceptUuid, display: concept.label },
+        session?.currentProvider?.uuid,
+        orderTypeUuid,
+        getPriorityConfig(priorityConfigs, 'ROUTINE'),
+      ),
+      orderReasonNonCoded: requireDiagnosis ? visitDiagnosis : undefined,
+    }),
+    [concept, orderTypeUuid, priorityConfigs, requireDiagnosis, session?.currentProvider?.uuid, visitDiagnosis],
   );
 
   const addToBasket = useCallback(() => {
-    const orderBasketItem = createOrderBasketItem(concept);
-    orderBasketItem.isOrderIncomplete = true;
+    const orderBasketItem = createOrderBasketItem();
+    orderBasketItem.isOrderIncomplete =
+      !orderBasketItem.urgency || (requireDiagnosis && !orderBasketItem.orderReasonNonCoded);
     setOrders([...orders, orderBasketItem]);
     returnToOrderBasket(true);
-  }, [orders, setOrders, createOrderBasketItem, concept, returnToOrderBasket]);
+  }, [orders, setOrders, createOrderBasketItem, requireDiagnosis, returnToOrderBasket]);
 
   const removeFromBasket = useCallback(() => {
-    setOrders(orders.filter((order) => order?.concept?.uuid !== concept?.uuid));
-  }, [setOrders, orders, concept?.uuid]);
+    setOrders(orders.filter((order) => order?.concept?.uuid !== concept.conceptUuid));
+  }, [setOrders, orders, concept.conceptUuid]);
 
   return (
     <Tile
@@ -223,9 +251,14 @@ const TestTypeSearchResultItem: React.FC<TestTypeSearchResultItemProps> = ({
       role="listitem"
     >
       <div className={classNames(styles.searchResultTileContent, styles.text02)}>
-        <p>
-          <span className={styles.heading}>{concept.display}</span>{' '}
+        <p id={nameId} className={styles.heading}>
+          {concept.label}
         </p>
+        {concept.matchedName && concept.matchedName !== concept.label && (
+          <p className={styles.bodyShort01}>
+            {t('alsoListedAs', 'Also listed as: {{name}}', { name: concept.matchedName })}
+          </p>
+        )}
       </div>
       <div className={styles.searchResultActions}>
         {orderAlreadyInBasket ? (
@@ -236,8 +269,9 @@ const TestTypeSearchResultItem: React.FC<TestTypeSearchResultItemProps> = ({
           >
             {t('removeFromBasket', 'Remove from basket')}
           </Button>
-        ) : (
+        ) : concept.approximateMatch ? null : (
           <Button
+            aria-describedby={nameId}
             kind="ghost"
             renderIcon={(props: ComponentProps<typeof ShoppingCartArrowDownIcon>) => (
               <ShoppingCartArrowDownIcon size={16} {...props} />
@@ -248,9 +282,10 @@ const TestTypeSearchResultItem: React.FC<TestTypeSearchResultItemProps> = ({
           </Button>
         )}
         <Button
+          aria-describedby={nameId}
           kind="ghost"
           renderIcon={(props: ComponentProps<typeof ArrowRightIcon>) => <ArrowRightIcon size={16} {...props} />}
-          onClick={() => openOrderForm(createOrderBasketItem(concept))}
+          onClick={() => openOrderForm(createOrderBasketItem())}
         >
           {t('goToDrugOrderForm', 'Order form')}
         </Button>

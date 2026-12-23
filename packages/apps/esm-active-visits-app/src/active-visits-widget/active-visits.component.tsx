@@ -112,7 +112,7 @@ const ActiveVisitsTable = () => {
           </div>
         </div>
         <Search
-          labelText=""
+          labelText={t('filterTable', 'Filter table')}
           placeholder={t('filterTable', 'Filter table')}
           onChange={handleSearch}
           size={isDesktop(layout) ? 'sm' : 'lg'}
@@ -169,7 +169,7 @@ const ActiveVisitsTable = () => {
         </div>
       </div>
       <Search
-        labelText=""
+        labelText={t('filterTable', 'Filter table')}
         placeholder={t('filterTable', 'Filter table')}
         onChange={handleSearch}
         size={isDesktop(layout) ? 'sm' : 'lg'}

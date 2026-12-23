@@ -1,6 +1,6 @@
 import { ConfigurableLink, useConfig } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
-import React, { Suspense, type PropsWithChildren } from 'react';
+import React, { type PropsWithChildren, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import patientSearchIllustration from '../../../../../assets/resources/illustrations/buscar-paciente.svg?url';
 import appointmentsIllustration from '../../../../../assets/resources/illustrations/citas.svg?url';
@@ -8,6 +8,7 @@ import careQueuesIllustration from '../../../../../assets/resources/illustration
 import dispensingIllustration from '../../../../../assets/resources/illustrations/farmacia.svg?url';
 import fuaIllustration from '../../../../../assets/resources/illustrations/fua-seguro-sis.svg?url';
 import laboratoryIllustration from '../../../../../assets/resources/illustrations/laboratorio.svg?url';
+import recentPatientsIllustration from '../../../../../assets/resources/illustrations/pacientes-recientes.svg?url';
 import patientRegistrationIllustration from '../../../../../assets/resources/illustrations/registrar-paciente.svg?url';
 import styles from './peru-home-actions.scss';
 
@@ -57,7 +58,7 @@ const actions = [
     key: 'recentPatients',
     descriptionKey: 'recentPatientsDescription',
     href: '/recent-patients',
-    illustrationSrc: patientSearchIllustration,
+    illustrationSrc: recentPatientsIllustration,
     privilege: [patientSearchPrivilege, 'app:hoja.clinica'],
     toneClass: 'admissionAction',
   },
@@ -111,10 +112,6 @@ const actions = [
   },
 ] satisfies Array<Action>;
 
-const ActionIllustration: React.FC<{ illustrationSrc: string }> = ({ illustrationSrc }) => (
-  <img className={styles.actionIllustration} src={illustrationSrc} alt="" loading="lazy" />
-);
-
 function RecentPatientsEnabled({ children }: PropsWithChildren) {
   const config = useConfig<{ search?: { showRecentlySearchedPatients?: boolean } }>({
     externalModuleName: '@sihsalus/esm-patient-search-app',
@@ -132,14 +129,10 @@ const PeruHomeActions: React.FC = () => {
       {actions.map(({ key, descriptionKey, href, illustrationSrc, privilege, toneClass }) => {
         const link = (
           <ConfigurableLink className={`${styles.actionLink} ${styles[toneClass]}`} to={`${spaBase}${href}`}>
-            <span className={styles.actionHeader}>
-              <span className={styles.actionText}>
-                <strong>{t(key)}</strong>
-                <span>{t(descriptionKey)}</span>
-              </span>
-            </span>
-            <span className={styles.illustrationArea} aria-hidden="true">
-              <ActionIllustration illustrationSrc={illustrationSrc} />
+            <img className={styles.actionIllustration} src={illustrationSrc} alt="" />
+            <span className={styles.actionText}>
+              <strong>{t(key)}</strong>
+              <span>{t(descriptionKey)}</span>
             </span>
           </ConfigurableLink>
         );

@@ -1,4 +1,4 @@
-import { Type, validators } from '@openmrs/esm-framework';
+import { Type, validator, validators } from '@openmrs/esm-framework';
 
 export const configSchema = {
   leftNavMode: {
@@ -26,67 +26,92 @@ export const configSchema = {
     _elements: {
       label: {
         _type: Type.String,
-        _description: 'Name of the site, shown as the link text.',
+        _description: 'Name of the site, shown as the link text. Keep it short: the links are compact.',
       },
       description: {
         _type: Type.String,
-        _description: 'One short line telling the clinician what the site is for.',
+        _description:
+          'A few words telling the clinician what the site is for. Say so here when the site is not in Spanish.',
       },
       url: {
         _type: Type.String,
         _description: 'Absolute https:// address. Relative paths would resolve inside SIH Salus.',
+        _validators: [
+          validator(
+            (url) => typeof url === 'string' && url.startsWith('https://'),
+            'must be an absolute https:// address',
+          ),
+        ],
+      },
+      icon: {
+        _type: Type.String,
+        _description:
+          'Icon shown before the name, from the OpenMRS icon library. For example, "omrs-icon-medication". A plain link icon is used when it is empty or does not exist.',
+        _default: '',
       },
     },
+    // Opened one by one on 2026-12-23. gob.pe finds a collection by its number alone, so a wrong
+    // number quietly opens another institution's page: check where an address lands.
     _default: [
       {
-        label: 'DIGEMID — Observatorio de precios',
-        description: 'Precios de medicamentos en farmacias del país',
-        url: 'https://opm.digemid.minsa.gob.pe/',
+        label: 'Precios de medicamentos',
+        description: 'Observatorio de DIGEMID',
+        url: 'https://opm-digemid.minsa.gob.pe/',
+        icon: 'omrs-icon-money',
       },
       {
         label: 'DIGEMID',
-        description: 'Petitorio nacional y registro sanitario de medicamentos',
+        description: 'Petitorio y registros',
         url: 'https://www.digemid.minsa.gob.pe/',
+        icon: 'omrs-icon-medication',
       },
       {
-        label: 'Normas técnicas MINSA',
-        description: 'Documentos normativos de salud vigentes',
-        url: 'https://www.gob.pe/institucion/minsa/colecciones/1489-documentos-normativos-de-salud',
+        label: 'Normas técnicas',
+        description: 'Ministerio de Salud',
+        url: 'https://www.gob.pe/institucion/minsa/normas-legales?filter%5Bterms%5D=norma+t%C3%A9cnica+de+salud&filter%5Border%5D=publication_desc',
+        icon: 'omrs-icon-document',
       },
       {
-        label: 'Seguro Integral de Salud',
-        description: 'Trámites y cobertura del SIS',
+        label: 'SIS',
+        description: 'Trámites y cobertura',
         url: 'https://www.gob.pe/sis',
+        icon: 'omrs-icon-pedestrian-family',
       },
       {
         label: 'MDCalc',
-        description: 'Calculadoras y scores clínicos',
+        description: 'Calculadoras, en inglés',
         url: 'https://www.mdcalc.com/',
+        icon: 'omrs-icon-calculator',
       },
       {
-        label: 'Calculadora de TFG',
-        description: 'Tasa de filtración glomerular (CKD-EPI)',
-        url: 'https://www.kidney.org/professionals/gfr_calculator',
+        label: 'Filtración glomerular',
+        description: 'Calculadora CKD-EPI',
+        url: 'https://www.kidney.org/es/profesionales/calculadora-tfg',
+        icon: 'omrs-icon-chemistry',
       },
       {
-        label: 'CIE-10 (OMS)',
-        description: 'Clasificación internacional de enfermedades, 10.ª revisión',
+        label: 'CIE-10',
+        description: 'OMS, en inglés',
         url: 'https://icd.who.int/browse10/2019/en',
+        icon: 'omrs-icon-table-of-contents',
       },
       {
-        label: 'CIE-11 en español',
-        description: 'Clasificación internacional de enfermedades, 11.ª revisión',
-        url: 'https://icd.who.int/browse/2024-01/mms/es',
+        label: 'CIE-11',
+        description: 'OMS, en español',
+        url: 'https://icd.who.int/browse/latest-release/mms/es',
+        icon: 'omrs-icon-tree-view--alt',
       },
       {
-        label: 'Patrones de crecimiento OMS',
-        description: 'Tablas y estándares de crecimiento infantil',
+        label: 'Patrones de crecimiento',
+        description: 'Tablas OMS, en inglés',
         url: 'https://www.who.int/tools/child-growth-standards/standards',
+        icon: 'omrs-icon-chart-average',
       },
       {
-        label: 'OPS/OMS',
-        description: 'Guías y temas de salud de la Organización Panamericana',
+        label: 'OPS',
+        description: 'Temas y guías de salud',
         url: 'https://www.paho.org/es/temas',
+        icon: 'omrs-icon-earth',
       },
     ],
   },
@@ -96,6 +121,7 @@ export interface ReferenceLink {
   label: string;
   description?: string;
   url: string;
+  icon?: string;
 }
 
 export interface HomeConfig {

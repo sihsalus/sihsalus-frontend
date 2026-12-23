@@ -271,7 +271,6 @@
   "patientDoubleBooking": "Patient already booked for an appointment at this time",
   "patientIdentifiers": "Patient identifiers",
   "patientName": "Patient name",
-  "patients": "Patients",
   "patientVitalStatusCheckFailed": "The patient's current vital status could not be verified. Try again before scheduling.",
   "period": "Period",
   "phoneNumber": "Phone number",

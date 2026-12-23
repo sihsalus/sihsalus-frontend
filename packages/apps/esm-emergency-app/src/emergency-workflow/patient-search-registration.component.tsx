@@ -37,24 +37,26 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
 import type { Config } from '../config-schema';
-import { generateIdentifier, saveEmergencyPatient } from '../resources/patient-registration.resource';
+import {
+  generateIdentifier,
+  saveEmergencyPatient,
+  saveEmergencyResponsiblePerson,
+} from '../resources/patient-registration.resource';
 import { EmergencyNationalityField } from './components/emergency-nationality-field.component';
 import InitialPrioritySelector, { type InitialPriority } from './components/initial-priority-selector.component';
 import { getEmergencyIdentityDocumentTypes } from './emergency-identity-documents';
+import { communicationConditions, getResponsibleType, responsibleTypes } from './emergency-intake-concepts';
+import { buildEmergencyResponsiblePerson, describeEmergencyResponsiblePerson } from './emergency-responsible-person';
 import { useInsuranceTypeConceptAnswers } from './insurance-type.resource';
 import { getAutomaticNationalityUpdate, isCompletedPeruDni } from './patient-nationality';
 import { useNationalityConceptAnswers } from './patient-nationality.resource';
 import { buildEmergencyPatientAttributes } from './patient-registration-attributes';
 import styles from './patient-search-registration.component.scss';
 import {
-  communicationConditionLabels,
-  communicationConditionOptions,
   identificationStatusLabels,
   identificationStatusOptions,
   type QuickRegistrationFormData,
   quickRegistrationSchema,
-  responsibleTypeLabels,
-  responsibleTypeOptions,
 } from './patient-search-registration.validation';
 import type { SearchedPatient } from './types';
 import { usePatientSearch } from './usePatientSearch';
@@ -67,7 +69,31 @@ interface PatientSearchRegistrationProps {
   ) => Promise<void> | void;
 }
 
+type RegistrationFormValues = z.input<typeof quickRegistrationSchema>;
+
 const ageInputConstraints = { integer: true, max: MAX_PATIENT_AGE_YEARS, min: 0, nonNegative: true };
+
+function getDefaultRegistrationValues(identifierType: string, isUnknown = false): Partial<RegistrationFormValues> {
+  const name = isUnknown ? 'DESCONOCIDO' : '';
+
+  return {
+    isUnknown,
+    givenName: name,
+    familyName: name,
+    familyName2: '',
+    identifierType,
+    identifier: '',
+    nationality: '',
+    arrivalDateTime: dayjs().format('YYYY-MM-DDTHH:mm'),
+    communicationCondition: isUnknown ? '' : 'communicates',
+    identificationStatus: isUnknown ? 'pending' : 'confirmed',
+    responsibleType: '',
+    // Nobody knows where an unidentified patient lives.
+    district: isUnknown ? '' : 'NAPO',
+    village: isUnknown ? '' : 'SANTA CLOTILDE',
+    address: '',
+  };
+}
 
 interface RegistrationSubmitError {
   status?: number;
@@ -92,19 +118,6 @@ function isSessionExpired(error: unknown): boolean {
   return (
     status === 401 || status === 403 || lowerCaseMessage.includes('session') || lowerCaseMessage.includes('expired')
   );
-}
-
-function formatGenderLabel(gender?: string) {
-  switch (gender) {
-    case 'M':
-      return 'M';
-    case 'F':
-      return 'F';
-    case 'U':
-      return 'No determinado';
-    default:
-      return '';
-  }
 }
 
 function preventInvalidAgeKey(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -186,25 +199,19 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
     register,
     handleSubmit,
     formState: { errors },
+    getValues,
     reset,
     setValue,
     control,
     watch,
-  } = useForm<z.input<typeof quickRegistrationSchema>, unknown, QuickRegistrationFormData>({
+  } = useForm<RegistrationFormValues, unknown, QuickRegistrationFormData>({
     resolver: zodResolver(quickRegistrationSchema),
-    defaultValues: {
-      isUnknown: false,
-      identifierType: config.patientRegistration.defaultIdentifierTypeUuid,
-      nationality: '',
-      arrivalDateTime: dayjs().format('YYYY-MM-DDTHH:mm'),
-      communicationCondition: 'communicates',
-      identificationStatus: 'confirmed',
-      responsibleType: '',
-      district: 'NAPO',
-      village: 'SANTA CLOTILDE',
-      address: '',
-    },
+    defaultValues: getDefaultRegistrationValues(config.patientRegistration.defaultIdentifierTypeUuid),
   });
+  /** What was typed in the other mode, so choosing the wrong answer does not lose it. */
+  const hiddenValues = useRef<Partial<RegistrationFormValues> | null>(null);
+  const selectedResponsibleType = getResponsibleType(watch('responsibleType'));
+  const hasResponsiblePerson = !selectedResponsibleType || !!selectedResponsibleType.relationshipTypeUuid;
   const selectedIdentifierType = watch('identifierType');
   const identifierValue = watch('identifier');
   const nationalityValue = watch('nationality');
@@ -293,21 +300,8 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
       setRegisteredPatient(null);
       setShowRegistrationForm(true);
       setIsPatientUnknown(unknownPatient);
-      reset({
-        isUnknown: unknownPatient,
-        givenName: unknownPatient ? 'DESCONOCIDO' : '',
-        familyName: unknownPatient ? 'DESCONOCIDO' : '',
-        familyName2: '',
-        identifierType: config.patientRegistration.defaultIdentifierTypeUuid,
-        nationality: '',
-        arrivalDateTime: dayjs().format('YYYY-MM-DDTHH:mm'),
-        communicationCondition: unknownPatient ? '' : 'communicates',
-        identificationStatus: unknownPatient ? 'pending' : 'confirmed',
-        responsibleType: '',
-        district: 'NAPO',
-        village: 'SANTA CLOTILDE',
-        address: '',
-      });
+      hiddenValues.current = null;
+      reset(getDefaultRegistrationValues(config.patientRegistration.defaultIdentifierTypeUuid, unknownPatient));
     },
     [config.patientRegistration.defaultIdentifierTypeUuid, reset],
   );
@@ -327,28 +321,28 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
 
   // Unknown patient toggle
   const handleUnknownPatientToggle = useCallback(
-    (e: { name: string }) => {
-      if (e.name === 'known') {
-        setIsPatientUnknown(false);
-        setValue('isUnknown', false);
-        setValue('givenName', '');
-        setValue('familyName', '');
-        setValue('familyName2', '');
-        setValue('communicationCondition', 'communicates');
-        setValue('identificationStatus', 'confirmed');
-      } else {
-        nationalityWasAutoAssigned.current = false;
-        setIsPatientUnknown(true);
-        setValue('isUnknown', true);
-        setValue('givenName', 'DESCONOCIDO');
-        setValue('familyName', 'DESCONOCIDO');
-        setValue('familyName2', '');
-        setValue('nationality', '', { shouldDirty: true, shouldValidate: true });
-        setValue('communicationCondition', '');
-        setValue('identificationStatus', 'pending');
-      }
+    (event: { name: string }) => {
+      const isUnknown = event.name === 'unknown';
+      const currentValues = getValues();
+      const { administrativeNotes, arrivalDateTime, companionAge, companionName, gender, responsibleType } =
+        currentValues;
+
+      // A field that is no longer shown must not reach the server: each mode keeps its own values.
+      reset({
+        ...(hiddenValues.current ??
+          getDefaultRegistrationValues(config.patientRegistration.defaultIdentifierTypeUuid, isUnknown)),
+        administrativeNotes,
+        arrivalDateTime,
+        companionAge,
+        companionName,
+        gender,
+        responsibleType,
+      });
+      hiddenValues.current = nationalityWasAutoAssigned.current ? { ...currentValues, nationality: '' } : currentValues;
+      nationalityWasAutoAssigned.current = false;
+      setIsPatientUnknown(isUnknown);
     },
-    [setValue],
+    [config.patientRegistration.defaultIdentifierTypeUuid, getValues, reset],
   );
 
   const onSubmitRegistration = useCallback(
@@ -428,7 +422,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
           gender: data.gender,
           birthdateEstimated,
           attributes,
-          addresses: [addressObj],
+          ...(data.isUnknown ? {} : { addresses: [addressObj] }),
           dead: false,
         };
         if (calculatedBirthdate) {
@@ -443,6 +437,28 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         // 7. Crear paciente en el backend
         const response = await saveEmergencyPatient(patientPayload);
         const savedPatient = response.data;
+
+        // 7.5. Vincular a quien acompaña o representa al paciente. Un fallo aquí no detiene la
+        // atención: el dato pasa a las observaciones de la visita para que no se pierda.
+        let { administrativeNotes } = data;
+        const responsiblePerson = buildEmergencyResponsiblePerson(data);
+        if (responsiblePerson) {
+          try {
+            await saveEmergencyResponsiblePerson(savedPatient.uuid, responsiblePerson);
+          } catch {
+            administrativeNotes = [administrativeNotes, describeEmergencyResponsiblePerson(data)]
+              .filter(Boolean)
+              .join('\n');
+            showSnackbar({
+              title: t('responsiblePersonNotSaved', 'No se pudo registrar al responsable'),
+              subtitle: t(
+                'responsiblePersonKeptInNotes',
+                'Quedará en las observaciones de la visita. Regístrelo después en los datos del paciente.',
+              ),
+              kind: 'warning',
+            });
+          }
+        }
 
         const savedPatientIdentifiers = Array.isArray(savedPatient.identifiers)
           ? savedPatient.identifiers
@@ -493,8 +509,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
             identificationStatus: data.identificationStatus,
             responsibleType: data.responsibleType,
             companionName: data.companionName,
-            companionRelationship: data.companionRelationship,
-            administrativeNotes: data.administrativeNotes,
+            administrativeNotes,
           },
         };
 
@@ -538,6 +553,11 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
     }
   }, [readyPatient, initialPriority, onPatientQueued]);
 
+  const genderLabels: Record<string, string> = {
+    M: t('male', 'Masculino'),
+    F: t('female', 'Femenino'),
+    U: t('undetermined', 'No determinado'),
+  };
   const maximumBirthdate = new Date();
   const oldestAllowedBirthdate = getOldestAllowedPatientBirthdate(getLocalCalendarDate(maximumBirthdate));
   const minimumBirthdate = oldestAllowedBirthdate
@@ -598,44 +618,42 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                 <p className={styles.resultsCount}>
                   {t('resultsFound', '{{count}} resultado(s)', { count: totalResults })}
                 </p>
-                <Stack gap={3}>
+                <Stack as="ul" gap={3} className={styles.patientResults}>
                   {searchResults.map((patient) => {
                     const preferredIdentifier = getPreferredIdentifier(patient.identifiers ?? []);
 
                     return (
-                      <Layer key={patient.uuid}>
-                        <Tile className={styles.patientResultTile} onClick={() => handleSelectPatient(patient)}>
-                          <div className={styles.patientResult}>
-                            <User size={24} className={styles.patientIcon} />
-                            <div className={styles.patientResultInfo}>
-                              <p className={styles.patientResultName}>
-                                {patient.person?.personName?.display || patient.display}
-                              </p>
-                              <div className={styles.patientResultMeta}>
-                                <span>{patient.person?.birthdate ? (age(patient.person.birthdate) ?? '?') : '?'}</span>
-                                <span className={styles.separator}>|</span>
-                                <span>{formatGenderLabel(patient.person?.gender) || t('unknown', 'Desconocido')}</span>
-                                {preferredIdentifier && (
-                                  <>
-                                    <span className={styles.separator}>|</span>
-                                    <span>
-                                      {preferredIdentifier.identifierType?.display}: {preferredIdentifier.identifier}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </Tile>
-                      </Layer>
+                      <li key={patient.uuid}>
+                        <button
+                          type="button"
+                          className={styles.patientResult}
+                          onClick={() => handleSelectPatient(patient)}
+                        >
+                          <User size={24} className={styles.patientIcon} />
+                          <span className={styles.patientResultInfo}>
+                            <span className={styles.patientResultName}>
+                              {patient.person?.personName?.display || patient.display}
+                            </span>
+                            <span className={styles.patientResultMeta}>
+                              <span>{patient.person?.birthdate ? (age(patient.person.birthdate) ?? '?') : '?'}</span>
+                              <span>{genderLabels[patient.person?.gender ?? ''] ?? t('unknown', 'Desconocido')}</span>
+                              {preferredIdentifier && (
+                                <span>
+                                  {preferredIdentifier.identifierType?.display}: {preferredIdentifier.identifier}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
                     );
                   })}
-                  {hasMore && (
-                    <div className={styles.loadingIcon} ref={loadingIconRef}>
-                      <Loading withOverlay={false} small />
-                    </div>
-                  )}
                 </Stack>
+                {hasMore && (
+                  <div className={styles.loadingIcon} ref={loadingIconRef}>
+                    <Loading withOverlay={false} small />
+                  </div>
+                )}
               </div>
             )}
 
@@ -691,7 +709,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                       <Stack gap={4}>
                         {/* Unknown patient toggle */}
                         <div className={styles.unknownPatientSection}>
-                          <span className={styles.label01}>{t('nameKnown', 'Nombre conocido?')}</span>
+                          <span className={styles.label01}>{t('nameKnown', '¿Se conoce el nombre?')}</span>
                           <ContentSwitcher
                             size="sm"
                             className={styles.contentSwitcher}
@@ -763,12 +781,8 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                                 onChange={(e) => field.onChange(e.target.value)}
                               >
                                 <SelectItem value="" text={t('select', 'Seleccionar')} />
-                                {communicationConditionOptions.map((option) => (
-                                  <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                    text={communicationConditionLabels[option.value]}
-                                  />
+                                {communicationConditions.map((option) => (
+                                  <SelectItem key={option.value} value={option.value} text={option.label} />
                                 ))}
                               </Select>
                             )}
@@ -851,8 +865,8 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                                     onChange={(e) => field.onChange(e.target.value)}
                                   >
                                     <SelectItem value="" text="..." />
-                                    <SelectItem value="M" text="M" />
-                                    <SelectItem value="F" text="F" />
+                                    <SelectItem value="M" text={t('male', 'Masculino')} />
+                                    <SelectItem value="F" text={t('female', 'Femenino')} />
                                     <SelectItem value="U" text={t('undetermined', 'No determinado')} />
                                   </Select>
                                 )}
@@ -924,8 +938,8 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                                   onChange={(e) => field.onChange(e.target.value)}
                                 >
                                   <SelectItem value="" text="..." />
-                                  <SelectItem value="M" text="M" />
-                                  <SelectItem value="F" text="F" />
+                                  <SelectItem value="M" text={t('male', 'Masculino')} />
+                                  <SelectItem value="F" text={t('female', 'Femenino')} />
                                   <SelectItem value="U" text={t('undetermined', 'No determinado')} />
                                 </Select>
                               )}
@@ -1043,48 +1057,39 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                                 onChange={(e) => field.onChange(e.target.value)}
                               >
                                 <SelectItem value="" text={t('select', 'Seleccionar')} />
-                                {responsibleTypeOptions.map((option) => (
-                                  <SelectItem
-                                    key={option.value}
-                                    value={option.value}
-                                    text={responsibleTypeLabels[option.value]}
-                                  />
+                                {responsibleTypes.map((option) => (
+                                  <SelectItem key={option.value} value={option.value} text={option.label} />
                                 ))}
                               </Select>
                             )}
                           />
-                          <TextInput
-                            id="companionName"
-                            labelText={t('companionName', 'Nombre completo') + (isPatientUnknown ? ' *' : '')}
-                            placeholder={t('enterCompanionName', 'Nombre del acompañante')}
-                            invalid={!!errors.companionName}
-                            invalidText={errors.companionName?.message}
-                            disabled={isRegistering}
-                            {...register('companionName')}
-                          />
-                          <div className={styles.fieldRow}>
-                            <TextInput
-                              id="companionAge"
-                              type="number"
-                              labelText={t('companionAge', 'Edad')}
-                              placeholder={t('enterCompanionAge', 'Años')}
-                              disabled={isRegistering}
-                              invalid={!!errors.companionAge}
-                              invalidText={errors.companionAge?.message}
-                              onKeyDown={preventInvalidAgeKey}
-                              onPaste={preventInvalidAgePaste}
-                              min={ageInputConstraints.min}
-                              max={ageInputConstraints.max}
-                              {...register('companionAge')}
-                            />
-                            <TextInput
-                              id="companionRelationship"
-                              labelText={t('companionRelationship', 'Parentesco o vínculo')}
-                              placeholder={t('enterRelationship', 'Ej: Padre, Madre, PNP, SAMU')}
-                              disabled={isRegistering}
-                              {...register('companionRelationship')}
-                            />
-                          </div>
+                          {hasResponsiblePerson && (
+                            <div className={styles.fieldRow}>
+                              <TextInput
+                                id="companionName"
+                                labelText={t('companionName', 'Nombre completo') + (isPatientUnknown ? ' *' : '')}
+                                placeholder={t('enterCompanionName', 'Nombre del acompañante')}
+                                invalid={!!errors.companionName}
+                                invalidText={errors.companionName?.message}
+                                disabled={isRegistering}
+                                {...register('companionName')}
+                              />
+                              <TextInput
+                                id="companionAge"
+                                type="number"
+                                labelText={t('companionAge', 'Edad')}
+                                placeholder={t('enterCompanionAge', 'Años')}
+                                disabled={isRegistering}
+                                invalid={!!errors.companionAge}
+                                invalidText={errors.companionAge?.message}
+                                onKeyDown={preventInvalidAgeKey}
+                                onPaste={preventInvalidAgePaste}
+                                min={ageInputConstraints.min}
+                                max={ageInputConstraints.max}
+                                {...register('companionAge')}
+                              />
+                            </div>
+                          )}
                         </fieldset>
 
                         <div className={styles.formActions}>
@@ -1132,18 +1137,12 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
                     <div className={styles.patientResultMeta}>
                       {readyPatient.person?.birthdate && <span>{age(readyPatient.person.birthdate)}</span>}
                       {readyPatient.person?.gender && (
-                        <>
-                          <span className={styles.separator}>|</span>
-                          <span>{formatGenderLabel(readyPatient.person.gender) || t('unknown', 'Desconocido')}</span>
-                        </>
+                        <span>{genderLabels[readyPatient.person.gender] ?? t('unknown', 'Desconocido')}</span>
                       )}
                       {readyPatient.identifiers?.[0] && (
-                        <>
-                          <span className={styles.separator}>|</span>
-                          <Tag type="blue" size="sm">
-                            {readyPatient.identifiers[0].identifier}
-                          </Tag>
-                        </>
+                        <Tag type="blue" size="sm">
+                          {readyPatient.identifiers[0].identifier}
+                        </Tag>
                       )}
                     </div>
                   </div>

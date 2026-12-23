@@ -21,6 +21,18 @@
       "privileges": "app:hoja.clinica.alergias"
     },
     {
+      "name": "allergies-overview-widget",
+      "component": "allergiesOverview",
+      "slot": "patient-chart-summary-dashboard-slot",
+      "privileges": "app:hoja.clinica.alergias",
+      "order": 0,
+      "meta": {
+        "fullWidth": true
+      },
+      "online": true,
+      "offline": true
+    },
+    {
       "name": "allergies-details-widget",
       "component": "allergiesDetailedSummary",
       "slot": "patient-chart-allergies-dashboard-slot",

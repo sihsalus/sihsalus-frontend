@@ -3,6 +3,7 @@
   "allergen": "Allergen",
   "allergenRequired": "Allergen is required",
   "allergies": "Allergies",
+  "allergiesNotLoaded": "Could not be loaded. Confirm with the patient before continuing",
   "Allergies": "Allergies",
   "allergyDeleted": "Allergy deleted",
   "allergyIntolerances": "allergy intolerances",

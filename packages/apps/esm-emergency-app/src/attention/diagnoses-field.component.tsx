@@ -89,7 +89,7 @@ const DiagnosesField: React.FC<DiagnosesFieldProps> = ({ isLocked, isRequired })
             if (event.key === 'Enter') event.preventDefault();
           }}
           readOnly={isLocked}
-          ref={(element) => {
+          ref={(element: HTMLInputElement | null) => {
             searchRef.current = element;
             field.ref(element);
           }}

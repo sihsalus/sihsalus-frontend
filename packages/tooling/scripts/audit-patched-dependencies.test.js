@@ -1,7 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const {
-  acceptedRisks,
   evaluateAuditReport,
   validatePatchInstallation,
 } = require("./audit-patched-dependencies");
@@ -80,22 +79,33 @@ test("audit fails closed for malformed output and command errors", () => {
   assert.throws(() => evaluateAuditReport(braces, 1, "network error"));
 });
 
-const tar = (ghsa, version = "7.5.24") =>
-  finding("tar", 1, `https://github.com/advisories/${ghsa}`, version);
+const risks = {
+  sample: {
+    version: "1.2.3",
+    until: "2027-02-01",
+    advisories: ["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"],
+  },
+};
+const sample = (ghsa, version = "1.2.3", site = "https://github.com/advisories") =>
+  finding("sample", 1, `${site}/${ghsa}`, version);
 const before = new Date("2026-12-03T00:00:00Z");
+const evaluate = (report, today = before) =>
+  evaluateAuditReport(report, 1, "", today, risks);
 
 test("audit accepts only the listed advisories of an accepted risk, at its version", () => {
-  const listed = acceptedRisks.tar.advisories.map((ghsa) => tar(ghsa)).join("\n");
-  assert.deepEqual(evaluateAuditReport(listed, 1, "", before), ["tar"]);
-  assert.deepEqual(evaluateAuditReport(`${braces}\n${listed}`, 1, "", before), ["braces", "tar"]);
-  assert.throws(() => evaluateAuditReport(tar("GHSA-0000-0000-0000"), 1, "", before), /Unreviewed tar advisory/);
-  assert.throws(() => evaluateAuditReport(tar("GHSA-25mm-r35j-6hgm", "7.5.22"), 1, "", before));
-  assert.throws(() =>
-    evaluateAuditReport(finding("tar", 1, "https://example.test/GHSA-25mm-r35j-6hgm", "7.5.24"), 1, "", before),
-  );
+  const listed = risks.sample.advisories.map((ghsa) => sample(ghsa)).join("\n");
+  assert.deepEqual(evaluate(listed), ["sample"]);
+  assert.deepEqual(evaluate(`${braces}\n${listed}`), ["braces", "sample"]);
+  assert.throws(() => evaluate(sample("GHSA-0000-0000-0000")), /Unreviewed sample advisory/);
+  assert.throws(() => evaluate(sample("GHSA-aaaa-aaaa-aaaa", "1.2.2")));
+  assert.throws(() => evaluate(sample("GHSA-aaaa-aaaa-aaaa", "1.2.3", "https://example.test")));
 });
 
 test("an accepted risk fails again on the day it ends", () => {
-  const until = new Date(`${acceptedRisks.tar.until}T00:00:00Z`);
-  assert.throws(() => evaluateAuditReport(tar("GHSA-25mm-r35j-6hgm"), 1, "", until), /expired/);
+  const until = new Date(`${risks.sample.until}T00:00:00Z`);
+  assert.throws(() => evaluate(sample("GHSA-aaaa-aaaa-aaaa"), until), /expired/);
+});
+
+test("a finding outside the accepted risks fails", () => {
+  assert.throws(() => evaluateAuditReport(sample("GHSA-aaaa-aaaa-aaaa"), 1, "", before), /Unreviewed audit finding/);
 });

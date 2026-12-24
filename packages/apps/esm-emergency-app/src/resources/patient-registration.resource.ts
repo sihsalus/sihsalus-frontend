@@ -64,17 +64,28 @@ const newPatientRepresentation =
   'custom:(uuid,display,identifiers:(uuid,identifier,identifierType:(uuid,display)),person:(display))';
 
 /**
- * Creates a new patient in OpenMRS via POST /ws/rest/v1/patient.
+ * Creates a new patient in OpenMRS via POST /ws/rest/v1/patient and reads it again: the server
+ * answers a new patient without its numbers, whatever representation is asked for.
  *
  * @param patient - Patient payload with person demographics and identifiers
- * @returns Promise with the created patient data (uuid, display, identifiers and the name of the person)
+ * @returns Promise with the created patient (uuid, display, identifiers and the name of the person)
  */
-export function saveEmergencyPatient(patient: EmergencyPatientPayload) {
-  return openmrsFetch<SearchedPatient>(`${restBaseUrl}/patient?v=${newPatientRepresentation}`, {
+export async function saveEmergencyPatient(patient: EmergencyPatientPayload): Promise<SearchedPatient> {
+  const { data: created } = await openmrsFetch<SearchedPatient>(`${restBaseUrl}/patient`, {
     headers: { 'Content-Type': 'application/json' },
     method: 'POST',
     body: patient,
   });
+
+  try {
+    const { data } = await openmrsFetch<SearchedPatient>(
+      `${restBaseUrl}/patient/${created.uuid}?v=${newPatientRepresentation}`,
+    );
+    return data;
+  } catch {
+    // The patient is registered: only the numbers will be missing from the summary.
+    return { ...created, identifiers: [] };
+  }
 }
 
 /**

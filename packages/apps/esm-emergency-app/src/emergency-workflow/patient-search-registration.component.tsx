@@ -421,8 +421,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         };
 
         // 7. Crear paciente en el backend
-        const response = await saveEmergencyPatient(patientPayload);
-        const savedPatient = response.data;
+        const savedPatient = await saveEmergencyPatient(patientPayload);
 
         // 7.5. Vincular a quien acompaña o representa al paciente. Si el perfil no puede hacerlo o el
         // servidor falla, la atención sigue y el dato pasa a las observaciones de la visita.

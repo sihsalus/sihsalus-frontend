@@ -5,7 +5,7 @@ import type { Config } from '../config-schema';
 import type { EmergencyQueueEntry } from '../resources/emergency.resource';
 import { getAssignedPriority, getPriorityConfigByLevel } from '../utils/priority-helpers';
 
-/** The name and the color of a patient's priority: from I to IV or, before triage, how they arrived. */
+/** The name and the color of a patient's priority: from I to IV or, before triage, only whether it is an emergency. */
 export function usePriorityDisplay() {
   const { t } = useTranslation();
   const config = useConfig<Config>();
@@ -16,14 +16,10 @@ export function usePriorityDisplay() {
       const priority = level && getPriorityConfigByLevel(level, config.priorityConfigs);
       if (priority) return { color: priority.color, label: priority.label };
 
-      switch (patient.priority?.uuid) {
-        case config.concepts.emergencyConceptUuid:
-          return { color: 'red', label: t('emergency', 'Emergencia') };
-        case config.concepts.urgencyConceptUuid:
-          return { color: 'green', label: t('urgency', 'Urgencia') };
-        default:
-          return { color: 'gray', label: patient.priority?.display || t('unknownPriority', 'Sin prioridad') };
-      }
+      // The other names of the queues, such as "No Urgente", would read as the result of a triage nobody did.
+      return patient.priority?.uuid === config.concepts.emergencyConceptUuid
+        ? { color: 'red', label: t('emergency', 'Emergencia') }
+        : { color: 'gray', label: t('priorityPending', 'Por asignar') };
     },
     [config, t],
   );

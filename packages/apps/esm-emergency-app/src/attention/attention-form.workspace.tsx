@@ -385,7 +385,7 @@ const AttentionForm: React.FC<AttentionFormProps> = ({
             {provider && !attempt && (
               <p className={styles.author}>
                 {t('noteAuthor', 'Se guardará a nombre de {{name}}.', {
-                  name: session.user?.person?.display ?? provider.identifier,
+                  name: (session.user?.person?.display ?? provider.identifier).trim(),
                   interpolation: { escapeValue: false },
                 })}
               </p>

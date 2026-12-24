@@ -1,4 +1,5 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import type { SearchedPatient } from '../emergency-workflow/types';
 
 /**
  * Payload structure for creating a patient via the quick emergency registration form.
@@ -58,14 +59,18 @@ export function generateIdentifier(sourceUuid: string) {
   });
 }
 
+/** The name and the numbers of a new patient, as the search and the list of emergency receive them. */
+const newPatientRepresentation =
+  'custom:(uuid,display,identifiers:(uuid,identifier,identifierType:(uuid,display)),person:(display))';
+
 /**
  * Creates a new patient in OpenMRS via POST /ws/rest/v1/patient.
  *
  * @param patient - Patient payload with person demographics and identifiers
- * @returns Promise with the created patient data (uuid, display, identifiers)
+ * @returns Promise with the created patient data (uuid, display, identifiers and the name of the person)
  */
 export function saveEmergencyPatient(patient: EmergencyPatientPayload) {
-  return openmrsFetch(`${restBaseUrl}/patient`, {
+  return openmrsFetch<SearchedPatient>(`${restBaseUrl}/patient?v=${newPatientRepresentation}`, {
     headers: { 'Content-Type': 'application/json' },
     method: 'POST',
     body: patient,

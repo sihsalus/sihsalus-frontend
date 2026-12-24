@@ -144,6 +144,24 @@ describe('PatientSearchRegistration', () => {
     expect(person).not.toHaveProperty('addresses');
   }, 15_000);
 
+  it('names the new patient the way the list of emergency will', async () => {
+    mockSaveEmergencyPatient.mockResolvedValue({
+      data: {
+        uuid: 'patient-uuid',
+        display: '10045 - DESCONOCIDO (10045)',
+        identifiers: [{ identifier: '10045', identifierType: { uuid: 'number', display: 'N° Historia Clínica' } }],
+        person: { display: 'DESCONOCIDO (10045)' },
+      },
+    } as never);
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await registerUnidentifiedPatient(user);
+
+    expect(await screen.findByText('DESCONOCIDO (10045)')).toBeInTheDocument();
+    expect(screen.getByText(/N° Historia Clínica 10045$/)).toBeInTheDocument();
+  }, 15_000);
+
   async function expectResponsiblePersonInVisitNotes() {
     const onPatientQueued = vi.fn();
     const user = userEvent.setup({ delay: null });

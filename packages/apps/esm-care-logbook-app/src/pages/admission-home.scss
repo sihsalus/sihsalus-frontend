@@ -49,6 +49,7 @@
 
 .controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: layout.$spacing-05;
   margin-block-end: layout.$spacing-05;
 }
@@ -73,6 +74,7 @@
 
 .reportActions {
   display: flex;
+  flex-wrap: wrap;
   gap: layout.$spacing-03;
   // Aligns the buttons with the field, below its label.
   margin-block-start: layout.$spacing-06;

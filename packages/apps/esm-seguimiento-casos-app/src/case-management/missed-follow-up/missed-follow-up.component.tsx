@@ -105,7 +105,7 @@ const MissedFollowUp: React.FC<MissedFollowUpProps> = ({ patientUuid }) => {
   }
 
   return (
-    <>
+    <div>
       {canEdit && !form ? <MissingFormNotice /> : null}
       {encounters.length === 0 ? (
         <EmptyState
@@ -167,7 +167,7 @@ const MissedFollowUp: React.FC<MissedFollowUpProps> = ({ patientUuid }) => {
           />
         </div>
       )}
-    </>
+    </div>
   );
 };
 

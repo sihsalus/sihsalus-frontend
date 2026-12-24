@@ -132,7 +132,7 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
   };
 
   return (
-    <>
+    <div>
       {canEdit && formsForPatient.length === 0 ? <MissingFormNotice /> : null}
       <section aria-label={headerTitle} className={styles.card}>
         <CardHeader title={headerTitle}>
@@ -186,7 +186,7 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 };
 

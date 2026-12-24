@@ -1,4 +1,4 @@
-import { type DateValue } from '@internationalized/date';
+import { type Calendar, type DateValue } from '@internationalized/date';
 import classNames from 'classnames';
 import { forwardRef, useId, useMemo } from 'react';
 import {
@@ -36,6 +36,22 @@ export interface OpenmrsDateRangePickerProps
   size?: 'sm' | 'md' | 'lg';
   /** The value (controlled) */
   value?: [DateInputValue, DateInputValue];
+}
+
+/**
+ * The range as React Aria needs it. An empty one has to be `null`: with an object without dates, the picker forgets
+ * the first date as soon as it is complete, because the second one is still missing.
+ */
+function toDateRange(
+  range: [DateInputValue, DateInputValue] | undefined,
+  calendar: Calendar | undefined,
+): DateRange | null | undefined {
+  if (!range) {
+    return undefined;
+  }
+  const start = dateToInternationalizedDate(range[0], calendar, false);
+  const end = dateToInternationalizedDate(range[1], calendar, false);
+  return start || end ? { start: start!, end: end! } : null;
 }
 
 /**
@@ -77,25 +93,8 @@ export const OpenmrsDateRangePicker = /*#__PURE__*/ forwardRef<HTMLDivElement, O
       }
     }
 
-    const value = useMemo(() => {
-      if (rawValue) {
-        return {
-          start: dateToInternationalizedDate(rawValue[0], calendar, false)!,
-          end: dateToInternationalizedDate(rawValue[1], calendar, false)!,
-        };
-      }
-      return undefined;
-    }, [rawValue, calendar]);
-
-    const defaultValue = useMemo(() => {
-      if (rawDefaultValue) {
-        return {
-          start: dateToInternationalizedDate(rawDefaultValue[0], calendar, false)!,
-          end: dateToInternationalizedDate(rawDefaultValue[1], calendar, false)!,
-        };
-      }
-      return undefined;
-    }, [rawDefaultValue, calendar]);
+    const value = useMemo(() => toDateRange(rawValue, calendar), [rawValue, calendar]);
+    const defaultValue = useMemo(() => toDateRange(rawDefaultValue, calendar), [rawDefaultValue, calendar]);
 
     const minDate = useMemo(
       () => dateToInternationalizedDate(rawMinDate ?? DEFAULT_MIN_DATE_FLOOR, calendar, true),

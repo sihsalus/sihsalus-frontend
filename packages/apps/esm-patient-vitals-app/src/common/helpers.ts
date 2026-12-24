@@ -3,7 +3,13 @@ import dayjs from 'dayjs';
 import { type ConceptMetadata } from '../common';
 import { type BiometricsConfigObject } from '../config-schema';
 
-import type { FHIRInterpretation, ObservationInterpretation, ObsReferenceRanges } from './types';
+import type {
+  FHIRInterpretation,
+  LatestMeasurements,
+  ObservationInterpretation,
+  ObsReferenceRanges,
+  PatientVitalsAndBiometrics,
+} from './types';
 
 export function calculateBodyMassIndex(weight: number, height: number) {
   if (weight > 0 && height > 0) {
@@ -142,4 +148,67 @@ export function getReferenceRangesForConcept(
   }
 
   return conceptMetadata?.find((metadata) => metadata.uuid === conceptUuid);
+}
+
+type RecordKey = keyof PatientVitalsAndBiometrics;
+
+// Each entry comes from a single record: a blood pressure never mixes two readings.
+const measurements: Array<{ value: Array<RecordKey>; interpretation: Array<RecordKey> }> = [
+  {
+    value: ['systolic', 'diastolic'],
+    interpretation: [
+      'bloodPressureRenderInterpretation',
+      'systolicRenderInterpretation',
+      'diastolicRenderInterpretation',
+    ],
+  },
+  { value: ['pulse'], interpretation: ['pulseRenderInterpretation'] },
+  { value: ['respiratoryRate'], interpretation: ['respiratoryRateRenderInterpretation'] },
+  { value: ['spo2'], interpretation: ['spo2RenderInterpretation'] },
+  { value: ['temperature'], interpretation: ['temperatureRenderInterpretation'] },
+  { value: ['weight'], interpretation: ['weightRenderInterpretation'] },
+  { value: ['height'], interpretation: ['heightRenderInterpretation'] },
+  { value: ['bmi'], interpretation: ['bmiRenderInterpretation'] },
+  { value: ['muac'], interpretation: ['muacRenderInterpretation'] },
+  { value: ['abdominalCircumference'], interpretation: ['abdominalCircumferenceRenderInterpretation'] },
+];
+
+/**
+ * The latest value of each measurement among the records taken shortly before the latest one.
+ *
+ * Triage, a growth control and a consultation save separate records, so the latest record alone hides
+ * what a colleague measured minutes before. Older values are not current and stay out.
+ *
+ * @param records The records of the patient, latest first.
+ * @param currentHours How long a measurement counts as current.
+ */
+export function getLatestMeasurements(
+  records: Array<PatientVitalsAndBiometrics> | undefined,
+  currentHours: number,
+): LatestMeasurements | undefined {
+  const hasAny = (record: PatientVitalsAndBiometrics, keys: Array<RecordKey>) =>
+    keys.some((key) => record[key] != null);
+  const latest = records?.find((record) => measurements.some(({ value }) => hasAny(record, value)));
+  if (!latest) {
+    return undefined;
+  }
+
+  const current = records.filter((record) => dayjs(latest.date).diff(record.date, 'hour', true) < currentHours);
+  const values: Partial<PatientVitalsAndBiometrics> = {};
+  const recordedAt: LatestMeasurements['recordedAt'] = {};
+
+  for (const { value, interpretation } of measurements) {
+    const record = current.find((candidate) => hasAny(candidate, value));
+    if (!record) {
+      continue;
+    }
+    for (const key of [...value, ...interpretation]) {
+      Object.assign(values, { [key]: record[key] });
+    }
+    if (!dayjs(record.date).isSame(latest.date, 'minute')) {
+      recordedAt[value[0]] = record.date;
+    }
+  }
+
+  return { date: latest.date, values, recordedAt };
 }

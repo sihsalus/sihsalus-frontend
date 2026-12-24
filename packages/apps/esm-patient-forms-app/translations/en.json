@@ -2,6 +2,7 @@
   "allUnits": "All units",
   "clinicalForm": "Clinical Form",
   "clinicalForms": "Clinical forms",
+  "clinicalFormsShort": "Forms",
   "editForm": "Edit form",
   "filterByUnit": "Filter by unit",
   "formName": "Form Name (A-Z)",

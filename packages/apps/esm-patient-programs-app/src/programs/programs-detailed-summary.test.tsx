@@ -86,7 +86,7 @@ describe('ProgramsDetailedSummary', () => {
     await waitForLoadingToFinish();
 
     const row = screen.getByRole('row', { name: /HIV Care and Treatment/i });
-    expect(within(row).getByRole('link', { name: /go to/i })).toHaveAttribute(
+    expect(within(row).getByRole('link', { name: /HIV Care and Treatment/i })).toHaveAttribute(
       'href',
       `/openmrs/spa/patient/${mockPatient.id}/chart/${chartPath}`,
     );
@@ -138,7 +138,6 @@ describe('ProgramsDetailedSummary', () => {
     expect(screen.getByRole('columnheader', { name: /program name/i })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /date enrolled/i })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /status/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /go to/i })).toBeInTheDocument();
 
     const addButton = screen.getByRole('button', { name: /Add/ });
     expect(addButton).toBeInTheDocument();
@@ -146,7 +145,7 @@ describe('ProgramsDetailedSummary', () => {
     expect(row).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: expectedEnrollmentDate })).toBeInTheDocument();
     expect(within(row).getByRole('cell', { name: /active$/i })).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: /go to/i })).toHaveAttribute(
+    expect(within(row).getByRole('link', { name: /HIV Care and Treatment/i })).toHaveAttribute(
       'href',
       `/openmrs/spa/patient/${mockPatient.id}/chart/well-child-care-dashboard`,
     );

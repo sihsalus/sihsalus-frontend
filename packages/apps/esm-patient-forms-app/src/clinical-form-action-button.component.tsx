@@ -25,6 +25,7 @@ const ClinicalFormActionButton: React.FC<PatientChartWorkspaceActionButtonProps>
       <ActionMenuButton2
         icon={renderDocumentIcon}
         label={t('clinicalForms', 'Clinical forms')}
+        shortLabel={t('clinicalFormsShort', 'Forms')}
         workspaceToLaunch={{
           workspaceName: 'clinical-forms-workspace',
           workspaceProps: {},

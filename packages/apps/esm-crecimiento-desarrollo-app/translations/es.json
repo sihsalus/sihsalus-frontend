@@ -1,5 +1,6 @@
 {
   "childImmunizationSchedule": "Calendario de vacunación del niño",
+  "credFormsShort": "CRED",
   "requiredFieldsHint": "Los campos marcados con * son obligatorios.",
   "chartExportCSV": "Exportar como CSV",
   "chartExportPNG": "Exportar como PNG",
@@ -243,7 +244,7 @@
   "credFormNotAvailableSubtitle": "El formulario de crecimiento y desarrollo no está disponible. Solicite al administrador que revise su publicación y configuración.",
   "credFormNotConfigured": "Formulario de crecimiento y desarrollo no configurado",
   "credFormNotConfiguredSubtitle": "No hay un formulario configurado para esta sección. Contacte al administrador.",
-  "credForms": "Formularios de crecimiento y desarrollo",
+  "credForms": "Formularios CRED",
   "credFormsInstructions": "Seleccione los formularios que desea completar para este control de crecimiento y desarrollo.",
   "credFormsSelection": "Selección de formularios de crecimiento y desarrollo",
   "culturalContext": "Contexto Cultural",

@@ -28,12 +28,20 @@ $actionPanelOffset: layout.$spacing-09;
 
     .container {
       background: $ui-01;
+      box-sizing: border-box;
       width: $actionPanelOffset;
       height: 100%;
       border-inline-start: 1px solid $color-gray-30;
       display: flex;
       align-items: center;
       flex-direction: column;
+
+      // The extension slot inside the rail has this class too. A second border and the
+      // full width there would push the page one pixel past the window.
+      .container {
+        border: 0;
+        width: 100%;
+      }
     }
 
     &.withinWorkspace .container {
@@ -79,6 +87,17 @@ $actionPanelOffset: layout.$spacing-09;
       flex: 1;
       min-inline-size: 0;
     }
+  }
+}
+
+/* Phone: the buttons are as wide as their words. If they do not fit, the bar moves sideways. */
+:global(.omrs-breakpoint-lt-tablet) .container .container {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+
+  > div {
+    flex: 1 0 auto;
+    min-inline-size: 2.5rem;
   }
 }
 

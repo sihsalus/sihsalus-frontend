@@ -163,24 +163,16 @@ const PatientQueueHeader: React.FC<PatientQueueHeaderProps> = ({
   }, [error, isLoading, selectedQueueLocationUuid, t, upssLocations]);
 
   return (
-    <PageHeader className={styles.header} data-testid="patient-queue-header">
+    <PageHeader data-testid="patient-queue-header">
       <PageHeaderContent
         title={title ? title : t(dashboardTitle.key, dashboardTitle.value)}
         illustration={<ServiceQueuesPictogram />}
       />
-      <div className={styles.dropdownContainer}>
+      <div className={styles.filters}>
         {isLoading ? (
-          <div className={styles.dropdownSkeletonContainer}>
-            <DropdownSkeleton />
-          </div>
+          <DropdownSkeleton />
         ) : error ? (
-          <div className={styles.errorContainer}>
-            <InlineNotification
-              kind="error"
-              title={t('failedToLoadLocations', 'Failed to load UPSS')}
-              hideCloseButton
-            />
-          </div>
+          <InlineNotification kind="error" title={t('failedToLoadLocations', 'Failed to load UPSS')} hideCloseButton />
         ) : (
           shouldShowLocationDropdown && (
             <Dropdown

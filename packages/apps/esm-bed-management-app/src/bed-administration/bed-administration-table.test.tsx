@@ -210,7 +210,7 @@ describe('BedAdministrationTable', () => {
   it('renders the page header with correct title', () => {
     renderWithSwr(<BedAdministrationTable />);
 
-    expect(screen.getByRole('heading', { name: /ward allocation/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /ward allocation/i })).toBeInTheDocument();
   });
 
   it('paginates real bed rows and returns to the first page', async () => {

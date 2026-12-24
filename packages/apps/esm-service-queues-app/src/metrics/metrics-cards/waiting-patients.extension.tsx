@@ -48,6 +48,7 @@ export default function WaitingPatientsExtension() {
     <MetricsCard>
       <MetricsCardHeader title={t('waitingFor', 'Waiting for') + ':'}>
         <Dropdown
+          aria-label={t('waitingFor', 'Waiting for')}
           id="inline"
           initialSelectedItem={defaultServiceItem}
           items={serviceItems}

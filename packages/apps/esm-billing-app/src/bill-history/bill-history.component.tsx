@@ -14,12 +14,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
 } from '@carbon/react';
 import { Add } from '@carbon/react/icons';
 import {
   CardHeader,
-  EmptyCardIllustration,
+  EmptyCard,
   ErrorState,
   formatDate,
   launchWorkspace2,
@@ -51,6 +50,13 @@ const BillHistory: React.FC<BillHistoryProps> = ({ patientUuid }) => {
   const { pageSize, defaultCurrency } = useConfig();
   const [currentPageSize, setCurrentPageSize] = useState(pageSize);
   const { pageSizes } = usePaginationInfo(pageSize, bills?.length, currentPage, results?.length);
+
+  const launchBillingForm = () => {
+    launchWorkspace2('billing-form-workspace', {
+      patientUuid,
+      onMutate: mutate,
+    });
+  };
 
   const headerData = [
     {
@@ -106,27 +112,11 @@ const BillHistory: React.FC<BillHistoryProps> = ({ patientUuid }) => {
 
   if (bills.length === 0) {
     return (
-      <Layer className={styles.emptyStateContainer}>
-        <Tile className={styles.tile}>
-          <div className={styles.illo}>
-            <EmptyCardIllustration />
-          </div>
-          <p className={styles.content}>{t('noBillsToDisplay', 'There are no bills to display.')}</p>
-          {canEdit ? (
-            <Button
-              onClick={() =>
-                launchWorkspace2('billing-form-workspace', {
-                  patientUuid,
-                  onMutate: mutate,
-                })
-              }
-              kind="ghost"
-            >
-              {t('addBillItems', 'Add bill items')}
-            </Button>
-          ) : null}
-        </Tile>
-      </Layer>
+      <EmptyCard
+        displayText={t('bills__lower', 'bills')}
+        headerTitle={t('billingHistory', 'Billing History')}
+        launchForm={canEdit ? launchBillingForm : undefined}
+      />
     );
   }
 
@@ -139,16 +129,7 @@ const BillHistory: React.FC<BillHistoryProps> = ({ patientUuid }) => {
           </span>
         )}
         {canEdit ? (
-          <Button
-            kind="ghost"
-            onClick={() =>
-              launchWorkspace2('billing-form-workspace', {
-                patientUuid,
-                onMutate: mutate,
-              })
-            }
-            renderIcon={Add}
-          >
+          <Button kind="ghost" onClick={launchBillingForm} renderIcon={Add}>
             {t('addBillItems', 'Add bill items')}
           </Button>
         ) : null}

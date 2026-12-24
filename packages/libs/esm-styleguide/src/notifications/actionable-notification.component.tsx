@@ -1,6 +1,6 @@
-import { ActionableNotification } from '@carbon/react';
 import { getCoreTranslation } from '@openmrs/esm-translations';
 import React, { useState } from 'react';
+import { PoliteNotification } from './polite-notification.component';
 /** @module @category UI */
 
 export interface ActionableNotificationProps {
@@ -47,7 +47,7 @@ export const ActionableNotificationComponent: React.FC<ActionableNotificationPro
   };
 
   return (
-    <ActionableNotification
+    <PoliteNotification
       kind={(kind as ActionableNotificationType) || 'info'}
       actionButtonLabel={actionText}
       ariaLabel={getCoreTranslation('closesActionableNotification', 'Closes actionable notification')}

@@ -26,12 +26,27 @@ describe('Toast', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 
+  it('does not move focus for a toast with an action', () => {
+    render(<input aria-label="Reason for visit" />);
+    screen.getByLabelText('Reason for visit').focus();
+
+    render(
+      <Toast
+        toast={{ id: 1, title: 'New version', description: 'There is a new version.', actionButtonLabel: 'Update' }}
+        closeToast={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Update' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Reason for visit')).toHaveFocus();
+  });
+
   it('truncates long descriptions and shows the complete content in a modal', () => {
     const description = Array.from({ length: 30 }, (_, index) => `Laboratory order ${index + 1}`).join(', ');
     renderToast(description);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.getByText((content) => content.endsWith('…'))).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /show more/i }));

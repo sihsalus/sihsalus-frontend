@@ -50,6 +50,15 @@ describe('EmergencyQueueTable', () => {
     expect(within(luisRow).getByRole('button', { name: 'Registrar atención' })).toBeInTheDocument();
   });
 
+  it('does not show what another queue wrote as if it were the priority of a triage', () => {
+    setPatients([mockQueueEntry('NORA TELLO', { priority: { uuid: 'not-urgent', display: 'No Urgente' } })]);
+    render(<EmergencyQueueTable />);
+
+    const row = screen.getByRole('row', { name: /NORA TELLO/ });
+    expect(within(row).getByText('Por asignar')).toBeInTheDocument();
+    expect(screen.queryByText('No Urgente')).not.toBeInTheDocument();
+  });
+
   it('puts the most urgent first and, with the same priority, whoever arrived first', () => {
     setPatients([
       mockQueueEntry('FOURTH', {

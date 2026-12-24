@@ -56,7 +56,8 @@ dentro de esa página.
 - **Etapas.** Triaje reúne a quien aún no tiene prioridad de I a IV y Atención a quien ya está en su
   cola. `src/utils/stage.ts` decide la etapa por la cola y su estado.
 - **Orden.** Primero lo más urgente y, con la misma prioridad, quien llegó antes. Antes del triaje, quien
-  ingresó como Emergencia cuenta como Prioridad I y los demás como Prioridad II.
+  ingresó como Emergencia cuenta como Prioridad I y los demás como Prioridad II. A los demás se los muestra
+  con la prioridad `Por asignar`, aunque otra cola les haya puesto una etiqueta como `No Urgente`.
 - **Tiempos.** Se cuentan desde la llegada, no desde el último cambio de cola. El resumen, el aviso y la
   tabla señalan a quien pasó el límite de su prioridad.
 - **Errores.** Si la lista no se puede leer, se muestra el error y no una lista vacía. Si falla una

@@ -165,6 +165,15 @@ describe('the first note', () => {
     expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: 'Nota guardada' }));
   });
 
+  it('says under whose name it will be saved', () => {
+    const { user, ...session } = mockSessionDataResponse.data;
+    // The server ends some names with a blank.
+    const person = { ...user.person, display: 'ROSA CANAYO ' };
+    vi.mocked(useSession).mockReturnValue({ ...session, user: { ...user, person } });
+    renderForm();
+    expect(screen.getByText('Se guardará a nombre de ROSA CANAYO.')).toBeInTheDocument();
+  });
+
   it('has the diagnosis in words for whoever cannot code it', async () => {
     mockPrivileges({ canCodeDiagnoses: false });
     renderForm();

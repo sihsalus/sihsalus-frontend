@@ -13,6 +13,8 @@ export const emergencyPrivilege = 'app:home.emergencia';
 export const emergencyEditPrivilege = 'app:home.emergencia.editar';
 /** The one of the shared vitals form. */
 export const vitalsEditPrivilege = 'app:hoja.clinica.signosVitales.editar';
+/** The one the server asks for to make the label of a patient. */
+export const patientIdentityPrintPrivilege = 'App: Can generate a Patient Identity Sticker';
 
 /** Short name used as default featureName in getAsyncLifecycle options */
 export const emergency = 'emergency';
@@ -26,6 +28,8 @@ export const MODALS = {
   ASSIGN_PRIORITY: 'emergency-assign-priority-modal',
   CLOSE_OTHER_VISIT: 'emergency-close-other-visit-modal',
   REMOVE_QUEUE_ENTRIES: 'emergency-remove-queue-entries-modal',
+  /** The shared one of esm-patient-label-printing-app. */
+  PRINT_PATIENT_IDENTITY: 'print-patient-identity-modal',
 } as const;
 
 /** Workspace identifiers — the names of routes.json, for launchWorkspace() and launchWorkspace2() */

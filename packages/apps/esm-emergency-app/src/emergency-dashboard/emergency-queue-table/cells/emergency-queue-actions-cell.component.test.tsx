@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockConfig, mockQueueEntry } from '../../../../test-utils/queue-entry';
 import type { Config } from '../../../config-schema';
-import { MODALS, WORKSPACES } from '../../../constants';
+import { MODALS, patientIdentityPrintPrivilege, WORKSPACES } from '../../../constants';
 import { type EmergencyQueueEntry, updateEmergencyQueueEntry } from '../../../resources/emergency.resource';
 import type { Stage } from '../../../utils/stage';
 import { EmergencyQueueActionsCell } from './emergency-queue-actions-cell.component';
@@ -143,6 +143,25 @@ describe('the menu', () => {
       MODALS.REMOVE_QUEUE_ENTRIES,
       expect.objectContaining({ queueEntries: [queueEntry] }),
     );
+  });
+
+  it('prints the label of the patient in the shared dialog', async () => {
+    const queueEntry = getPatient('waitingTriage');
+    const user = await openMenu(queueEntry);
+    await user.click(screen.getByText('Imprimir etiqueta'));
+    expect(mockShowModal).toHaveBeenCalledWith(
+      MODALS.PRINT_PATIENT_IDENTITY,
+      expect.objectContaining({ context: 'emergency', patientUuid: queueEntry.patient.uuid }),
+    );
+  });
+
+  it('does not offer the label to whom the server would refuse it', async () => {
+    vi.mocked(userHasAccess).mockImplementation(
+      (required) => !(Array.isArray(required) ? required : [required]).includes(patientIdentityPrintPrivilege),
+    );
+    await openMenu(getPatient('waitingTriage'));
+    expect(screen.queryByText('Imprimir etiqueta')).not.toBeInTheDocument();
+    expect(screen.getByText('Retirar de la cola')).toBeInTheDocument();
   });
 
   it('returns the patient to waiting', async () => {

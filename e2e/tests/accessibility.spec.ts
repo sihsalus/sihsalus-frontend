@@ -1,4 +1,5 @@
 import { expect, type Page, type Request, test } from '@playwright/test';
+import { NO_IOS_COMMAND, onIos } from '../utils/browserstack';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -49,12 +50,15 @@ test.describe('Accessibility checks @accessibility', () => {
     await expect(page.getByRole('heading', { name: nextLocale === 'en' ? 'Log in' : 'Iniciar sesión' })).toBeAttached();
 
     await page.reload();
+    // On BrowserStack's iPhone, reading the value fails at once if the field is not there yet.
+    await language.waitFor();
 
-    await expect(language).toHaveValue(nextLocale);
+    await expect.poll(() => language.inputValue()).toBe(nextLocale);
     await expect(page.locator('html')).toHaveAttribute('lang', nextLocale);
   });
 
-  test('The partner logo respects reduced motion @accessibility', async ({ page }) => {
+  test('The partner logo respects reduced motion @accessibility', async ({ page }, testInfo) => {
+    test.skip(onIos(testInfo.project.name), NO_IOS_COMMAND);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await gotoLogin(page);
     const logo = page.getByRole('link', { name: 'PUCP' }).locator('img');
@@ -66,7 +70,8 @@ test.describe('Accessibility checks @accessibility', () => {
     await expect(logo).toHaveCSS('transition-property', transform);
   });
 
-  test('Visible login fields have accessible labels @accessibility', async ({ page }) => {
+  test('Visible login fields have accessible labels @accessibility', async ({ page }, testInfo) => {
+    test.skip(onIos(testInfo.project.name), NO_IOS_COMMAND);
     const username = await gotoLogin(page);
     const form = page.locator('form').filter({ has: username });
     const password = form.locator('input[type="password"]');

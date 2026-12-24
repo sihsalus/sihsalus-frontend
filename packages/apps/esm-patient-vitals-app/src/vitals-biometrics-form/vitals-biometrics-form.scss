@@ -53,10 +53,20 @@
 }
 
 .row {
+  --min-column-width: 9.75rem;
+
   margin: layout.$spacing-03 0 0;
-  display: flex;
-  flex-flow: row wrap;
+  display: grid;
+  // As many equal columns as fit: two on a phone and in the desktop panel, four on a tablet.
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min-column-width)), 1fr));
+  // A notice that takes a whole row does not leave a gap next to the field before it.
+  grid-auto-flow: row dense;
   gap: layout.$spacing-05 layout.$spacing-04;
+}
+
+// The answers of the Glasgow scale are phrases.
+.rowOfPhrases {
+  --min-column-width: 13rem;
 }
 
 .spacer {
@@ -64,7 +74,7 @@
 }
 
 .noteInput {
-  width: 100%;
+  grid-column: 1 / -1;
 }
 
 .errorNotification {
@@ -72,7 +82,11 @@
 }
 
 .pediatricWeightWarning {
-  margin-top: layout.$spacing-03;
+  grid-column: 1 / -1;
+  margin: 0;
+  max-inline-size: none;
+  // Carbon's minimum does not fit on the narrowest phones.
+  min-inline-size: 0;
 }
 
 .errorContainer {

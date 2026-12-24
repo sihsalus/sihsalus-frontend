@@ -29,6 +29,7 @@ import {
   useVisitOrOfflineVisit,
 } from '@openmrs/esm-patient-common-lib';
 import { getCompatibleUserFacingErrorMessage } from '@openmrs/esm-utils';
+import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -1239,7 +1240,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             <Column className={styles.noteInput}>
               <VitalsAndBiometricsInput
                 control={control}
-                fieldWidth={isTablet ? '70%' : '100%'}
                 fieldProperties={[
                   {
                     name: t('notes', 'Notes'),
@@ -1258,11 +1258,10 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             <Column>
               <p className={styles.title}>{t('glasgowComaScale', 'Glasgow coma scale')}</p>
             </Column>
-            <Row className={styles.row}>
+            <Row className={classNames(styles.row, styles.rowOfPhrases)}>
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowEyeOpening', 'Eye opening'),
@@ -1277,7 +1276,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowVerbalResponse', 'Verbal response'),
@@ -1292,7 +1290,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowMotorResponse', 'Motor response'),
@@ -1358,20 +1355,20 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
                 label={t('weight', 'Weight')}
                 unitSymbol={conceptUnits.get(config.concepts.weightUuid) ?? ''}
               />
-              {pediatricWeightNeedsReview && (
-                <InlineNotification
-                  className={styles.pediatricWeightWarning}
-                  hideCloseButton
-                  kind="warning"
-                  lowContrast={false}
-                  title={t('pediatricWeightWarningTitle', 'Review the recorded weight')}
-                  subtitle={t(
-                    'pediatricWeightWarningSubtitle',
-                    'The weight is far above the expected value for this age. Verify that the unit is kg, check the decimal point, and repeat the measurement.',
-                  )}
-                />
-              )}
             </Column>
+            {pediatricWeightNeedsReview && (
+              <InlineNotification
+                className={styles.pediatricWeightWarning}
+                hideCloseButton
+                kind="warning"
+                lowContrast={false}
+                title={t('pediatricWeightWarningTitle', 'Review the recorded weight')}
+                subtitle={t(
+                  'pediatricWeightWarningSubtitle',
+                  'The weight is far above the expected value for this age. Verify that the unit is kg, check the decimal point, and repeat the measurement.',
+                )}
+              />
+            )}
             <Column>
               <VitalsAndBiometricsInput
                 control={control}

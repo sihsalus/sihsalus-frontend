@@ -48,17 +48,19 @@ export interface UseFuaRequestsParams {
   excludeCanceled: boolean;
 }
 
-function normalizeFuaRequestsPayload(payload: unknown): Array<FuaRequest> {
-  if (Array.isArray(payload)) {
-    return payload;
-  }
+const invalidRequestListMessage = 'Unexpected FUA request list format';
 
-  if (payload && typeof payload === 'object' && 'results' in payload) {
-    const results = (payload as { results?: unknown }).results;
-    return Array.isArray(results) ? results : [];
-  }
+function getFuaRequestsList(payload: unknown): Array<FuaRequest> | undefined {
+  const list = payload && typeof payload === 'object' && 'results' in payload ? payload.results : payload;
+  return Array.isArray(list) && list.every((row) => Number.isSafeInteger(row?.id)) ? list : undefined;
+}
 
-  return [];
+async function fetchFuaRequests(url: string) {
+  const response = await openmrsFetch<unknown>(url);
+  if (!getFuaRequestsList(response.data)) {
+    throw new Error(invalidRequestListMessage);
+  }
+  return response;
 }
 
 function normalizeFuaEstadosPayload(payload: unknown): Array<FuaEstado> {
@@ -160,12 +162,12 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
     return `${ModuleFuaRestURL}/list`;
   }, [status]);
 
-  const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: Array<FuaRequest> }>(url, openmrsFetch);
+  const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: unknown }>(url, fetchFuaRequests);
 
-  const allOrders = normalizeFuaRequestsPayload(data?.data);
+  const allOrders = useMemo(() => getFuaRequestsList(data?.data), [data]);
 
   // newOrdersOnly: only FUAs without an assigned estado (just generated)
-  const filteredOrders = allOrders.filter((order) => {
+  const filteredOrders = (allOrders ?? []).filter((order) => {
     const isNewOrder = order?.fuaEstado === null || order?.fuaEstado === undefined;
     const isCanceled = order?.fuaEstado?.nombre === 'Cancelado';
     return (
@@ -177,8 +179,9 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
 
   return {
     fuaOrders: filteredOrders,
+    hasLoadedRequests: allOrders !== undefined,
     isLoading,
-    isError: error,
+    isError: error ?? (data !== undefined && allOrders === undefined ? new Error(invalidRequestListMessage) : undefined),
     mutate,
     isValidating,
   };
@@ -245,7 +248,7 @@ export function useFuasByPatient(patientUuid: string | null | undefined) {
   const url = patientUuid ? `${ModuleFuaRestURL}/patient/${patientUuid}` : null;
   const { data, error, mutate, isLoading } = useSWR<{ data: Array<FuaRequest> }>(url, openmrsFetch);
   return {
-    fuaOrders: normalizeFuaRequestsPayload(data?.data),
+    fuaOrders: getFuaRequestsList(data?.data) ?? [],
     isLoading,
     isError: error,
     mutate,

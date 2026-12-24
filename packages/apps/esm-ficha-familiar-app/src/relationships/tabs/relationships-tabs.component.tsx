@@ -15,9 +15,13 @@ interface RelationshipsTabProps {
 export const RelationshipsTab: React.FC<RelationshipsTabProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
   return (
-    <main className={styles.relationshipTabs}>
+    <div className={styles.relationshipTabs}>
       <Tabs>
-        <TabList className={styles.relationshipTablist} aria-label="List tabs" contained>
+        <TabList
+          className={styles.relationshipTablist}
+          aria-label={t('familyAndContacts', 'Familia y contactos')}
+          contained
+        >
           <Tab className={styles.relationshipTab}>{t('family', 'Familia')}</Tab>
           <Tab className={styles.relationshipTab}>{t('sexualContacts', 'Contactos Sexuales')}</Tab>
           <Tab className={styles.relationshipTab}>{t('otherRelationships', 'Relaciones No Familiares')}</Tab>
@@ -34,6 +38,6 @@ export const RelationshipsTab: React.FC<RelationshipsTabProps> = ({ patientUuid 
           </TabPanel>
         </TabPanels>
       </Tabs>
-    </main>
+    </div>
   );
 };

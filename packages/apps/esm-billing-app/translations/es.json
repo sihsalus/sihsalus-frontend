@@ -54,6 +54,7 @@
   "billProcessed": "Factura procesada",
   "billProcessedSuccessfully": "Factura procesada exitosamente",
   "billProcessingError": "Error al procesar la factura",
+  "bills__lower": "facturas",
   "billsTable": "Tabla de facturas",
   "billTotal": "Total de la factura",
   "billWaiver": "Exención de factura",

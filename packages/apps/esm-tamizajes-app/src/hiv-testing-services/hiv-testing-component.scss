@@ -38,9 +38,13 @@
 }
 
 .contextSwitcherContainer {
-  width: 20rem;
-  min-width: 60%;
-  margin-right: 1rem;
+  flex: 0 1 20rem;
+  min-inline-size: 0;
+  margin-inline: spacing.$spacing-05;
+
+  :global(.cds--content-switcher button.cds--content-switcher-btn) {
+    padding-inline: spacing.$spacing-03;
+  }
 }
 
 .desktopContentSwitcher {

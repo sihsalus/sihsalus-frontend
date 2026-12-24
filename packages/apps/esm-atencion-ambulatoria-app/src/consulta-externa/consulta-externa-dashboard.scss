@@ -132,6 +132,31 @@
   }
 }
 
+// Two actions per line on a phone: one per line pushed the consultation off the first screen.
+:global(.omrs-breakpoint-lt-tablet) .dashboardHeader > .dashboardActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .dashboardActions {
+    display: contents;
+  }
+
+  button {
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    min-block-size: layout.$spacing-08;
+    max-inline-size: none;
+    padding-inline: layout.$spacing-03;
+    text-align: center;
+  }
+
+  // The words need the whole width of the button.
+  :global(.cds--btn__icon) {
+    display: none;
+  }
+}
+
 .cardBody {
   background-color: $ui-01;
 }

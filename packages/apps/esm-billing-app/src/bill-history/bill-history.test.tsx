@@ -118,7 +118,7 @@ describe('BillHistory', () => {
       mutate: vi.fn(),
     });
     render(<BillHistory {...testProps} />);
-    const emptyState = screen.getByText(/There are no bills to display./);
-    expect(emptyState).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Billing History' })).toBeInTheDocument();
+    expect(screen.getByText('There are no bills to display')).toBeInTheDocument();
   });
 });

@@ -1,0 +1,14 @@
+@use '@carbon/layout';
+
+// The whole height of the row can be touched, not only the line of text.
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: layout.$spacing-06;
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-block-size: 2.75rem;
+  }
+}

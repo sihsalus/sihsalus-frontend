@@ -588,6 +588,32 @@ describe('outpatient visit summary contract', () => {
     ]);
   });
 
+  it('prints the instructions of an order without the internal mark of its priority', () => {
+    const originalEncounter = source.encounters?.[0];
+    if (!originalEncounter) throw new Error('The synthetic fixture requires an encounter.');
+    const priorityMark = '||priorityUuid:b96959db-2106-4ce7-b39b-6fcb2ca88cda||';
+    const imagingOrder = { orderType: { uuid: 'imaging-order-type', display: 'Radiology Order' } };
+    const summary = build({
+      source: {
+        ...source,
+        encounters: [
+          {
+            ...originalEncounter,
+            orders: [
+              { ...imagingOrder, uuid: 'with-instructions', instructions: `En ayunas ${priorityMark}` },
+              { ...imagingOrder, uuid: 'without-instructions', instructions: priorityMark },
+            ],
+          },
+        ],
+      },
+    });
+
+    expect(summary.orders).toEqual([
+      expect.objectContaining({ uuid: 'with-instructions', details: 'En ayunas' }),
+      expect.objectContaining({ uuid: 'without-instructions', details: null }),
+    ]);
+  });
+
   it('does not carry a stale PRN reason when the medication is not marked as needed', () => {
     const originalEncounter = source.encounters?.[0];
     if (!originalEncounter) throw new Error('The synthetic fixture requires an encounter.');

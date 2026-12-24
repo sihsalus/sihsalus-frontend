@@ -22,22 +22,32 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 import { type ConfigObject } from '../../../config-schema';
-import { ordersEqual, prepOrderPostData } from '../resources';
+import { getPriorityConfig } from '../../../utils';
+import { maxDiagnosisLength, ordersEqual, prepOrderPostData } from '../resources';
 
 import styles from './general-order-form.scss';
 
 export interface OrderFormProps {
   initialOrder: OrderBasketItem;
   orderTypeUuid: string;
-  orderableConceptSets: Array<string>;
   promptBeforeClosing: (callback: () => boolean) => void;
   returnToOrderBasket: (discardUnsavedChanges?: boolean) => void;
+  requireDiagnosis?: boolean;
+  /** Diagnoses recorded in the current visit, offered as the presumptive diagnosis. */
+  visitDiagnosis?: string;
 }
 
 // Designs:
 //   https://app.zeplin.io/project/60d5947dd636aebbd63dce4c/screen/640b06c440ee3f7af8747620
 //   https://app.zeplin.io/project/60d5947dd636aebbd63dce4c/screen/640b06d286e0aa7b0316db4a
-export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, returnToOrderBasket }: OrderFormProps) {
+export function OrderForm({
+  initialOrder,
+  promptBeforeClosing,
+  orderTypeUuid,
+  returnToOrderBasket,
+  requireDiagnosis = false,
+  visitDiagnosis,
+}: OrderFormProps) {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
   const session = useSession();
@@ -57,6 +67,12 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
       z
         .object({
           instructions: z.string().nullish(),
+          orderReasonNonCoded: z
+            .string()
+            .nullish()
+            .refine((value) => !requireDiagnosis || Boolean(value?.trim()), {
+              message: t('presumptiveDiagnosisRequired', 'Write the presumptive diagnosis'),
+            }),
           urgency: z.string().refine((value) => value !== '', {
             message: t('priorityRequired', 'Priority is required'),
           }),
@@ -77,13 +93,18 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
             path: ['scheduledDate'],
           },
         ),
-    [t, priorityConfigs],
+    [t, priorityConfigs, requireDiagnosis],
   );
+
+  // An order saved earlier may only carry the core urgency, and a new one starts as routine.
+  const initialPriority = getPriorityConfig(priorityConfigs, initialOrder.urgency || 'ROUTINE');
 
   const {
     control,
+    getValues,
     handleSubmit,
     formState: { errors, defaultValues, isDirty },
+    resetField,
     setValue,
     watch,
   } = useForm<z.input<typeof OrderFormSchema>, unknown, z.output<typeof OrderFormSchema>>({
@@ -91,8 +112,17 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
     resolver: zodResolver(OrderFormSchema),
     defaultValues: {
       ...initialOrder,
+      urgency: initialPriority?.conceptUuid ?? '',
+      orderReasonNonCoded: initialOrder.orderReasonNonCoded || visitDiagnosis || '',
     },
   });
+
+  // The diagnoses of the visit may arrive after the form is open. They never replace what was written.
+  useEffect(() => {
+    if (visitDiagnosis && !getValues('orderReasonNonCoded')) {
+      resetField('orderReasonNonCoded', { defaultValue: visitDiagnosis });
+    }
+  }, [getValues, resetField, visitDiagnosis]);
 
   const selectedUrgency = watch('urgency');
   const selectedPriority = priorityConfigs?.find((p) => p.conceptUuid === selectedUrgency);
@@ -103,8 +133,9 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
       const finalizedOrder: OrderBasketItem = {
         ...initialOrder,
         ...data,
+        orderReasonNonCoded: requireDiagnosis ? data.orderReasonNonCoded?.trim() : initialOrder.orderReasonNonCoded,
       };
-      finalizedOrder.orderer = session.currentProvider.uuid;
+      finalizedOrder.orderer = session?.currentProvider?.uuid;
       // `data.urgency` holds the selected priority conceptUuid; resolve the core OpenMRS
       // urgency enum the order POST requires (Order.urgency rejects concept UUIDs).
       const selectedPriority = priorityConfigs?.find((priority) => priority.conceptUuid === data.urgency);
@@ -127,7 +158,15 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
 
       returnToOrderBasket(true);
     },
-    [orders, setOrders, session?.currentProvider?.uuid, initialOrder, returnToOrderBasket, priorityConfigs],
+    [
+      orders,
+      setOrders,
+      session?.currentProvider?.uuid,
+      initialOrder,
+      returnToOrderBasket,
+      priorityConfigs,
+      requireDiagnosis,
+    ],
   );
 
   const cancelOrder = useCallback(() => {
@@ -166,7 +205,7 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
           <Grid className={styles.gridRow}>
             <Column lg={16} md={8} sm={4}>
               <InputWrapper>
-                <label className={styles.testTypeLabel}>{t('testType', 'Test type')}</label>
+                <p className={styles.testTypeLabel}>{t('order', 'Order')}</p>
                 <p className={styles.testType}>{initialOrder?.concept?.display}</p>
               </InputWrapper>
             </Column>
@@ -198,6 +237,31 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
               </Column>
             </Grid>
           )}
+          {requireDiagnosis && (
+            <Grid className={styles.gridRow}>
+              <Column lg={16} md={8} sm={4}>
+                <InputWrapper>
+                  <Controller
+                    name="orderReasonNonCoded"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <TextArea
+                        {...field}
+                        enableCounter
+                        id="presumptiveDiagnosisInput"
+                        invalid={Boolean(fieldState.error)}
+                        invalidText={fieldState.error?.message}
+                        labelText={t('presumptiveDiagnosis', 'Presumptive diagnosis')}
+                        maxCount={maxDiagnosisLength}
+                        rows={2}
+                        value={field.value ?? ''}
+                      />
+                    )}
+                  />
+                </InputWrapper>
+              </Column>
+            </Grid>
+          )}
           <Grid className={styles.gridRow}>
             <Column lg={8} md={8} sm={4}>
               <InputWrapper>
@@ -213,6 +277,7 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
                       invalidText={fieldState?.error?.message}
                       labelText={t('priority', 'Priority')}
                     >
+                      {!initialPriority && <SelectItem text={t('selectPriority', 'Select the priority')} value="" />}
                       {priorityConfigs?.map((option) => (
                         <SelectItem key={option.conceptUuid} text={option.label} value={option.conceptUuid} />
                       ))}
@@ -254,6 +319,11 @@ export function OrderForm({ initialOrder, promptBeforeClosing, orderTypeUuid, re
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextArea
                       enableCounter
+                      helperText={
+                        requireDiagnosis
+                          ? t('specialStudyHelp', 'For special studies, add a brief clinical history.')
+                          : undefined
+                      }
                       id="additionalInstructionsInput"
                       invalid={!!errors.instructions}
                       invalidText={errors.instructions?.message}

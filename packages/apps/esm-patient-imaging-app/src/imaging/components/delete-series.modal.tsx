@@ -2,8 +2,8 @@ import { Button, InlineLoading, ModalBody, ModalFooter, ModalHeader } from '@car
 import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useImagingOperation } from '../utils/use-imaging-operation';
 import { deleteSeries, useStudySeries } from '../../api';
+import { useImagingOperation } from '../utils/use-imaging-operation';
 
 interface DeleteSeriesModalProps {
   closeDeleteModal: () => void;
@@ -61,7 +61,12 @@ const DeleteSeriesModal: React.FC<DeleteSeriesModalProps> = ({
     <div>
       <ModalHeader closeModal={closeDeleteModal} title={t('deleteStudySeries', 'Delete study series')} />
       <ModalBody>
-        <p>{t('deleteModalConfirmationTextStudySeries', 'Are you sure you want to delete this study series?')}</p>
+        <p>
+          {t(
+            'deleteModalConfirmationTextStudySeries',
+            'The images of this series are deleted from the imaging server and cannot be recovered.',
+          )}
+        </p>
       </ModalBody>
       <ModalFooter>
         <Button kind="secondary" onClick={closeDeleteModal}>

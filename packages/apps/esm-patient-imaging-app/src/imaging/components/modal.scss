@@ -1,16 +1,28 @@
-@use '@carbon/colors';
 @use '@carbon/layout';
-@use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.radioButtonGroup {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-top: layout.$spacing-05;
-  min-height: layout.$spacing-10;
-  width: 100%;
-  @include type.type-style('body-short-01');
-  color: $text-02;
-  background-color: $ui-01;
+.explanation {
+  margin-block-end: layout.$spacing-05;
+}
+
+.comparison td {
+  padding-block: layout.$spacing-03;
+}
+
+.comparison td + td {
+  overflow-wrap: anywhere;
+}
+
+:global(.omrs-breakpoint-lt-tablet) .comparison {
+  th,
+  td {
+    padding-inline: layout.$spacing-03;
+  }
+}
+
+.preview {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 60vh;
+  margin-inline: auto;
+  object-fit: contain;
 }

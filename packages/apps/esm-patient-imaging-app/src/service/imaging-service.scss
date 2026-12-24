@@ -1,0 +1,44 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  min-inline-size: 0;
+
+  :global(.cds--tab-content) {
+    padding: layout.$spacing-05;
+  }
+}
+
+.pageHeader {
+  border-block-end: 1px solid $ui-03;
+}
+
+.period {
+  inline-size: 16rem;
+  max-inline-size: 100%;
+  margin-block-end: layout.$spacing-05;
+}
+
+.outdated {
+  max-inline-size: none;
+  margin-block-end: layout.$spacing-05;
+}
+
+.help {
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
+}
+
+/* What a professional wrote keeps its line breaks. */
+.value,
+.text {
+  white-space: pre-wrap;
+}
+
+.reportBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: layout.$spacing-05;
+}

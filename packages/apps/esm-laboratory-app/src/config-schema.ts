@@ -31,7 +31,14 @@ export const configSchema = {
   patientIdIdentifierTypeUuid: {
     _type: Type.UUID,
     _default: '05a29f94-c0ed-11e2-94be-8c13b969e334',
-    _description: 'Needed if the "id" column of "labTableColumns" is used. Is the OpenMRS ID by default.',
+    _description:
+      'Medical record number: printed on the report and shown in the "patientId" column of "labTableColumns". Is the OpenMRS ID by default.',
+  },
+  professionalRegistrationProviderAttributeTypeUuid: {
+    _type: Type.UUID,
+    _default: '0da4d3db-4385-40de-a4b0-fd8d89c4ec10',
+    _description:
+      'Provider attribute type with the professional registration number printed on the report. Without it, the space is left to be filled in by hand.',
   },
   enableReviewingLabResultsBeforeApproval: {
     _type: Type.Boolean,
@@ -58,5 +65,6 @@ export type Config = {
   laboratoryOrderTypeUuid: string;
   labTableColumns: Array<LabTableColumnName>;
   patientIdIdentifierTypeUuid: string;
+  professionalRegistrationProviderAttributeTypeUuid: string;
   resultsViewerConcepts: Array<{ conceptUuid: string }>;
 };

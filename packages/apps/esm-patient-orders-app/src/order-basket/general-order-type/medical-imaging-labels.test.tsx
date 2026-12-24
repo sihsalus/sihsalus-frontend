@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import englishTranslations from '../../../translations/en.json';
 import spanishTranslations from '../../../translations/es.json';
 import { configSchema } from '../../config-schema';
+import { imagingConceptSets } from '../../medical-imaging-orders';
 
 import GeneralOrderType from './general-order-type.component';
 import OrderableConceptSearchWorkspace from './orderable-concept-search/orderable-concept-search.workspace';
@@ -27,8 +28,11 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
   ...(await vi.importActual('@openmrs/esm-patient-common-lib')),
+  getPatientUuidFromStore: () => 'patient-uuid',
   useOrderBasket: vi.fn(),
   useOrderType: vi.fn(),
+  useVisitDiagnoses: () => ({ diagnoses: [] }),
+  useVisitOrOfflineVisit: () => ({ activeVisit: null }),
 }));
 
 vi.mock('./orderable-concept-search/search-results.component', () => ({
@@ -97,7 +101,7 @@ describe('medical imaging order labels', () => {
     expect(setTitle).toHaveBeenCalledWith('Agregar órdenes de imágenes médicas');
     expect(screen.getByRole('searchbox', { name: 'Buscar en Órdenes de imágenes médicas' })).toBeInTheDocument();
     expect(vi.mocked(OrderableConceptSearchResults).mock.calls.at(-1)?.[0]).toEqual(
-      expect.objectContaining({ orderTypeUuid: imagingTypeUuid, orderableConceptSets: [] }),
+      expect.objectContaining({ orderTypeUuid: imagingTypeUuid, orderableConceptSets: imagingConceptSets }),
     );
     expect(screen.queryByText(/radiology order/i)).not.toBeInTheDocument();
   });

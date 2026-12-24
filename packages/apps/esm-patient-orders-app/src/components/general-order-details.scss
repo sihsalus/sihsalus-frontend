@@ -1,0 +1,52 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.order {
+  @include type.type-style('body-compact-01');
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
+  color: $ui-05;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+
+  p {
+    @include type.type-style('body-compact-01');
+  }
+}
+
+.request,
+.results {
+  display: grid;
+  gap: layout.$spacing-05;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    max-inline-size: 48rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+/* What was asked stays short and apart from the answer. */
+.request {
+  gap: layout.$spacing-03;
+  color: $text-02;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: layout.$spacing-03;
+  }
+}
+
+.request + .results {
+  padding-block-start: layout.$spacing-05;
+  border-block-start: 1px solid $ui-03;
+}

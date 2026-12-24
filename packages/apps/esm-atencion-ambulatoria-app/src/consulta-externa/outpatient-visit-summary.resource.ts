@@ -1,4 +1,5 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { splitOrderPriority } from '@openmrs/esm-patient-common-lib';
 import type { ConfigObject } from '../config-schema';
 import { getFormEngineFieldPath, type PhysicalExamValues, physicalExamFields } from '../utils/physical-exam';
 
@@ -508,7 +509,7 @@ function orderDetails(order: VisitSummaryOrder): string | null {
       ? `${order.quantity}${order.quantityUnits?.display ? ` ${order.quantityUnits.display}` : ''}`
       : null,
     order.dosingInstructions,
-    order.instructions,
+    splitOrderPriority(order.instructions).instructions,
   ].filter((value): value is string => Boolean(value));
   return parts.length ? parts.join(' · ') : null;
 }

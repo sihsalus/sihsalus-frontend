@@ -42,12 +42,8 @@ describe('UploadStudiesWorkspace', () => {
       ...overrides,
     }) as ReturnType<typeof imagingApi.useStudiesByPatient>;
 
-  const selectOrthancServer = () => {
-    const comboBox = screen.getByTestId('orthanc-server-combobox');
-    fireEvent.change(comboBox, { target: { value: 'url1' } });
-    fireEvent.keyDown(comboBox, { key: 'ArrowDown' });
-    fireEvent.keyDown(comboBox, { key: 'Enter' });
-  };
+  const getServer = () => screen.getByRole('combobox', { name: 'Imaging server' });
+  const selectOrthancServer = () => fireEvent.change(getServer(), { target: { value: '1' } });
 
   const selectFiles = (files: File[]) => {
     const input = screen
@@ -70,10 +66,6 @@ describe('UploadStudiesWorkspace', () => {
     (framework.useLayoutType as Mock).mockReturnValue('desktop');
   });
 
-  beforeAll(() => {
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  });
-
   const setup = () => {
     return render(
       <UploadStudiesWorkspace
@@ -89,10 +81,26 @@ describe('UploadStudiesWorkspace', () => {
   it('renders form elements correctly', () => {
     setup();
 
-    expect(screen.getByTestId('orthanc-server-combobox')).toBeInTheDocument();
+    expect(getServer()).toHaveValue('');
     expect(screen.getByTestId('upload-studies-fileuploader')).toBeInTheDocument();
     expect(screen.getByText('Upload')).toBeInTheDocument();
     expect(screen.getByText('Cancel')).toBeInTheDocument();
+  });
+
+  it('uploads to the only server without asking for it', async () => {
+    const server = { id: 1, orthancBaseUrl: 'url1', orthancProxyUrl: null };
+    mockUseOrthancConfigurations.mockReturnValue({ data: [server] } as ReturnType<
+      typeof imagingApi.useOrthancConfigurations
+    >);
+    mockUploadStudies.mockResolvedValue(undefined);
+    setup();
+    expect(getServer()).toHaveValue('1');
+    const file = new File(['synthetic'], 'test.dcm');
+    selectFiles([file]);
+    fireEvent.click(screen.getByTestId('upload-studies-submit'));
+    await waitFor(() =>
+      expect(mockUploadStudies).toHaveBeenCalledWith([file], server, patientUuid, expect.any(AbortController)),
+    );
   });
 
   it('shows error snackbar if no files are selected', async () => {
@@ -294,7 +302,7 @@ describe('UploadStudiesWorkspace', () => {
     );
     expect(screen.queryByText('previous-patient.dcm')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Choose Files' })).toBeInTheDocument();
-    expect(screen.getByTestId('orthanc-server-combobox')).toHaveValue('');
+    expect(getServer()).toHaveValue('');
     expect(mockUploadStudies).not.toHaveBeenCalled();
   });
 

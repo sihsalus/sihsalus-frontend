@@ -21,6 +21,11 @@ export function validateForm(context: FormContextProps): boolean {
     updateFormField,
     methods: { getValues },
   } = context;
+  const submissionError = context.processor.getSubmissionError?.(context);
+  if (submissionError) {
+    showSnackbar(submissionError.descriptor);
+    return false;
+  }
   const values = getValues() as Record<string, unknown>;
   const errors = formFields
     .filter(

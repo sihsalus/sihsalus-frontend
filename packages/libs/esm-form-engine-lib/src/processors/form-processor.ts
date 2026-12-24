@@ -1,6 +1,7 @@
 import { type OpenmrsResource } from '@openmrs/esm-framework/src/internal';
 import { type FormContextProps } from '../provider/form-provider';
 import { type FormField, type FormProcessorContextProps, type FormSchema, type ValueAndDisplay } from '../types';
+import { type FormSubmissionError } from '../utils/error-utils';
 
 export type FormProcessorConstructor = new (...args: ConstructorParameters<typeof FormProcessor>) => FormProcessor;
 
@@ -31,6 +32,8 @@ export abstract class FormProcessor {
   ): Promise<Record<string, unknown>> {
     return {};
   }
+
+  getSubmissionError?(context: FormContextProps): FormSubmissionError | undefined;
 
   abstract getHistoricalValue(field: FormField, context: FormContextProps): Promise<ValueAndDisplay>;
   abstract processSubmission(context: FormContextProps, abortController: AbortController): Promise<OpenmrsResource>;

@@ -1,5 +1,5 @@
-import { ActionableNotification } from '@carbon/react';
 import React from 'react';
+import { PoliteNotification } from './polite-notification.component';
 /** @module @category UI */
 
 export interface NotificationProps {
@@ -26,7 +26,7 @@ export const Notification: React.FC<NotificationProps> = ({ notification }) => {
   const { description, action, kind, critical, title, onAction } = notification;
 
   return (
-    <ActionableNotification
+    <PoliteNotification
       actionButtonLabel={action}
       kind={kind || 'info'}
       lowContrast={critical}

@@ -375,6 +375,7 @@ const FormEditorContent: React.FC<TranslationFnProps> = ({ t }) => {
           title={t('formIsRetired', 'This form is retired.')}
           actionButtonLabel={isRestoringForm ? t('restoring', 'Restoring') : t('restoreForm', 'Restore form')}
           onActionButtonClick={handleRestoreForm}
+          role="status"
         />
       )}
       <Grid

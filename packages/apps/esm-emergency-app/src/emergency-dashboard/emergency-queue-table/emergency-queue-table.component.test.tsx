@@ -222,7 +222,7 @@ describe('search and filters', () => {
     const user = userEvent.setup();
     render(<EmergencyQueueTable />);
     await user.selectOptions(getFilter('Estado'), 'En atención');
-    await user.type(screen.getByRole('searchbox'), 'ana');
+    await user.type(screen.getByRole('searchbox'), 'quispe');
     expect(getNames()).toEqual([]);
 
     await user.click(screen.getByRole('button', clearFilters));

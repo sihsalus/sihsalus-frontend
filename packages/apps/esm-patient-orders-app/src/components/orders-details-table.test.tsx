@@ -1,6 +1,7 @@
 import {
   type FetchResponse,
   getDefaultsFromConfigSchema,
+  OpenmrsDateRangePicker,
   openmrsFetch,
   type Session,
   showSnackbar,
@@ -19,7 +20,7 @@ import {
   usePatientOrders,
 } from '@openmrs/esm-patient-common-lib';
 import { _resetOrderBasketStore, orderBasketStore } from '@openmrs/esm-patient-common-lib/src/orders/store';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useReactToPrint } from 'react-to-print';
 import { mockOrders, mockSessionDataResponse, renderWithSwr } from 'test-utils';
@@ -114,6 +115,9 @@ const getNames = () =>
     .map((row) => within(row).getAllByRole('cell')[1].firstChild?.textContent);
 const getFilter = (name: string) => screen.getByRole('combobox', { name });
 const getDetail = (term: string) => screen.getByText(term).nextElementSibling;
+const getPrintButton = () => screen.getByRole('button', { name: /^Print/ });
+const chooseDays = (...days: [Date | null, Date | null]) =>
+  act(() => vi.mocked(OpenmrsDateRangePicker).mock.lastCall[0].onChange(days));
 
 const getBasket = () => orderBasketStore.getState().items[patientUuid] ?? {};
 const putInBasket = (group: string, order: object) =>
@@ -312,14 +316,17 @@ describe('search and filters', () => {
     const [first, second] = manyTests;
     renderTable([first, { ...second, fulfillerStatus: 'COMPLETED' }, { ...xRay, dateActivated: second.dateActivated }]);
     await user.selectOptions(getFilter('Order type'), 'Laboratory orders');
-    const days = screen.getByDisplayValue('dd/mm/yyyy–dd/mm/yyyy');
 
-    // Somebody is still typing the year.
-    fireEvent.change(days, { target: { value: '02/12/0202–03/12/0202' } });
+    // Somebody is still typing the year, or the last day.
+    chooseDays(new Date(202, 11, 2), new Date(202, 11, 3));
+    chooseDays(new Date(2026, 11, 2), null);
     expect(getNames()).toEqual(['Test 02', 'Test 01']);
 
-    fireEvent.change(days, { target: { value: '02/12/2026–03/12/2026' } });
+    chooseDays(new Date(2026, 11, 2), new Date(2026, 11, 3));
     expect(getNames()).toEqual(['Test 02']);
+
+    chooseDays(null, null);
+    expect(getNames()).toEqual(['Test 02', 'Test 01']);
   });
 
   it('filters the laboratory orders by the group that contains the test', async () => {
@@ -347,7 +354,7 @@ describe('search and filters', () => {
 
     expect(screen.getByText('No order matches the filters.')).toBeInTheDocument();
     expect(screen.queryByText(/there are no orders/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Print' })).toBeDisabled();
+    expect(getPrintButton()).toBeDisabled();
   });
 });
 
@@ -650,7 +657,7 @@ describe('printing', () => {
     renderTable([{ ...xRay, orderReasonNonCoded: 'Pneumonia' }, ...manyTests]);
     await user.selectOptions(getFilter('Order type'), 'Laboratory orders');
 
-    await user.click(screen.getByRole('button', { name: 'Print' }));
+    await user.click(getPrintButton());
     await waitFor(() => expect(sheet).toBeDefined());
 
     expect(
@@ -668,7 +675,7 @@ describe('printing', () => {
     });
     renderTable([bloodTest]);
 
-    await user.click(screen.getByRole('button', { name: 'Print' }));
+    await user.click(getPrintButton());
 
     expect(showSnackbar).toHaveBeenCalledExactlyOnceWith({
       kind: 'error',

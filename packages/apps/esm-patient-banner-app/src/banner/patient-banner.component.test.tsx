@@ -88,7 +88,7 @@ describe('PatientBanner', () => {
 
     await waitFor(() => {
       const toggleButton = screen.getByRole('button', { name: 'toggle-details' });
-      expect(toggleButton.parentElement).toHaveClass('patientDemographics');
+      expect(toggleButton.parentElement).toHaveTextContent('07 May 1998');
     });
 
     scrollWidthSpy.mockRestore();
@@ -104,7 +104,7 @@ describe('PatientBanner', () => {
 
     await waitFor(() => {
       const toggleButton = screen.getByRole('button', { name: 'toggle-details' });
-      expect(toggleButton.parentElement).toHaveClass('patientDemographics');
+      expect(toggleButton.parentElement).toHaveTextContent('07 May 1998');
     });
   });
 
@@ -112,6 +112,6 @@ describe('PatientBanner', () => {
     resizeObserverWidth = 1094;
     render(<PatientBanner patient={mockPatient} patientUuid="patient-123" />);
 
-    expect(screen.getByRole('button', { name: 'toggle-details' }).parentElement).toHaveClass('buttonCol');
+    expect(screen.getByRole('button', { name: 'toggle-details' }).parentElement).toHaveTextContent('actions');
   });
 });

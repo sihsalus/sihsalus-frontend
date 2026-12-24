@@ -1,4 +1,4 @@
-import { useLayoutType } from '@openmrs/esm-react-utils';
+import { ComponentContext, useLayoutType } from '@openmrs/esm-react-utils';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ActionMenuButton2 } from './action-menu-button2.component';
@@ -21,12 +21,14 @@ vi.mock('../workspace2', () => ({
 const renderButton = (layout: ReturnType<typeof useLayoutType>) => {
   vi.mocked(useLayoutType).mockReturnValue(layout);
   render(
-    <ActionMenuButton2
-      icon={(props) => <svg {...props} />}
-      label="Order basket"
-      shortLabel="Basket"
-      workspaceToLaunch={{ workspaceName: 'order-basket' }}
-    />,
+    <ComponentContext.Provider value={{ featureName: 'order-basket-action', moduleName: '@openmrs/test' }}>
+      <ActionMenuButton2
+        icon={(props) => <svg {...props} />}
+        label="Order basket"
+        shortLabel="Basket"
+        workspaceToLaunch={{ workspaceName: 'order-basket' }}
+      />
+    </ComponentContext.Provider>,
   );
 };
 

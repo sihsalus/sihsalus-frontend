@@ -1,0 +1,5 @@
+@use "../touch-target" as *;
+
+.sectionLink {
+  @include touch-target;
+}

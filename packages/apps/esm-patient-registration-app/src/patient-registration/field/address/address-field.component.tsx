@@ -2,6 +2,7 @@ import { InlineNotification, SkeletonText } from '@carbon/react';
 import { useConfig, useConnectivity } from '@openmrs/esm-framework';
 import React, { useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { type RegistrationConfig } from '../../../config-schema';
 import { moduleName } from '../../../constants';
 import { ResourcesContext } from '../../../offline.resources';
 import { Input } from '../../input/basic-input/input/input.component';
@@ -11,6 +12,7 @@ import {
   addressUbigeoPathField,
   addressUbigeoPathSeparator,
 } from '../../patient-registration-utils';
+import { isUnidentifiedPatient } from '../../validation/patient-registration-validation';
 import { validateRequiredField } from '../../validation/required-field-validation';
 import styles from '../field.scss';
 import { useOrderedAddressHierarchyLevels } from './address-hierarchy.resource';
@@ -87,7 +89,7 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
     });
   }, [addressTemplate, t]);
 
-  const config = useConfig();
+  const config = useConfig<RegistrationConfig>();
   const isOnline = useConnectivity();
   const {
     fieldConfigurations: {
@@ -99,6 +101,8 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
 
   const { inEditMode, setFieldValue, values } = useContext(PatientRegistrationContext);
   const addressValues = values[fieldPrefix] ?? {};
+  // Nobody can tell where an unidentified patient lives, and that must not stop the registration.
+  const isOptional = forceOptionalFields || isUnidentifiedPatient(values, config);
   const { orderedFields, requiredFields, isLoadingFieldOrder, errorFetchingFieldOrder } =
     useOrderedAddressHierarchyLevels();
   const hasAddressTemplate = !!addressTemplate?.lines?.length;
@@ -110,10 +114,9 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
       addressLayout.map((field) => ({
         ...field,
         required:
-          !forceOptionalFields &&
-          (field.required || (addressHierarchyEnabled && (requiredFields?.has(field.name) ?? false))),
+          !isOptional && (field.required || (addressHierarchyEnabled && (requiredFields?.has(field.name) ?? false))),
       })),
-    [addressHierarchyEnabled, addressLayout, forceOptionalFields, requiredFields],
+    [addressHierarchyEnabled, addressLayout, isOptional, requiredFields],
   );
 
   useEffect(() => {
@@ -220,13 +223,24 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
     );
   }
 
-  if (!addressHierarchyEnabled || !isOnline) {
+  // The list of places only helps to type the address: without it, the address is still recorded by hand.
+  if (!addressHierarchyEnabled || !isOnline || errorFetchingFieldOrder) {
     return (
       <AddressComponentContainer
         additionalFields={additionalFields}
         headingDefault={headingDefault}
         headingKey={headingKey}
       >
+        {addressHierarchyEnabled && isOnline ? (
+          <InlineNotification
+            className={styles.addressListUnavailable}
+            hideCloseButton
+            kind="warning"
+            lowContrast
+            title={t('addressListUnavailableTitle', 'The list of places is not available')}
+            subtitle={t('addressListUnavailableSubtitle', 'Type the address.')}
+          />
+        ) : null}
         {addressFields.map((attributes) => (
           <Input
             key={`${fieldPrefix}_input_${attributes.name}`}
@@ -250,23 +264,6 @@ export const AddressComponent: React.FC<AddressComponentProps> = ({
         headingKey={headingKey}
       >
         <SkeletonText />
-      </AddressComponentContainer>
-    );
-  }
-
-  if (errorFetchingFieldOrder) {
-    return (
-      <AddressComponentContainer
-        additionalFields={additionalFields}
-        headingDefault={headingDefault}
-        headingKey={headingKey}
-      >
-        <InlineNotification
-          style={{ margin: '0', minWidth: '100%' }}
-          kind="error"
-          lowContrast={true}
-          title={t('errorFetchingOrderedFields', 'Error occurred fetching ordered fields for address hierarchy')}
-        />
       </AddressComponentContainer>
     );
   }

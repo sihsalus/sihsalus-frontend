@@ -1,5 +1,5 @@
 import { ContentSwitcher, Layer, Switch, TextInput } from '@carbon/react';
-import { OpenmrsDatePicker, useConfig } from '@openmrs/esm-framework';
+import { age, OpenmrsDatePicker, useConfig } from '@openmrs/esm-framework';
 import {
   calendarDateToLocalDate,
   compareCalendarDates,
@@ -17,11 +17,13 @@ import { useTranslation } from 'react-i18next';
 import { type RegistrationConfig } from '../../../config-schema';
 import { moduleName } from '../../../constants';
 import { PatientRegistrationContext } from '../../patient-registration-context';
+import { SectionLink } from '../../ui-components/section-link/section-link.component';
 import {
   shouldPreventPlainNumberKey,
   shouldPreventPlainNumberPaste,
   validatePlainNumberInput,
 } from '../../utils/plain-number-input';
+import { isMinorPatient } from '../../validation/patient-registration-validation';
 import styles from '../field.scss';
 
 export const calcBirthdate = (
@@ -114,6 +116,13 @@ export const DobField: React.FC = () => {
   const [yearsEstimated, yearsEstimateMeta] = useField('yearsEstimated');
   const [monthsEstimated, monthsEstimateMeta] = useField('monthsEstimated');
   const { setFieldValue, setFieldTouched } = useContext(PatientRegistrationContext);
+  const isMinor = isMinorPatient({
+    birthdate: birthdate.value,
+    birthdateEstimated: dobUnknown,
+    yearsEstimated: yearsEstimated.value,
+    monthsEstimated: monthsEstimated.value,
+  });
+  const patientAge = birthdate.value && !dobUnknown && !birthdateMeta.error ? age(birthdate.value) : null;
   const today = new Date();
   const oldestAllowedBirthdate = getOldestAllowedPatientBirthdate(getLocalCalendarDate(today));
   const minimumBirthdate = oldestAllowedBirthdate
@@ -268,6 +277,16 @@ export const DobField: React.FC = () => {
           </div>
         )}
       </Layer>
+      {patientAge || isMinor ? (
+        <p className={styles.fieldNote}>
+          {patientAge ? <span>{patientAge}</span> : null}
+          {isMinor ? (
+            <SectionLink sectionId="responsiblePerson">
+              {t('minorNeedsResponsible', 'Minor: record the responsible person')}
+            </SectionLink>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   );
 };

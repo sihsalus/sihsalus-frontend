@@ -1,0 +1,10 @@
+// Carbon gives a link the height of its text. WCAG 2.2 asks for 24 px and a finger needs 44.
+@mixin touch-target {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}

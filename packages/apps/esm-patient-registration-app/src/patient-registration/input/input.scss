@@ -95,17 +95,11 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: end;
+  inline-size: 100%;
 }
 
 .trashCan {
   color: $danger;
-}
-
-:global(.omrs-breakpoint-lt-desktop) {
-  .IDInput {
-    max-width: unset;
-    width: 100%;
-  }
 }
 
 .dangerLabel01 {
@@ -125,4 +119,8 @@
 .actionButtonContainer {
   margin-left: layout.$spacing-05;
   margin-bottom: layout.$spacing-05;
+
+  &:empty {
+    display: none;
+  }
 }

@@ -1,13 +1,14 @@
 import { Tile } from '@carbon/react';
-import { useConfig } from '@openmrs/esm-framework';
+import { useConfig, useFeatureFlag } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import { getIn, useFormikContext } from 'formik';
 import { useTranslation } from 'react-i18next';
 
 import { type RegistrationConfig, type SectionDefinition } from '../../config-schema';
-import { moduleName } from '../../constants';
+import { externalIdentityLookupsFlag, moduleName } from '../../constants';
 import { type FormValues } from '../patient-registration.types';
 import { getEffectiveRegistrationConfig } from '../peru-registration-config';
+import { useRegistrationProgress } from '../registration-progress.component';
 import { hasResponsibleRelationship, isMinorPatient } from '../validation/patient-registration-validation';
 import { Section } from './section.component';
 import styles from './section.scss';
@@ -22,6 +23,8 @@ export const SectionWrapper = ({ sectionDefinition, index }: SectionWrapperProps
   const { errors, touched, values } = useFormikContext<FormValues>();
   const configuredConfig = useConfig<RegistrationConfig>();
   const config = configuredConfig?.sections ? getEffectiveRegistrationConfig(configuredConfig) : configuredConfig;
+  const externalLookupsEnabled = useFeatureFlag(externalIdentityLookupsFlag);
+  const isOptional = useRegistrationProgress()?.sections[sectionDefinition.id]?.isRequired === false;
   const isIdentityLookupSection = sectionDefinition.id === 'identityLookup';
   const isResponsiblePersonSection = sectionDefinition.id === 'responsiblePerson';
   const responsibleRelationshipRequired =
@@ -33,10 +36,6 @@ export const SectionWrapper = ({ sectionDefinition, index }: SectionWrapperProps
     );
   const responsibleRelationshipError =
     responsibleRelationshipRequired && Boolean(getIn(touched, 'relationships') && getIn(errors, 'relationships'));
-  const sectionNumber = isIdentityLookupSection ? 0 : index;
-  const helperText = isIdentityLookupSection
-    ? t('identityLookupSectionHelpText', 'Ingrese el DNI del paciente y consulte RENIEC antes de completar los datos.')
-    : t('allFieldsRequiredText', 'All fields are required unless marked optional');
 
   /*
    * This comment exists to provide translation keys for the default section names.
@@ -53,12 +52,28 @@ export const SectionWrapper = ({ sectionDefinition, index }: SectionWrapperProps
       className={classNames(styles.sectionAnchor, {
         [styles.sectionHasError]: responsibleRelationshipError,
       })}
+      data-registration-section
       id={sectionDefinition.id}
     >
-      <h3 className={styles.productiveHeading02}>
-        {sectionNumber}. {t(`${sectionDefinition.id}Section`, sectionDefinition.name)}
-      </h3>
-      <span className={styles.label01}>{helperText}</span>
+      <div className={styles.sectionHeader}>
+        <h3 className={styles.productiveHeading02} tabIndex={-1}>
+          {index + 1}. {t(`${sectionDefinition.id}Section`, sectionDefinition.name)}
+        </h3>
+        {isOptional ? <span className={styles.sectionNote}>{t('optionalSection', 'Optional')}</span> : null}
+      </div>
+      {isIdentityLookupSection ? (
+        <p className={styles.sectionNote}>
+          {externalLookupsEnabled
+            ? t(
+                'identityLookupSectionReniecHelp',
+                'Start with the document. It checks whether the patient is already registered, and you can look up RENIEC.',
+              )
+            : t(
+                'identityLookupSectionHelp',
+                'Start with the document. It checks whether the patient is already registered.',
+              )}
+        </p>
+      ) : null}
       <div className={styles.sectionCard}>
         <Tile className={styles.sectionTile}>
           <Section sectionDefinition={sectionDefinition} />

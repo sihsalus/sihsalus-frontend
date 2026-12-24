@@ -1,7 +1,6 @@
 import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import {
   getUserFacingErrorMessage,
-  interpolateUrl,
   logError,
   navigate,
   showSnackbar,
@@ -26,6 +25,7 @@ import { getDocumentTypeDefinitionByIdentifierType } from './identity/identity-d
 import { fetchPersonForPromotion, searchLocalIdentityByDocument } from './identity/identity-search.resource';
 import { applyPersonToRegistrationForm } from './identity/promotion';
 import { DummyDataInput } from './input/dummy-data/dummy-data-input.component';
+import { getMedicalRecordNumber, getPatientPageUrl, getUrlAfterSaving } from './patient-links';
 import styles from './patient-registration.scss';
 import { type CapturePhotoProps, type FormValues } from './patient-registration.types';
 import { PatientRegistrationContext } from './patient-registration-context';
@@ -44,11 +44,13 @@ import {
   type RegistrationErrorCode,
   registrationErrorCodes,
 } from './registration-errors';
-import { resolveRegistrationAfterUrl } from './registration-redirect';
+import { focusFirstPendingField } from './registration-form-controls';
 import { RegistrationLayout } from './registration-layout.component';
+import { PendingFieldsSummary, RegistrationProgressProvider } from './registration-progress.component';
+import { resolveRegistrationAfterUrl } from './registration-redirect';
 import { getPatientRelationshipsUrl } from './section/patient-relationships/relationships.resource';
 import { SectionWrapper } from './section/section-wrapper.component';
-import { getValidationSchema } from './validation/patient-registration-validation';
+import { getValidationSchema, isUnidentifiedPatient } from './validation/patient-registration-validation';
 
 export const initialFormValues = createInitialFormValues();
 
@@ -440,29 +442,44 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
         }
       }
 
+      const rawAfterUrl = new URLSearchParams(search).get('afterUrl');
+      const afterUrl = resolveRegistrationAfterUrl(rawAfterUrl, savedOrExistingPatientUuid);
+      const medicalRecordNumber = getMedicalRecordNumber(
+        updatedFormValues.identifiers,
+        savePatientTransactionManager.current.generatedIdentifiers,
+      );
+      const patientName = isUnidentifiedPatient(values, config)
+        ? t('unidentifiedPatient', 'Unidentified patient')
+        : [values.givenName, values.middleName, values.familyName, values.familyName2].filter(Boolean).join(' ');
+
       showSnackbar({
         subtitle: inEditMode
           ? t('updatePatientSuccessSnackbarSubtitle', "The patient's information has been successfully updated")
-          : t(
-              'registerPatientSuccessSnackbarSubtitle',
-              'The patient can now be found by searching for them using their name or ID number',
-            ),
+          : [
+              patientName,
+              medicalRecordNumber &&
+                t('medicalRecordNumberValue', 'Record {{number}}', { number: medicalRecordNumber }),
+            ]
+              .filter(Boolean)
+              .join(' · '),
         title: inEditMode
           ? t('updatePatientSuccessSnackbarTitle', 'Patient Details Updated')
           : t('registerPatientSuccessSnackbarTitle', 'New Patient Created'),
         kind: 'success',
         isLowContrast: true,
+        // Another flow (appointments, emergency) is waiting for this patient when there is a return address.
+        ...(!inEditMode && !afterUrl
+          ? {
+              actionButtonLabel: t('registerAnotherPatient', 'Register another patient'),
+              onActionButtonClick: () => navigate({ to: `\${openmrsSpaBase}/patient-registration` }),
+            }
+          : {}),
       });
 
-      const rawAfterUrl = new URLSearchParams(search).get('afterUrl');
-      const afterUrl = resolveRegistrationAfterUrl(rawAfterUrl, savedOrExistingPatientUuid);
-      const redirectUrl =
+      setTarget(
         afterUrl ??
-        interpolateUrl(config.links.submitButton, {
-          patientUuid: savedOrExistingPatientUuid,
-        });
-
-      setTarget(redirectUrl);
+          getUrlAfterSaving(config.links.submitButton, savedOrExistingPatientUuid, currentSession, medicalRecordNumber),
+      );
     } catch (error: unknown) {
       const errorTitle = inEditMode
         ? t('updatePatientErrorSnackbarTitle', 'Patient Details Update Failed')
@@ -574,12 +591,7 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
           ...(existingPatientUuid
             ? {
                 actionButtonLabel: t('identityLookupOpenPatient', 'Open existing patient'),
-                onActionButtonClick: () =>
-                  navigate({
-                    to: interpolateUrl(config.links.submitButton, {
-                      patientUuid: existingPatientUuid,
-                    }),
-                  }),
+                onActionButtonClick: () => navigate({ to: getPatientPageUrl(existingPatientUuid, currentSession) }),
               }
             : {}),
         });
@@ -726,31 +738,29 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
         const handleRegisterPatient = async () => {
           const errors = await props.validateForm();
 
-          if (errors && typeof errors === 'object' && !!Object.keys(errors).length) {
+          if (errors && typeof errors === 'object' && Object.keys(errors).length) {
             props.setTouched(getTouchedFields(errors) as FormikTouched<FormValues>, false);
             displayErrors(errors);
+            focusFirstPendingField(errors);
             return;
           }
 
           props.submitForm();
         };
 
+        // Current session and identifiers are required for patient registration.
+        // If currentSession or identifierTypes are not available, then the
+        // user should be blocked to register the patient.
+        const canSubmit =
+          !!currentSession &&
+          !isSessionLocationMissing &&
+          !areIdentifiersUnavailableForSubmit(!!Object.keys(props.values.identifiers ?? {}).length) &&
+          !props.isSubmitting;
+
         const renderActionButtons = () => (
           <>
-            <Button
-              className={styles.submitButton}
-              type="button"
-              onClick={handleRegisterPatient}
-              // Current session and identifiers are required for patient registration.
-              // If currentSession or identifierTypes are not available, then the
-              // user should be blocked to register the patient.
-              disabled={
-                !currentSession ||
-                isSessionLocationMissing ||
-                areIdentifiersUnavailableForSubmit(!!Object.keys(props.values.identifiers ?? {}).length) ||
-                props.isSubmitting
-              }
-            >
+            <PendingFieldsSummary canSubmit={canSubmit} />
+            <Button className={styles.submitButton} type="button" onClick={handleRegisterPatient} disabled={!canSubmit}>
               {props.isSubmitting ? (
                 <InlineLoading
                   className={styles.spinner}
@@ -770,7 +780,7 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
         );
 
         return (
-          <Form className={styles.form} data-registration-form noValidate>
+          <Form autoComplete="off" className={styles.form} data-registration-form noValidate>
             <BeforeSavePrompt when={Object.keys(props.touched).length > 0} redirect={target} />
             {isSessionLocationMissing ? (
               <InlineNotification
@@ -785,40 +795,45 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
                 )}
               />
             ) : null}
-            <RegistrationLayout
-              title={inEditMode ? t('updatePatient', 'Update patient') : t('createNewPatient', 'Create new patient')}
-              sections={sections.map((section) => ({
-                id: section.id,
-                label: t(`${section.id}Section`, section.name ?? section.id),
-              }))}
-              onSectionSelect={scrollIntoView}
-              actions={renderActionButtons()}
-              auxiliary={showDummyData && <DummyDataInput setValues={props.setValues} />}
-            >
-              <PatientRegistrationContext.Provider
-                value={{
-                  identifierTypes: identifierTypes,
-                  validationSchema,
-                  values: props.values,
-                  inEditMode,
-                  setFieldValue: props.setFieldValue,
-                  setFieldTouched: props.setFieldTouched,
-                  setCapturePhotoProps,
-                  currentPhoto: photo?.imageSrc ?? null,
-                  isOffline,
-                  initialFormValues: props.initialValues,
-                  setInitialFormValues,
-                }}
+            <RegistrationProgressProvider isActive={!inEditMode}>
+              <RegistrationLayout
+                title={inEditMode ? t('updatePatient', 'Update patient') : t('createNewPatient', 'Create new patient')}
+                sections={sections.map((section) => ({
+                  id: section.id,
+                  label: t(`${section.id}Section`, section.name ?? section.id),
+                }))}
+                onSectionSelect={scrollIntoView}
+                actions={renderActionButtons()}
+                auxiliary={showDummyData && <DummyDataInput setValues={props.setValues} />}
               >
-                {sections.map((section, index) => (
-                  <SectionWrapper
-                    key={`registration-section-${section.id}`}
-                    sectionDefinition={section}
-                    index={index}
-                  />
-                ))}
-              </PatientRegistrationContext.Provider>
-            </RegistrationLayout>
+                <PatientRegistrationContext.Provider
+                  value={{
+                    identifierTypes: identifierTypes,
+                    validationSchema,
+                    values: props.values,
+                    inEditMode,
+                    setFieldValue: props.setFieldValue,
+                    setFieldTouched: props.setFieldTouched,
+                    setCapturePhotoProps,
+                    currentPhoto: photo?.imageSrc ?? null,
+                    isOffline,
+                    initialFormValues: props.initialValues,
+                    setInitialFormValues,
+                  }}
+                >
+                  <p className={styles.requiredLegend}>
+                    {t('requiredFieldsLegend', 'Fields marked with * are required')}
+                  </p>
+                  {sections.map((section, index) => (
+                    <SectionWrapper
+                      key={`registration-section-${section.id}`}
+                      sectionDefinition={section}
+                      index={index}
+                    />
+                  ))}
+                </PatientRegistrationContext.Provider>
+              </RegistrationLayout>
+            </RegistrationProgressProvider>
           </Form>
         );
       }}

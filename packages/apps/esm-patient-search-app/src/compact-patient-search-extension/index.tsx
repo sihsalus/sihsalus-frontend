@@ -128,7 +128,7 @@ const CompactPatientSearchComponent: React.FC<CompactPatientSearchProps> = ({
           autoFocus
           className={styles.patientSearchInput}
           closeButtonLabelText={t('clearSearch', 'Clear')}
-          labelText=""
+          labelText={t('searchForPatient', 'Search for a patient by name or identifier number')}
           onChange={(event) => handleChange(event.target.value)}
           onClear={handleClear}
           onFocus={resetFocusedResult}

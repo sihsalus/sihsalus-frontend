@@ -1,4 +1,4 @@
-import { parseDate } from '@openmrs/esm-framework';
+import { navigate, parseDate } from '@openmrs/esm-framework';
 import * as Yup from 'yup';
 
 import {
@@ -10,6 +10,7 @@ import {
   type PatientIdentifierValue,
   type PatientUuidMapType,
 } from './patient-registration.types';
+import { getScrollBehavior } from './registration-form-controls';
 
 const familyName2ExtensionUrl = 'http://openmrs.org/fhir/StructureDefinition/patient-family-name2';
 export const addressUbigeoField: AddressProperties = 'address14';
@@ -107,16 +108,25 @@ function findElementValueInXmlDoc(fieldName: string, elementSelector: string, do
   return doc.querySelector(elementSelector)?.querySelector(`[name=${fieldName}]`)?.getAttribute('value') ?? null;
 }
 
+/** Shows a section and moves the keyboard focus to its heading, as following a link inside the page would. */
 export function scrollIntoView(viewId: string) {
-  document.getElementById(viewId)?.scrollIntoView({
-    behavior: 'smooth',
+  const section = document.getElementById(viewId);
+
+  section?.scrollIntoView({
+    behavior: getScrollBehavior(),
     block: 'start',
     inline: 'center',
   });
+  section?.querySelector<HTMLElement>('h3[tabindex="-1"]')?.focus({ preventScroll: true });
 }
 
 export function cancelRegistration() {
-  globalThis.history.back();
+  // Opened from a link in a new tab there is no previous page to go back to.
+  if (globalThis.history.length > 1) {
+    globalThis.history.back();
+  } else {
+    navigate({ to: `\${openmrsSpaBase}/home` });
+  }
 }
 
 export function getFormValuesFromFhirPatient(patient: fhir.Patient) {

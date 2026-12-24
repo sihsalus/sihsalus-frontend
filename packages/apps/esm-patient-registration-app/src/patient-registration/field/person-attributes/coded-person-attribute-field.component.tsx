@@ -257,6 +257,7 @@ export function CodedPersonAttributeField({
       className={classNames(styles.customField, styles.halfWidthInDesktopView, {
         [styles.searchableCodedField]: searchable,
       })}
+      data-field-path={fieldName}
     >
       {!isLoadingConceptAnswers ? (
         <Layer>

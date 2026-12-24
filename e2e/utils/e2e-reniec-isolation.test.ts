@@ -16,7 +16,16 @@ describe('isolated RENIEC browser contract', () => {
     }
   });
 
+  it('stubs the search for patients similar to the synthetic identity', () => {
+    expect(classifyReniecContractRequest(`${bases[0]}patient?q=Juan%20Perez&v=custom:(uuid)`, 'GET', bases)).toBe(
+      'patient',
+    );
+  });
+
   it.each([
+    'patient?q=Maria%20Rojas',
+    'patient?q=Juan%20Perez&q=12345678',
+    'person?q=Juan%20Perez',
     'patient?q=87654321',
     'patient?q=12345678&q=87654321',
     'patient?identifier=12345678',
@@ -51,14 +60,12 @@ describe('isolated RENIEC browser contract', () => {
     expect(classifyReniecContractRequest(url, 'GET', bases)).toBe('blocked');
   });
 
-  it.each([
-    'session',
-    'patientidentifiertype',
-    'personattributetype',
-    'concept?q=DNI',
-  ])('preserves real metadata reads (%s)', (path) => {
-    expect(classifyReniecContractRequest(`${bases[0]}${path}`, 'GET', bases)).toBe('continue');
-  });
+  it.each(['session', 'patientidentifiertype', 'personattributetype', 'concept?q=DNI'])(
+    'preserves real metadata reads (%s)',
+    (path) => {
+      expect(classifyReniecContractRequest(`${bases[0]}${path}`, 'GET', bases)).toBe('continue');
+    },
+  );
 
   it('fulfills both local searches without forwarding and reports only resource labels/counts', async () => {
     const routeInstaller = vi.fn();
@@ -121,24 +128,20 @@ describe('isolated RENIEC browser contract', () => {
     );
   });
 
-  it.each([
-    'authorization',
-    'Authorization',
-    'proxy-authorization',
-    'cookie',
-    'Cookie',
-    'referer',
-  ])('rejects heartbeat context in %s, including an empty header', (header) => {
-    for (const value of ['', 'synthetic']) {
-      expect(
-        classifyReniecContractRequest(heartbeatUrl, 'POST', bases, {
-          spaBaseUrl,
-          bodyLength: 0,
-          headers: { [header]: value },
-        }),
-      ).toBe('blocked');
-    }
-  });
+  it.each(['authorization', 'Authorization', 'proxy-authorization', 'cookie', 'Cookie', 'referer'])(
+    'rejects heartbeat context in %s, including an empty header',
+    (header) => {
+      for (const value of ['', 'synthetic']) {
+        expect(
+          classifyReniecContractRequest(heartbeatUrl, 'POST', bases, {
+            spaBaseUrl,
+            bodyLength: 0,
+            headers: { [header]: value },
+          }),
+        ).toBe('blocked');
+      }
+    },
+  );
 
   it('blocks a body or unavailable heartbeat metadata', () => {
     expect(classifyReniecContractRequest(heartbeatUrl, 'POST', bases)).toBe('blocked');
@@ -182,39 +185,38 @@ describe('isolated RENIEC browser contract', () => {
     expect(inspect()).toEqual({ searches: [], blockedRequests: 0, clinicalActivityHeartbeats: 2 });
   });
 
-  it.each([
-    'cookie',
-    'body',
-    'headers-unavailable',
-  ])('aborts unsafe heartbeat metadata (%s) without exposing it', async (failure) => {
-    const routeInstaller = vi.fn();
-    const inspect = await isolateReniecIdentitySearches(
-      { route: routeInstaller } as unknown as Page,
-      bases,
-      spaBaseUrl,
-    );
-    const handler = routeInstaller.mock.calls[0]?.[1] as (route: Route) => Promise<void>;
-    const abort = vi.fn();
-    const fulfill = vi.fn();
-    const continueRequest = vi.fn();
-    await handler({
-      request: () => ({
-        url: () => heartbeatUrl,
-        method: () => 'POST',
-        postDataBuffer: () => (failure === 'body' ? Buffer.from('synthetic') : null),
-        headers: () => ({}),
-        allHeaders:
-          failure === 'headers-unavailable'
-            ? vi.fn().mockRejectedValue(new Error('private transport detail'))
-            : vi.fn().mockResolvedValue(failure === 'cookie' ? { cookie: 'synthetic' } : {}),
-      }),
-      abort,
-      fulfill,
-      continue: continueRequest,
-    } as unknown as Route);
-    expect(abort).toHaveBeenCalledOnce();
-    expect(fulfill).not.toHaveBeenCalled();
-    expect(continueRequest).not.toHaveBeenCalled();
-    expect(inspect()).toEqual({ searches: [], blockedRequests: 1, clinicalActivityHeartbeats: 0 });
-  });
+  it.each(['cookie', 'body', 'headers-unavailable'])(
+    'aborts unsafe heartbeat metadata (%s) without exposing it',
+    async (failure) => {
+      const routeInstaller = vi.fn();
+      const inspect = await isolateReniecIdentitySearches(
+        { route: routeInstaller } as unknown as Page,
+        bases,
+        spaBaseUrl,
+      );
+      const handler = routeInstaller.mock.calls[0]?.[1] as (route: Route) => Promise<void>;
+      const abort = vi.fn();
+      const fulfill = vi.fn();
+      const continueRequest = vi.fn();
+      await handler({
+        request: () => ({
+          url: () => heartbeatUrl,
+          method: () => 'POST',
+          postDataBuffer: () => (failure === 'body' ? Buffer.from('synthetic') : null),
+          headers: () => ({}),
+          allHeaders:
+            failure === 'headers-unavailable'
+              ? vi.fn().mockRejectedValue(new Error('private transport detail'))
+              : vi.fn().mockResolvedValue(failure === 'cookie' ? { cookie: 'synthetic' } : {}),
+        }),
+        abort,
+        fulfill,
+        continue: continueRequest,
+      } as unknown as Route);
+      expect(abort).toHaveBeenCalledOnce();
+      expect(fulfill).not.toHaveBeenCalled();
+      expect(continueRequest).not.toHaveBeenCalled();
+      expect(inspect()).toEqual({ searches: [], blockedRequests: 1, clinicalActivityHeartbeats: 0 });
+    },
+  );
 });

@@ -234,8 +234,8 @@ describe('StockOperations', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Details of MAI-RE-0001' }));
 
-    expect(await screen.findByText('Expired')).toBeInTheDocument();
-    expect(screen.getByText('Se retiró del estante')).toBeInTheDocument();
+    expect(await screen.findByText('Se retiró del estante')).toBeInTheDocument();
+    expect(screen.getByText('Expired', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('12 Box')).toBeInTheDocument();
   });
 });

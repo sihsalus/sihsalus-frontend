@@ -50,6 +50,7 @@
 }
 
 .rowContainer {
+  container-type: inline-size;
   width: 100%;
   margin-top: layout.$spacing-02;
   overflow: hidden;
@@ -62,6 +63,14 @@
   align-items: stretch;
   inline-size: 100%;
   min-width: 0;
+}
+
+// A phone or a narrow panel: three values in each line, so that the page starts sooner.
+@container (max-width: 26rem) {
+  .row {
+    grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+    gap: layout.$spacing-01 layout.$spacing-03;
+  }
 }
 
 .loading {
@@ -90,9 +99,36 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: layout.$spacing-02;
+  gap: layout.$spacing-05;
   flex: 0 1 auto;
   min-width: 0;
+  min-block-size: layout.$spacing-07;
+}
+
+:global(.omrs-breakpoint-lt-tablet) {
+  .container {
+    padding-block: layout.$spacing-03;
+  }
+
+  .vitalsHeader {
+    gap: 0 layout.$spacing-05;
+  }
+
+  .buttonContainer {
+    flex-basis: 100%;
+    gap: layout.$spacing-03;
+  }
+
+  // Always at the end of the line, with its arrow under the end of the values.
+  .recordVitalsButton {
+    padding-inline: layout.$spacing-03;
+    margin-inline: auto calc(-1 * #{layout.$spacing-03});
+  }
+
+  // The history stays at the start of the line and the other actions at the end.
+  .link {
+    margin-inline-end: auto;
+  }
 }
 
 .recordVitalsButton {
@@ -117,7 +153,10 @@
 }
 
 .link {
-  @extend .bodyText;
+  @include type.type-style('body-compact-01');
+  display: inline-flex;
+  align-items: center;
+  min-block-size: layout.$spacing-07;
   text-decoration-line: none;
   color: $interactive-01;
 }

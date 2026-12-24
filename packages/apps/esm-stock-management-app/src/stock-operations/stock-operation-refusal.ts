@@ -15,27 +15,32 @@ const tidy = (text: string) =>
     .join(' ');
 
 /** Reads every "Item <name> batch <number> will have a negative balance of -<quantity> <unit> after operation." */
-const readShortages = (answer: string) =>
+const readShortages = (answer: string, getUnitName: (unit: string) => string) =>
   answer.split(balanceEnd).flatMap((sentence) => {
     const [stock, balance] = sentence.split(balanceStart);
     const item = stock.indexOf(itemStart);
     const batch = stock.lastIndexOf(batchStart);
+    const [quantity, ...unit] = tidy(balance ?? '').split(' ');
 
     return balance && item >= 0 && batch > item
       ? [
           {
             batch: tidy(stock.slice(batch + batchStart.length)),
             item: tidy(stock.slice(item + itemStart.length, batch)),
-            quantity: tidy(balance).replace('-', ''),
+            quantity: [quantity.replace('-', ''), getUnitName(unit.join(' '))].filter(Boolean).join(' '),
           },
         ]
       : [];
   });
 
 /** Why the server did not accept a change of an operation. The module only says it in English. */
-export function describeRefusal(t: TFunction, error: unknown): string {
+export function describeRefusal(
+  t: TFunction,
+  error: unknown,
+  getUnitName: (unit: string) => string = (unit) => unit,
+): string {
   const answer = extractErrorMessagesFromResponse(error).join(' ');
-  const shortages = readShortages(answer);
+  const shortages = readShortages(answer, getUnitName);
 
   if (shortages.length) {
     return shortages

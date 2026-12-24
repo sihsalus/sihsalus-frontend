@@ -10,6 +10,7 @@ import { ListFilter } from '../core/components/list-page/list-filter.component';
 import { ListPage, RowButton, RowNote } from '../core/components/list-page/list-page.component';
 import { type ListData, matchesSearch, useServerList } from '../core/components/list-page/list-page.resource';
 import { formatQuantity } from '../core/utils/format-quantity';
+import { useOptionNames } from '../stock-lookups/stock-lookups.resource';
 import AddStockItemsBulktImportActionButton from './add-bulk-stock-item/add-stock-items-bulk-import-action-button.component';
 import AddStockItemActionButton from './add-stock-item/add-stock-action-button.component';
 import { getItemName, launchAddOrEditStockItemWorkspace } from './stock-item.utils';
@@ -63,6 +64,7 @@ const StockItems: React.FC = () => {
   const [search, setSearch] = useState('');
   const q = useDebounce(search.trim());
   const items = useStockItemList(kind, q);
+  const getOptionName = useOptionNames();
 
   return (
     <ListPage
@@ -98,18 +100,18 @@ const StockItems: React.FC = () => {
         {
           header: t('dispensingUnitName', 'Dispensing UoM'),
           key: 'dispensingUnit',
-          render: ({ dispensingUnitName }) => dispensingUnitName,
+          render: ({ dispensingUnitName }) => getOptionName(dispensingUnitName),
         },
         {
           header: t('defaultStockOperationsUoMName', 'Bulk packaging'),
           key: 'packaging',
-          render: ({ defaultStockOperationsUoMName }) => defaultStockOperationsUoMName,
+          render: ({ defaultStockOperationsUoMName }) => getOptionName(defaultStockOperationsUoMName),
         },
         {
           header: t('reorderLevel', 'Reorder level'),
           key: 'reorderLevel',
           render: ({ reorderLevel, reorderLevelUoMName }) =>
-            reorderLevel ? formatQuantity(reorderLevel, reorderLevelUoMName) : null,
+            reorderLevel ? formatQuantity(reorderLevel, getOptionName(reorderLevelUoMName)) : null,
         },
       ]}
       emptyText={t('noStockItemsToDisplay', 'No stock items to display')}

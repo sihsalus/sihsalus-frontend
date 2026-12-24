@@ -7,6 +7,7 @@ import { type StockOperationDTO } from '../../core/api/types/stockOperation/Stoc
 import { type StockOperationStatus } from '../../core/api/types/stockOperation/StockOperationStatus';
 import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
+import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import { handleMutate } from '../../utils';
 import { getOperationActionName, getOperationPlaces, type OperationAction } from '../stock-operation.utils';
 import { describeRefusal } from '../stock-operation-refusal';
@@ -34,6 +35,7 @@ interface StockOperationsModalProps {
 
 const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, closeModal, operation }) => {
   const { t } = useTranslation();
+  const getOptionName = useOptionNames();
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [reason, setReason] = useState('');
   const [isReasonMissing, setIsReasonMissing] = useState(false);
@@ -64,7 +66,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
       handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
       closeModal();
     } catch (error) {
-      setRefusal(describeRefusal(t, error));
+      setRefusal(describeRefusal(t, error, getOptionName));
       setIsSaving(false);
     }
   };

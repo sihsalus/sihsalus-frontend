@@ -85,18 +85,31 @@ conserva el UUID al guardar; comprobar los avisos de catálogo incompleto/ambigu
 pruebas controladas y limpiar los recursos sintéticos. Registrar por separado el SHA
 frontend y la versión de content del ambiente.
 
+## Al guardar
+
+El aviso final muestra el nombre y el número de historia clínica, y ofrece registrar a otro paciente. Después se abre `links.submitButton`, que por defecto es la historia. Quien no tiene `app:hoja.clinica`, como el rol `Admision`, no puede abrirla: llega al paciente en la búsqueda, desde donde sigue con la visita, la cita o los datos (`src/patient-registration/patient-links.ts`).
+
 ## Pacientes no identificados o incapaces de comunicarse
 
-El registro debe permitir crear un paciente aunque no exista DNI, nombre legal confirmado, teléfono, dirección o fecha exacta de nacimiento. Ese caso se marca con el atributo `Paciente No Identificado` configurado en `fieldConfigurations.name.unidentifiedPatientAttributeTypeUuid`.
+El registro debe permitir crear un paciente aunque no exista DNI, nombre legal confirmado, teléfono, dirección o fecha exacta de nacimiento. Hay dos situaciones distintas:
 
-Cuando el paciente está no identificado o no puede comunicar datos/consentimiento, el formulario debe exigir un responsable, acompañante, institución o autoridad. Los datos mínimos esperados son:
+- **Sin documento, con nombre conocido.** En `Tipo de documento` se elige `Sin documento`. El paciente queda solo con su número de historia clínica (NTS 139-MINSA, 4.2.23), con tipo de documento y verificación `Sin documento` y `Estado de Identificación en Admisión` parcial.
+- **No identificado.** Al responder `No` en la pregunta por el nombre, `Estado de Identificación en Admisión` queda pendiente. La dirección deja de ser obligatoria y el responsable pasa a serlo.
 
-- una persona responsable seleccionada o registrada,
-- tipo de relación con el paciente,
-- sexo administrativo de la persona responsable,
-- edad aproximada si el flujo local la conoce.
+`sihsalus-content` calcula sus alertas (`Paciente no identificado`, `Datos de identidad pendientes`, `Requiere responsable`) con ese mismo atributo, `787f1ea9-1792-45e5-9076-699b1a0638cb`. Se configura en `fieldConfigurations.name` con `unidentifiedPatientAttributeTypeUuid` y `unidentifiedPatientAttributeValue`. El tipo anterior, `8b56eac7-…`, ya no existe en `sihsalus-content`: enviarlo hace fallar todo el registro. Al presentar el documento, el estado pasa a confirmado.
 
-El DNI y el teléfono no son obligatorios en este modo. Deben quedar como desconocidos, no disponibles o pendientes de confirmar hasta que el paciente o responsable pueda aportar información confiable.
+Cuando el paciente no está identificado, el formulario pregunta quién lo trajo (`Tipo de Informante o Responsable al Ingreso`, `0f2f2f40-c978-491f-8931-8febaafeec84`):
+
+- **Un familiar o acompañante:** hay que elegirlo o registrarlo, con su vínculo, su sexo y su edad.
+- **La PNP, el SAMU, personal de salud, una institución, la fiscalía o nadie:** no se pide una persona. La alerta `Requiere responsable` de `sihsalus-content` sigue en la historia hasta que se registre a una.
+
+## Responsable del paciente
+
+- **Menores de edad:** el responsable es obligatorio, y también el documento de la madre, del padre o del apoderado (NTS 139-MINSA, 4.2.1). Quien no lo tiene se registra como `Sin documento`.
+- **Edad:** la madre y el padre pueden ser menores de edad, porque la NTS 139 no pone un límite y la NTS 238-MINSA (6.9.1) sigue a los hijos de padres adolescentes. Por debajo de 10 años se asume un error al escribir. Cualquier otro responsable debe ser mayor de edad.
+- **Elección:** si solo una persona puede ser responsable, queda marcada. Se puede desmarcar.
+- **Búsqueda:** por nombre o número de documento. Los resultados muestran la edad y el documento, para distinguir a quienes se llaman igual. Al registrar a alguien nuevo, el número también se busca para no duplicarlo.
+- **Al registrar al paciente:** los datos completos de una persona nueva se guardan aunque no se haya pulsado `Guardar acompañante o responsable`. Si falta algo, el registro se detiene y lo indica.
 
 Modelo de persistencia:
 
@@ -108,7 +121,9 @@ Modelo de persistencia:
 Identidad documental y promoción (implementado):
 
 - `sihsalus-content` ya define los `PersonAttributeType` de documento civil (tipo, número, estado/fuente/fecha de verificación); los UUIDs viven en `src/patient-registration/identity/identity-documents.ts`.
-- La sección 0 (`Buscar/validar identidad`) busca primero en base local: paciente por `PatientIdentifier` y persona por atributo documental; RENIEC (mock hasta que se despliegue el OMOD identitylookup) solo aplica a DNI y solo si no hay coincidencias locales.
+- La sección 1 (`Buscar/validar identidad`) busca primero en base local: paciente por `PatientIdentifier` y persona por atributo documental; RENIEC (mock hasta que se despliegue el OMOD identitylookup) solo aplica a DNI y solo si no hay coincidencias locales.
+- La búsqueda local se hace sola al completar el número, porque la NTS 139-MINSA (5.3.1.1) pide buscar antes de abrir una historia. RENIEC se consulta únicamente con el botón.
+- Al completar nombre y apellido se avisa si hay pacientes parecidos: mismo primer nombre y primer apellido, con fecha de nacimiento similar o, si no se conoce, el mismo segundo apellido. El aviso no bloquea el registro.
 - Si el documento pertenece a una `Person` no paciente, el formulario ofrece `Registrar como paciente`: la promoción reutiliza el mismo UUID (`POST /patient` con `person: "<uuid>"`), crea la HC autogenerada y convierte el documento primario en `PatientIdentifier`. También se puede entrar con `patient-registration?promotePerson=<uuid>`.
 - El frontend verifica antes de promover que la persona no sea ya paciente: el backend acepta promociones repetidas y duplica identificadores en silencio.
 - La promoción está bloqueada offline.

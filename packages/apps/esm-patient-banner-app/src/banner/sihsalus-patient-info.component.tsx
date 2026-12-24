@@ -1,5 +1,5 @@
 import { age, ExtensionSlot, formatPartialDate, getPatientName } from '@openmrs/esm-framework';
-import { formatPersonName } from '@openmrs/esm-utils';
+import { formatPersonName, getPatientCardIdentifiers } from '@openmrs/esm-utils';
 import React, { useMemo } from 'react';
 import styles from './patient-banner.scss';
 
@@ -24,35 +24,6 @@ function isDniIdentifier(identifier: fhir.Identifier) {
     coding?.code === dniIdentifierTypeUuid ||
     Boolean(identifier.value && dniValuePattern.test(identifier.value))
   );
-}
-
-function isClinicalHistoryIdentifier(identifier: fhir.Identifier) {
-  const type = identifier.type;
-  const typeText = type?.text?.trim().toLowerCase() ?? '';
-  const coding = type?.coding?.[0];
-  const codingCode = coding?.code?.trim().toLowerCase() ?? '';
-  const codingDisplay = coding?.display?.trim().toLowerCase() ?? '';
-
-  return (
-    typeText.includes('historia') ||
-    typeText.includes('clinical') ||
-    codingDisplay.includes('historia') ||
-    codingDisplay.includes('clinical') ||
-    codingCode.includes('historia') ||
-    codingCode.includes('clinical')
-  );
-}
-
-function getIdentifierOrder(identifier: fhir.Identifier) {
-  if (isDniIdentifier(identifier)) {
-    return 0;
-  }
-
-  if (isClinicalHistoryIdentifier(identifier)) {
-    return 2;
-  }
-
-  return 1;
 }
 
 function getGenderDisplay(gender?: string) {
@@ -81,25 +52,19 @@ function Identifier({ identifier, highlighted }: { identifier: fhir.Identifier; 
   );
 }
 
-function getVisibleIdentifiers(identifiers?: fhir.Identifier[]) {
-  return identifiers?.filter((identifier) => identifier.value && !isClinicalHistoryIdentifier(identifier)) ?? [];
-}
-
-function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }) {
-  const filteredIdentifiers = getVisibleIdentifiers(identifiers).sort(
-    (firstIdentifier, secondIdentifier) => getIdentifierOrder(firstIdentifier) - getIdentifierOrder(secondIdentifier),
-  );
-  const hasDniIdentifier = filteredIdentifiers.some(isDniIdentifier);
+function PatientIdentifiers({ identifiers }: { identifiers: fhir.Identifier[] }) {
+  const sortedIdentifiers = [...identifiers].sort((a, b) => Number(isDniIdentifier(b)) - Number(isDniIdentifier(a)));
+  const hasDniIdentifier = sortedIdentifiers.some(isDniIdentifier);
 
   return (
     <>
-      {filteredIdentifiers.map((identifier, index) => {
+      {sortedIdentifiers.map((identifier, index) => {
         const highlighted = hasDniIdentifier ? isDniIdentifier(identifier) : index === 0;
 
         return (
           <React.Fragment key={`${identifier.type?.text}-${identifier.value}`}>
             <Identifier identifier={identifier} highlighted={highlighted} />
-            {index < filteredIdentifiers.length - 1 ? (
+            {index < sortedIdentifiers.length - 1 ? (
               <span className={styles.patientInfoSeparator}>&middot;</span>
             ) : null}
           </React.Fragment>
@@ -111,7 +76,7 @@ function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }
 
 export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientInfoProps) {
   const gender = getGenderDisplay(patient.gender);
-  const hasIdentifiers = getVisibleIdentifiers(patient.identifier).length > 0;
+  const identifiers = getPatientCardIdentifiers(patient);
   const extensionState = useMemo(() => ({ patientUuid: patient.id, patient, renderedFrom }), [patient, renderedFrom]);
 
   return (
@@ -132,10 +97,10 @@ export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientIn
             <span>{age(patient.birthDate)}</span>
             <span className={styles.patientInfoSeparator}>&middot;</span>
             <span>{formatPartialDate(patient.birthDate, { time: false })}</span>
-            {hasIdentifiers ? <span className={styles.patientInfoSeparator}>&middot;</span> : null}
+            {identifiers.length > 0 ? <span className={styles.patientInfoSeparator}>&middot;</span> : null}
           </>
         ) : null}
-        <PatientIdentifiers identifiers={patient.identifier} />
+        <PatientIdentifiers identifiers={identifiers} />
         <ExtensionSlot className={styles.patientBottomSlot} name="patient-banner-bottom-slot" state={extensionState} />
       </div>
     </div>

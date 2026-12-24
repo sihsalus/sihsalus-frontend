@@ -1,5 +1,5 @@
 import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Form, Formik } from 'formik';
 import type React from 'react';
@@ -449,6 +449,45 @@ describe('CopyResponsibleDataButton', () => {
         expect.any(AbortSignal),
       ),
     );
+  });
+
+  it('shows the name of a responsible person who is not saved yet', () => {
+    const relationshipType = '057de23f-3d9c-4314-9391-4452970739c6/aIsToB';
+    renderCopyButton('residenceContact', {
+      ...baseValues,
+      relationships: [
+        {
+          action: 'ADD',
+          relatedPersonName: 'María Quispe',
+          relatedPersonUuid: 'responsible-person-uuid',
+          relationshipType,
+        },
+        {
+          action: 'ADD',
+          clientId: 'pending-responsible',
+          relatedPersonUuid: '',
+          relationshipType,
+          newPerson: {
+            givenName: 'Juan',
+            middleName: '',
+            familyName: 'Quispe',
+            familyName2: 'Rojas',
+            gender: 'M',
+            estimatedAge: '40',
+            phone: '',
+            address: {},
+            relationshipType,
+          },
+        },
+      ],
+    });
+
+    const options = within(screen.getByLabelText('Responsable de origen')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Seleccione un responsable',
+      'María Quispe',
+      'Juan Quispe Rojas',
+    ]);
   });
 
   it('aborts an in-flight copy when the selected responsible person changes', async () => {

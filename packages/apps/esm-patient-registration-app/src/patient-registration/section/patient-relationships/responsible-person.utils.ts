@@ -2,14 +2,24 @@ import {
   calculatePatientAge,
   estimatePatientBirthdateFromAge,
   formatCalendarDate,
+  formatPersonName,
   getLocalCalendarDate,
   MAX_PATIENT_AGE_YEARS,
   parsePatientBirthdate,
   validatePatientBirthdate,
   validatePlainNumberInput,
 } from '@openmrs/esm-utils';
+import {
+  documentTypeConceptUuids,
+  getDocumentTypeDefinitionByConcept,
+  isValidDocumentNumber,
+  normalizeDocumentNumber,
+  personDocumentNumberAttributeTypeUuid,
+  personDocumentTypeAttributeTypeUuid,
+} from '../../identity/identity-documents';
 import { patientFamilyNameMaxLength, patientGivenNameMaxLength, patientNamePattern } from '../../patient-name-limits';
-import type { NewResponsiblePersonValues } from '../../patient-registration.types';
+import type { NewResponsiblePersonValues, RelationshipValue } from '../../patient-registration.types';
+import { getPeruIdentifierRule } from '../../peru-identifier-validation';
 
 const peruLandlinePhoneRegex = /^(?:[1-8][0-9]{7}|0[1-8][0-9]{7})$/;
 const peruMobilePhoneRegex = /^(?:\+51)?9[0-9]{8}$/;
@@ -19,7 +29,11 @@ export type ResponsiblePersonFormValues = NewResponsiblePersonValues;
 export type ResponsiblePersonValidationErrors = Partial<Record<keyof ResponsiblePersonFormValues, string>>;
 
 export interface ResponsiblePersonValidationOptions {
-  requireAdult?: boolean;
+  /** Youngest age accepted for this person. Without it any age is valid. */
+  minimumAge?: number;
+  requireDocument?: boolean;
+  /** The number is also the one of the patient, which happens when their documents are mixed up. */
+  usesPatientDocument?: boolean;
 }
 
 const genderToOpenmrsCode: Record<string, string> = {
@@ -67,6 +81,47 @@ function validateOptionalName(value: string, maxLength: number, maxLengthMessage
   }
 
   return undefined;
+}
+
+/** Rule to write a document number, the same one the documents of the patient follow. */
+export function getResponsibleDocumentRule(documentTypeConceptUuid?: string) {
+  const uuid = getDocumentTypeDefinitionByConcept(documentTypeConceptUuid)?.patientIdentifierTypeUuid;
+  return uuid ? getPeruIdentifierRule({ uuid, name: '' }) : undefined;
+}
+
+export function getResponsibleDocumentNumber({
+  documentNumber = '',
+  documentTypeConceptUuid,
+}: Pick<ResponsiblePersonFormValues, 'documentNumber' | 'documentTypeConceptUuid'>) {
+  return documentTypeConceptUuid === documentTypeConceptUuids.undocumented
+    ? ''
+    : normalizeDocumentNumber(documentNumber, getDocumentTypeDefinitionByConcept(documentTypeConceptUuid));
+}
+
+function validateDocument(
+  values: ResponsiblePersonFormValues,
+  { requireDocument, usesPatientDocument }: ResponsiblePersonValidationOptions,
+): string | undefined {
+  const { documentTypeConceptUuid } = values;
+  const documentNumber = getResponsibleDocumentNumber(values);
+
+  if (!documentNumber) {
+    return requireDocument && documentTypeConceptUuid !== documentTypeConceptUuids.undocumented
+      ? 'responsibleDocumentRequired'
+      : undefined;
+  }
+
+  if (usesPatientDocument) {
+    return 'responsibleDocumentIsFromPatient';
+  }
+
+  return isValidDocumentNumber(documentNumber, getDocumentTypeDefinitionByConcept(documentTypeConceptUuid))
+    ? undefined
+    : (getResponsibleDocumentRule(documentTypeConceptUuid)?.messageKey ?? 'identityLookupInvalidDocument');
+}
+
+function getMinimumAgeMessage(minimumAge: number) {
+  return minimumAge < 18 ? 'responsibleParentAgeTooLow' : 'responsiblePersonMustBeAdult';
 }
 
 function getBirthdateParts(value?: Date | string) {
@@ -126,8 +181,8 @@ export function validateResponsiblePersonForm(
       }).isInvalid
     ) {
       errors.estimatedAge = estimatedAge ? 'estimatedAgeInvalid' : 'responsibleEstimatedAgeRequired';
-    } else if (options.requireAdult && Number(estimatedAge) < 18) {
-      errors.estimatedAge = 'responsiblePersonMustBeAdult';
+    } else if (options.minimumAge && Number(estimatedAge) < options.minimumAge) {
+      errors.estimatedAge = getMinimumAgeMessage(options.minimumAge);
     }
   } else {
     const birthdate = getBirthdateParts(values.birthdate);
@@ -141,8 +196,8 @@ export function validateResponsiblePersonForm(
       errors.birthdate = 'birthdayNotOver140YearsAgo';
     } else if (birthdateValidation !== 'valid' || !birthdate) {
       errors.birthdate = 'birthdayInvalid';
-    } else if (options.requireAdult && (calculatePatientAge(birthdate) ?? -1) < 18) {
-      errors.birthdate = 'responsiblePersonMustBeAdult';
+    } else if (options.minimumAge && (calculatePatientAge(birthdate) ?? -1) < options.minimumAge) {
+      errors.birthdate = getMinimumAgeMessage(options.minimumAge);
     }
   }
 
@@ -158,11 +213,21 @@ export function validateResponsiblePersonForm(
     errors.relationshipType = 'relationshipTypeRequired';
   }
 
+  const documentError = validateDocument(values, options);
+  if (documentError) {
+    errors.documentNumber = documentError;
+  }
+
   return errors;
 }
 
 export function hasResponsiblePersonFormErrors(errors: ResponsiblePersonValidationErrors) {
   return Object.values(errors).some(Boolean);
+}
+
+/** Name of a relative, whether they were already registered or will be saved with the patient. */
+export function getRelativeName({ newPerson, relatedPersonName }: RelationshipValue) {
+  return formatPersonName(newPerson ? getResponsiblePersonDisplayName(newPerson) : relatedPersonName);
 }
 
 export function getResponsiblePersonDisplayName(values: ResponsiblePersonFormValues) {
@@ -195,6 +260,19 @@ export function buildResponsiblePersonPayload(
     : getBirthdateParts(values.birthdate);
   const normalizedBirthdate =
     typeof birthdate === 'string' ? birthdate : birthdate ? formatCalendarDate(birthdate) : null;
+  const documentNumber = getResponsibleDocumentNumber(values);
+  const isUndocumented = values.documentTypeConceptUuid === documentTypeConceptUuids.undocumented;
+  const attributes = [
+    { attributeType: options.phoneAttributeTypeUuid, value: phone },
+    { attributeType: options.mobilePhoneAttributeTypeUuid, value: mobilePhone },
+    {
+      attributeType: personDocumentTypeAttributeTypeUuid,
+      value: documentNumber || isUndocumented ? values.documentTypeConceptUuid : undefined,
+    },
+    { attributeType: personDocumentNumberAttributeTypeUuid, value: documentNumber },
+  ].filter((attribute): attribute is { attributeType: string; value: string } =>
+    Boolean(attribute.attributeType && attribute.value),
+  );
 
   return {
     names: [
@@ -213,18 +291,7 @@ export function buildResponsiblePersonPayload(
           birthdateEstimated: usesEstimatedBirthdate,
         }
       : {}),
-    ...((phone && options.phoneAttributeTypeUuid) || (mobilePhone && options.mobilePhoneAttributeTypeUuid)
-      ? {
-          attributes: [
-            ...(phone && options.phoneAttributeTypeUuid
-              ? [{ attributeType: options.phoneAttributeTypeUuid, value: phone }]
-              : []),
-            ...(mobilePhone && options.mobilePhoneAttributeTypeUuid
-              ? [{ attributeType: options.mobilePhoneAttributeTypeUuid, value: mobilePhone }]
-              : []),
-          ],
-        }
-      : {}),
+    ...(attributes.length ? { attributes } : {}),
     ...(Object.keys(address).length
       ? {
           addresses: [

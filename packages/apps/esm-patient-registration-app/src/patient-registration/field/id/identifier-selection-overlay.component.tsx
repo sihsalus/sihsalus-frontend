@@ -8,61 +8,25 @@ import {
   isUniqueIdentifierTypeForOffline,
   shouldBlockPatientIdentifierInOfflineMode,
 } from '../../input/custom-input/identifier/utils';
-import { type FormValues, type PatientIdentifierType, PatientIdentifierValue } from '../../patient-registration.types';
+import type { FormValues, PatientIdentifierType } from '../../patient-registration.types';
 import { PatientRegistrationContext } from '../../patient-registration-context';
-import {
-  peruDiePatientIdentifierTypeUuid,
-  peruDniPatientIdentifierTypeUuid,
-  peruForeignPatientIdentifierTypeUuids,
-  peruOtherPatientIdentifierTypeUuid,
-  peruTemporaryAffiliationPatientIdentifierTypeUuid,
-} from '../../peru-registration-config';
+import { peruDiePatientIdentifierTypeUuid, peruOtherPatientIdentifierTypeUuid } from '../../peru-registration-config';
 import Overlay from '../../ui-components/overlay/overlay.component';
+import styles from './identifier-selection.scss';
 import {
   countIdentityDocumentIdentifiers,
   initializeIdentifier,
+  isEmergencyIdentifierContext,
   isIdentityDocumentIdentifier,
+  normalizeSearchValue,
+  removeExclusiveIdentifiers,
   setIdentifierSource,
-} from './id-field.component';
-import styles from './identifier-selection.scss';
+} from './identifier-utils';
 
 interface PatientIdentifierOverlayProps {
-  setFieldValue: (fieldName: string, value: FormValues['identifiers'] | PatientIdentifierValue) => void;
+  saveIdentifiers: (identifiers: FormValues['identifiers']) => void;
   closeOverlay: () => void;
   hiddenPatientIdentifierTypeUuids: ReadonlyArray<string>;
-}
-
-const exclusiveIdentifierTypeUuids: Record<string, string | Array<string>> = {
-  [peruDniPatientIdentifierTypeUuid]: [
-    ...peruForeignPatientIdentifierTypeUuids,
-    peruTemporaryAffiliationPatientIdentifierTypeUuid,
-  ],
-  ...Object.fromEntries(peruForeignPatientIdentifierTypeUuids.map((uuid) => [uuid, peruDniPatientIdentifierTypeUuid])),
-  [peruTemporaryAffiliationPatientIdentifierTypeUuid]: peruDniPatientIdentifierTypeUuid,
-};
-
-function normalizeSearchValue(value?: string) {
-  return (value ?? '')
-    .trim()
-    .toLocaleLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
-}
-
-export function isEmergencyIdentifierContext(
-  sessionLocation?: { display?: string; name?: string; uuid?: string } | null,
-  search = globalThis.location?.search ?? '',
-) {
-  const locationLabel = normalizeSearchValue(sessionLocation?.display ?? sessionLocation?.name);
-  const source = normalizeSearchValue(new URLSearchParams(search).get('source') ?? '');
-
-  return (
-    sessionLocation?.uuid === '35d2234e-129a-4c40-abb2-1ae0b2400003' ||
-    locationLabel.includes('emergencia') ||
-    locationLabel.includes('emergency') ||
-    source === 'emergency' ||
-    source === 'emergencia'
-  );
 }
 
 function getIdentifierTypeDescription(identifierType: PatientIdentifierType) {
@@ -79,25 +43,10 @@ function getIdentifierTypeDescription(identifierType: PatientIdentifierType) {
   return labels.includes(normalizedDescription) ? null : description;
 }
 
-function removeIdentifiersByTypeUuid(
-  identifiers: FormValues['identifiers'],
-  identifierTypeUuids: string | Array<string>,
-) {
-  const excludedIdentifierTypeUuids = new Set(
-    Array.isArray(identifierTypeUuids) ? identifierTypeUuids : [identifierTypeUuids],
-  );
-
-  return Object.fromEntries(
-    Object.entries(identifiers).filter(
-      ([, identifier]) => !excludedIdentifierTypeUuids.has(identifier.identifierTypeUuid),
-    ),
-  );
-}
-
 const PatientIdentifierOverlay: React.FC<PatientIdentifierOverlayProps> = ({
   closeOverlay,
   hiddenPatientIdentifierTypeUuids,
-  setFieldValue,
+  saveIdentifiers,
 }) => {
   const layout = useLayoutType();
   const { currentSession, identifierTypes = [] } = useContext(ResourcesContext);
@@ -146,13 +95,8 @@ const PatientIdentifierOverlay: React.FC<PatientIdentifierOverlayProps> = ({
     (identifierType: PatientIdentifierType, checked: boolean) =>
       setUnsavedIdentifierTypes((unsavedIdentifierTypes) => {
         if (checked) {
-          const exclusiveIdentifierTypeUuid = exclusiveIdentifierTypeUuids[identifierType.uuid];
-          const identifiersWithoutExclusiveType = exclusiveIdentifierTypeUuid
-            ? removeIdentifiersByTypeUuid(unsavedIdentifierTypes, exclusiveIdentifierTypeUuid)
-            : unsavedIdentifierTypes;
-
           return {
-            ...identifiersWithoutExclusiveType,
+            ...removeExclusiveIdentifiers(unsavedIdentifierTypes, identifierType.uuid),
             [identifierType.fieldName]: initializeIdentifier(
               identifierType,
               values.identifiers?.[identifierType.fieldName] ??
@@ -285,9 +229,9 @@ const PatientIdentifierOverlay: React.FC<PatientIdentifierOverlayProps> = ({
       return;
     }
 
-    setFieldValue('identifiers', unsavedIdentifierTypes);
+    saveIdentifiers(unsavedIdentifierTypes);
     closeOverlay();
-  }, [identifierTypes, unsavedIdentifierTypes, setFieldValue, closeOverlay]);
+  }, [identifierTypes, unsavedIdentifierTypes, saveIdentifiers, closeOverlay]);
 
   const hasIdentityDocument = countIdentityDocumentIdentifiers(unsavedIdentifierTypes, identifierTypes) > 0;
 

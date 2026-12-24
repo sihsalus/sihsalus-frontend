@@ -2,6 +2,7 @@ import {
   type FetchResponse,
   getDefaultsFromConfigSchema,
   getUserFacingErrorMessage,
+  navigate,
   showSnackbar,
   useConfig,
   usePatient,
@@ -557,6 +558,64 @@ describe('Registering a new patient', () => {
       undefined,
       expect.anything(),
     );
+  });
+
+  it('confirms who was registered and offers to register the next patient', async () => {
+    const user = userEvent.setup();
+
+    render(<PatientRegistration isOffline={false} savePatientForm={vi.fn().mockResolvedValue('new-pt-uuid')} />, {
+      wrapper: Wrapper,
+    });
+
+    await fillRequiredFields();
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actionButtonLabel: 'Register another patient',
+          kind: 'success',
+          subtitle: 'Paul Gaihre Materno',
+        }),
+      ),
+    );
+  });
+
+  it('shows staff without access to the chart the patient they registered', async () => {
+    const user = userEvent.setup();
+    mockUseConfig.mockReturnValue({
+      ...mockOpenmrsConfig,
+      links: { submitButton: `\${openmrsSpaBase}/patient/\${patientUuid}/chart` },
+    });
+    const savePatientForm = vi.fn(async (...args) => {
+      (args[10] as SavePatientTransactionManager).generatedIdentifiers['OpenMRS ID'] = '10045';
+      return 'new-pt-uuid';
+    });
+
+    render(<PatientRegistration isOffline={false} savePatientForm={savePatientForm} />, { wrapper: Wrapper });
+
+    await fillRequiredFields();
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() =>
+      expect(vi.mocked(navigate)).toHaveBeenCalledWith({ to: expect.stringMatching(/\/search\?query=10045$/) }),
+    );
+    expect(mockShowSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'success', subtitle: 'Paul Gaihre Materno · Record 10045' }),
+    );
+  });
+
+  it('takes the person to the first missing field when the registration is incomplete', async () => {
+    const user = userEvent.setup();
+    const savePatientForm = vi.fn();
+
+    render(<PatientRegistration isOffline={false} savePatientForm={savePatientForm} />, { wrapper: Wrapper });
+
+    const demographicsSection = await screen.findByLabelText('Demographics Section');
+    await user.click(screen.getByRole('button', { name: /register patient/i }));
+
+    await waitFor(() => expect(within(demographicsSection).getByLabelText(/first name/i)).toHaveFocus());
+    expect(savePatientForm).not.toHaveBeenCalled();
   });
 
   it('does not rerun duplicate detection after a patient was partially saved', async () => {

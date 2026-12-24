@@ -1,4 +1,4 @@
-import { defineConfigSchema, getAsyncLifecycle } from '@openmrs/esm-framework';
+import { defineConfigSchema, getAsyncLifecycle, registerBreadcrumbs } from '@openmrs/esm-framework';
 
 import { configSchema } from './config-schema';
 
@@ -6,15 +6,22 @@ export const importTranslation = require.context('../translations', false, /.jso
 
 const moduleName = '@sihsalus/esm-dyaku-app';
 const options = {
-  featureName: 'patient-clinical-view-app',
+  featureName: 'dyaku-patients',
   moduleName,
 };
 
-// ================================================================================
-// CONFIGURATION
-// ================================================================================
 export function startupApp(): void {
   defineConfigSchema(moduleName, configSchema);
+
+  registerBreadcrumbs([
+    {
+      path: `${globalThis.spaBase}/dyaku-patients`,
+      // t('minsaPatients', 'Patients at MINSA')
+      title: () =>
+        Promise.resolve(globalThis.i18next.t('minsaPatients', { defaultValue: 'Patients at MINSA', ns: moduleName })),
+      parent: `${globalThis.spaBase}/system-administration`,
+    },
+  ]);
 }
 
 export const dyakuPatientsLink = getAsyncLifecycle(
@@ -22,4 +29,4 @@ export const dyakuPatientsLink = getAsyncLifecycle(
   options,
 );
 
-export const dyakuPatientsPage = getAsyncLifecycle(() => import('./dyaku-patients/dyaku.main.component'), options);
+export const dyakuPatientsPage = getAsyncLifecycle(() => import('./root.component'), options);

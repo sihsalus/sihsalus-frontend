@@ -51,12 +51,12 @@ describe('EmergencyQueueTable', () => {
   });
 
   it('does not show what another queue wrote as if it were the priority of a triage', () => {
-    setPatients([mockQueueEntry('NORA TELLO', { priority: { uuid: 'not-urgent', display: 'No Urgente' } })]);
+    setPatients([mockQueueEntry('NORA TELLO', { priorityUuid: 'priority-of-another-queue' })]);
     render(<EmergencyQueueTable />);
 
     const row = screen.getByRole('row', { name: /NORA TELLO/ });
     expect(within(row).getByText('Por asignar')).toBeInTheDocument();
-    expect(screen.queryByText('No Urgente')).not.toBeInTheDocument();
+    expect(screen.queryByText('Synthetic priority')).not.toBeInTheDocument();
   });
 
   it('puts the most urgent first and, with the same priority, whoever arrived first', () => {

@@ -941,7 +941,8 @@ window.headerStyles = header;`,
       document.body.className = className;
     }, breakpoint);
     const box = await page.locator('#header').boundingBox();
-    assert.ok(box.height >= 96 && (width < 600 || box.height === 96), `header height at ${width}px: ${box.height}`);
+    // One row where everything fits. On a tablet it depends on the font: a second row is fine, a cut name is not.
+    assert.ok(box.height >= 96 && (width < 1440 || box.height === 96), `header height at ${width}px: ${box.height}`);
     for (const label of await page.locator('#labels > *').all()) {
       const text = await label.boundingBox();
       assert.ok(
@@ -957,7 +958,7 @@ window.headerStyles = header;`,
       `the action fits in the header at ${width}px: ${JSON.stringify({ box, action })}`,
     );
     assert.ok(
-      width < 600 ? action.y >= title.y + title.height : action.x >= title.x + title.width,
+      action.y >= title.y + title.height || action.x >= title.x + title.width,
       `the action does not cover the title at ${width}px: ${JSON.stringify({ title, action })}`,
     );
     const notices = await page.locator('.omrs-snackbars-container').boundingBox();

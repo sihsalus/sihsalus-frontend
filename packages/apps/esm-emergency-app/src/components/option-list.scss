@@ -2,7 +2,7 @@
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.problems {
+.options {
   max-block-size: 13rem;
   overflow-y: auto;
   border: 1px solid $ui-03;
@@ -10,7 +10,7 @@
   background-color: $ui-02;
 }
 
-.problem {
+.option {
   @include type.type-style('body-compact-01');
 
   display: flex;

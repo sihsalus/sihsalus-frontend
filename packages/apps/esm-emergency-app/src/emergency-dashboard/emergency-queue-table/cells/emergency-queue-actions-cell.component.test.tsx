@@ -1,11 +1,4 @@
-import {
-  launchWorkspace,
-  launchWorkspace2,
-  showModal,
-  showSnackbar,
-  useConfig,
-  userHasAccess,
-} from '@openmrs/esm-framework';
+import { launchWorkspace2, showModal, showSnackbar, useConfig, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockConfig, mockQueueEntry } from '../../../../test-utils/queue-entry';
@@ -26,15 +19,19 @@ vi.mock('../../../resources/emergency.resource', async () => ({
 const mockShowModal = vi.mocked(showModal);
 const mockUpdateEmergencyQueueEntry = vi.mocked(updateEmergencyQueueEntry);
 
-const triageRecord = {
-  uuid: 'triage',
-  encounterType: { uuid: mockConfig.triageEncounter.encounterTypeUuid },
+const getRecord = (encounterTypeUuid: string) => ({
+  uuid: `record of ${encounterTypeUuid}`,
+  encounterType: { uuid: encounterTypeUuid },
   voided: false,
-};
+});
 
-function getPatient(stage: Stage, { hasTriage = false } = {}): EmergencyQueueEntry {
+function getPatient(stage: Stage, { hasAttention = false, hasTriage = false } = {}): EmergencyQueueEntry {
   const patient = mockQueueEntry('ANA QUISPE', { stage });
-  return hasTriage ? { ...patient, visit: { ...patient.visit, encounters: [triageRecord] } } : patient;
+  const encounters = [
+    ...(hasTriage ? [getRecord(mockConfig.triageEncounter.encounterTypeUuid)] : []),
+    ...(hasAttention ? [getRecord(mockConfig.attentionEncounter.encounterTypeUuid)] : []),
+  ];
+  return { ...patient, visit: { ...patient.visit, encounters } };
 }
 
 function renderCell(queueEntry: EmergencyQueueEntry) {
@@ -94,11 +91,14 @@ describe('the next step', () => {
     expectTriageForm(queueEntry);
   });
 
-  it('in the attention is recording it', async () => {
-    const queueEntry = getPatient('inAttention');
+  it.each([
+    ['is recording it', 'Registrar atención', false],
+    ['is recording the evolution or the exit, once somebody has recorded it', 'Evolución o salida', true],
+  ])('in the attention %s', async (_step, name, hasAttention) => {
+    const queueEntry = getPatient('inAttention', { hasAttention });
     const user = renderCell(queueEntry);
-    await user.click(screen.getByRole('button', { name: 'Registrar atención' }));
-    expect(launchWorkspace).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry });
+    await user.click(screen.getByRole('button', { name }));
+    expect(launchWorkspace2).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry });
   });
 });
 

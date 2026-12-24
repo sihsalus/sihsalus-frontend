@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { type Config } from '../../../config-schema';
 import { useStageLabels } from '../../../hooks/useStageLabels';
 import { getStage } from '../../../utils/stage';
-import { isTriagePending } from '../../../utils/triage';
+import { isTriagePending } from '../../../utils/visit-records';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
 import styles from './emergency-queue-status-cell.scss';
 

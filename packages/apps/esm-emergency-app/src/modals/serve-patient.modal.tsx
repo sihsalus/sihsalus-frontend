@@ -4,7 +4,7 @@
  */
 
 import { Button, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
-import { getUserFacingErrorMessage, launchWorkspace, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, launchWorkspace2, showSnackbar, useConfig } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PatientSummary } from '../components/patient-summary.component';
@@ -93,12 +93,10 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       }
       if (activeEntry.current !== queueEntry.uuid) return;
       try {
-        if (needsTriage) {
-          if (!(await openTriageForm())) throw new Error('Workspace opening was not completed.');
-        } else {
-          // The legacy launcher returns void; synchronous launch failures are recoverable here.
-          launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
-        }
+        const isOpen = await (needsTriage
+          ? openTriageForm()
+          : launchWorkspace2(WORKSPACES.ATTENTION_FORM, { queueEntry }));
+        if (!isOpen) throw new Error('Workspace opening was not completed.');
       } catch {
         if (activeEntry.current === queueEntry.uuid) setOpeningFailed(true);
         return;

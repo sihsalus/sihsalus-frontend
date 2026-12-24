@@ -1,6 +1,5 @@
 import {
   getDefaultsFromConfigSchema,
-  launchWorkspace,
   launchWorkspace2,
   showModal,
   showSnackbar,
@@ -83,7 +82,6 @@ describe('ServePatientModal', () => {
     refresh.mockResolvedValue(undefined);
     mockUseConfig.mockReturnValue(config);
     mockLaunchWorkspace2.mockResolvedValue(true);
-    vi.mocked(launchWorkspace).mockImplementation(() => undefined);
     mockUpdateEmergencyQueueEntry.mockResolvedValue({ status: 200 } as Awaited<
       ReturnType<typeof updateEmergencyQueueEntry>
     >);
@@ -182,24 +180,20 @@ describe('ServePatientModal', () => {
     expect(closeModal).not.toHaveBeenCalled();
   });
 
-  it('handles an attention workspace launch error with the same recovery flow', async () => {
-    vi.mocked(launchWorkspace).mockImplementationOnce(() => {
-      throw new Error('Synthetic workspace launch failure');
-    });
+  it('opens the attention form after triage, with the same recovery flow', async () => {
+    mockLaunchWorkspace2.mockResolvedValueOnce(false);
     const user = userEvent.setup();
     const closeModal = vi.fn();
-    render(
-      <ServePatientModal
-        queueEntry={{ ...queueEntry, queue: { uuid: attentionQueueUuid, display: 'Attention' } }}
-        closeModal={closeModal}
-      />,
-    );
+    const patient = { ...queueEntry, queue: { uuid: attentionQueueUuid, display: 'Attention' } };
+    render(<ServePatientModal queueEntry={patient} closeModal={closeModal} />);
     await user.click(screen.getByRole('button', { name: /^atender$/i }));
     await user.click(await screen.findByRole('button', { name: /reintentar abrir formulario/i }));
     await waitFor(() => expect(closeModal).toHaveBeenCalledTimes(1));
     expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledTimes(1);
-    expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
+    expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(2);
+    expect(mockLaunchWorkspace2).toHaveBeenLastCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry: patient });
   });
+
   it('does not open an old patient after the modal receives another queue entry', async () => {
     let finish!: (value: Awaited<ReturnType<typeof updateEmergencyQueueEntry>>) => void;
     mockUpdateEmergencyQueueEntry.mockImplementationOnce(

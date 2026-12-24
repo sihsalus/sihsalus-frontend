@@ -2,13 +2,13 @@ import { TextInput } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
 import React, { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Option, OptionList } from '../../components/option-list.component';
 import { PriorityTag } from '../../components/priority-tag.component';
 import type { Config } from '../../config-schema';
 import { maxReasonLength } from '../../utils/priority-comment';
 import { getPriorityConfigByLevel } from '../../utils/priority-helpers';
 import { matchesSearch } from '../../utils/search';
 import type { TriageProblem } from '../triage-problems';
-import styles from './visit-reason-field.component.scss';
 
 const minimumSearchLength = 3;
 
@@ -54,27 +54,23 @@ const VisitReasonField: React.FC<VisitReasonFieldProps> = ({ invalid, onChange, 
         value={value}
       />
       {matches.length > 0 && (
-        <ul aria-label={t('matchingProblems', 'Problemas que coinciden')} className={styles.problems}>
+        <OptionList label={t('matchingProblems', 'Problemas que coinciden')}>
           {matches.map(({ name, priority: level }) => {
             const priority = getPriorityConfigByLevel(level, priorityConfigs);
             return (
-              <li key={`${level} ${name}`}>
-                <button
-                  className={styles.problem}
-                  onClick={(event) => {
-                    onChange(name);
-                    // The list disappears. Only for a keyboard, so that a tablet does not open its own.
-                    if (event.detail === 0) inputRef.current?.focus();
-                  }}
-                  type="button"
-                >
-                  <span>{name}</span>
-                  {priority && <PriorityTag color={priority.color} label={priority.label} />}
-                </button>
-              </li>
+              <Option
+                key={`${level} ${name}`}
+                onChoose={(isKeyboard) => {
+                  onChange(name);
+                  if (isKeyboard) inputRef.current?.focus();
+                }}
+              >
+                <span>{name}</span>
+                {priority && <PriorityTag color={priority.color} label={priority.label} />}
+              </Option>
             );
           })}
-        </ul>
+        </OptionList>
       )}
     </div>
   );

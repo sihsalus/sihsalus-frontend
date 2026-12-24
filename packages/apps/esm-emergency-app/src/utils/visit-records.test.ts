@@ -1,7 +1,7 @@
 import { getDefaultsFromConfigSchema } from '@openmrs/esm-framework';
 import { type Config, configSchema } from '../config-schema';
 import type { EmergencyQueueEntry } from '../resources/emergency.resource';
-import { hasTriageRecord, isTriagePending } from './triage';
+import { hasAttentionRecord, hasTriageRecord, isTriagePending } from './visit-records';
 
 const config = getDefaultsFromConfigSchema(configSchema) as Config;
 const attentionQueue = { uuid: config.emergencyAttentionQueueUuid, display: 'Atención' };
@@ -20,17 +20,21 @@ function getVisit(...encounters: Array<{ encounterTypeUuid: string; voided?: boo
   } as unknown as EmergencyQueueEntry['visit'];
 }
 
+const attention = { encounterTypeUuid: config.attentionEncounter.encounterTypeUuid };
 const triage = { encounterTypeUuid: config.triageEncounter.encounterTypeUuid };
 
-describe('hasTriageRecord', () => {
-  it('finds the triage among the records of the visit', () => {
-    expect(hasTriageRecord({ visit: getVisit({ encounterTypeUuid: 'another-type' }, triage) }, config)).toBe(true);
+describe.each([
+  ['hasTriageRecord', hasTriageRecord, triage, attention],
+  ['hasAttentionRecord', hasAttentionRecord, attention, triage],
+])('%s', (_name, hasRecord, record, anotherRecord) => {
+  it('finds it among the records of the visit', () => {
+    expect(hasRecord({ visit: getVisit(anotherRecord, record) }, config)).toBe(true);
   });
 
-  it('does not count other records nor a deleted triage', () => {
-    expect(hasTriageRecord({ visit: getVisit({ encounterTypeUuid: 'another-type' }) }, config)).toBe(false);
-    expect(hasTriageRecord({ visit: getVisit({ ...triage, voided: true }) }, config)).toBe(false);
-    expect(hasTriageRecord({ visit: undefined }, config)).toBe(false);
+  it('does not count other records nor a deleted one', () => {
+    expect(hasRecord({ visit: getVisit(anotherRecord) }, config)).toBe(false);
+    expect(hasRecord({ visit: getVisit({ ...record, voided: true }) }, config)).toBe(false);
+    expect(hasRecord({ visit: undefined }, config)).toBe(false);
   });
 });
 

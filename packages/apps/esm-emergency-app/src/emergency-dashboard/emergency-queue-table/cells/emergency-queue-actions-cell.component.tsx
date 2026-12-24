@@ -5,7 +5,7 @@
  * - In triage, without vital signs -> "Registrar triaje"
  * - With vital signs and no priority yet -> "Asignar prioridad", which sends the patient to the attention
  * - Waiting for the attention -> "Atender"
- * - In attention -> "Registrar atención"
+ * - In attention -> "Registrar atención" and, once the first note is written, "Evolución o salida"
  *
  * The menu has the rest.
  */
@@ -14,7 +14,7 @@ import { Button, OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import {
   getUserFacingErrorMessage,
   isDesktop,
-  launchWorkspace,
+  launchWorkspace2,
   navigate,
   restBaseUrl,
   showSnackbar,
@@ -31,7 +31,7 @@ import { useTriageForm } from '../../../emergency-workflow/hooks/useTriageForm';
 import { updateEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../../../resources/emergency.resource';
 import { showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
 import { getStage, isBeforeAttention } from '../../../utils/stage';
-import { hasTriageRecord } from '../../../utils/triage';
+import { hasAttentionRecord, hasTriageRecord } from '../../../utils/visit-records';
 import styles from './emergency-queue-actions-cell.scss';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
 
@@ -53,7 +53,7 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
     interpolation: { escapeValue: false },
   });
 
-  const openAttentionForm = () => launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
+  const openAttentionForm = () => void launchWorkspace2(WORKSPACES.ATTENTION_FORM, { queueEntry });
   const openPriorityModal = () => showQueueEntryModal(MODALS.ASSIGN_PRIORITY, queueEntry);
 
   const openServeModal = () => showQueueEntryModal(MODALS.SERVE_PATIENT, queueEntry);
@@ -70,7 +70,12 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
       case 'waitingAttention':
         return { label: t('serve', 'Atender'), onClick: openServeModal };
       case 'inAttention':
-        return { label: t('recordAttention', 'Registrar atención'), onClick: openAttentionForm };
+        return {
+          label: hasAttentionRecord(queueEntry, config)
+            ? t('recordEvolution', 'Evolución o salida')
+            : t('recordAttention', 'Registrar atención'),
+          onClick: openAttentionForm,
+        };
     }
   };
   const nextStep = getNextStep();

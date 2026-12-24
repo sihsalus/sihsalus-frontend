@@ -120,6 +120,6 @@ export const closeOtherVisitModal = getAsyncLifecycle(() => import('./modals/clo
 export const removeQueueEntriesModal = getAsyncLifecycle(() => import('./modals/remove-queue-entries.modal'), options);
 
 /**
- * Attention Form Workspace — Emergency medical attention (diagnosis, treatment, exams)
+ * What a professional writes about a patient of the service: the first note, the evolutions and the exit
  */
 export const attentionFormWorkspace = getAsyncLifecycle(() => import('./attention/attention-form.workspace'), options);

@@ -27,7 +27,7 @@ const MetricsHeader = () => {
 
   return (
     <div className={styles.metricsContainer}>
-      <span className={styles.metricsTitle}>{t('clinicMetrics', 'Queue service metrics')}</span>
+      <h2 className={styles.metricsTitle}>{t('clinicMetrics', 'Queue service metrics')}</h2>
       <div className={styles.metricsContent}>
         <Button
           kind="tertiary"

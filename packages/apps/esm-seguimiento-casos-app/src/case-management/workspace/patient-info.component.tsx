@@ -1,57 +1,37 @@
-import { InlineLoading, Tile } from '@carbon/react';
-import { PatientPhoto, usePatient } from '@openmrs/esm-framework';
+import { Button, InlineLoading } from '@carbon/react';
+import { getPatientName, PatientBannerPatientInfo, PatientPhoto, usePatient } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatPatientName } from '../../utils/expression-helper';
+import styles from './case-management.scss';
 
-import styles from './patient-info.scss';
+interface PatientInfoProps {
+  onChange: () => void;
+  patientUuid: string;
+}
 
-const PatientInfo: React.FC<{ patientUuid: string }> = ({ patientUuid }) => {
-  const { isLoading, patient, error } = usePatient(patientUuid);
-  const formattedName = formatPatientName(patient);
+const PatientInfo: React.FC<PatientInfoProps> = ({ onChange, patientUuid }) => {
   const { t } = useTranslation();
-
-  if (isLoading) {
-    return (
-      <InlineLoading
-        status="active"
-        iconDescription={t('loading', 'Loading...')}
-        description={t('loadingData', 'Loading data')}
-      />
-    );
-  }
-
-  if (error) {
-    return <span>{t('errorLoadingPatient', 'Error loading patient information')}</span>;
-  }
-
-  const identifiers =
-    patient?.identifier?.map((id) => ({
-      text: id.type?.text,
-      value: id.value,
-    })) || [];
+  const { error, patient } = usePatient(patientUuid);
 
   return (
-    <Tile className={styles.patientInfo}>
-      <div className={styles.patientAvatar} role="img">
-        <PatientPhoto patientUuid={patient.id} patientName={formattedName} />
-      </div>
-      <div className={styles.patientDetails}>
-        <h2 className={styles.patientName}>{formattedName}</h2>
-        <div className={styles.demographics}>
-          {patient?.gender} <span className={styles.middot}>&middot;</span> {patient?.birthDate}
-        </div>
-        <div className={styles.identifiers}>
-          {identifiers.map((identifier, index) => (
-            <div key={index}>
-              <span>{identifier.text}: </span>
-              <span>{identifier.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Tile>
+    <div className={styles.patient}>
+      {patient ? (
+        <>
+          <div className={styles.photo}>
+            <PatientPhoto patientName={getPatientName(patient)} patientUuid={patient.id} />
+          </div>
+          <PatientBannerPatientInfo patient={patient} />
+        </>
+      ) : error ? (
+        <p>{t('errorLoadingPatient', 'Error loading patient information')}</p>
+      ) : (
+        <InlineLoading description={t('loadingData', 'Loading data')} />
+      )}
+      <Button className={styles.changePatient} kind="ghost" onClick={onChange} size="md">
+        {t('changePatient', 'Change patient')}
+      </Button>
+    </div>
   );
 };
 

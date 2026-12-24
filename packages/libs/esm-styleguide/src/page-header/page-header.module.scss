@@ -5,23 +5,46 @@
 .pageHeader {
   @include type.type-style('body-compact-02');
   color: $text-02;
-  height: layout.$spacing-12;
+  min-height: layout.$spacing-12;
+  // A grid or a row would otherwise stretch the header to fill the page.
+  align-self: start;
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  column-gap: layout.$spacing-05;
+  padding-inline: layout.$spacing-05;
+  background-color: $ui-02;
+  border-block-end: 1px solid $ui-03;
+
+  // Actions and filters go below the title when both do not fit in one row.
+  > :not(.pageHeaderContent) {
+    margin-block: layout.$spacing-03;
+  }
 }
 
 .pageHeaderContent {
   display: flex;
   flex-direction: row;
   align-items: center;
+  min-inline-size: 0;
+  // The pictograms already have a blank edge.
+  margin-inline-start: calc(-1 * #{layout.$spacing-03});
 }
 
 .pageName {
   @include type.type-style('heading-04');
 }
 
+:global(.omrs-breakpoint-lt-tablet) .pageName {
+  @include type.type-style('heading-03');
+}
+
 .pageLabels {
+  min-inline-size: 0;
+  padding-block: layout.$spacing-03;
+
   p:first-of-type {
     margin-bottom: layout.$spacing-02;
   }

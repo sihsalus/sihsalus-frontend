@@ -61,7 +61,7 @@ describe('InProgressFuaRequestsTile', () => {
     });
     render(<InProgressFuaRequestsTile />);
     expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getAllByText('Visitas')).toHaveLength(2);
+    expect(screen.getByText('Visitas')).toBeInTheDocument();
   });
 
   it('uses the visits hook', () => {
@@ -119,6 +119,19 @@ describe('EnviadoFuaRequestsTile', () => {
     render(<EnviadoFuaRequestsTile />);
     expect(screen.getByText('5')).toBeInTheDocument();
     expect(screen.getByText('Enviados a SETI-SIS')).toBeInTheDocument();
+  });
+
+  it('does not say zero when the figure could not be read', () => {
+    mockUseFuaRequests.mockReturnValue({
+      fuaOrders: [],
+      isLoading: false,
+      isError: new Error('502'),
+      mutate: vi.fn(),
+      isValidating: false,
+    });
+    render(<EnviadoFuaRequestsTile />);
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
   });
 
   it('passes status ENVIADO to hook', () => {

@@ -61,6 +61,5 @@
   "status": "Estado",
   "time": "Hora",
   "visitHistoryError": "Nao foi possivel carregar o historico de atendimentos",
-  "visitType": "Tipo de visita",
-  "visitTypes": "Tipos de visita"
+  "visitType": "Tipo de visita"
 }

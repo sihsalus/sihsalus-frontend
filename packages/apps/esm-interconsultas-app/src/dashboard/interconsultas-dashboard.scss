@@ -1,7 +1,7 @@
 @use "@carbon/layout";
 
 .dashboardContainer {
-  background-color: var(--cds-background, #f4f4f4);
+  background-color: var(--cds-layer-01, #f4f4f4);
   min-height: 100vh;
   min-width: 0;
 }

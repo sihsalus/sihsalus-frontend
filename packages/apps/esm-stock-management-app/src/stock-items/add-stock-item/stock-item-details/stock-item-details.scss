@@ -32,7 +32,7 @@
   :global(.cds--label) {
     color: black;
     display: inline-block;
-    font-size: var(--cds-label-01-font-size);
+    font-size: 0.75rem;
     font-weight: bold;
     letter-spacing: var(--cds-label-01-letter-spacing, 0.32px);
     line-height: layout.$spacing-05;

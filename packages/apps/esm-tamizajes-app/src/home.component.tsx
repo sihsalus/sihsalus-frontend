@@ -1,4 +1,4 @@
-import { Button, ClickableTile, Tag } from '@carbon/react';
+import { Button, Tag, Tile } from '@carbon/react';
 import { ArrowRight, CheckmarkOutline, Pending, Search } from '@carbon/react/icons';
 import {
   launchWorkspace2,
@@ -21,8 +21,6 @@ const screeningDomains = [
     descriptionKey: 'hivScreeningDescription',
     descriptionDefault:
       'Revisión de tamizaje, prueba inicial y resultados HTS registrados en la historia del paciente.',
-    statusKey: 'available',
-    statusDefault: 'Historial disponible',
     enabled: true,
   },
   {
@@ -31,8 +29,6 @@ const screeningDomains = [
     titleDefault: 'Tamizaje TB',
     descriptionKey: 'tbScreeningDescription',
     descriptionDefault: 'Evaluación inicial de signos, síntomas y criterios de descarte o derivación por tuberculosis.',
-    statusKey: 'planned',
-    statusDefault: 'Planificado',
     enabled: false,
   },
   {
@@ -41,8 +37,6 @@ const screeningDomains = [
     titleDefault: 'Diabetes / riesgo cardiovascular',
     descriptionKey: 'cardiometabolicScreeningDescription',
     descriptionDefault: 'Tamizaje de diabetes, hipertensión y riesgo cardiovascular para identificación temprana.',
-    statusKey: 'planned',
-    statusDefault: 'Planificado',
     enabled: false,
   },
   {
@@ -51,8 +45,6 @@ const screeningDomains = [
     titleDefault: 'Salud mental',
     descriptionKey: 'mentalHealthScreeningDescription',
     descriptionDefault: 'Tamizajes breves de salud mental y factores psicosociales para derivación o seguimiento.',
-    statusKey: 'planned',
-    statusDefault: 'Planificado',
     enabled: false,
   },
 ];
@@ -84,50 +76,50 @@ const Home: React.FC = () => {
 
   return (
     <main className="omrs-main-content">
-      <PageHeader className={styles.header}>
+      <PageHeader>
         <PageHeaderContent title={t('tamizajes', 'Tamizajes')} illustration={<PatientSearchPictogram />} />
+        <Button kind="primary" renderIcon={Search} onClick={launchPatientSearch}>
+          {t('searchPatient', 'Buscar paciente')}
+        </Button>
       </PageHeader>
       <section className={styles.container}>
-        <div className={styles.hero}>
-          <div>
-            <p className={styles.eyebrow}>{t('firstLevelCare', 'Primer nivel de atención')}</p>
-            <h2>{t('screeningWorklistTitle', 'Tamizajes transversales')}</h2>
-            <p className={styles.description}>
-              {t(
-                'screeningWorklistDescription',
-                'Busque un paciente para revisar los tamizajes registrados en su historia clínica. Los nuevos dominios se habilitarán cuando cuenten con formularios y datos clínicos validados.',
-              )}
-            </p>
-          </div>
-          <Button kind="primary" renderIcon={Search} onClick={launchPatientSearch}>
-            {t('searchPatientToScreen', 'Buscar paciente para revisar tamizajes')}
-          </Button>
-        </div>
-        <div className={styles.grid}>
+        <h2 className={styles.title}>{t('screeningWorklistTitle', 'Tamizajes transversales')}</h2>
+        <p className={styles.description}>
+          {t(
+            'screeningWorklistDescription',
+            'Busque un paciente para revisar los tamizajes registrados en su historia clínica.',
+          )}
+        </p>
+        <ul className={styles.grid}>
           {screeningDomains.map((domain) => (
-            <ClickableTile
-              key={domain.key}
-              className={styles.tile}
-              disabled={!domain.enabled}
-              onClick={domain.enabled ? launchPatientSearch : undefined}
-            >
-              <div className={styles.tileHeader}>
+            <li key={domain.key}>
+              <Tile className={styles.tile}>
+                {domain.enabled ? (
+                  <Tag type="green" size="md" renderIcon={CheckmarkOutline}>
+                    {t('available', 'Disponible')}
+                  </Tag>
+                ) : (
+                  <Tag type="gray" size="md" renderIcon={Pending}>
+                    {t('planned', 'Planificado')}
+                  </Tag>
+                )}
                 <h3>{t(domain.titleKey, domain.titleDefault)}</h3>
-                <Tag type={domain.enabled ? 'green' : 'gray'}>
-                  {domain.enabled ? <CheckmarkOutline size={14} /> : <Pending size={14} />}
-                  {t(domain.statusKey, domain.statusDefault)}
-                </Tag>
-              </div>
-              <p>{t(domain.descriptionKey, domain.descriptionDefault)}</p>
-              <span className={styles.tileAction}>
-                {domain.enabled
-                  ? t('selectPatientAndReview', 'Seleccionar paciente y revisar')
-                  : t('comingSoon', 'Próximamente')}
-                <ArrowRight size={16} />
-              </span>
-            </ClickableTile>
+                <p>{t(domain.descriptionKey, domain.descriptionDefault)}</p>
+                {domain.enabled ? (
+                  <Button
+                    className={styles.tileAction}
+                    kind="ghost"
+                    size="md"
+                    renderIcon={ArrowRight}
+                    onClick={launchPatientSearch}
+                  >
+                    {t('selectPatientAndReview', 'Seleccionar paciente y revisar')}
+                  </Button>
+                ) : null}
+              </Tile>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     </main>
   );

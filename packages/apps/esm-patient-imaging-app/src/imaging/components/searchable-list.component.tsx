@@ -1,5 +1,6 @@
 import { Search } from '@carbon/react';
 import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
+import { matchesSearch } from '@openmrs/esm-patient-common-lib';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { imagingPageSize } from '../constants';
@@ -29,15 +30,10 @@ export default function SearchableList<Item>({
   // A search that can no longer be seen must not keep hiding items.
   const search = isSearchable ? searchText : '';
 
-  const matchingItems = useMemo(() => {
-    const words = toSearchText(search).split(' ').filter(Boolean);
-    return words.length
-      ? items.filter((item) => {
-          const itemText = toSearchText(getText(item));
-          return words.every((word) => itemText.includes(word));
-        })
-      : items;
-  }, [items, getText, search]);
+  const matchingItems = useMemo(
+    () => (search ? items.filter((item) => matchesSearch(getText(item), search)) : items),
+    [items, getText, search],
+  );
 
   return (
     <>
@@ -60,11 +56,4 @@ export default function SearchableList<Item>({
       )}
     </>
   );
-}
-
-function toSearchText(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
 }

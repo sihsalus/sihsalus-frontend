@@ -19,6 +19,11 @@ export const configSchema = {
       'Determines whether or not to display a Print button in the Orders details table. If set to true, a Print button gets shown in both the orders table headers. When clicked, this button enables the user to print out the contents of the table',
     _default: true,
   },
+  medicalRecordIdentifierTypeUuid: {
+    _type: Type.UUID,
+    _description: 'Identifier type of the medical record number shown in the printed list of orders',
+    _default: '05a29f94-c0ed-11e2-94be-8c13b969e334',
+  },
   orderTypes: {
     _type: Type.Array,
     _default: [
@@ -206,6 +211,7 @@ export interface ConfigObject {
   orderEncounterType: string;
   careSettingUuid: string;
   showPrintButton: boolean;
+  medicalRecordIdentifierTypeUuid: string;
   orderTypes: Array<OrderTypeDefinition>;
   showReferenceNumberField: boolean;
   stockAvailability: {

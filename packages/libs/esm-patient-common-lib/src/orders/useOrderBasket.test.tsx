@@ -47,6 +47,20 @@ describe('useOrderBasket', () => {
     expect(result.current.orders).toEqual([mockDrugOrderBasketItem]);
   });
 
+  it('adds an order to the ones the group has by then, not to the ones it had when it was read', () => {
+    const { result } = renderHook(() => useOrderBasket('medications', preparePostData));
+    const { setOrders } = result.current;
+
+    act(() => {
+      setOrders([mockDrugOrderBasketItem]);
+    });
+    act(() => {
+      setOrders((orders) => [...orders, mockLabOrderBasketItem]);
+    });
+
+    expect(result.current.orders).toEqual([mockDrugOrderBasketItem, mockLabOrderBasketItem]);
+  });
+
   it('can modify items in one grouping without affecting the other', () => {
     const { result: drugResult } = renderHook(() => useOrderBasket('medications', preparePostData));
     const { result: labResult } = renderHook(() => useOrderBasket('labs', preparePostData));

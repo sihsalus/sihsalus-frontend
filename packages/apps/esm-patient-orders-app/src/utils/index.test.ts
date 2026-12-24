@@ -2,7 +2,15 @@ import { type Order } from '@openmrs/esm-patient-common-lib';
 import { mockOrders } from 'test-utils';
 
 import { configSchema } from '../config-schema';
-import { buildGeneralOrder, buildMedicationOrder, getPriorityConfig } from '.';
+import { buildGeneralOrder, buildMedicationOrder, getOrderName, getPriorityConfig } from '.';
+
+it.each([
+  ['(NEW) Permethrin: 1.0 Ampule(s) Oral Once daily', 'Permethrin: 1.0 Ampule(s) Oral Once daily'],
+  ['(REVISE) Ibuprofen', 'Ibuprofen'],
+  ['Serum glucose (mmol)', 'Serum glucose (mmol)'],
+])('names the order "%s" as "%s"', (display, name) => {
+  expect(getOrderName({ display })).toBe(name);
+});
 
 describe('buildMedicationOrder', () => {
   it.each(['ROUTINE', 'STAT', 'ON_SCHEDULED_DATE'])(

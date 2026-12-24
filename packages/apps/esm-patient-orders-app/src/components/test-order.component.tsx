@@ -11,13 +11,14 @@ import {
   TableRow,
 } from '@carbon/react';
 import { ExtensionSlot, openmrsFetch, useLayoutType } from '@openmrs/esm-framework';
-import { type Order } from '@openmrs/esm-patient-common-lib';
+import type { Order } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 
+import { useOrderNotes } from '../hooks/useOrderNotes';
 import { flattenLeafConcepts, useLabEncounter, useOrderConceptByUuid } from '../lab-results/lab-results.resource';
-
+import OrderNotes from './order-notes.component';
 import styles from './test-order.scss';
 
 interface TestOrderProps {
@@ -39,7 +40,7 @@ const getObservationValueDisplay = (value: any): string | number => {
 const formatReferenceRange = (concept: any, fhirRanges?: any) => {
   const isNumeric = concept?.datatype?.hl7Abbreviation === 'NM' || concept?.datatype?.display === 'Numeric';
   if (!isNumeric) {
-    return 'N/A';
+    return '--';
   }
 
   const low = fhirRanges?.lowNormal ?? concept?.lowNormal ?? concept?.lowAbsolute;
@@ -57,7 +58,7 @@ const formatReferenceRange = (concept: any, fhirRanges?: any) => {
     return `>= ${low}${units}`;
   }
 
-  return units ? units.trim() : 'N/A';
+  return units ? units.trim() : '--';
 };
 
 // biome-ignore lint/suspicious/noExplicitAny: third-party FHIR Observation reference ranges representation
@@ -92,6 +93,7 @@ const TestOrder: React.FC<TestOrderProps> = ({
   hideObservations,
 }) => {
   const { t } = useTranslation();
+  const getNotes = useOrderNotes();
   const isTablet = useLayoutType() === 'tablet';
   const encounterUuid = testOrder?.encounter?.uuid;
   const { concept, isLoading: isLoadingTestConcepts } = useOrderConceptByUuid(testOrder?.concept?.uuid);
@@ -179,13 +181,9 @@ const TestOrder: React.FC<TestOrderProps> = ({
 
         return {
           id: memberConcept.uuid,
-          testType: (
-            <div className={styles.testType}>
-              {memberConcept.groupLabel
-                ? `${memberConcept.groupLabel} - ${memberConcept.display}`
-                : memberConcept.display}
-            </div>
-          ),
+          testType: memberConcept.groupLabel
+            ? `${memberConcept.groupLabel} - ${memberConcept.display}`
+            : memberConcept.display,
           result: isLoadingResult ? <SkeletonText /> : (getObservationValueDisplay(memberObs?.value) ?? '--'),
           normalRange: formatReferenceRange(memberConcept, fhirRanges),
           observations: memberObs?.comment || '--',
@@ -198,7 +196,7 @@ const TestOrder: React.FC<TestOrderProps> = ({
       return [
         {
           id: concept.uuid,
-          testType: <div className={styles.testType}>{concept.display}</div>,
+          testType: concept.display,
           result: isLoadingResult ? <SkeletonText /> : (getObservationValueDisplay(testResultObs?.value) ?? '--'),
           normalRange: formatReferenceRange(concept, fhirRanges),
           observations: testResultObs?.comment || '--',
@@ -209,34 +207,25 @@ const TestOrder: React.FC<TestOrderProps> = ({
     }
   }, [concept, isLoadingResult, testResultObs, fhirObsBundle, encounter?.obs]);
 
-  const cleanInstructions = testOrder.instructions
-    ? testOrder.instructions.replace(/\s*\|\|priorityUuid:[a-fA-F0-9-]+\|\|/g, '').trim()
-    : '';
+  const notes = getNotes(hideInstructions ? { ...testOrder, instructions: null } : testOrder);
 
   if (testOrder.fulfillerStatus?.toUpperCase() === 'DECLINED') {
     return (
-      <div className={styles.declinedOrderDetails}>
-        {!hideInstructions && (
-          <div className={styles.detailRow}>
-            <span className={styles.detailLabel}>{t('instructions', 'Instructions')}:</span>
-            <span className={styles.detailValue}>
-              {cleanInstructions || t('NoInstructionLeft', 'No instructions are provided.')}
-            </span>
-          </div>
-        )}
-        <div className={styles.detailRow}>
-          <span className={styles.detailLabel}>{t('reasonForDecline', 'Reason for decline')}:</span>
-          <span className={styles.detailValue}>{testOrder.fulfillerComment || '--'}</span>
-        </div>
+      <>
+        <OrderNotes notes={notes} />
         {!hideSupplementalPdf && <ExtensionSlot name="lab-order-pdf-attachments-slot" state={{ order: testOrder }} />}
-      </div>
+      </>
     );
+  }
+
+  if (!hideObservations && !concept?.setMembers?.length && orderObservationComment) {
+    notes.push({ label: t('observations', 'Observaciones'), value: orderObservationComment });
   }
 
   const tableHeaders: Array<{ key: string; header: string }> = [
     {
       key: 'testType',
-      header: testOrder.orderType.display,
+      header: t('test', 'Test'),
     },
     {
       key: 'result',
@@ -249,26 +238,15 @@ const TestOrder: React.FC<TestOrderProps> = ({
   ];
 
   return (
-    <div className={styles.testOrder}>
-      {cleanInstructions && !hideInstructions && (
-        <div className={styles.instructionsContainer}>
-          <span className={styles.detailLabel}>{t('instructions', 'Instructions')}:</span>
-          <span className={styles.detailValue}>{cleanInstructions}</span>
-        </div>
-      )}
-      {!hideObservations && !(concept?.setMembers && concept.setMembers.length > 0) && orderObservationComment && (
-        <div className={styles.instructionsContainer}>
-          <span className={styles.detailLabel}>{t('observations', 'Observaciones')}:</span>
-          <span className={styles.detailValue}>{orderObservationComment}</span>
-        </div>
-      )}
+    <>
+      <OrderNotes notes={notes} />
       {isLoadingTestConcepts ? (
         <DataTableSkeleton role="progressbar" zebra />
       ) : (
         <DataTable rows={testRows} headers={tableHeaders} size={isTablet ? 'lg' : 'sm'} useZebraStyles>
           {({ rows, headers, getHeaderProps, getRowProps, getTableProps, getTableContainerProps }) => (
-            <TableContainer {...getTableContainerProps()}>
-              <Table {...getTableProps()} aria-label="testorders">
+            <TableContainer {...getTableContainerProps()} className={styles.results}>
+              <Table {...getTableProps()} aria-label={t('result', 'Result')}>
                 <TableHead>
                   <TableRow>
                     {headers.map((header) => (
@@ -282,9 +260,7 @@ const TestOrder: React.FC<TestOrderProps> = ({
                   {rows.map((row) => (
                     <TableRow key={row.id} {...getRowProps({ row })}>
                       {row.cells.map((cell) => (
-                        <TableCell key={cell.id} className={styles.testCell}>
-                          {cell.value}
-                        </TableCell>
+                        <TableCell key={cell.id}>{cell.value}</TableCell>
                       ))}
                     </TableRow>
                   ))}
@@ -295,7 +271,7 @@ const TestOrder: React.FC<TestOrderProps> = ({
         </DataTable>
       )}
       {!hideSupplementalPdf && <ExtensionSlot name="lab-order-pdf-attachments-slot" state={{ order: testOrder }} />}
-    </div>
+    </>
   );
 };
 

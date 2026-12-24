@@ -41,6 +41,11 @@ export function getPriorityConfig(
   );
 }
 
+/** What was asked for. The server writes before a medication what was done with it, for example "(NEW)". */
+export function getOrderName({ display }: Pick<Order, 'display'>): string {
+  return display.replace(/^\([A-Z]+\) /, '');
+}
+
 /**
  * Builds medication order object from the given order object
  */

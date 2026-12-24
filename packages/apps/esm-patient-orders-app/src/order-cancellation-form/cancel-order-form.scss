@@ -2,21 +2,44 @@
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.productiveHeading03 {
-  @include type.type-style('heading-03');
+.form {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
 }
 
-.title {
-  @extend .productiveHeading03;
-  margin: 0 layout.$spacing-03 layout.$spacing-03 0;
+:global(.omrs-breakpoint-lt-desktop) .form {
+  background-color: #ededed;
 }
 
-.orderDisplay {
-  margin-bottom: layout.$spacing-05;
+:global(.omrs-breakpoint-gt-tablet) .form {
+  background-color: $ui-02;
 }
 
-.danger {
-  color: $danger;
+.content {
+  display: grid;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
+}
+
+.order {
+  @include type.type-style('heading-compact-02');
+}
+
+.commonReasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+}
+
+.tablet {
+  padding: layout.$spacing-06 layout.$spacing-05;
+  background-color: $ui-02;
+}
+
+.desktop {
+  padding: 0;
 }
 
 .button {
@@ -33,55 +56,4 @@
   :global(.cds--inline-loading__text) {
     font-size: unset !important;
   }
-}
-
-.tablet {
-  padding: layout.$spacing-06 layout.$spacing-05;
-  background-color: $ui-02;
-}
-
-.desktop {
-  padding: 0;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-}
-
-:global(.omrs-breakpoint-lt-desktop) .form {
-  background-color: #ededed;
-}
-
-:global(.omrs-breakpoint-gt-tablet) .form {
-  background-color: $ui-02;
-}
-
-.grid {
-  margin: layout.$spacing-05;
-}
-
-.row {
-  margin: layout.$spacing-03 0 0;
-  display: flex;
-  flex-flow: row wrap;
-  gap: layout.$spacing-05;
-}
-
-.spacer {
-  margin-top: layout.$spacing-05;
-}
-
-.noteInput {
-  width: 100%;
-}
-
-.errorNotification {
-  margin: layout.$spacing-03 0;
-}
-
-.errorContainer {
-  margin: layout.$spacing-05;
 }

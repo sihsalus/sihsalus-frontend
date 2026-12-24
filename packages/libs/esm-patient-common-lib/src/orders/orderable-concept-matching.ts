@@ -1,3 +1,5 @@
+import { toSearchText } from '../search-text';
+
 export interface SearchableConcept {
   label: string;
   conceptUuid: string;
@@ -27,16 +29,9 @@ export interface SearchEquivalence {
   catalogTerms: Array<string>;
 }
 
-const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
 const connectingWords = new Set(['de', 'del', 'el', 'la', 'los', 'las', 'y', 'of', 'the']);
 const tokens = (text: string) =>
-  normalize(text)
+  toSearchText(text)
     .split(/[\s,;()[\]]+/)
     .filter((word) => word && !connectingWords.has(word));
 
@@ -166,14 +161,14 @@ export function searchOrderableConcepts(
   equivalences: Array<SearchEquivalence> = [],
 ): Array<SearchableConcept> {
   if (!searchTerm.trim()) return concepts;
-  const normalizedQuery = normalize(searchTerm);
+  const normalizedQuery = toSearchText(searchTerm);
   const findMatches = (approximate: boolean) => {
     const matches = (query: string, candidate: string) =>
       matchesToken(query, candidate) || (approximate && isSingleTypo(query, candidate));
     const requirements = getRequirements(searchTerm, equivalences, matches);
     return concepts.flatMap((concept) => {
       const names = [concept.label, ...concept.synonyms];
-      const exactName = names.find((name) => normalize(name) === normalizedQuery);
+      const exactName = names.find((name) => toSearchText(name) === normalizedQuery);
       const match = exactName
         ? { matchedName: exactName, matchPosition: 0 }
         : names
@@ -184,7 +179,7 @@ export function searchOrderableConcepts(
   };
   const direct = findMatches(false).sort(
     (a, b) =>
-      Number(normalize(b.matchedName) === normalizedQuery) - Number(normalize(a.matchedName) === normalizedQuery),
+      Number(toSearchText(b.matchedName) === normalizedQuery) - Number(toSearchText(a.matchedName) === normalizedQuery),
   );
   // Suggestions are a fallback, never silently mixed into catalog-name matches.
   return direct.length ? direct : findMatches(true);

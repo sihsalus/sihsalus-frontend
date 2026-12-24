@@ -91,6 +91,7 @@ export * from './patient-vital-status/patient-vital-status.resource';
 export * from './programs/usePatientProgramEnrollment';
 export * from './providers/provider-signature';
 export * from './results';
+export * from './search-text';
 export * from './store/patient-chart-store';
 export { default as TabbedDashboard, type TabConfig } from './tabbed-dashboard/tabbed-dashboard.component';
 export * from './time-helper';

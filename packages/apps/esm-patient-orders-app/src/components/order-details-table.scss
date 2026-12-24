@@ -1,261 +1,243 @@
 @use '@carbon/colors';
 @use '@carbon/layout';
 @use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as vars;
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.widgetCard {
-  border: 1px solid colors.$gray-20;
-
-  > .desktop {
-    border-top: none !important;
-  }
-}
-
-.row {
-  span {
-    margin: auto;
-  }
-
-  p {
-    padding: layout.$spacing-02 0;
-  }
-}
-
-.tooltip {
-  margin: 0 (-(layout.$spacing-03)) -0.625rem;
-}
-
-.menuItem {
-  max-width: none;
-}
-
-.dropdownContainer {
-  margin: 0;
-  min-width: 0;
-
-  :global(.cds--dropdown__wrapper),
-  :global(.cds--list-box) {
-    max-width: 100%;
-    width: 100%;
-  }
+.card {
+  container-type: inline-size;
+  min-inline-size: 0;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
 .buttons {
-  justify-content: flex-end;
+  display: flex;
 }
 
-.priorityPill {
-  @include type.type-style('label-01');
-  background-color: colors.$gray-20;
-  border-radius: layout.$spacing-05;
-  padding: layout.$spacing-01;
-  text-align: center;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: layout.$spacing-05;
+  padding-inline: layout.$spacing-05;
+  padding-block-start: layout.$spacing-05;
+}
 
-  &[data-urgency-color='red'] {
-    background-color: colors.$red-20;
-    color: colors.$red-80;
+.search {
+  flex: 1 1 14rem;
+}
+
+.days {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+
+  :global(.cds--date-picker) {
+    inline-size: 100%;
   }
 
-  &[data-urgency-color='orange'] {
-    background-color: colors.$orange-20;
-    color: colors.$orange-80;
-  }
+  // The calendar button stays at the end of the field, however wide it is.
+  :global(.cds--date-picker-container) {
+    flex: 1;
+    min-inline-size: 0;
 
-  &[data-urgency-color='yellow'] {
-    background-color: colors.$yellow-20;
-    color: colors.$yellow-80;
-  }
-
-  &[data-urgency-color='green'] {
-    background-color: colors.$green-20;
-    color: colors.$green-80;
-  }
-
-  &[data-urgency-color='blue'] {
-    background-color: colors.$blue-20;
-    color: colors.$blue-80;
-  }
-
-  &[data-urgency-color='gray'] {
-    background-color: colors.$gray-20;
-    color: colors.$gray-80;
+    > div > button {
+      margin-inline-start: auto;
+    }
   }
 }
 
-.statusPill {
-  @include type.type-style('label-01');
-  background-color: colors.$gray-20;
-  border-radius: layout.$spacing-05;
-  padding: layout.$spacing-01;
-  padding-inline: layout.$spacing-03;
-  text-align: center;
+.lists {
+  display: flex;
+  align-items: flex-end;
+  gap: layout.$spacing-05;
+}
 
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.filter {
+  flex: 0 1 10rem;
+  min-inline-size: 0;
 
-  &[data-status='received'] {
-    background-color: colors.$blue-20;
-  }
-
-  &[data-status='in progress'] {
-    background-color: colors.$cyan-20;
-  }
-
-  &[data-status='on hold'] {
-    background-color: colors.$teal-20;
-  }
-
-  &[data-status='exception'] {
-    background-color: colors.$magenta-20;
-  }
-
-  &[data-status='completed'] {
-    background-color: colors.$green-20;
-  }
-
-  &[data-status='discontinued'],
-  &[data-status='declined'] {
-    background-color: colors.$red-20;
+  select {
+    min-inline-size: 0;
   }
 }
 
-.tile {
-  text-align: center;
-  border-bottom: 1px solid vars.$ui-03;
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  // The button that appears beside the count moves nothing.
+  min-block-size: layout.$spacing-09;
+  padding-inline-start: layout.$spacing-05;
 
-  .message {
-    @include type.type-style('heading-compact-01');
-    color: vars.$text-02;
+  output {
+    @include type.type-style('body-compact-01');
+
+    color: $text-02;
   }
+}
+
+.outdated {
+  inline-size: auto;
+  max-inline-size: none;
+  margin-inline: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+}
+
+.tableContainer {
+  overflow-x: auto;
 }
 
 .table {
-  td {
-    &::after {
-      display: none;
-    }
+  .cell {
+    padding-block: layout.$spacing-03;
+    padding-inline-end: 0;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    color: $ui-05;
+  }
+
+  .menuCell {
+    inline-size: layout.$spacing-09;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  small {
+    @include type.type-style('label-01');
+
+    display: block;
+    margin-block-start: layout.$spacing-01;
+    color: $text-02;
   }
 }
 
-.hiddenRow {
-  display: none;
+// With less, the columns leave the names of the orders in pieces of a few letters.
+:global(.omrs-breakpoint-gt-tablet) .table {
+  min-inline-size: 42rem;
 }
 
-.layer {
-  height: 100%;
-}
-
-.unknownOrderTypeText {
-  @include type.type-style('body-compact-01');
-}
-
-.paginationContainer {
-  > div {
-    border-top: none !important;
-  }
-}
-
-.toolBarContent {
-  background-color: colors.$gray-10;
-}
-
-.content {
-  @include type.type-style('heading-compact-02');
-  color: colors.$gray-70;
-  margin-bottom: layout.$spacing-03;
-}
-
-.tileContainer {
-  background-color: colors.$white-0;
-  border-top: 1px solid colors.$gray-70;
-  padding: layout.$spacing-11 0;
-}
-
-.emptyStateTile {
-  margin: auto;
-  width: fit-content;
-}
-
-.tileContent {
+.stackedColumns {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  margin-block-start: layout.$spacing-03;
 }
 
-.helperText {
-  @include type.type-style('helper-text-02');
+.nowrap {
+  white-space: nowrap;
 }
 
-.button {
-  svg {
-    fill: currentColor !important;
-  }
-}
-
-.printButton {
-  margin-left: 1.25rem;
-  @extend .button;
-}
-
-.addButton {
-  @extend .button;
-}
-
-@media print {
-  html,
-  body {
-    margin: 0 !important;
-    width: fit-content;
-    padding: 0 !important;
-    overflow: hidden;
-    page-break-inside: avoid;
-  }
-}
-
-.filterContainer {
-  align-items: end;
-  background-color: colors.$gray-10;
-  box-sizing: border-box;
+.details {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: layout.$spacing-05;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   padding: layout.$spacing-05;
-  width: 100%;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
-.dateRangeContainer {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
-  grid-column: span 2;
-  min-width: 0;
+.pill {
+  @include type.type-style('label-01');
 
-  :global(.cds--date-picker.cds--date-picker--range) {
+  display: inline-block;
+  padding: layout.$spacing-01 layout.$spacing-03;
+  border-radius: layout.$spacing-05;
+  color: $ui-05;
+  background-color: colors.$gray-20;
+  white-space: nowrap;
+
+  &[data-state='received'],
+  &[data-priority='scheduled'] {
+    background-color: colors.$blue-20;
+  }
+
+  &[data-state='inProgress'] {
+    background-color: colors.$cyan-20;
+  }
+
+  &[data-state='onHold'] {
+    background-color: colors.$teal-20;
+  }
+
+  &[data-state='exception'] {
+    background-color: colors.$magenta-20;
+  }
+
+  &[data-state='completed'],
+  &[data-priority='routine'] {
+    background-color: colors.$green-20;
+  }
+
+  &[data-state='declined'],
+  &[data-priority='emergency'] {
+    background-color: colors.$red-20;
+  }
+
+  &[data-priority='urgent'] {
+    background-color: colors.$orange-20;
+  }
+
+  &[data-priority='minorUrgency'] {
+    background-color: colors.$yellow-20;
+  }
+
+  // They ended without anybody attending them.
+  &[data-state='replaced'],
+  &[data-state='discontinued'],
+  &[data-state='expired'] {
+    color: $text-02;
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px $ui-03;
+  }
+}
+
+.menuItem {
+  max-inline-size: none;
+}
+
+.empty {
+  @include type.type-style('body-01');
+
+  padding: layout.$spacing-09 layout.$spacing-05;
+  text-align: center;
+  color: $text-02;
+}
+
+@container (max-width: 56rem) {
+  .lists {
+    flex-basis: 100%;
+  }
+
+  .filter {
+    flex-grow: 1;
+  }
+}
+
+// While there is room, the states and the priorities stay one below the other.
+@container (min-width: 36rem) {
+  .stackedColumns {
     display: grid;
-    gap: layout.$spacing-03;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  :global(.cds--date-picker-container),
-  :global(.cds--date-picker__input) {
-    min-width: 0;
-    width: 100%;
+    grid-template-columns: 7rem 8rem auto;
   }
 }
 
-.rangeLabel {
-  @extend .helperText;
-  color: colors.$gray-70;
-}
+@container (max-width: 36rem) {
+  .search,
+  .days {
+    flex-basis: 100%;
+  }
 
-@media (max-width: 41.99rem) {
-  .dateRangeContainer {
-    grid-column: span 1;
+  // All in one row that scrolls, so that the orders are not left at the end of the page.
+  .lists {
+    overflow-x: auto;
+  }
 
-    :global(.cds--date-picker.cds--date-picker--range) {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .filter {
+    flex-shrink: 0;
+  }
+
+  // The details need the width more than the indentation.
+  .table:global(.cds--data-table) :global(.cds--expandable-row[data-child-row]) > td {
+    padding-inline: layout.$spacing-03;
   }
 }

@@ -8,6 +8,7 @@ import {
   useSession,
 } from '@openmrs/esm-framework';
 import { uniqBy } from 'lodash-es';
+import { useMemo } from 'react';
 import useSWR from 'swr';
 import { type ResourceFilterCriteria, type ResourceRepresentation, toQueryParams } from '../core/api/api';
 import { type Concept } from '../core/api/types/concept/Concept';
@@ -177,6 +178,10 @@ export function useUser(id: string, v?: string) {
   };
 }
 
+/**
+ * A catalog of the module, with its options in `answers`. Content may define them as the answers of the concept or as
+ * the members of a set, which is what SIH.SALUS does.
+ */
 export function useConcept(conceptUuid: string) {
   const apiUrl = `${restBaseUrl}/concept/${conceptUuid}`;
   const { data, error, isLoading } = useSWR<
@@ -188,8 +193,17 @@ export function useConcept(conceptUuid: string) {
     errorRetryCount: 2,
   });
 
+  const concept = data?.data;
+  const items = useMemo(
+    () =>
+      concept
+        ? { ...concept, answers: concept.answers?.length ? concept.answers : (concept.setMembers ?? []) }
+        : <Concept>{},
+    [concept],
+  );
+
   return {
-    items: data?.data || <Concept>{},
+    items,
     isLoading,
     error,
   };

@@ -10,6 +10,11 @@
   .actionsHeader :global(.cds--table-header-label) {
     text-align: end;
   }
+
+  // The chart makes every table as wide as its longest text. Here the texts take several lines.
+  :global(table.cds--data-table) {
+    min-inline-size: 0;
+  }
 }
 
 .search,

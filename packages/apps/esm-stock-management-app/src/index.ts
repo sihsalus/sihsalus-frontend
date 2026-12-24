@@ -52,11 +52,6 @@ export const deletePackagingUnitButton = getSyncLifecycle(deletePackagingUnitMod
   moduleName,
 });
 
-export const expiredStockModal = getAsyncLifecycle(() => import('./stock-home/expired-stock.modal'), {
-  featureName: 'expired-stock-modal',
-  moduleName,
-});
-
 export const importBulkStockItemsModal = getAsyncLifecycle(
   () => import('./stock-items/add-bulk-stock-item/stock-items-bulk-import.modal'),
   {
@@ -65,15 +60,10 @@ export const importBulkStockItemsModal = getAsyncLifecycle(
   },
 );
 
-export const issuingStockModal = getAsyncLifecycle(() => import('./stock-home/issuing-stock.modal'), {
-  featureName: 'issuing-stock-modal',
-  moduleName,
-});
-
 export const root = getAsyncLifecycle(() => import('./root.component'), options);
 
-export const receivingStockModal = getAsyncLifecycle(() => import('./stock-home/receiving-stock.modal'), {
-  featureName: 'receiving-stock-modal',
+export const stockListModal = getAsyncLifecycle(() => import('./stock-home/stock-list.modal'), {
+  featureName: 'stock-list-modal',
   moduleName,
 });
 
@@ -82,7 +72,7 @@ export const stockManagementAdminCardLink = getSyncLifecycle(stockManagementAdmi
 export const stockNavMenu = getSyncLifecycle(SideMenu, options);
 
 // t("overview","Overview")
-export const stockOverview = getAsyncLifecycle(() => import('./stock-home/stock-home-landing-page-component'), options);
+export const stockOverview = getAsyncLifecycle(() => import('./stock-home/stock-summary.component'), options);
 export const stockOverviewLink = getSyncLifecycle(
   createDashboardLink({ icon: Home, title: 'Overview', name: 'stock-management' }),
   options,

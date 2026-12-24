@@ -1,21 +1,9 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import useSWR from 'swr';
-import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
+import { type ResourceFilterCriteria } from '../core/api/api';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
-import { type PageableResult } from '../core/api/types/PageableResult';
 
 export type UserRoleScopeFilter = ResourceFilterCriteria;
-
-// getUserRoleScopes
-export function useUserRoleScopes(filter: UserRoleScopeFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<{ data: PageableResult<UserRoleScope> }, Error>(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<UserRoleScope>>{},
-    isLoading,
-    error,
-  };
-}
 
 // getUserRoleScope
 export function useUserRoleScope(id: string) {

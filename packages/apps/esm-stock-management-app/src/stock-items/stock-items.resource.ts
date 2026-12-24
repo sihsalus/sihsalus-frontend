@@ -53,7 +53,10 @@ export interface StockItemReferenceFilter extends ResourceFilterCriteria {
 
 export interface StockBatchFilter extends ResourceFilterCriteria {
   stockItemUuid?: string | null | undefined;
+  locationUuid?: string | null;
   excludeExpired?: boolean | null;
+  /** Only works together with a location. */
+  excludeEmptyStock?: boolean | null;
   includeStockItemName?: 'true' | 'false' | '0' | '1';
 }
 

@@ -19,12 +19,6 @@ export const today = () => {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 };
 
-export const StockFilters = Object.freeze({
-  SOURCES: 'Sources',
-  OPERATION: 'Operation',
-  STATUS: 'Status',
-});
-
 // SIHSALUS Stock Management UI privileges
 export const stockManagementOverviewPrivilege = 'app:gestionInventario.resumen';
 export const stockManagementItemsPrivilege = 'app:gestionInventario.articulos';
@@ -150,7 +144,6 @@ export const URL_USER_ROLE_SCOPES = ROUTING_BASE_URL + 'user-role-scopes';
 export const URL_USER_ROLE_SCOPES_ROUTES = URL_USER_ROLE_SCOPES + '/*';
 export const URL_USER_ROLE_SCOPES_NEW = URL_USER_ROLE_SCOPES + '/new';
 export const URL_USER_ROLE_SCOPES_EDIT = URL_USER_ROLE_SCOPES + '/:id';
-export const URL_USER_ROLE_SCOPE = (uuid: string): string => `${URL_USER_ROLE_SCOPES}/${uuid}`;
 
 export const URL_STOCK_ITEMS = ROUTING_BASE_URL + 'stock-items';
 export const URL_STOCK_ITEMS_ROUTES = ROUTING_BASE_URL + 'stock-items/*';

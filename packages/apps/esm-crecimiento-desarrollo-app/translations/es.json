@@ -693,5 +693,7 @@
   "missedCount_one": "{{count}} no realizado",
   "missedCount_many": "{{count}} no realizados",
   "missedCount_other": "{{count}} no realizados",
-  "tpedHistoricalReference": "Test Peruano (TPED): referencia histórica"
+  "tpedHistoricalReference": "Test Peruano (TPED): referencia histórica",
+  "growthIndicator": "Indicador",
+  "noAnemia": "Sin anemia"
 }

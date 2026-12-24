@@ -686,5 +686,7 @@
   "statusMissed": "Not done",
   "missedCount_one": "{{count}} not done",
   "missedCount_other": "{{count}} not done",
-  "tpedHistoricalReference": "Peruvian Test (TPED): historical reference"
+  "tpedHistoricalReference": "Peruvian Test (TPED): historical reference",
+  "growthIndicator": "Indicator",
+  "noAnemia": "No anemia"
 }

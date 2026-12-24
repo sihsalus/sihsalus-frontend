@@ -1,15 +1,25 @@
 import { LineChart } from '@carbon/charts-react';
-import { InlineNotification, Tab, TabListVertical, TabPanel, TabPanels, TabsVertical, Tag } from '@carbon/react';
-import { age, formatDate } from '@openmrs/esm-framework';
+import {
+  InlineNotification,
+  Select,
+  SelectItem,
+  Tab,
+  TabListVertical,
+  TabPanel,
+  TabPanels,
+  TabsVertical,
+  Tag,
+} from '@carbon/react';
+import { age, formatDate, useLayoutType } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import { differenceInMonths, differenceInWeeks } from 'date-fns';
 import type { TFunction } from 'i18next';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type CategoryCodes, DataSetLabels, GenderCodes, MeasurementTypeCodesLabel, TimeUnitCodes } from './data-sets';
-import { chartData as rawChartData } from './data-sets/WhoStandardDataSets/ChartData';
 import { schoolChartData } from './data-sets/WhoReference2007';
+import { chartData as rawChartData } from './data-sets/WhoStandardDataSets/ChartData';
 import styles from './growth-chart.scss';
 import { buildGrowthChartOptions } from './growth-chart-options';
 import {
@@ -19,8 +29,8 @@ import {
   type GrowthChartPoint,
   getAgeValues,
   getGrowthChartInterpretation,
-  getMeasurementXValue,
   getMeasurementValue,
+  getMeasurementXValue,
   isMeasurementUsableForDataset,
   isWeightForLengthHeightCategory,
 } from './growth-chart-utils';
@@ -72,6 +82,8 @@ const GrowthChart: React.FC<GrowthChartProps> = ({
   isPercentiles,
 }) => {
   const { t, i18n } = useTranslation('@sihsalus/esm-cred-app');
+  const isPhone = useLayoutType() === 'phone';
+  const indicatorId = useId();
 
   const isSchoolAge = (getAgeValues(new Date(), dateOfBirth)?.whoMonths ?? -1) >= 60;
   const memoizedChartData = isSchoolAge ? schoolChartData : rawChartData;
@@ -317,6 +329,28 @@ const GrowthChart: React.FC<GrowthChartProps> = ({
     );
   }
 
+  const chart = (
+    <>
+      {hasPatientMeasurements ? null : (
+        <InlineNotification
+          className={styles.emptyMeasurementNotice}
+          kind="info"
+          lowContrast
+          title={t('noMeasurementsForSelectedChart', 'Sin mediciones para este indicador')}
+          subtitle={t(
+            'noMeasurementsForSelectedChartSubtitle',
+            'Se muestran las curvas de referencia, pero no hay mediciones utilizables del paciente para este gráfico.',
+          )}
+        />
+      )}
+      <LineChart
+        data={data}
+        options={options}
+        key={`${selectedCategoryValue}-${selectedDataset}-${isPercentiles ? 'percentile' : 'zscore'}`}
+      />
+    </>
+  );
+
   return (
     <div className={styles.growthChartContainer}>
       <div className={styles.growthArea}>
@@ -353,7 +387,8 @@ const GrowthChart: React.FC<GrowthChartProps> = ({
             </span>
             {latestMeasurement ? (
               <span>
-                {t('latestMeasurementDate', 'Última medición')}: {latestMeasurement.eventDate ? formatDate(latestMeasurement.eventDate, { time: false }) : null}
+                {t('latestMeasurementDate', 'Última medición')}:{' '}
+                {latestMeasurement.eventDate ? formatDate(latestMeasurement.eventDate, { time: false }) : null}
               </span>
             ) : null}
             {latestInterpretation ? (
@@ -364,49 +399,45 @@ const GrowthChart: React.FC<GrowthChartProps> = ({
             ) : null}
           </div>
         </div>
-        <TabsVertical selectedIndex={selectedCategoryIndex} onChange={handleCategoryChange}>
-          <TabListVertical aria-label={t('growthChartTabs', 'Indicadores de crecimiento')}>
-            {categories.map(({ id, title, value }) => (
-              <Tab
-                className={classNames(styles.tab, styles.bodyLong01, {
-                  [styles.selectedTab]: selectedCategoryValue === value,
-                })}
-                id={`${id}-tab`}
-                key={id}
-                onClick={() => setSelectedCategory({ id, title, value })}
-              >
-                {title}
-              </Tab>
-            ))}
-          </TabListVertical>
-          <TabPanels>
-            {categories.map(({ id, value }) => (
-              <TabPanel key={id}>
-                {value === selectedCategoryValue ? (
-                  <>
-                    {hasPatientMeasurements ? null : (
-                      <InlineNotification
-                        className={styles.emptyMeasurementNotice}
-                        kind="info"
-                        lowContrast
-                        title={t('noMeasurementsForSelectedChart', 'Sin mediciones para este indicador')}
-                        subtitle={t(
-                          'noMeasurementsForSelectedChartSubtitle',
-                          'Se muestran las curvas de referencia, pero no hay mediciones utilizables del paciente para este gráfico.',
-                        )}
-                      />
-                    )}
-                    <LineChart
-                      data={data}
-                      options={options}
-                      key={`${id}-${selectedDataset}-${isPercentiles ? 'percentile' : 'zscore'}`}
-                    />
-                  </>
-                ) : null}
-              </TabPanel>
-            ))}
-          </TabPanels>
-        </TabsVertical>
+        {isPhone ? (
+          <>
+            {/* On a phone Carbon turns the tabs into a strip where not even one name fits. */}
+            <Select
+              className={styles.indicator}
+              id={indicatorId}
+              labelText={t('growthIndicator', 'Indicador')}
+              onChange={(event) => handleCategoryChange({ selectedIndex: event.target.selectedIndex })}
+              value={selectedCategoryValue}
+            >
+              {categories.map(({ id, title, value }) => (
+                <SelectItem key={id} text={title} value={value} />
+              ))}
+            </Select>
+            {chart}
+          </>
+        ) : (
+          <TabsVertical selectedIndex={selectedCategoryIndex} onChange={handleCategoryChange}>
+            <TabListVertical aria-label={t('growthChartTabs', 'Indicadores de crecimiento')}>
+              {categories.map(({ id, title, value }) => (
+                <Tab
+                  className={classNames(styles.tab, styles.bodyLong01, {
+                    [styles.selectedTab]: selectedCategoryValue === value,
+                  })}
+                  id={`${id}-tab`}
+                  key={id}
+                  onClick={() => setSelectedCategory({ id, title, value })}
+                >
+                  {title}
+                </Tab>
+              ))}
+            </TabListVertical>
+            <TabPanels>
+              {categories.map(({ id, value }) => (
+                <TabPanel key={id}>{value === selectedCategoryValue ? chart : null}</TabPanel>
+              ))}
+            </TabPanels>
+          </TabsVertical>
+        )}
       </div>
     </div>
   );

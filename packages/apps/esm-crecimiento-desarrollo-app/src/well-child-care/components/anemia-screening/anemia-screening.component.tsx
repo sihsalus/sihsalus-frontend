@@ -34,7 +34,8 @@ const AnemiaScreening: React.FC<AnemiaScreeningProps> = ({ patientUuid }) => {
                 label: t('anemiaClassification', 'Clasificación'),
                 value: classification ? (
                   <RecordedResult needsAttention={classification.needsAttention}>
-                    {classification.display}
+                    {/* The concept is called "Ninguno", which says nothing beside "Clasificación". */}
+                    {classification.needsAttention ? classification.display : t('noAnemia', 'Sin anemia')}
                   </RecordedResult>
                 ) : (
                   t('hbRequiresAgeAndAltitude', 'Requiere corte por edad y corrección por altitud')

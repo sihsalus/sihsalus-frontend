@@ -1,9 +1,9 @@
-import { age, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { LineChart } from '@carbon/charts-react';
+import { age, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { render, screen, within } from '@testing-library/react';
-
+import userEvent from '@testing-library/user-event';
 import { neonatalCareEditPrivilege, neonatalCarePrivilege, neonatalCareWritePrivileges } from '../../constants';
 import GrowthChartOverview from './growth-chart-overview.component';
-import { LineChart } from '@carbon/charts-react';
 import { useBiometrics } from './hooks/useBiometrics';
 
 vi.mock('./hooks/useBiometrics', () => ({
@@ -41,6 +41,7 @@ describe('GrowthChartOverview', () => {
   afterEach(() => vi.useRealTimers());
 
   beforeEach(() => {
+    vi.mocked(useLayoutType).mockReturnValue('small-desktop');
     mockUseBiometrics.mockReturnValue({
       data: [],
       isLoading: false,
@@ -76,6 +77,24 @@ describe('GrowthChartOverview', () => {
       points.filter((point) => !point.isPatientMeasurement).every((point) => point.date >= 60 && point.date <= 228),
     ).toBe(true);
     expect(points.find((point) => point.isPatientMeasurement)?.value).toBeCloseTo(24 / 1.2 ** 2, 6);
+  });
+
+  it('offers the indicators in a list on a phone', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLayoutType).mockReturnValue('phone');
+    mockUseBiometrics.mockReturnValue({
+      data: [{ eventDate: new Date(), encounterReference: 'Encounter/synthetic', dataValues: { weight: '12' } }],
+      isLoading: false,
+      error: null,
+    } as ReturnType<typeof useBiometrics>);
+    render(<GrowthChartOverview patient={patient} patientUuid="patient-1" />);
+
+    expect(screen.queryByRole('tablist', { name: 'Indicadores de crecimiento' })).not.toBeInTheDocument();
+    const indicators = screen.getByRole('combobox', { name: 'Indicador' });
+    await user.selectOptions(indicators, 'Peso (kg) para la edad');
+
+    expect(indicators).toHaveValue('wfa_g');
+    expect(vi.mocked(LineChart).mock.lastCall?.[0].options?.title).toBe('Peso (kg) para la edad');
   });
 
   it.each([60, 60.5, 60.99, 61])(

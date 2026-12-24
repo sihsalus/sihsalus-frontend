@@ -20,12 +20,15 @@ const StockSources: React.FC = () => {
   const [search, setSearch] = useState('');
   const [typeUuid, setTypeUuid] = useState('');
   const { items: sourceTypes } = useConcept(stockSourceTypeUUID);
+  const getType = ({ sourceType }: StockSource) =>
+    sourceTypes.answers?.find(({ uuid }) => uuid === sourceType?.uuid)?.display ?? sourceType?.display;
   // The server answers with every source at once.
   const { error, isLoading, items, mutate } = useStockSources({ totalCount: true, v: ResourceRepresentation.Default });
   const pages = useLocalPages<StockSource>(
     items.results?.filter(
-      ({ acronym, name, sourceType }) =>
-        (!typeUuid || sourceType?.uuid === typeUuid) && matchesSearch([name, acronym, sourceType?.display], search),
+      (source) =>
+        (!typeUuid || source.sourceType?.uuid === typeUuid) &&
+        matchesSearch([source.name, source.acronym, getType(source)], search),
     ),
     JSON.stringify([search, typeUuid]),
   );
@@ -56,7 +59,7 @@ const StockSources: React.FC = () => {
           ),
         },
         { header: t('acronym', 'Acronym'), key: 'acronym', render: ({ acronym }) => acronym },
-        { header: t('sourceType', 'Source type'), key: 'sourceType', render: ({ sourceType }) => sourceType?.display },
+        { header: t('sourceType', 'Source type'), key: 'sourceType', render: getType },
       ]}
       emptyText={t('noSourcesToDisplay', 'No stock sources to display')}
       error={error}

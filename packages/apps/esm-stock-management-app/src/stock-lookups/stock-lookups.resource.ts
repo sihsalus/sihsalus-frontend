@@ -1,7 +1,17 @@
-import { type FetchResponse, fhirBaseUrl, openmrsFetch, restBaseUrl, useFhirFetchAll } from '@openmrs/esm-framework';
+import {
+  type FetchResponse,
+  fhirBaseUrl,
+  getLocale,
+  openmrsFetch,
+  restBaseUrl,
+  useConfig,
+  useFhirFetchAll,
+} from '@openmrs/esm-framework';
 import { uniqBy } from 'lodash-es';
 import { useMemo } from 'react';
 import useSWR from 'swr';
+import useSWRImmutable from 'swr/immutable';
+import { type ConfigObject } from '../config-schema';
 import { type ResourceFilterCriteria, type ResourceRepresentation, toQueryParams } from '../core/api/api';
 import { type Concept } from '../core/api/types/concept/Concept';
 import { type Drug } from '../core/api/types/concept/Drug';
@@ -165,13 +175,24 @@ export function useUser(id: string, v?: string) {
   };
 }
 
+const catalogOption = '(uuid,display,names:(name,locale,conceptNameType))';
+
+/** The short name in the language of the person: "Caja" and not "Unidad de empaque de inventario: Caja". */
+function getOptionName({ display, names }: Concept) {
+  const [language] = getLocale().split(/[-_]/);
+  const shortName = names?.find(
+    ({ conceptNameType, locale }) => conceptNameType === 'SHORT' && locale?.startsWith(language),
+  );
+  return shortName?.name ?? display;
+}
+
 /**
  * A catalog of the module, with its options in `answers`. Content may define them as the answers of the concept or as
  * the members of a set, which is what SIH.SALUS does.
  */
 export function useConcept(conceptUuid: string) {
-  const apiUrl = `${restBaseUrl}/concept/${conceptUuid}`;
-  const { data, error, isLoading } = useSWR<
+  const apiUrl = `${restBaseUrl}/concept/${conceptUuid}?v=custom:(uuid,display,answers:${catalogOption},setMembers:${catalogOption})`;
+  const { data, error, isLoading } = useSWRImmutable<
     {
       data: Concept;
     },
@@ -181,19 +202,41 @@ export function useConcept(conceptUuid: string) {
   });
 
   const concept = data?.data;
-  const items = useMemo(
-    () =>
-      concept
-        ? { ...concept, answers: concept.answers?.length ? concept.answers : (concept.setMembers ?? []) }
-        : <Concept>{},
-    [concept],
-  );
+  const items = useMemo(() => {
+    if (!concept) {
+      return <Concept>{};
+    }
+    const options = concept.answers?.length ? concept.answers : (concept.setMembers ?? []);
+    return { ...concept, answers: options.map((option) => ({ ...option, display: getOptionName(option) })) };
+  }, [concept]);
 
   return {
     items,
     isLoading,
     error,
   };
+}
+
+/**
+ * The inventory module writes units and reasons with the whole name of their concept, in whichever language it finds
+ * first. This gives the name that the same option has in the forms.
+ */
+export function useOptionNames() {
+  const { dispensingUnitsUUID, packingUnitsUUID, stockAdjustmentReasonUUID, stockTakeReasonUUID } =
+    useConfig<ConfigObject>();
+  const { items: adjustmentReasons } = useConcept(stockAdjustmentReasonUUID);
+  const { items: dispensingUnits } = useConcept(dispensingUnitsUUID);
+  const { items: packagingUnits } = useConcept(packingUnitsUUID);
+  const { items: stockTakeReasons } = useConcept(stockTakeReasonUUID);
+
+  return useMemo(() => {
+    const optionNames = new Map(
+      [adjustmentReasons, dispensingUnits, packagingUnits, stockTakeReasons]
+        .flatMap(({ answers = [] }) => answers)
+        .flatMap(({ display, names = [] }) => names.map(({ name }): [string, string] => [name, display])),
+    );
+    return (name?: string | null) => optionNames.get(name ?? '') ?? name ?? '';
+  }, [adjustmentReasons, dispensingUnits, packagingUnits, stockTakeReasons]);
 }
 
 // getParties

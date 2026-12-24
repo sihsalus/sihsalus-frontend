@@ -22,6 +22,16 @@ describe('describeRefusal', () => {
     );
   });
 
+  it('names the unit as the forms do', () => {
+    const answer =
+      'Item GUANTES batch G-1 will have a negative balance of  -5 Unidad de empaque de inventario: Caja after operation.';
+    const getUnitName = (unit: string) => (unit === 'Unidad de empaque de inventario: Caja' ? 'Caja' : unit);
+
+    expect(describeRefusal(t, refusal(answer), getUnitName)).toBe(
+      'There is not enough GUANTES, batch G-1. Missing: 5 Caja.',
+    );
+  });
+
   it('leaves out a unit that the server does not know', () => {
     expect(
       describeRefusal(t, refusal('Item GUANTES batch G-1 will have a negative balance of  -5 null after operation.')),

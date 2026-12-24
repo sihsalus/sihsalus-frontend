@@ -9,7 +9,7 @@ import { RowFact, RowFacts, RowNote } from '../core/components/list-page/list-pa
 import { matchesSearch } from '../core/components/list-page/list-page.resource';
 import { formatQuantity } from '../core/utils/format-quantity';
 import { translateStockOperationStatus } from '../core/utils/translationUtils';
-import { useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
+import { useOptionNames, useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
 import StockoperationActions from './stock-operation-actions.component';
 import styles from './stock-operation-details.scss';
 import StockOperationLinks from './stock-operation-links.component';
@@ -81,8 +81,24 @@ const StockOperationResponsible: React.FC<{ operation: StockOperationDTO }> = ({
   return name ? <RowFact name={t('responsiblePerson', 'Responsible Person')}>{name}</RowFact> : null;
 };
 
+/** Why it was made: a disposal or an adjustment always has a reason. */
+const StockOperationReason: React.FC<{ operation: StockOperationDTO }> = ({ operation }) => {
+  const { t } = useTranslation();
+  const getOptionName = useOptionNames();
+
+  return (
+    <>
+      {operation.reasonName ? (
+        <RowFact name={t('reason', 'Reason')}>{getOptionName(operation.reasonName)}</RowFact>
+      ) : null}
+      {operation.remarks ? <RowFact name={t('remarks', 'Remarks')}>{operation.remarks}</RowFact> : null}
+    </>
+  );
+};
+
 const StockOperationItems: React.FC<{ items: Array<StockOperationItemDTO> }> = ({ items }) => {
   const { t } = useTranslation();
+  const getOptionName = useOptionNames();
   const [search, setSearch] = useState('');
   const found = items.filter(({ batchNo, stockItemName, commonName }) =>
     matchesSearch([stockItemName, commonName, batchNo], search),
@@ -136,7 +152,7 @@ const StockOperationItems: React.FC<{ items: Array<StockOperationItemDTO> }> = (
               </TableCell>
               <TableCell>
                 {typeof item.quantity === 'number'
-                  ? formatQuantity(item.quantity, item.stockItemPackagingUOMName)
+                  ? formatQuantity(item.quantity, getOptionName(item.stockItemPackagingUOMName))
                   : null}
               </TableCell>
             </TableRow>
@@ -166,6 +182,7 @@ const StockOperationDetails: React.FC<{ operation: StockOperationDTO }> = ({ ope
   return (
     <div className={styles.details}>
       <RowFacts>
+        <StockOperationReason operation={operation} />
         <StockOperationResponsible operation={operation} />
         <StockOperationHistory operation={operation} />
         <StockOperationLinks stockOperation={operation} />

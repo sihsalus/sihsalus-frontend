@@ -17,7 +17,7 @@ import {
   type StockItemFilter,
   type StockItemInventoryFilter,
 } from '../stock-items/stock-items.resource';
-import { useStockTagLocations } from '../stock-lookups/stock-lookups.resource';
+import { useOptionNames, useStockTagLocations } from '../stock-lookups/stock-lookups.resource';
 import { useStockOperations } from '../stock-operations/stock-operations.resource';
 
 export const monthsAhead = 6;
@@ -185,6 +185,7 @@ export function usePendingOperations(limit: number) {
 
 /** How many disposals were completed in the last year for each reason, the most frequent first. */
 export function useDisposals() {
+  const getOptionName = useOptionNames();
   const { items, isLoading, error } = useStockOperations({
     v: ResourceRepresentation.Default,
     operationTypeUuid: disposalTypeUuid,
@@ -196,7 +197,7 @@ export function useDisposals() {
 
   const countByReason = new Map<string, number>();
   for (const { reasonName } of items.results) {
-    const reason = reasonName ?? '';
+    const reason = getOptionName(reasonName);
     countByReason.set(reason, (countByReason.get(reason) ?? 0) + 1);
   }
 

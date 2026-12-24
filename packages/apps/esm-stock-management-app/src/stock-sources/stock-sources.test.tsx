@@ -16,7 +16,11 @@ import StockSources from './stock-sources.component';
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const mockUserHasAccess = vi.mocked(UserHasAccess);
 
-const donation = { uuid: 'donation', display: 'Donación' };
+const donation = {
+  uuid: 'donation',
+  display: 'Tipo de fuente de inventario: Donación',
+  names: [{ conceptNameType: 'SHORT', locale: 'en', name: 'Donación' }],
+};
 const purchase = { uuid: 'purchase', display: 'Compra' };
 
 const makeSource = (name: string, sourceType = purchase) =>
@@ -63,6 +67,7 @@ describe('StockSources', () => {
     const row = screen.getByText('Vicariato Apostólico').closest('tr');
     expect(row).toHaveTextContent('VIC');
     expect(row).toHaveTextContent('Donación');
+    expect(row).not.toHaveTextContent('Tipo de fuente');
     expect(screen.queryByText('Proveedor 1')).not.toBeInTheDocument();
   });
 

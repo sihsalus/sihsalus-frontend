@@ -58,6 +58,17 @@ const receipt = {
   ],
 } as unknown as StockOperationDTO;
 
+const withNames = (uuid: string, fullName: string, shortName: string) => ({
+  uuid,
+  display: fullName,
+  names: [
+    { conceptNameType: 'FULLY_SPECIFIED', locale: 'en', name: fullName },
+    { conceptNameType: 'SHORT', locale: 'en', name: shortName },
+  ],
+});
+const boxUnit = withNames('box', 'Inventory packaging unit: Box', 'Box');
+const expiryReason = withNames('expiry', 'Inventory adjustment reason: Expired', 'Expired');
+
 let operation = receipt;
 let privileges = [mayRegister('receipt-type')];
 
@@ -69,7 +80,7 @@ const answer = (url: string): unknown => {
     return { privileges };
   }
   if (url.includes('/concept/')) {
-    return { uuid: 'source-types', setMembers: [{ uuid: 'donation', display: 'Donación' }] };
+    return { uuid: 'catalog', setMembers: [{ uuid: 'donation', display: 'Donación' }, expiryReason, boxUnit] };
   }
   if (url.includes('/stockoperation/')) {
     return operation;
@@ -207,5 +218,24 @@ describe('StockOperations', () => {
     expect(syrup).toHaveTextContent(/Batch L-100 · Expires on .*2027/);
     expect(syrup).toHaveTextContent('12 Caja');
     expect(await screen.findByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('tells why a disposal was made and names its reason and its units as the forms do', async () => {
+    const user = userEvent.setup();
+    operation = {
+      ...receipt,
+      reasonName: 'Inventory adjustment reason: Expired',
+      remarks: 'Se retiró del estante',
+      stockOperationItems: [
+        { ...receipt.stockOperationItems[0], stockItemPackagingUOMName: 'Inventory packaging unit: Box' },
+      ],
+    } as StockOperationDTO;
+    renderWithSwr(<StockOperations />);
+
+    await user.click(await screen.findByRole('button', { name: 'Details of MAI-RE-0001' }));
+
+    expect(await screen.findByText('Expired')).toBeInTheDocument();
+    expect(screen.getByText('Se retiró del estante')).toBeInTheDocument();
+    expect(screen.getByText('12 Box')).toBeInTheDocument();
   });
 });

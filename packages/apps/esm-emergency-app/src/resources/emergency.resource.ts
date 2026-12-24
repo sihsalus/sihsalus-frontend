@@ -1,16 +1,17 @@
-import { type FetchResponse, getLocale, openmrsFetch, restBaseUrl, useConfig } from '@openmrs/esm-framework';
+import { type FetchResponse, openmrsFetch, restBaseUrl, useConfig } from '@openmrs/esm-framework';
 import {
   assertFreshPatientIsAlive,
   DECEASED_PATIENT_OPERATION_BLOCKED,
   PATIENT_VITAL_STATUS_UNAVAILABLE,
 } from '@openmrs/esm-patient-common-lib';
+import { toOmrsIsoString } from '@openmrs/esm-utils';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
-import useSWRImmutable from 'swr/immutable';
 import { type Config } from '../config-schema';
 import { omrsDateFormat } from '../constants';
 import { useServiceQueuesFilters } from '../utils/service-queues-integration';
+import { getMinutesInEmergency, isWaitingForAttention } from '../utils/waiting-time';
 
 /**
  * Revalidates every queue-entry-related SWR key — both the emergency hooks and
@@ -85,6 +86,7 @@ export interface EmergencyQueueEntry {
   visit?: {
     uuid: string;
     display: string;
+    visitType?: { uuid: string };
     startDatetime: string;
     encounters?: Array<{
       uuid: string;
@@ -97,6 +99,8 @@ export interface EmergencyQueueEntry {
   };
   startedAt: string;
   sortWeight: number;
+  /** The reason for the visit and, when it applies, why a less urgent priority was chosen. */
+  priorityComment?: string | null;
   previousQueueEntry?: { uuid: string } | null;
   providerWaitingFor?: { uuid: string; display: string } | null;
   locationWaitingFor?: { uuid: string; display: string } | null;
@@ -233,7 +237,7 @@ export function useEmergencyQueueEntries(
 
   // Custom representation - same as Service Queues for full compatibility
   const customRepresentation =
-    'custom:(uuid,display,queue:(uuid,display,location:(uuid,display)),status,patient:(uuid,display,person:(uuid,display,gender,age,birthdate,attributes:(attributeType:(display),value)),identifiers:(uuid,display,identifier,identifierType)),visit:(uuid,display,startDatetime,encounters:(uuid,display,diagnoses,encounterDatetime,encounterType,obs,encounterProviders,voided),attributes:(uuid,display,value,attributeType)),priority,priorityComment,sortWeight,startedAt,endedAt,locationWaitingFor,queueComingFrom,providerWaitingFor,previousQueueEntry)';
+    'custom:(uuid,display,queue:(uuid,display,location:(uuid,display)),status,patient:(uuid,display,person:(uuid,display,gender,age,birthdate,attributes:(attributeType:(display),value)),identifiers:(uuid,display,identifier,identifierType)),visit:(uuid,display,visitType:(uuid),startDatetime,encounters:(uuid,display,diagnoses,encounterDatetime,encounterType,obs,encounterProviders,voided),attributes:(uuid,display,value,attributeType)),priority,priorityComment,sortWeight,startedAt,endedAt,locationWaitingFor,queueComingFrom,providerWaitingFor,previousQueueEntry)';
 
   const searchCriteria = {
     service: actualServiceUuid,
@@ -305,6 +309,15 @@ export function useEmergencyQueueEntries(
   };
 }
 
+/** Average minutes since arrival of the patients who are still waiting for the attention. */
+function getAverageWait(queueEntries: Array<EmergencyQueueEntry>, config: Config): number | null {
+  const now = dayjs();
+  const minutes = queueEntries
+    .filter((entry) => isWaitingForAttention(entry, config))
+    .map((entry) => getMinutesInEmergency(entry, config, now));
+  return minutes.length ? Math.round(minutes.reduce((total, wait) => total + wait, 0) / minutes.length) : null;
+}
+
 /**
  * Hook to fetch emergency metrics
  * Aggregates data from queue entries
@@ -357,15 +370,7 @@ export function useEmergencyMetrics(serviceUuid?: string, locationUuid?: string,
     }
   });
 
-  // Calculate average wait times
-  if (queueEntries.length > 0) {
-    const now = dayjs();
-    const waitTimes = queueEntries.map((entry) => {
-      const startedAt = dayjs(entry.startedAt);
-      return now.diff(startedAt, 'minute');
-    });
-    metrics.averageWaitTime.overall = Math.round(waitTimes.reduce((sum, time) => sum + time, 0) / waitTimes.length);
-  }
+  metrics.averageWaitTime.overall = getAverageWait(queueEntries, config);
 
   return {
     metrics,
@@ -424,50 +429,18 @@ export function useAverageWaitTimeByPriority(serviceUuid?: string, locationUuid?
   const { queueEntries, isLoading, error } = useEmergencyQueueEntries(serviceUuid, undefined, locationUuid, queueUuid);
   const config = useConfig<Config>();
 
-  const now = dayjs();
-  const waitTimesByPriority = {
-    priorityI: [] as number[],
-    priorityII: [] as number[],
-    priorityIII: [] as number[],
-    priorityIV: [] as number[],
-  };
-
-  queueEntries.forEach((entry) => {
-    const startedAt = dayjs(entry.startedAt);
-    const waitTime = now.diff(startedAt, 'minute');
-    const priorityUuid = entry.priority?.uuid || '';
-
-    if (priorityUuid === config.concepts.priorityIConceptUuid) {
-      waitTimesByPriority.priorityI.push(waitTime);
-    } else if (priorityUuid === config.concepts.priorityIIConceptUuid) {
-      waitTimesByPriority.priorityII.push(waitTime);
-    } else if (priorityUuid === config.concepts.priorityIIIConceptUuid) {
-      waitTimesByPriority.priorityIII.push(waitTime);
-    } else if (priorityUuid === config.concepts.priorityIVConceptUuid) {
-      waitTimesByPriority.priorityIV.push(waitTime);
-    }
-  });
+  const getAverageByPriority = (priorityUuid: string) =>
+    getAverageWait(
+      queueEntries.filter((entry) => entry.priority?.uuid === priorityUuid),
+      config,
+    );
 
   const averages = {
-    priorityI: waitTimesByPriority.priorityI.length
-      ? Math.round(waitTimesByPriority.priorityI.reduce((a, b) => a + b, 0) / waitTimesByPriority.priorityI.length)
-      : null,
-    priorityII: waitTimesByPriority.priorityII.length
-      ? Math.round(waitTimesByPriority.priorityII.reduce((a, b) => a + b, 0) / waitTimesByPriority.priorityII.length)
-      : null,
-    priorityIII: waitTimesByPriority.priorityIII.length
-      ? Math.round(waitTimesByPriority.priorityIII.reduce((a, b) => a + b, 0) / waitTimesByPriority.priorityIII.length)
-      : null,
-    priorityIV: waitTimesByPriority.priorityIV.length
-      ? Math.round(waitTimesByPriority.priorityIV.reduce((a, b) => a + b, 0) / waitTimesByPriority.priorityIV.length)
-      : null,
-    overall: queueEntries.length
-      ? Math.round(
-          queueEntries
-            .map((entry) => now.diff(dayjs(entry.startedAt), 'minute'))
-            .reduce((total, waitTime) => total + waitTime, 0) / queueEntries.length,
-        )
-      : null,
+    priorityI: getAverageByPriority(config.concepts.priorityIConceptUuid),
+    priorityII: getAverageByPriority(config.concepts.priorityIIConceptUuid),
+    priorityIII: getAverageByPriority(config.concepts.priorityIIIConceptUuid),
+    priorityIV: getAverageByPriority(config.concepts.priorityIVConceptUuid),
+    overall: getAverageWait(queueEntries, config),
   };
 
   return {
@@ -484,8 +457,10 @@ export function useAverageWaitTimeByPriority(serviceUuid?: string, locationUuid?
  * @param priorityUuid - UUID of the priority concept
  * @param statusUuid - UUID of the status concept
  * @param queueUuid - UUID of the emergency queue
- * @param sortWeight - Sort weight for the priority (optional)
  * @returns Promise with the created queue entry
+ *
+ * The queue module replaces the sort weight of every saved entry with the one it
+ * derives from the priority, so the client neither sends nor compares it.
  */
 export const EMERGENCY_QUEUE_ENTRY_CREATION_UNVERIFIED = 'EMERGENCY_QUEUE_ENTRY_CREATION_UNVERIFIED';
 export const EMERGENCY_QUEUE_ENTRY_UUID_UNAVAILABLE = 'EMERGENCY_QUEUE_ENTRY_UUID_UNAVAILABLE';
@@ -499,7 +474,6 @@ interface EmergencyQueueEntryCreationRequest {
   priorityUuid: string;
   statusUuid: string;
   queueUuid: string;
-  sortWeight: number;
 }
 
 interface PendingEmergencyQueueCreation {
@@ -515,8 +489,7 @@ function queueEntryMatchesCreation(entry: QueueEntryState, request: EmergencyQue
     entry.visit?.uuid === request.visitUuid &&
     entry.queue?.uuid === request.queueUuid &&
     entry.status?.uuid === request.statusUuid &&
-    entry.priority?.uuid === request.priorityUuid &&
-    entry.sortWeight === request.sortWeight
+    entry.priority?.uuid === request.priorityUuid
   );
 }
 
@@ -559,6 +532,8 @@ async function findActiveEmergencyQueueEntriesForVisit(
     if (entriesByUuid.size > 1 || page.length < pageSize) {
       return {
         ...firstResponse,
+        // A response keeps its headers in its prototype, which is not spread.
+        headers: firstResponse.headers,
         data: [...entriesByUuid.values()],
       } as FetchResponse<Array<QueueEntryState>>;
     }
@@ -627,8 +602,7 @@ async function createEmergencyQueueEntryOnce(
           priority: { uuid: request.priorityUuid },
           queue: { uuid: request.queueUuid },
           patient: { uuid: request.patientUuid },
-          startedAt: dayjs().format(omrsDateFormat),
-          sortWeight: request.sortWeight,
+          startedAt: toOmrsIsoString(getServerDate(existingResponse)),
         },
       },
     });
@@ -674,7 +648,6 @@ export function createEmergencyQueueEntry(
   priorityUuid: string,
   statusUuid: string,
   queueUuid: string,
-  sortWeight?: number,
 ) {
   const request: EmergencyQueueEntryCreationRequest = {
     patientUuid,
@@ -682,7 +655,6 @@ export function createEmergencyQueueEntry(
     priorityUuid,
     statusUuid,
     queueUuid,
-    sortWeight: sortWeight ?? 4,
   };
   const signature = JSON.stringify(request);
   const pending = pendingEmergencyQueueCreations.get(visitUuid);
@@ -691,8 +663,8 @@ export function createEmergencyQueueEntry(
   }
   if (pending) {
     return pending.promise.then(
-      () => createEmergencyQueueEntry(patientUuid, visitUuid, priorityUuid, statusUuid, queueUuid, sortWeight),
-      () => createEmergencyQueueEntry(patientUuid, visitUuid, priorityUuid, statusUuid, queueUuid, sortWeight),
+      () => createEmergencyQueueEntry(patientUuid, visitUuid, priorityUuid, statusUuid, queueUuid),
+      () => createEmergencyQueueEntry(patientUuid, visitUuid, priorityUuid, statusUuid, queueUuid),
     );
   }
 
@@ -895,40 +867,17 @@ export async function updateEmergencyQueueEntry(
   return response;
 }
 
+/** The server's time in a response, which has no fractions of a second. */
+export function getServerDate(response: Pick<FetchResponse, 'headers'>): Date {
+  const date = new Date(response.headers?.get?.('Date') ?? Number.NaN);
+  return Number.isNaN(date.valueOf()) ? new Date() : date;
+}
+
 /**
  * End a queue entry (mark as ended)
  * @param queueEntryUuid - UUID of the queue entry to end
  * @returns Promise with the ended queue entry
  */
-/**
- * Transition a patient from triage queue to attention queue
- * using the Queue Module transition endpoint.
- *
- * @param currentQueueEntryUuid - UUID of the current queue entry to end
- * @param _patientUuid - UUID of the patient, kept for backward-compatible call sites
- * @param _visitUuid - UUID of the visit, kept for backward-compatible call sites
- * @param priorityUuid - UUID of the assigned priority (I-IV)
- * @param attentionQueueUuid - UUID of the attention queue
- * @param waitingStatusUuid - UUID of the "waiting" status
- * @param sortWeight - Sort weight for the priority
- */
-export async function transitionToAttentionQueue(
-  currentQueueEntryUuid: string,
-  _patientUuid: string,
-  _visitUuid: string,
-  priorityUuid: string,
-  attentionQueueUuid: string,
-  waitingStatusUuid: string,
-  _sortWeight: number,
-) {
-  return transitionEmergencyQueueEntry({
-    queueEntryToTransition: currentQueueEntryUuid,
-    newQueue: attentionQueueUuid,
-    newPriority: priorityUuid,
-    newStatus: waitingStatusUuid,
-  });
-}
-
 export async function endEmergencyQueueEntry(queueEntryUuid: string) {
   const freshResponse = await fetchQueueEntryState(queueEntryUuid);
   if (freshResponse.data.endedAt) {
@@ -941,10 +890,7 @@ export async function endEmergencyQueueEntry(queueEntryUuid: string) {
     return freshResponse;
   }
 
-  const responseDate = freshResponse.headers?.get?.('Date');
-  const parsedResponseDate = responseDate ? new Date(responseDate) : null;
-  const serverDate =
-    parsedResponseDate && !Number.isNaN(parsedResponseDate.valueOf()) ? parsedResponseDate : new Date();
+  const serverDate = getServerDate(freshResponse);
   const startedAt = freshResponse.data.startedAt ? new Date(freshResponse.data.startedAt) : null;
   const endedAt = startedAt && !Number.isNaN(startedAt.valueOf()) && startedAt > serverDate ? startedAt : serverDate;
 
@@ -1000,7 +946,6 @@ interface EmergencyQueueTransitionParams {
   newPriority?: string;
   newPriorityComment?: string;
   newQueue?: string;
-  transitionDate?: string;
 }
 
 function isSameQueueEntrySubject(candidate: QueueEntryState, source: QueueEntryState) {
@@ -1178,46 +1123,21 @@ export async function transitionEmergencyQueueEntry(params: EmergencyQueueTransi
 }
 
 /**
- * Stops (closes) an emergency visit after disposition.
+ * Closes a visit through the backend operation meant for care staff: updating the visit directly
+ * also requires administrative privileges that their roles do not have.
+ *
+ * @param stopDatetime - When it ended. By default, now, after everything the server has recorded.
  */
-export async function stopEmergencyVisit(visitUuid: string) {
-  return openmrsFetch(`${restBaseUrl}/visit/${visitUuid}`, {
+export async function closeVisit(visitUuid: string, stopDatetime?: Date) {
+  let stop = stopDatetime;
+  if (!stop) {
+    const response = await openmrsFetch(`${restBaseUrl}/visit/${visitUuid}?v=custom:(uuid)`);
+    // A second later, because the database rounds the fractions of the last records.
+    stop = new Date(getServerDate(response).valueOf() + 1000);
+  }
+  return openmrsFetch(`${restBaseUrl}/clinicalvisitclosure`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: {
-      stopDatetime: dayjs().format(omrsDateFormat),
-    },
+    headers: { 'Content-Type': 'application/json' },
+    body: { visitUuid, stopDatetime: toOmrsIsoString(stop) },
   });
-}
-
-// --- Queue list ---
-
-export interface Queue {
-  uuid: string;
-  display: string;
-  name: string;
-  description: string;
-  location: {
-    uuid: string;
-    display: string;
-  };
-  allowedPriorities: Array<{ uuid: string; display: string }>;
-  allowedStatuses: Array<{ uuid: string; display: string }>;
-}
-
-export function useQueues(locationUuid?: string) {
-  const customRepresentation =
-    'custom:(uuid,display,name,description,location:(uuid,display),allowedPriorities:(uuid,display),allowedStatuses:(uuid,display))';
-  const apiUrl = `${restBaseUrl}/queue?v=${customRepresentation}` + (locationUuid ? `&location=${locationUuid}` : '');
-
-  const { data, ...rest } = useSWRImmutable<{ data: { results: Array<Queue> } }, Error>(apiUrl, openmrsFetch);
-
-  const queues = useMemo(
-    () => [...(data?.data?.results ?? [])].sort((a, b) => a.display.localeCompare(b.display, getLocale())),
-    [data?.data?.results],
-  );
-
-  return { queues, ...rest };
 }

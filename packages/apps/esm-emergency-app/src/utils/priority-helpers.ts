@@ -5,11 +5,12 @@
  * For use inside React components, prefer usePriorityConfig() which wraps
  * these functions with the current config already injected.
  *
- * Priority system: 4 tiers (I–IV) based on Peru's NTS 042-MINSA.
- * Lower sortWeight = higher clinical priority (I=0, II=1, III=2, IV=3).
+ * Priority system: 4 tiers (I–IV) based on Peru's NT 042-MINSA/DGSP-V.01.
+ * Lower sortWeight = higher clinical priority.
  */
 
 import { type PriorityConfig } from '../config-schema';
+import { type TriagePriority, triagePriorities } from '../emergency-workflow/utils/priority-calculator';
 
 /**
  * Get priority configuration by UUID
@@ -24,6 +25,23 @@ export function getPriorityConfigByUuid(uuid: string, priorityConfigs: PriorityC
  */
 export function getPriorityConfigByCode(code: string, priorityConfigs: PriorityConfig[]) {
   return priorityConfigs.find((p) => p.code === code);
+}
+
+/**
+ * Get the configuration of a triage priority, from I to IV
+ */
+export function getPriorityConfigByLevel(level: TriagePriority, priorityConfigs: PriorityConfig[]) {
+  return getPriorityConfigByCode(`PRIORITY_${level}`, priorityConfigs);
+}
+
+/**
+ * Get the triage priority of a concept, or null when it is the classification given before triage
+ */
+export function getPriorityLevel(uuid: string | undefined, priorityConfigs: PriorityConfig[]): TriagePriority | null {
+  if (!uuid) return null;
+  return (
+    triagePriorities.find((level) => getPriorityConfigByLevel(level, priorityConfigs)?.conceptUuid === uuid) ?? null
+  );
 }
 
 /**
@@ -84,23 +102,6 @@ export function getAllPriorities(priorityConfigs: PriorityConfig[]) {
     sortWeight: p.sortWeight,
     maxWaitTimeMinutes: p.maxWaitTimeMinutes,
   }));
-}
-
-/**
- * Check if a wait time exceeds the maximum for a given priority
- */
-export function isWaitTimeExceeded(
-  priorityUuid: string,
-  waitTimeMinutes: number,
-  priorityConfigs: PriorityConfig[],
-): boolean {
-  const priority = getPriorityConfigByUuid(priorityUuid, priorityConfigs);
-  if (!priority) return false;
-
-  // Priority I should be attended immediately (0 minutes)
-  if (priority.code === 'PRIORITY_I' && waitTimeMinutes > 0) return true;
-
-  return waitTimeMinutes > priority.maxWaitTimeMinutes;
 }
 
 /**

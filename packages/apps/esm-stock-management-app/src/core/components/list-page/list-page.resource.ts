@@ -62,15 +62,14 @@ export function useServerList<Row, Filter extends ResourceFilterCriteria = Resou
 }
 
 /** The pages of a list that is already whole and filtered. */
-export function useLocalList<Row>(list: Omit<ListData<Row>, 'pagination'>, filterKey: string): ListData<Row> {
+export function useLocalPages<Row>(
+  rows: Array<Row> | undefined,
+  filterKey: string,
+): Pick<ListData<Row>, 'pagination' | 'rows'> {
   const page = usePage(filterKey);
   const start = (page.currentPage - 1) * page.pageSize;
 
-  return {
-    ...list,
-    pagination: { ...page, totalItems: list.rows?.length ?? 0 },
-    rows: list.rows?.slice(start, start + page.pageSize),
-  };
+  return { pagination: { ...page, totalItems: rows?.length ?? 0 }, rows: rows?.slice(start, start + page.pageSize) };
 }
 
 const toSearchText = (text: string) => deburr(text).trim().toLowerCase();

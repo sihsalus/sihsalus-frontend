@@ -8,7 +8,7 @@ import { ResourceRepresentation } from '../core/api/api';
 import { type StockSource } from '../core/api/types/stockOperation/StockSource';
 import { ListFilter } from '../core/components/list-page/list-filter.component';
 import { ListPage, RowButton } from '../core/components/list-page/list-page.component';
-import { matchesSearch, useLocalList } from '../core/components/list-page/list-page.resource';
+import { matchesSearch, useLocalPages } from '../core/components/list-page/list-page.resource';
 import { useConcept } from '../stock-lookups/stock-lookups.resource';
 import AddStockSourceActionButton from './add-stock-source-button.component';
 import { useStockSources } from './stock-sources.resource';
@@ -22,16 +22,11 @@ const StockSources: React.FC = () => {
   const { items: sourceTypes } = useConcept(stockSourceTypeUUID);
   // The server answers with every source at once.
   const { error, isLoading, items, mutate } = useStockSources({ totalCount: true, v: ResourceRepresentation.Default });
-  const sources = useLocalList<StockSource>(
-    {
-      error,
-      isLoading,
-      onRefresh: () => mutate(),
-      rows: items.results?.filter(
-        ({ acronym, name, sourceType }) =>
-          (!typeUuid || sourceType?.uuid === typeUuid) && matchesSearch([name, acronym, sourceType?.display], search),
-      ),
-    },
+  const pages = useLocalPages<StockSource>(
+    items.results?.filter(
+      ({ acronym, name, sourceType }) =>
+        (!typeUuid || sourceType?.uuid === typeUuid) && matchesSearch([name, acronym, sourceType?.display], search),
+    ),
     JSON.stringify([search, typeUuid]),
   );
 
@@ -43,7 +38,7 @@ const StockSources: React.FC = () => {
 
   return (
     <ListPage
-      {...sources}
+      {...pages}
       actions={
         <RequirePrivilege hideUnauthorized privilege={stockManagementSourcesEditPrivilege}>
           <AddStockSourceActionButton />
@@ -64,6 +59,7 @@ const StockSources: React.FC = () => {
         { header: t('sourceType', 'Source type'), key: 'sourceType', render: ({ sourceType }) => sourceType?.display },
       ]}
       emptyText={t('noSourcesToDisplay', 'No stock sources to display')}
+      error={error}
       filters={
         sourceTypes.answers?.length ? (
           <ListFilter
@@ -75,10 +71,12 @@ const StockSources: React.FC = () => {
         ) : null
       }
       isFiltered={Boolean(search.trim() || typeUuid)}
+      isLoading={isLoading}
       onClear={() => {
         setSearch('');
         setTypeUuid('');
       }}
+      onRefresh={() => mutate()}
       renderActions={({ name, uuid }) => (
         <RequirePrivilege hideUnauthorized privilege={stockManagementSourcesEditPrivilege}>
           <StockSourcesDeleteActionMenu name={name} uuid={uuid} />

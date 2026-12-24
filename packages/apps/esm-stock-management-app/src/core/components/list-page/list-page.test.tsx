@@ -6,7 +6,7 @@ import { renderWithSwr } from 'test-utils';
 import { type ResourceFilterCriteria } from '../../api/api';
 import { ListFilter } from './list-filter.component';
 import { ListPage } from './list-page.component';
-import { matchesSearch, useLocalList, useServerList } from './list-page.resource';
+import { matchesSearch, useLocalPages, useServerList } from './list-page.resource';
 
 interface Person {
   name: string;
@@ -178,17 +178,19 @@ describe('ListPage', () => {
   });
 });
 
-describe('useLocalList', () => {
+describe('useLocalPages', () => {
   const LocalPage: React.FC = () => {
     const [search, setSearch] = useState('');
     const rows = makePeople(25).filter(({ name }) => matchesSearch([name], search));
-    const list = useLocalList<Person>({ isLoading: false, onRefresh: vi.fn(), rows }, search);
+    const pages = useLocalPages<Person>(rows, search);
 
     return (
       <ListPage
-        {...list}
+        {...pages}
         columns={[{ header: 'Name', key: 'name', render: ({ name }) => name }]}
         emptyText="Nobody yet"
+        isLoading={false}
+        onRefresh={vi.fn()}
         search={{ label: 'Search people', onChange: setSearch, value: search }}
         title="People"
       />

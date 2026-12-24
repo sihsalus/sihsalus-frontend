@@ -61,13 +61,17 @@ describe('StockOperationsModal', () => {
 
   it('keeps the reason at hand when the server refuses the change', async () => {
     const user = userEvent.setup();
-    mockOpenmrsFetch.mockRejectedValue({ responseBody: { error: { message: '[Not enough stock]' } } });
+    mockOpenmrsFetch.mockRejectedValue({
+      responseBody: {
+        error: { message: '[Cancelling a stock operation is only valid for new, returned and submitted operations]' },
+      },
+    });
     renderModal('RETURN');
 
     await user.type(screen.getByRole('textbox', { name: /reason/i }), 'Cantidad equivocada');
     await user.click(screen.getByRole('button', { name: 'Return' }));
 
-    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error', subtitle: 'Not enough stock' }));
+    expect(await screen.findByText(/Somebody else changed this operation/)).toBeInTheDocument();
     expect(closeModal).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: /reason/i })).toHaveValue('Cantidad equivocada');
     expect(screen.getByRole('button', { name: 'Return' })).toBeEnabled();

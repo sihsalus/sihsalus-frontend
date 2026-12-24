@@ -1,5 +1,7 @@
 {
   "childImmunizationSchedule": "Calendario de vacunación del niño",
+  "growthIndicator": "Indicador",
+  "noAnemia": "Sin anemia",
   "requiredFieldsHint": "Los campos marcados con * son obligatorios.",
   "chartExportCSV": "Exportar como CSV",
   "chartExportPNG": "Exportar como PNG",

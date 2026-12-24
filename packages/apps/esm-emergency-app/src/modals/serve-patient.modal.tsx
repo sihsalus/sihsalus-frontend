@@ -1,24 +1,22 @@
 /**
- * Modal to confirm serving (attending) a patient from the queue.
- *
- * Changes the queue entry status to "In Service" and then:
- * - If in Triage Queue → opens the triage form workspace
- * - If in Attention Queue → opens the attention form workspace
+ * Confirms who is going to be attended, tells everybody that they already are and opens the form:
+ * the one for triage or, after it, the one for the attention.
  */
 
 import { Button, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
-import { getUserFacingErrorMessage, launchWorkspace, showSnackbar } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, launchWorkspace2, showSnackbar, useConfig } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PatientSummary } from '../components/patient-summary.component';
+import type { Config } from '../config-schema';
 import { WORKSPACES } from '../constants';
 import { useTriageForm } from '../emergency-workflow/hooks/useTriageForm';
-import { useEmergencyConfig } from '../hooks/usePriorityConfig';
 import {
   type EmergencyQueueEntry,
   updateEmergencyQueueEntry,
   useMutateEmergencyQueueEntries,
 } from '../resources/emergency.resource';
+import { isBeforeAttention } from '../utils/stage';
 
 interface ServePatientModalProps {
   queueEntry: EmergencyQueueEntry;
@@ -27,7 +25,8 @@ interface ServePatientModalProps {
 
 const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, closeModal }) => {
   const { t } = useTranslation();
-  const { queueStatuses, emergencyTriageQueueUuid } = useEmergencyConfig();
+  const config = useConfig<Config>();
+  const { inServiceUuid } = config.queueStatuses;
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openingFailed, setOpeningFailed] = useState(false);
@@ -43,7 +42,7 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
   }, [queueEntry.uuid]);
   const openTriageForm = useTriageForm(queueEntry);
 
-  const isTriageQueue = queueEntry.queue?.uuid === emergencyTriageQueueUuid;
+  const needsTriage = isBeforeAttention(queueEntry, config);
 
   const handleServe = useCallback(async () => {
     if (pendingRef.current) return;
@@ -51,9 +50,9 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
     setIsSubmitting(true);
     setOpeningFailed(false);
     try {
-      if (statusUpdatedFor.current !== queueEntry.uuid && queueEntry.status?.uuid !== queueStatuses.inService) {
+      if (statusUpdatedFor.current !== queueEntry.uuid && queueEntry.status?.uuid !== inServiceUuid) {
         try {
-          const response = await updateEmergencyQueueEntry(queueEntry.uuid, { statusUuid: queueStatuses.inService });
+          const response = await updateEmergencyQueueEntry(queueEntry.uuid, { statusUuid: inServiceUuid });
           // null means the resource reconciled the update as already applied.
           if (
             response !== null &&
@@ -94,30 +93,23 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       }
       if (activeEntry.current !== queueEntry.uuid) return;
       try {
-        if (isTriageQueue) {
-          if (!(await openTriageForm())) throw new Error('Workspace opening was not completed.');
-        } else {
-          // The legacy launcher returns void; synchronous launch failures are recoverable here.
-          launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
-        }
+        const isOpen = await (needsTriage
+          ? openTriageForm()
+          : launchWorkspace2(WORKSPACES.ATTENTION_FORM, { queueEntry }));
+        if (!isOpen) throw new Error('Workspace opening was not completed.');
       } catch {
         if (activeEntry.current === queueEntry.uuid) setOpeningFailed(true);
         return;
       }
       if (activeEntry.current !== queueEntry.uuid) return;
-      showSnackbar({
-        isLowContrast: true,
-        title: t('patientServed', 'Paciente en atención'),
-        kind: 'success',
-        subtitle: t('patientServedSuccessfully', 'El paciente ha sido marcado como en atención'),
-      });
       closeModal();
     } finally {
       pendingRef.current = false;
       if (activeEntry.current) setIsSubmitting(false);
     }
-  }, [queueEntry, queueStatuses.inService, isTriageQueue, openTriageForm, mutateEmergencyQueueEntries, closeModal, t]);
+  }, [queueEntry, inServiceUuid, needsTriage, openTriageForm, mutateEmergencyQueueEntries, closeModal, t]);
 
+  const startTriage = t('startTriage', 'Iniciar triaje');
   const closeWhenIdle = () => {
     if (!pendingRef.current) closeModal();
   };
@@ -127,7 +119,7 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       <ModalHeader
         closeModal={closeWhenIdle}
         iconDescription={t('close', 'Cerrar')}
-        title={t('servePatient', 'Atender paciente')}
+        title={needsTriage ? startTriage : t('servePatient', 'Atender paciente')}
       />
       <ModalBody>
         {openingFailed && (
@@ -148,7 +140,11 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
           {t('cancel', 'Cancelar')}
         </Button>
         <Button onClick={handleServe} disabled={isSubmitting}>
-          {openingFailed ? t('emergencyWorkspaceRetry', 'Reintentar abrir formulario') : t('serve', 'Atender')}
+          {openingFailed
+            ? t('emergencyWorkspaceRetry', 'Reintentar abrir formulario')
+            : needsTriage
+              ? startTriage
+              : t('serve', 'Atender')}
         </Button>
       </ModalFooter>
     </>

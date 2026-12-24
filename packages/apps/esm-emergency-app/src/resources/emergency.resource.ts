@@ -6,18 +6,19 @@ import {
 } from '@openmrs/esm-patient-common-lib';
 import { toOmrsIsoString } from '@openmrs/esm-utils';
 import dayjs from 'dayjs';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { type Config } from '../config-schema';
 import { omrsDateFormat } from '../constants';
-import { useServiceQueuesFilters } from '../utils/service-queues-integration';
-import { getMinutesInEmergency, isWaitingForAttention } from '../utils/waiting-time';
+
+/** This app and Colas de servicio tell each other when they change a patient, and whether the lists were read again. */
+interface QueueUpdateDetail {
+  queueEntriesRevalidated?: boolean;
+}
 
 /**
- * Revalidates every queue-entry-related SWR key — both the emergency hooks and
- * the standard service-queues hooks — and dispatches the same
- * `queue-entry-updated` CustomEvent that service-queues' useMutateQueueEntries
- * emits, so tables in both apps refresh regardless of which one made the change.
+ * Reads again the lists that show patients of a queue, here and in Colas de servicio, and announces the
+ * change as Colas de servicio does.
  */
 export function useMutateEmergencyQueueEntries() {
   const { mutate } = useSWRConfig();
@@ -28,17 +29,15 @@ export function useMutateEmergencyQueueEntries() {
         typeof key === 'string' &&
         (key.includes(`${restBaseUrl}/queue-entry`) || key.includes(`${restBaseUrl}/visit-queue-entry`)),
     );
-    globalThis.dispatchEvent(new CustomEvent('queue-entry-updated'));
+    globalThis.dispatchEvent(
+      new CustomEvent<QueueUpdateDetail>('queue-entry-updated', { detail: { queueEntriesRevalidated: true } }),
+    );
   }, [mutate]);
 
   return { mutateEmergencyQueueEntries };
 }
 
-/**
- * Represents a single patient entry in an emergency queue.
- * Fetched from `/ws/rest/v1/queue-entry` with a custom representation
- * that includes nested patient demographics, visit encounters, and priority details.
- */
+/** A patient in one of the queues of the emergency service. */
 export interface EmergencyQueueEntry {
   uuid: string;
   patient: {
@@ -78,10 +77,6 @@ export interface EmergencyQueueEntry {
   queue: {
     uuid: string;
     display: string;
-    location?: {
-      uuid: string;
-      display: string;
-    };
   };
   visit?: {
     uuid: string;
@@ -90,364 +85,97 @@ export interface EmergencyQueueEntry {
     startDatetime: string;
     encounters?: Array<{
       uuid: string;
-      encounterType: {
-        uuid: string;
-        display: string;
-      };
+      encounterType: { uuid: string };
       voided: boolean;
     }>;
   };
   startedAt: string;
-  sortWeight: number;
   /** The reason for the visit and, when it applies, why a less urgent priority was chosen. */
   priorityComment?: string | null;
-  previousQueueEntry?: { uuid: string } | null;
   providerWaitingFor?: { uuid: string; display: string } | null;
-  locationWaitingFor?: { uuid: string; display: string } | null;
+}
+
+export interface EmergencyQueueFilters {
+  locationUuid?: string;
+  serviceUuid?: string;
+  statusUuid?: string;
+}
+
+/** Only what the list shows: it is read again every few seconds. */
+const emergencyQueueEntryRepresentation = `custom:(${[
+  'uuid,startedAt,priorityComment',
+  'queue:(uuid,display),status:(uuid,display),priority:(uuid,display),providerWaitingFor:(uuid,display)',
+  'patient:(uuid,display,person:(uuid,display,gender,age,birthdate,attributes:(attributeType:(display),value)),identifiers:(uuid,display,identifier,identifierType:(uuid,display)))',
+  'visit:(uuid,display,visitType:(uuid),startDatetime,encounters:(uuid,encounterType:(uuid),voided))',
+].join(',')})`;
+
+interface QueueEntryPage {
+  links?: Array<{ rel: string; uri: string }>;
+  results?: Array<EmergencyQueueEntry>;
+}
+
+function getNextPageUrl({ links }: QueueEntryPage): string | null {
+  const nextPage = links?.find(({ rel }) => rel === 'next');
+  if (!nextPage) return null;
+  // Behind a proxy, the server may call itself by another name.
+  const { origin } = globalThis.location;
+  const { pathname, search } = new URL(nextPage.uri, origin);
+  return `${origin}${pathname}${search}`;
+}
+
+/** Reads every page: the server gives some patients at a time, and nobody can be left out of the list. */
+async function fetchAllQueueEntries(firstPageUrl: string): Promise<Array<EmergencyQueueEntry>> {
+  const queueEntries: Array<EmergencyQueueEntry> = [];
+  const readPages = new Set<string>();
+
+  for (let url: string | null = firstPageUrl; url; ) {
+    const { data } = await openmrsFetch<QueueEntryPage>(url, { cache: 'no-store' });
+    if (!data?.results || readPages.has(url)) throw new Error('The emergency queue could not be read.');
+
+    readPages.add(url);
+    queueEntries.push(...data.results);
+    url = getNextPageUrl(data);
+  }
+  return queueEntries;
 }
 
 /**
- * Aggregated metrics computed client-side from queue entries.
- * Used by dashboard cards and alert components.
- */
-export interface EmergencyMetrics {
-  totalPatients: number;
-  patientsByPriority: {
-    priorityI: number;
-    priorityII: number;
-    priorityIII: number;
-    priorityIV: number;
-  };
-  patientsWithoutTriage: number;
-  averageWaitTime: {
-    priorityI: number | null;
-    priorityII: number | null;
-    priorityIII: number | null;
-    priorityIV: number | null;
-    overall: number | null;
-  };
-}
-
-interface EmergencyQueue {
-  uuid: string;
-  display: string;
-  name?: string;
-}
-
-function useEmergencyQueues(locationUuid?: string) {
-  const config = useConfig<Config>();
-  const queueUrl = useMemo(() => {
-    if (!locationUuid) {
-      return null;
-    }
-
-    const params = new URLSearchParams();
-    params.append('location', locationUuid);
-    params.append('v', 'custom:(uuid,display,name)');
-    params.append('limit', '100');
-
-    return `${restBaseUrl}/queue?${params.toString()}`;
-  }, [locationUuid]);
-
-  const { data, error, isLoading } = useSWR<{ data: { results: Array<EmergencyQueue> } }, Error>(
-    queueUrl,
-    openmrsFetch,
-    { refreshInterval: config.autoRefreshInterval },
-  );
-
-  return {
-    queues: data?.data?.results ?? [],
-    error,
-    isLoading,
-  };
-}
-
-/**
- * Hook to fetch emergency queue entries from the database
- * Uses the same endpoint as Service Queues with full custom representation
+ * The patients who are in the emergency service, in any of its queues.
  *
- * @param serviceUuid - Optional service UUID to filter by
- * @param statusUuid - Optional status UUID to filter by
- * @param locationUuid - Optional location UUID to filter by (useful when integrated with service-queues-app)
- * @param queueUuid - Optional queue UUID to filter by (e.g., triage queue vs attention queue)
+ * The filters are only for whoever shows the list inside Colas de servicio, where the user chooses them.
+ * They must not reach the emergency page: its list would lose patients without saying why.
+ *
+ * @returns The patients, or undefined until they are read for the first time. If a later reading fails,
+ * they come with the error, because they may be out of date.
  */
-export function useEmergencyQueueEntries(
-  serviceUuid?: string,
-  statusUuid?: string,
-  locationUuid?: string,
-  queueUuid?: string,
-) {
-  // If no explicit filters are provided, try to get them from the service-queues store.
-  // This keeps the emergency table aligned with the standard service-queues header.
-  const serviceQueuesFilters = useServiceQueuesFilters();
-  const config = useConfig<Config>();
+export function useEmergencyQueueEntries({ locationUuid, serviceUuid, statusUuid }: EmergencyQueueFilters = {}) {
+  const { autoRefreshInterval, emergencyLocationUuid, upssEmergencyLocationUuid } = useConfig<Config>();
+  const searchParams = new URLSearchParams({
+    location: locationUuid || upssEmergencyLocationUuid || emergencyLocationUuid,
+    ...(serviceUuid && { service: serviceUuid }),
+    ...(statusUuid && { status: statusUuid }),
+    isEnded: 'false',
+    v: emergencyQueueEntryRepresentation,
+  });
 
-  const isValidUuid = useCallback((uuid?: string): boolean => {
-    if (!uuid || uuid === 'all' || uuid === '') return false;
-    // Basic UUID format validation (8-4-4-4-12 hex digits)
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    return uuidRegex.test(uuid);
-  }, []);
-
-  const resolveStoreBackedUuid = useCallback(
-    (explicitUuid: string | undefined, storeUuid: string | undefined) => {
-      if (explicitUuid !== undefined) {
-        return isValidUuid(explicitUuid) ? explicitUuid : undefined;
-      }
-
-      return isValidUuid(storeUuid) ? storeUuid : undefined;
-    },
-    [isValidUuid],
+  const { data, error, mutate } = useSWR<Array<EmergencyQueueEntry>, Error>(
+    `${restBaseUrl}/queue-entry?${searchParams.toString()}`,
+    fetchAllQueueEntries,
+    { refreshInterval: autoRefreshInterval },
   );
 
-  // Priority: explicit param > service-queues store > config emergency location (standalone fallback)
-  const actualLocationUuid = useMemo(
-    () =>
-      locationUuid ??
-      serviceQueuesFilters.locationUuid ??
-      config?.upssEmergencyLocationUuid ??
-      config?.emergencyLocationUuid,
-    [locationUuid, serviceQueuesFilters.locationUuid, config?.upssEmergencyLocationUuid, config?.emergencyLocationUuid],
-  );
-
-  const actualServiceUuid = useMemo(
-    () => resolveStoreBackedUuid(serviceUuid, serviceQueuesFilters.serviceUuid),
-    [resolveStoreBackedUuid, serviceQueuesFilters.serviceUuid, serviceUuid],
-  );
-
-  const actualStatusUuid = useMemo(() => {
-    return resolveStoreBackedUuid(statusUuid, serviceQueuesFilters.statusUuid);
-  }, [resolveStoreBackedUuid, serviceQueuesFilters.statusUuid, statusUuid]);
-
-  const {
-    queues: availableQueues,
-    isLoading: isLoadingQueues,
-    error: queuesError,
-  } = useEmergencyQueues(actualLocationUuid);
-  const queueValidationError = queueUuid ? queuesError : undefined;
-  const actualQueueUuid = useMemo(() => {
-    if (!queueUuid) {
-      return undefined;
-    }
-
-    return availableQueues.some((queue) => queue.uuid === queueUuid) ? queueUuid : undefined;
-  }, [availableQueues, queueUuid]);
-  const shouldWaitForQueueValidation = Boolean(queueUuid && actualLocationUuid && isLoadingQueues);
-  const shouldSkipMissingQueue = Boolean(queueUuid && !isLoadingQueues && !actualQueueUuid);
-
-  // Custom representation - same as Service Queues for full compatibility
-  const customRepresentation =
-    'custom:(uuid,display,queue:(uuid,display,location:(uuid,display)),status,patient:(uuid,display,person:(uuid,display,gender,age,birthdate,attributes:(attributeType:(display),value)),identifiers:(uuid,display,identifier,identifierType)),visit:(uuid,display,visitType:(uuid),startDatetime,encounters:(uuid,display,diagnoses,encounterDatetime,encounterType,obs,encounterProviders,voided),attributes:(uuid,display,value,attributeType)),priority,priorityComment,sortWeight,startedAt,endedAt,locationWaitingFor,queueComingFrom,providerWaitingFor,previousQueueEntry)';
-
-  const searchCriteria = {
-    service: actualServiceUuid,
-    isEnded: false,
-    status: actualStatusUuid,
-    location: actualLocationUuid,
-    queue: actualQueueUuid,
-  };
-
-  const params = new URLSearchParams();
-  // Add custom representation for full data
-  params.append('v', customRepresentation);
-  params.append('totalCount', 'true');
-
-  // Add search criteria
-  if (searchCriteria.service) params.append('service', searchCriteria.service);
-  if (searchCriteria.status) params.append('status', searchCriteria.status);
-  if (searchCriteria.location) params.append('location', searchCriteria.location);
-  if (searchCriteria.queue) params.append('queue', searchCriteria.queue);
-  params.append('isEnded', 'false');
-
-  const url = `${restBaseUrl}/queue-entry?${params.toString()}`;
-
-  // Include actualLocationUuid in SWR key to ensure cache updates when filters change
-  // Note: actualStatusUuid is intentionally excluded to avoid cache issues when status is not used
-  const swrKey = useMemo(() => {
-    if (shouldWaitForQueueValidation || shouldSkipMissingQueue || queueValidationError) {
-      return null;
-    }
-
-    let key = actualLocationUuid ? `${url}&_location=${actualLocationUuid}` : url;
-    if (actualServiceUuid) key += `&_service=${actualServiceUuid}`;
-    if (actualStatusUuid) key += `&_status=${actualStatusUuid}`;
-    if (actualQueueUuid) key += `&_queue=${actualQueueUuid}`;
-    return key;
-  }, [
-    url,
-    actualLocationUuid,
-    actualServiceUuid,
-    actualStatusUuid,
-    actualQueueUuid,
-    shouldWaitForQueueValidation,
-    shouldSkipMissingQueue,
-    queueValidationError,
-  ]);
-
-  const { data, error, isLoading, isValidating, mutate } = useSWR<
-    { data: { results: Array<EmergencyQueueEntry>; totalCount: number } },
-    Error
-  >(swrKey, openmrsFetch, { refreshInterval: config.autoRefreshInterval });
-
-  // Refresh when the standard service-queues tables announce a change, so a
-  // transition made from either app is reflected in both.
+  // Colas de servicio changes the same patients.
   useEffect(() => {
-    const listener = () => {
-      void mutate();
+    const refresh = (event: Event) => {
+      if ((event as CustomEvent<QueueUpdateDetail>).detail?.queueEntriesRevalidated) return;
+      // The error of the reading is already in the result.
+      void mutate().catch(() => undefined);
     };
-    globalThis.addEventListener('queue-entry-updated', listener);
-    return () => globalThis.removeEventListener('queue-entry-updated', listener);
+    globalThis.addEventListener('queue-entry-updated', refresh);
+    return () => globalThis.removeEventListener('queue-entry-updated', refresh);
   }, [mutate]);
 
-  return {
-    queueEntries: shouldSkipMissingQueue || queueValidationError ? [] : data?.data?.results || [],
-    totalCount: shouldSkipMissingQueue || queueValidationError ? 0 : data?.data?.totalCount || 0,
-    isLoading: !queueValidationError && (isLoading || shouldWaitForQueueValidation),
-    error: queueValidationError ?? error,
-    isValidating,
-    mutate,
-  };
-}
-
-/** Average minutes since arrival of the patients who are still waiting for the attention. */
-function getAverageWait(queueEntries: Array<EmergencyQueueEntry>, config: Config): number | null {
-  const now = dayjs();
-  const minutes = queueEntries
-    .filter((entry) => isWaitingForAttention(entry, config))
-    .map((entry) => getMinutesInEmergency(entry, config, now));
-  return minutes.length ? Math.round(minutes.reduce((total, wait) => total + wait, 0) / minutes.length) : null;
-}
-
-/**
- * Hook to fetch emergency metrics
- * Aggregates data from queue entries
- *
- * @param serviceUuid - Optional service UUID to filter by
- * @param locationUuid - Optional location UUID to filter by
- * @param queueUuid - Optional queue UUID to filter by
- */
-export function useEmergencyMetrics(serviceUuid?: string, locationUuid?: string, queueUuid?: string) {
-  const { queueEntries, isLoading, error } = useEmergencyQueueEntries(serviceUuid, undefined, locationUuid, queueUuid);
-
-  const metrics: EmergencyMetrics = {
-    totalPatients: queueEntries.length,
-    patientsByPriority: {
-      priorityI: 0,
-      priorityII: 0,
-      priorityIII: 0,
-      priorityIV: 0,
-    },
-    patientsWithoutTriage: 0,
-    averageWaitTime: {
-      priorityI: null,
-      priorityII: null,
-      priorityIII: null,
-      priorityIV: null,
-      overall: null,
-    },
-  };
-
-  // Calculate patients by priority and waiting status
-  const config = useConfig<Config>();
-  queueEntries.forEach((entry) => {
-    const priorityUuid = entry.priority?.uuid || '';
-    if (priorityUuid === config.concepts.priorityIConceptUuid) {
-      metrics.patientsByPriority.priorityI++;
-    } else if (priorityUuid === config.concepts.priorityIIConceptUuid) {
-      metrics.patientsByPriority.priorityII++;
-    } else if (priorityUuid === config.concepts.priorityIIIConceptUuid) {
-      metrics.patientsByPriority.priorityIII++;
-    } else if (priorityUuid === config.concepts.priorityIVConceptUuid) {
-      metrics.patientsByPriority.priorityIV++;
-    }
-
-    // Count patients waiting for triage: status = "waiting" AND in the triage queue
-    if (
-      entry.status?.uuid === config.queueStatuses.waitingUuid &&
-      entry.queue?.uuid === config.emergencyTriageQueueUuid
-    ) {
-      metrics.patientsWithoutTriage++;
-    }
-  });
-
-  metrics.averageWaitTime.overall = getAverageWait(queueEntries, config);
-
-  return {
-    metrics,
-    isLoading,
-    error,
-  };
-}
-
-/**
- * Hook to get patients count by priority
- *
- * @param serviceUuid - Optional service UUID to filter by
- * @param locationUuid - Optional location UUID to filter by
- * @param queueUuid - Optional queue UUID to filter by
- */
-export function usePatientsByPriority(serviceUuid?: string, locationUuid?: string, queueUuid?: string) {
-  const { queueEntries, isLoading, error } = useEmergencyQueueEntries(serviceUuid, undefined, locationUuid, queueUuid);
-  const config = useConfig<Config>();
-
-  const counts = {
-    priorityI: 0,
-    priorityII: 0,
-    priorityIII: 0,
-    priorityIV: 0,
-  };
-
-  // Count patients by priority - usando UUID en lugar de label
-  queueEntries.forEach((entry) => {
-    const priorityUuid = entry.priority?.uuid || '';
-    if (priorityUuid === config.concepts.priorityIConceptUuid) {
-      counts.priorityI++;
-    } else if (priorityUuid === config.concepts.priorityIIConceptUuid) {
-      counts.priorityII++;
-    } else if (priorityUuid === config.concepts.priorityIIIConceptUuid) {
-      counts.priorityIII++;
-    } else if (priorityUuid === config.concepts.priorityIVConceptUuid) {
-      counts.priorityIV++;
-    }
-  });
-
-  return {
-    counts,
-    isLoading,
-    error,
-  };
-}
-
-/**
- * Hook to get average wait time by priority
- *
- * @param serviceUuid - Optional service UUID to filter by
- * @param locationUuid - Optional location UUID to filter by
- * @param queueUuid - Optional queue UUID to filter by
- */
-export function useAverageWaitTimeByPriority(serviceUuid?: string, locationUuid?: string, queueUuid?: string) {
-  const { queueEntries, isLoading, error } = useEmergencyQueueEntries(serviceUuid, undefined, locationUuid, queueUuid);
-  const config = useConfig<Config>();
-
-  const getAverageByPriority = (priorityUuid: string) =>
-    getAverageWait(
-      queueEntries.filter((entry) => entry.priority?.uuid === priorityUuid),
-      config,
-    );
-
-  const averages = {
-    priorityI: getAverageByPriority(config.concepts.priorityIConceptUuid),
-    priorityII: getAverageByPriority(config.concepts.priorityIIConceptUuid),
-    priorityIII: getAverageByPriority(config.concepts.priorityIIIConceptUuid),
-    priorityIV: getAverageByPriority(config.concepts.priorityIVConceptUuid),
-    overall: getAverageWait(queueEntries, config),
-  };
-
-  return {
-    averages,
-    isLoading,
-    error,
-  };
+  return { error, queueEntries: data };
 }
 
 /**
@@ -704,8 +432,6 @@ interface QueueEntrySearchResponse {
 
 export const EMERGENCY_QUEUE_ENTRY_PATIENT_UNAVAILABLE = 'EMERGENCY_QUEUE_ENTRY_PATIENT_UNAVAILABLE';
 export const EMERGENCY_QUEUE_ENTRY_ALREADY_ENDED = 'EMERGENCY_QUEUE_ENTRY_ALREADY_ENDED';
-export const EMERGENCY_QUEUE_ENTRY_SUBJECT_MISMATCH = 'EMERGENCY_QUEUE_ENTRY_SUBJECT_MISMATCH';
-export const EMERGENCY_QUEUE_ENTRY_STATE_UNAVAILABLE = 'EMERGENCY_QUEUE_ENTRY_STATE_UNAVAILABLE';
 export const EMERGENCY_QUEUE_ENTRY_UPDATE_UNVERIFIED = 'EMERGENCY_QUEUE_ENTRY_UPDATE_UNVERIFIED';
 export const EMERGENCY_QUEUE_ENTRY_TRANSITION_UNVERIFIED = 'EMERGENCY_QUEUE_ENTRY_TRANSITION_UNVERIFIED';
 export const EMERGENCY_QUEUE_ENTRY_RECONCILIATION_STALLED = 'EMERGENCY_QUEUE_ENTRY_RECONCILIATION_STALLED';
@@ -726,58 +452,6 @@ function emergencyQueueEntryError(code: string, message: string) {
 export async function fetchQueueEntryState(queueEntryUuid: string): Promise<FetchResponse<QueueEntryState>> {
   const searchParams = new URLSearchParams({ v: emergencyQueueEntryStateRepresentation });
   return openmrsFetch<QueueEntryState>(`${restBaseUrl}/queue-entry/${queueEntryUuid}?${searchParams.toString()}`);
-}
-
-/**
- * Freshly verifies that a queue entry is still active for the patient and visit
- * about to receive a clinical write. Callers must still perform the patient
- * vital-status assertion immediately before their own write.
- */
-export async function assertEmergencyQueueEntryIsActiveForSubject(
-  queueEntryUuid: string,
-  patientUuid: string,
-  visitUuid: string,
-  requireActive = true,
-) {
-  const response = await fetchQueueEntryState(queueEntryUuid);
-  const normalizeUuid = (uuid: string) => uuid.trim().toLowerCase();
-  const hasVerifiableEndState =
-    response.data.endedAt === null ||
-    (typeof response.data.endedAt === 'string' && !Number.isNaN(new Date(response.data.endedAt).valueOf()));
-  if (
-    normalizeUuid(response.data.uuid ?? '') !== normalizeUuid(queueEntryUuid) ||
-    !Object.hasOwn(response.data, 'endedAt') ||
-    !hasVerifiableEndState ||
-    !response.data.startedAt ||
-    Number.isNaN(new Date(response.data.startedAt).valueOf())
-  ) {
-    throw emergencyQueueEntryError(
-      EMERGENCY_QUEUE_ENTRY_STATE_UNAVAILABLE,
-      'The emergency queue entry state could not be verified.',
-    );
-  }
-  if (requireActive && response.data.endedAt) {
-    throw emergencyQueueEntryError(
-      EMERGENCY_QUEUE_ENTRY_ALREADY_ENDED,
-      'Cannot record emergency care for a queue entry that has already ended or transitioned.',
-    );
-  }
-  if (!response.data.patient?.uuid) {
-    throw emergencyQueueEntryError(
-      EMERGENCY_QUEUE_ENTRY_PATIENT_UNAVAILABLE,
-      'The emergency queue entry patient could not be verified.',
-    );
-  }
-  if (
-    normalizeUuid(response.data.patient.uuid) !== normalizeUuid(patientUuid) ||
-    normalizeUuid(response.data.visit?.uuid ?? '') !== normalizeUuid(visitUuid)
-  ) {
-    throw emergencyQueueEntryError(
-      EMERGENCY_QUEUE_ENTRY_SUBJECT_MISMATCH,
-      'The emergency queue entry does not match the patient and visit being recorded.',
-    );
-  }
-  return response;
 }
 
 async function assertQueueEntryPatientIsAlive(queueEntry: QueueEntryState) {

@@ -1,11 +1,9 @@
 /**
- * Emergency Module - Main component
- *
- * This is the root component for the Emergency module.
- * It renders the emergency dashboard which displays metrics, patient queues,
- * and provides access to the emergency workflow.
+ * The emergency service as a page of its own, at `/emergency`. The home page shows the same dashboard,
+ * but there it already has the place for the forms.
  */
 
+import { WorkspaceContainer } from '@openmrs/esm-framework';
 import { AppErrorBoundary, RequirePrivilege } from '@sihsalus/esm-rbac';
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
@@ -26,6 +24,7 @@ const Root: React.FC = () => {
                 // `routes.json` does not restrict pages, only extensions, modals and workspaces.
                 <RequirePrivilege privilege={emergencyPrivilege}>
                   <EmergencyDashboard />
+                  <WorkspaceContainer contextKey="emergency" overlay />
                 </RequirePrivilege>
               }
             />

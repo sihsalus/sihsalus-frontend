@@ -70,6 +70,18 @@ write solely because refreshing failed.
 See [the data contract](../../../docs/clinical/antecedents-data-contract.md) for
 content/backend evidence and the clinical acceptance requirements.
 
+## Diagnoses
+
+`src/diagnoses` is what visit notes and the emergency attention share about diagnoses.
+
+- `fetchDiagnosisConceptsByName` searches the CIE-10 catalog by name or by code, and the diagnosis with that
+  exact code goes first.
+- `getCie10MappedCode` reads the code from a mapping or from the SHORT name of the concept, where the MINSA
+  catalog has it. A display text that looks like a code is not one.
+- OpenMRS only stores whether a diagnosis is confirmed. The type that MINSA uses (presumptive, definitive or
+  repeated) goes in an observation linked to its diagnosis by `formFieldPath`: write it with `buildTipoDxObs`
+  and read it with `parseTipoDxObs`. The visit summary depends on that path.
+
 ## Order basket preparation and signing
 
 Each mounted basket consumer may register a preparation callback for its order

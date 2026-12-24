@@ -1,18 +1,11 @@
-import {
-  getDefaultsFromConfigSchema,
-  launchWorkspace,
-  launchWorkspace2,
-  showModal,
-  showSnackbar,
-  useConfig,
-  userHasAccess,
-  useSession,
-} from '@openmrs/esm-framework';
+import { launchWorkspace2, showModal, showSnackbar, useConfig, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Config, configSchema } from '../../../config-schema';
+import { mockConfig, mockQueueEntry } from '../../../../test-utils/queue-entry';
+import type { Config } from '../../../config-schema';
 import { MODALS, WORKSPACES } from '../../../constants';
 import { type EmergencyQueueEntry, updateEmergencyQueueEntry } from '../../../resources/emergency.resource';
+import type { Stage } from '../../../utils/stage';
 import { EmergencyQueueActionsCell } from './emergency-queue-actions-cell.component';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -23,179 +16,143 @@ vi.mock('../../../resources/emergency.resource', async () => ({
   useMutateEmergencyQueueEntries: () => ({ mutateEmergencyQueueEntries: refresh }),
 }));
 
-const mockLaunchWorkspace2 = vi.mocked(launchWorkspace2);
-const mockUseConfig = vi.mocked(useConfig<Config>);
-const mockUseSession = vi.mocked(useSession);
-const mockUserHasAccess = vi.mocked(userHasAccess);
+const mockShowModal = vi.mocked(showModal);
 const mockUpdateEmergencyQueueEntry = vi.mocked(updateEmergencyQueueEntry);
 
-const triageEncounterTypeUuid = 'triage-encounter-type-uuid';
-const triageQueueUuid = 'triage-queue-uuid';
-const inServiceStatusUuid = 'in-service-status-uuid';
+const getRecord = (encounterTypeUuid: string) => ({
+  uuid: `record of ${encounterTypeUuid}`,
+  encounterType: { uuid: encounterTypeUuid },
+  voided: false,
+});
 
-const config: Config = {
-  ...(getDefaultsFromConfigSchema(configSchema) as Config),
-  emergencyTriageQueueUuid: triageQueueUuid,
-  queueStatuses: {
-    ...(getDefaultsFromConfigSchema(configSchema) as Config).queueStatuses,
-    inServiceUuid: inServiceStatusUuid,
-  },
-  triageEncounter: {
-    ...(getDefaultsFromConfigSchema(configSchema) as Config).triageEncounter,
-    encounterTypeUuid: triageEncounterTypeUuid,
-  },
-};
+function getPatient(stage: Stage, { hasAttention = false, hasTriage = false } = {}): EmergencyQueueEntry {
+  const patient = mockQueueEntry('ANA QUISPE', { stage });
+  const encounters = [
+    ...(hasTriage ? [getRecord(mockConfig.triageEncounter.encounterTypeUuid)] : []),
+    ...(hasAttention ? [getRecord(mockConfig.attentionEncounter.encounterTypeUuid)] : []),
+  ];
+  return { ...patient, visit: { ...patient.visit, encounters } };
+}
 
-const queueEntry = {
-  uuid: 'queue-entry-uuid',
-  patient: {
-    uuid: 'patient-uuid',
-    display: 'Test Patient',
-  },
-  priority: {
-    uuid: 'priority-uuid',
-    display: 'Priority I',
-  },
-  status: {
-    uuid: inServiceStatusUuid,
-    display: 'In service',
-  },
-  queue: {
-    uuid: triageQueueUuid,
-    display: 'Triage',
-  },
-  visit: {
-    uuid: 'visit-uuid',
-    display: 'Visit',
-    startDatetime: '2026-06-11T10:00:00.000Z',
-    encounters: [],
-  },
-  startedAt: '2026-06-11T10:00:00.000Z',
-  sortWeight: 1,
-} satisfies EmergencyQueueEntry;
+function renderCell(queueEntry: EmergencyQueueEntry) {
+  render(<EmergencyQueueActionsCell queueEntry={queueEntry} />);
+  return userEvent.setup();
+}
 
-const triage = { uuid: 'triage', encounterType: { uuid: triageEncounterTypeUuid }, voided: false };
-const triagedEntry = {
-  ...queueEntry,
-  visit: { ...queueEntry.visit, encounters: [triage] },
-} as unknown as EmergencyQueueEntry;
-const attendedEntry: EmergencyQueueEntry = {
-  ...triagedEntry,
-  queue: { uuid: 'attention-queue', display: 'Attention' },
-};
-
-async function openMenu(entry: EmergencyQueueEntry) {
-  const user = userEvent.setup();
-  render(<EmergencyQueueActionsCell queueEntry={entry} />);
-  await user.click(screen.getByRole('button', { name: 'Más acciones para Test Patient' }));
+async function openMenu(queueEntry: EmergencyQueueEntry) {
+  const user = renderCell(queueEntry);
+  await user.click(screen.getByRole('button', { name: 'Más acciones para ANA QUISPE' }));
   return user;
 }
 
-describe('EmergencyQueueActionsCell', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseConfig.mockReturnValue(config);
-    mockUseSession.mockReturnValue({ user: { uuid: 'user-1' } } as ReturnType<typeof useSession>);
-    mockUserHasAccess.mockReturnValue(true);
-  });
+function expectTriageForm({ patient }: EmergencyQueueEntry) {
+  expect(launchWorkspace2).toHaveBeenCalledWith(
+    WORKSPACES.TRIAGE_VITALS_FORM,
+    expect.objectContaining({
+      encounterTypeUuid: mockConfig.triageEncounter.encounterTypeUuid,
+      expectedVisitTypeUuid: mockConfig.emergencyVisitTypeUuid,
+      locationUuid: mockConfig.emergencyLocationUuid,
+      onVitalsSaved: expect.any(Function),
+      profile: 'emergency-triage',
+    }),
+    null,
+    { patientUuid: patient.uuid },
+  );
+}
 
-  it('opens the shared vitals workspace with the triage encounter type override', async () => {
-    const user = userEvent.setup();
+beforeEach(() => {
+  vi.mocked(useConfig<Config>).mockReturnValue(mockConfig);
+  vi.mocked(userHasAccess).mockReturnValue(true);
+  mockUpdateEmergencyQueueEntry.mockReset();
+});
 
-    render(<EmergencyQueueActionsCell queueEntry={queueEntry} />);
-
-    await user.click(screen.getByRole('button', { name: /triaje/i }));
-
-    expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
-      WORKSPACES.TRIAGE_VITALS_FORM,
-      expect.objectContaining({
-        encounterTypeUuid: triageEncounterTypeUuid,
-        expectedVisitTypeUuid: config.emergencyVisitTypeUuid,
-        locationUuid: config.emergencyLocationUuid,
-        onVitalsSaved: expect.any(Function),
-        profile: 'emergency-triage',
-      }),
-      null,
-      { patientUuid: queueEntry.patient.uuid },
-    );
-  });
-
-  it('uses the canonical emergency triage default with the emergency profile and UPSS', async () => {
-    const user = userEvent.setup();
-    const defaults = getDefaultsFromConfigSchema(configSchema) as Config;
-    mockUseConfig.mockReturnValue({ ...config, triageEncounter: defaults.triageEncounter });
-
-    render(<EmergencyQueueActionsCell queueEntry={queueEntry} />);
-    await user.click(screen.getByRole('button', { name: /triaje/i }));
-
-    expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
-      WORKSPACES.TRIAGE_VITALS_FORM,
-      expect.objectContaining({
-        encounterTypeUuid: '978deb64-358e-4c78-bbb0-04cea73df805',
-        expectedVisitTypeUuid: defaults.emergencyVisitTypeUuid,
-        locationUuid: defaults.emergencyLocationUuid,
-        profile: 'emergency-triage',
-      }),
-      null,
-      { patientUuid: queueEntry.patient.uuid },
-    );
-  });
-
-  it('asks for the priority of a patient who already has vital signs', async () => {
-    const user = userEvent.setup();
-    render(<EmergencyQueueActionsCell queueEntry={triagedEntry} />);
-
-    await user.click(screen.getByRole('button', { name: 'Asignar prioridad' }));
-
-    expect(vi.mocked(showModal)).toHaveBeenCalledWith(
+describe('the next step', () => {
+  it.each([
+    ['somebody who waits for triage', getPatient('waitingTriage'), 'Iniciar triaje', MODALS.SERVE_PATIENT],
+    [
+      'somebody with vital signs',
+      getPatient('inTriage', { hasTriage: true }),
+      'Asignar prioridad',
       MODALS.ASSIGN_PRIORITY,
-      expect.objectContaining({ queueEntry: triagedEntry }),
-    );
-    expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
+    ],
+    ['somebody who waits for the attention', getPatient('waitingAttention'), 'Atender', MODALS.SERVE_PATIENT],
+  ])('of %s', async (_patient, queueEntry, name, modal) => {
+    const user = renderCell(queueEntry);
+    await user.click(screen.getByRole('button', { name }));
+
+    expect(mockShowModal).toHaveBeenCalledWith(modal, expect.objectContaining({ queueEntry }));
+    expect(launchWorkspace2).not.toHaveBeenCalled();
   });
 
-  it('keeps the tooltip of the menu short, so that it does not cover the next step', () => {
-    render(<EmergencyQueueActionsCell queueEntry={queueEntry} />);
+  it('in triage is recording the vital signs', async () => {
+    const queueEntry = getPatient('inTriage');
+    const user = renderCell(queueEntry);
+    await user.click(screen.getByRole('button', { name: 'Registrar triaje' }));
+    expectTriageForm(queueEntry);
+  });
+
+  it.each([
+    ['is recording it', 'Registrar atención', false],
+    ['is recording the evolution or the exit, once somebody has recorded it', 'Evolución o salida', true],
+  ])('in the attention %s', async (_step, name, hasAttention) => {
+    const queueEntry = getPatient('inAttention', { hasAttention });
+    const user = renderCell(queueEntry);
+    await user.click(screen.getByRole('button', { name }));
+    expect(launchWorkspace2).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry });
+  });
+});
+
+describe('the menu', () => {
+  it('has a short tooltip, so that it does not cover the next step', () => {
+    renderCell(getPatient('waitingTriage'));
     expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(/^Más acciones$/);
   });
 
   it('lets assign the priority before the vital signs, for whoever cannot wait', async () => {
+    const queueEntry = getPatient('waitingTriage');
     const user = await openMenu(queueEntry);
     await user.click(screen.getByText('Asignar prioridad'));
-    expect(vi.mocked(showModal)).toHaveBeenCalledWith(MODALS.ASSIGN_PRIORITY, expect.objectContaining({ queueEntry }));
+    expect(mockShowModal).toHaveBeenCalledWith(MODALS.ASSIGN_PRIORITY, expect.objectContaining({ queueEntry }));
   });
 
-  it('continues the attention of a patient in service', async () => {
-    const user = userEvent.setup();
-    render(<EmergencyQueueActionsCell queueEntry={attendedEntry} />);
-    await user.click(screen.getByRole('button', { name: 'Registrar atención' }));
-    expect(vi.mocked(launchWorkspace)).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry: attendedEntry });
+  it('lets measure the vital signs again before assigning the priority', async () => {
+    const queueEntry = getPatient('inTriage', { hasTriage: true });
+    const user = await openMenu(queueEntry);
+    await user.click(screen.getByText('Registrar signos vitales'));
+    expectTriageForm(queueEntry);
   });
 
-  it('offers to complete triage in the attention only when it is pending', async () => {
-    await openMenu(attendedEntry);
-    expect(screen.queryByText('Completar triaje')).not.toBeInTheDocument();
-    expect(screen.getByText('Cambiar prioridad')).toBeInTheDocument();
-  });
-
-  it('records the triage that is pending in the attention', async () => {
-    const user = await openMenu({ ...attendedEntry, visit: queueEntry.visit });
+  it('lets complete the triage of whoever went straight to the attention', async () => {
+    const queueEntry = getPatient('waitingAttention');
+    const user = await openMenu(queueEntry);
     await user.click(screen.getByText('Completar triaje'));
-    expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
-      WORKSPACES.TRIAGE_VITALS_FORM,
-      expect.objectContaining({ encounterTypeUuid: triageEncounterTypeUuid }),
-      null,
-      { patientUuid: queueEntry.patient.uuid },
+    expectTriageForm(queueEntry);
+  });
+
+  it('offers to change the priority, and not to repeat triage, after it', async () => {
+    await openMenu(getPatient('inAttention', { hasTriage: true }));
+    expect(screen.getByText('Cambiar prioridad')).toBeInTheDocument();
+    expect(screen.queryByText('Completar triaje')).not.toBeInTheDocument();
+  });
+
+  it('asks before removing the patient from the queue', async () => {
+    const queueEntry = getPatient('waitingTriage');
+    const user = await openMenu(queueEntry);
+    await user.click(screen.getByText('Retirar de la cola'));
+    expect(mockShowModal).toHaveBeenCalledWith(
+      MODALS.REMOVE_QUEUE_ENTRIES,
+      expect.objectContaining({ queueEntries: [queueEntry] }),
     );
   });
 
   it('returns the patient to waiting', async () => {
     mockUpdateEmergencyQueueEntry.mockResolvedValue(undefined);
-    const user = await openMenu(attendedEntry);
+    const queueEntry = getPatient('inAttention');
+    const user = await openMenu(queueEntry);
     await user.click(screen.getByText('Devolver a espera'));
 
-    expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledWith(attendedEntry.uuid, {
-      statusUuid: config.queueStatuses.waitingUuid,
+    expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledWith(queueEntry.uuid, {
+      statusUuid: mockConfig.queueStatuses.waitingUuid,
     });
     await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' })));
     expect(refresh).toHaveBeenCalledOnce();
@@ -203,7 +160,7 @@ describe('EmergencyQueueActionsCell', () => {
 
   it('says that the patient was not returned to waiting', async () => {
     mockUpdateEmergencyQueueEntry.mockRejectedValue(new Error('synthetic failure'));
-    const user = await openMenu(attendedEntry);
+    const user = await openMenu(getPatient('inTriage'));
     await user.click(screen.getByText('Devolver a espera'));
 
     await waitFor(() =>
@@ -214,14 +171,19 @@ describe('EmergencyQueueActionsCell', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it('only lets consult without the privilege to change the queue', async () => {
-    mockUserHasAccess.mockReturnValue(false);
-    await openMenu(attendedEntry);
-
-    expect(screen.queryByRole('button', { name: 'Registrar atención' })).not.toBeInTheDocument();
-    expect(screen.getByText('Ver historia clínica')).toBeInTheDocument();
-    for (const action of ['Cambiar prioridad', 'Devolver a espera', 'Retirar de la cola']) {
-      expect(screen.queryByText(action)).not.toBeInTheDocument();
-    }
+  it('does not return to waiting whoever is already waiting', async () => {
+    await openMenu(getPatient('waitingAttention'));
+    expect(screen.queryByText('Devolver a espera')).not.toBeInTheDocument();
   });
+});
+
+it('only lets consult without the privilege to change the queue', async () => {
+  vi.mocked(userHasAccess).mockReturnValue(false);
+  await openMenu(getPatient('inAttention'));
+
+  expect(screen.queryByRole('button', { name: 'Registrar atención' })).not.toBeInTheDocument();
+  expect(screen.getByText('Ver historia clínica')).toBeInTheDocument();
+  for (const action of ['Cambiar prioridad', 'Completar triaje', 'Devolver a espera', 'Retirar de la cola']) {
+    expect(screen.queryByText(action)).not.toBeInTheDocument();
+  }
 });

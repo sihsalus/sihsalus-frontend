@@ -12,53 +12,30 @@ import {
 } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { emergencyEditPrivilege } from '../../constants';
-import { emergencyWorkflowWorkspace } from '../../emergency-workflow/constants';
+import { emergencyEditPrivilege, WORKSPACES } from '../../constants';
 import styles from './emergency-header.scss';
 
-/**
- * Emergency Header Component
- *
- * Displays the header with title, pictogram, and action button
- * to launch the emergency workflow workspace.
- */
-interface EmergencyHeaderProps {
-  queueFilter?: React.ReactNode;
-}
-
-const EmergencyHeader: React.FC<EmergencyHeaderProps> = ({ queueFilter }) => {
+const EmergencyHeader: React.FC = () => {
   const { t } = useTranslation();
-  const layout = useLayoutType();
-  const session = useSession();
-  const responsiveSize = isDesktop(layout) ? 'sm' : 'md';
-  const canEdit = userHasAccess(emergencyEditPrivilege, session?.user);
-
-  const handleNewPatientClick = () => {
-    launchWorkspace(emergencyWorkflowWorkspace, {
-      workspaceTitle: t('newEmergencyPatient', 'Add patient'),
-    });
-  };
+  const isTouch = !isDesktop(useLayoutType());
+  const canEdit = userHasAccess(emergencyEditPrivilege, useSession()?.user);
+  const addPatient = t('newEmergencyPatient', 'Add patient');
 
   return (
-    <PageHeader className={styles.pageHeader}>
+    <PageHeader className={styles.header}>
       <PageHeaderContent
-        title={t('emergencyDepartment', 'Emergency Services')}
         illustration={<ServiceQueuesPictogram />}
+        title={t('emergencyDepartment', 'Emergency Services')}
       />
-      <div className={styles.headerActions}>
-        {queueFilter}
-        {canEdit && (
-          <Button
-            kind="primary"
-            renderIcon={(props) => <Add size={16} {...props} />}
-            onClick={handleNewPatientClick}
-            size={responsiveSize}
-            className={styles.newPatientButton}
-          >
-            {t('newEmergencyPatient', 'Add patient')}
-          </Button>
-        )}
-      </div>
+      {canEdit && (
+        <Button
+          onClick={() => launchWorkspace(WORKSPACES.EMERGENCY_WORKFLOW, { workspaceTitle: addPatient })}
+          renderIcon={Add}
+          size={isTouch ? 'lg' : 'md'}
+        >
+          {addPatient}
+        </Button>
+      )}
     </PageHeader>
   );
 };

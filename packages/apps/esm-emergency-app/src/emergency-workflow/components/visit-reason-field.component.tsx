@@ -2,13 +2,13 @@ import { TextInput } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
 import React, { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Option, OptionList } from '../../components/option-list.component';
 import { PriorityTag } from '../../components/priority-tag.component';
 import type { Config } from '../../config-schema';
 import { maxReasonLength } from '../../utils/priority-comment';
 import { getPriorityConfigByLevel } from '../../utils/priority-helpers';
 import { matchesSearch } from '../../utils/search';
 import type { TriageProblem } from '../triage-problems';
-import styles from './visit-reason-field.component.scss';
 
 const minimumSearchLength = 3;
 
@@ -54,24 +54,23 @@ const VisitReasonField: React.FC<VisitReasonFieldProps> = ({ invalid, onChange, 
         value={value}
       />
       {matches.length > 0 && (
-        <ul aria-label={t('matchingProblems', 'Problemas que coinciden')} className={styles.problems}>
-          {matches.map(({ name, priority }) => (
-            <li key={`${priority} ${name}`}>
-              <button
-                className={styles.problem}
-                onClick={(event) => {
+        <OptionList label={t('matchingProblems', 'Problemas que coinciden')}>
+          {matches.map(({ name, priority: level }) => {
+            const priority = getPriorityConfigByLevel(level, priorityConfigs);
+            return (
+              <Option
+                key={`${level} ${name}`}
+                onChoose={(isKeyboard) => {
                   onChange(name);
-                  // The list disappears. Only for a keyboard, so that a tablet does not open its own.
-                  if (event.detail === 0) inputRef.current?.focus();
+                  if (isKeyboard) inputRef.current?.focus();
                 }}
-                type="button"
               >
                 <span>{name}</span>
-                <PriorityTag priorityUuid={getPriorityConfigByLevel(priority, priorityConfigs)?.conceptUuid} />
-              </button>
-            </li>
-          ))}
-        </ul>
+                {priority && <PriorityTag color={priority.color} label={priority.label} />}
+              </Option>
+            );
+          })}
+        </OptionList>
       )}
     </div>
   );

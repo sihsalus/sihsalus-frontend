@@ -1,19 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import type { Config } from '../../config-schema';
 import { type EmergencyQueueEntry } from '../../resources/emergency.resource';
+import { getVisitReason } from '../../utils/priority-comment';
 import { EmergencyQueueActionsCell } from './cells/emergency-queue-actions-cell.component';
-import { EmergencyQueueIdentificationStatusCell } from './cells/emergency-queue-identification-status-cell.component';
-import { EmergencyQueueIdentifierCell } from './cells/emergency-queue-identifier-cell.component';
 import { EmergencyQueueNameCell } from './cells/emergency-queue-name-cell.component';
 import { EmergencyQueuePriorityCell } from './cells/emergency-queue-priority-cell.component';
 import { EmergencyQueueProviderCell } from './cells/emergency-queue-provider-cell.component';
 import { EmergencyQueueResponsibleCell } from './cells/emergency-queue-responsible-cell.component';
 import { EmergencyQueueStatusCell } from './cells/emergency-queue-status-cell.component';
+import { EmergencyQueueVisitReasonCell } from './cells/emergency-queue-visit-reason-cell.component';
 import { EmergencyQueueWaitTimeCell } from './cells/emergency-queue-wait-time-cell.component';
 import {
-  getQueueEntryCommunicationCondition,
-  getQueueEntryDocumentNumber,
-  getQueueEntryIdentificationStatus,
+  getQueueEntryCommunicationProblem,
+  getQueueEntryDocument,
   getQueueEntryMedicalRecordNumber,
   getQueueEntryResponsibleName,
 } from './emergency-queue-identity.utils';
@@ -22,12 +20,11 @@ export interface EmergencyQueueTableColumn {
   key: string;
   header: string;
   CellComponent: React.FC<{ queueEntry: EmergencyQueueEntry }>;
-  getFilterableValue?: (queueEntry: EmergencyQueueEntry) => string | null;
+  /** What the search looks at: only texts that can be read in the column. The rest has its own filter. */
+  getSearchableText?: (queueEntry: EmergencyQueueEntry) => string | undefined;
 }
 
-export function useEmergencyQueueColumns(
-  patientRegistration?: Config['patientRegistration'],
-): EmergencyQueueTableColumn[] {
+export function useEmergencyQueueColumns(): Array<EmergencyQueueTableColumn> {
   const { t } = useTranslation();
 
   return [
@@ -35,54 +32,50 @@ export function useEmergencyQueueColumns(
       key: 'patient',
       header: t('patient', 'Patient'),
       CellComponent: EmergencyQueueNameCell,
-      getFilterableValue: (queueEntry) => queueEntry.patient.display,
+      getSearchableText: (queueEntry) =>
+        [
+          queueEntry.patient.person?.display || queueEntry.patient.display,
+          getQueueEntryMedicalRecordNumber(queueEntry),
+          getQueueEntryDocument(queueEntry)?.identifier,
+          getQueueEntryCommunicationProblem(queueEntry),
+        ].join(' '),
     },
     {
-      key: 'identifier',
-      header: t('medicalRecordNumber', 'HCE / código'),
-      CellComponent: EmergencyQueueIdentifierCell,
-      getFilterableValue: (queueEntry) =>
-        [getQueueEntryMedicalRecordNumber(queueEntry), getQueueEntryDocumentNumber(queueEntry)].join(' '),
+      key: 'priority',
+      header: t('priority', 'Prioridad'),
+      CellComponent: EmergencyQueuePriorityCell,
     },
     {
-      key: 'identificationStatus',
-      header: t('identificationStatus', 'Identificación'),
-      CellComponent: EmergencyQueueIdentificationStatusCell,
-      getFilterableValue: (queueEntry) => getQueueEntryIdentificationStatus(queueEntry, patientRegistration),
+      key: 'waitTime',
+      header: t('timeInEmergency', 'Tiempo en emergencia'),
+      CellComponent: EmergencyQueueWaitTimeCell,
+    },
+    {
+      key: 'status',
+      header: t('status', 'Estado'),
+      CellComponent: EmergencyQueueStatusCell,
+    },
+    {
+      key: 'visitReason',
+      header: t('visitReason', 'Motivo de consulta'),
+      CellComponent: EmergencyQueueVisitReasonCell,
+      getSearchableText: (queueEntry) => getVisitReason(queueEntry.priorityComment),
     },
     {
       key: 'responsible',
       header: t('responsiblePerson', 'Responsable'),
       CellComponent: EmergencyQueueResponsibleCell,
-      getFilterableValue: (queueEntry) =>
-        [getQueueEntryResponsibleName(queueEntry), getQueueEntryCommunicationCondition(queueEntry)].join(' '),
-    },
-    {
-      key: 'priority',
-      header: t('priority', 'Priority'),
-      CellComponent: EmergencyQueuePriorityCell,
-      getFilterableValue: (queueEntry) => queueEntry.priority?.display || null,
-    },
-    {
-      key: 'status',
-      header: t('status', 'Status'),
-      CellComponent: EmergencyQueueStatusCell,
-      getFilterableValue: (queueEntry) => queueEntry.status?.display || null,
+      getSearchableText: getQueueEntryResponsibleName,
     },
     {
       key: 'provider',
-      header: t('provider', 'Prestador'),
+      header: t('provider', 'Personal de salud'),
       CellComponent: EmergencyQueueProviderCell,
-      getFilterableValue: (queueEntry) => queueEntry.providerWaitingFor?.display || null,
-    },
-    {
-      key: 'waitTime',
-      header: t('waitTime', 'Wait time'),
-      CellComponent: EmergencyQueueWaitTimeCell,
+      getSearchableText: (queueEntry) => queueEntry.providerWaitingFor?.display,
     },
     {
       key: 'actions',
-      header: t('actions', 'Actions'),
+      header: t('actions', 'Acciones'),
       CellComponent: EmergencyQueueActionsCell,
     },
   ];

@@ -8,21 +8,18 @@
 
 import { Button, Form, InlineLoading, InlineNotification, Stack, TextArea } from '@carbon/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  age,
-  type DefaultWorkspaceProps,
-  getUserFacingErrorMessage,
-  showSnackbar,
-  useConfig,
-} from '@openmrs/esm-framework';
+import { type DefaultWorkspaceProps, getUserFacingErrorMessage, showSnackbar, useConfig } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { PatientSummary } from '../components/patient-summary.component';
+import { PriorityTag } from '../components/priority-tag.component';
 import { type Config } from '../config-schema';
+import { usePriorityDisplay } from '../hooks/usePriorityDisplay';
 import {
+  closeVisit,
   type EmergencyQueueEntry,
   endEmergencyQueueEntry,
-  stopEmergencyVisit,
   useMutateEmergencyQueueEntries,
 } from '../resources/emergency.resource';
 import { createAttentionEncounter } from './attention-form.resource';
@@ -49,6 +46,7 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
 }) => {
   const { t } = useTranslation();
   const config = useConfig<Config>();
+  const getPriorityDisplay = usePriorityDisplay();
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionAttempt, setSubmissionAttempt] = useState<AttentionSubmissionAttempt | null>(null);
@@ -60,10 +58,6 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
   } = useForm<AttentionFormData>({
     resolver: zodResolver(attentionFormSchema),
   });
-
-  const patientDisplay = queueEntry.patient?.person?.display || queueEntry.patient?.display || '';
-  const patientAge = queueEntry.patient?.person?.birthdate ? age(queueEntry.patient.person.birthdate) : null;
-  const patientGender = queueEntry.patient?.person?.gender;
 
   useEffect(() => {
     promptBeforeClosing(() => Boolean(submissionAttempt));
@@ -117,9 +111,11 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
 
         await endEmergencyQueueEntry(queueEntry.uuid);
 
-        if (config.closeVisitOnDisposition) {
+        // A visit of another service, such as a hospital stay, goes on after the emergency attention.
+        const isEmergencyVisit = queueEntry.visit?.visitType?.uuid === config.emergencyVisitTypeUuid;
+        if (config.closeVisitOnDisposition && isEmergencyVisit) {
           try {
-            await stopEmergencyVisit(visitUuid);
+            await closeVisit(visitUuid);
           } catch {
             // The encounter and queue entry are already saved; only the visit stayed open
             showSnackbar({
@@ -164,17 +160,9 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
   return (
     <Form onSubmit={handleSubmit(onSubmit)}>
       <div className={styles.container}>
-        {/* Patient header */}
         <div className={styles.patientHeader}>
-          <div>
-            <h5>{patientDisplay}</h5>
-            <span className={styles.patientMeta}>
-              {patientAge ?? ''}
-              {patientGender === 'M' ? t('male', 'Masculino') : patientGender === 'F' ? t('female', 'Femenino') : ''}
-              {' — '}
-              {queueEntry.priority?.display}
-            </span>
-          </div>
+          <PatientSummary patient={queueEntry.patient} />
+          <PriorityTag {...getPriorityDisplay(queueEntry)} />
         </div>
 
         <Stack gap={5}>

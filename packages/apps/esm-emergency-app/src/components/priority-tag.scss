@@ -1,0 +1,15 @@
+.tag {
+  flex-shrink: 0;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.orange {
+    background-color: #fff2e8;
+    color: #8a3800;
+  }
+
+  &.yellow {
+    background-color: #fff8e1;
+    color: #735f00;
+  }
+}

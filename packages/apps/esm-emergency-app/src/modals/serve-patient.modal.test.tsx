@@ -2,36 +2,30 @@ import {
   getDefaultsFromConfigSchema,
   launchWorkspace,
   launchWorkspace2,
+  showModal,
   showSnackbar,
   useConfig,
 } from '@openmrs/esm-framework';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Config, configSchema } from '../config-schema';
-import { WORKSPACES } from '../constants';
-import {
-  type EmergencyQueueEntry,
-  transitionToAttentionQueue,
-  updateEmergencyQueueEntry,
-} from '../resources/emergency.resource';
+import { MODALS, WORKSPACES } from '../constants';
+import { type EmergencyQueueEntry, updateEmergencyQueueEntry } from '../resources/emergency.resource';
 import ServePatientModal from './serve-patient.modal';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 
 vi.mock('../resources/emergency.resource', async () => ({
   ...(await vi.importActual('../resources/emergency.resource')),
-  transitionToAttentionQueue: vi.fn(),
   updateEmergencyQueueEntry: vi.fn(),
   useMutateEmergencyQueueEntries: () => ({ mutateEmergencyQueueEntries: refresh }),
 }));
 
 const mockLaunchWorkspace2 = vi.mocked(launchWorkspace2);
-const mockTransitionToAttentionQueue = vi.mocked(transitionToAttentionQueue);
 const mockUpdateEmergencyQueueEntry = vi.mocked(updateEmergencyQueueEntry);
 const mockUseConfig = vi.mocked(useConfig<Config>);
 
 const attentionQueueUuid = 'attention-queue-uuid';
-const priorityIVConceptUuid = 'priority-iv-concept-uuid';
 const triageEncounterTypeUuid = 'triage-encounter-type-uuid';
 const triageQueueUuid = 'triage-queue-uuid';
 const inServiceStatusUuid = 'in-service-status-uuid';
@@ -41,22 +35,6 @@ const config: Config = {
   ...(getDefaultsFromConfigSchema(configSchema) as Config),
   emergencyAttentionQueueUuid: attentionQueueUuid,
   emergencyTriageQueueUuid: triageQueueUuid,
-  concepts: {
-    ...(getDefaultsFromConfigSchema(configSchema) as Config).concepts,
-    priorityIVConceptUuid,
-  },
-  priorityConfigs: [
-    {
-      code: 'PRIORITY_IV',
-      conceptUuid: priorityIVConceptUuid,
-      label: 'Prioridad IV',
-      description: 'Prioridad IV',
-      color: 'green',
-      style: null,
-      sortWeight: 4,
-      maxWaitTimeMinutes: 120,
-    },
-  ],
   queueStatuses: {
     ...(getDefaultsFromConfigSchema(configSchema) as Config).queueStatuses,
     inServiceUuid: inServiceStatusUuid,
@@ -95,8 +73,9 @@ const queueEntry = {
     display: 'Triage',
   },
   startedAt: '2026-06-11T10:00:00.000Z',
-  sortWeight: 1,
 } satisfies EmergencyQueueEntry;
+
+const startTriage = { name: 'Iniciar triaje' };
 
 describe('ServePatientModal', () => {
   beforeEach(() => {
@@ -108,9 +87,6 @@ describe('ServePatientModal', () => {
     mockUpdateEmergencyQueueEntry.mockResolvedValue({ status: 200 } as Awaited<
       ReturnType<typeof updateEmergencyQueueEntry>
     >);
-    mockTransitionToAttentionQueue.mockResolvedValue({ status: 200 } as Awaited<
-      ReturnType<typeof transitionToAttentionQueue>
-    >);
   });
 
   it('opens the shared vitals workspace with the triage encounter type after serving a triage queue patient', async () => {
@@ -118,7 +94,7 @@ describe('ServePatientModal', () => {
 
     render(<ServePatientModal queueEntry={queueEntry} closeModal={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: /atender/i }));
+    await user.click(screen.getByRole('button', startTriage));
 
     await waitFor(() =>
       expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
@@ -139,59 +115,40 @@ describe('ServePatientModal', () => {
     });
   });
 
-  it('moves a triaged patient to the attention queue with the calculated priority after vitals are saved', async () => {
+  it('asks for the priority once the vital signs are saved, instead of assigning it', async () => {
     const user = userEvent.setup();
-
     render(<ServePatientModal queueEntry={queueEntry} closeModal={vi.fn()} />);
-
-    await user.click(screen.getByRole('button', { name: /atender/i }));
-
+    await user.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalled());
-    const workspaceProps = mockLaunchWorkspace2.mock.calls[0][1] as {
-      onVitalsSaved: (payload: { formData: Record<string, number>; visitUuid: string }) => Promise<void>;
-    };
+    refresh.mockClear();
 
-    await workspaceProps.onVitalsSaved({
-      formData: {
-        respiratoryRate: 18,
-        oxygenSaturation: 98,
-        systolicBloodPressure: 120,
-        pulse: 72,
-        temperature: 37,
-      },
-      visitUuid: 'visit-uuid',
-    });
+    const { onVitalsSaved } = mockLaunchWorkspace2.mock.calls[0][1] as { onVitalsSaved: () => void };
+    onVitalsSaved();
 
-    expect(mockTransitionToAttentionQueue).toHaveBeenCalledWith(
-      queueEntry.uuid,
-      queueEntry.patient.uuid,
-      'visit-uuid',
-      priorityIVConceptUuid,
-      attentionQueueUuid,
-      waitingStatusUuid,
-      4,
-    );
+    expect(showModal).toHaveBeenCalledWith(MODALS.ASSIGN_PRIORITY, expect.objectContaining({ queueEntry }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    'cancelled',
-    'rejected',
-  ] as const)('keeps a recovery action when opening triage is %s without repeating the status write', async (outcome) => {
-    const user = userEvent.setup();
-    const closeModal = vi.fn();
-    if (outcome === 'cancelled') mockLaunchWorkspace2.mockResolvedValueOnce(false);
-    else mockLaunchWorkspace2.mockRejectedValueOnce(new Error('Synthetic internal workspace failure'));
-    render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await user.click(screen.getByRole('button', { name: /^atender$/i }));
-    const retry = await screen.findByRole('button', { name: /reintentar abrir formulario/i });
-    expect(closeModal).not.toHaveBeenCalled();
-    expect(showSnackbar).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
-    expect(screen.queryByText('Synthetic internal workspace failure')).not.toBeInTheDocument();
-    await user.click(retry);
-    await waitFor(() => expect(closeModal).toHaveBeenCalledTimes(1));
-    expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledTimes(1);
-    expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(2);
-  });
+  it.each(['cancelled', 'rejected'] as const)(
+    'keeps a recovery action when opening triage is %s without repeating the status write',
+    async (outcome) => {
+      const user = userEvent.setup();
+      const closeModal = vi.fn();
+      if (outcome === 'cancelled') mockLaunchWorkspace2.mockResolvedValueOnce(false);
+      else mockLaunchWorkspace2.mockRejectedValueOnce(new Error('Synthetic internal workspace failure'));
+      render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
+      await user.click(screen.getByRole('button', startTriage));
+      const retry = await screen.findByRole('button', { name: /reintentar abrir formulario/i });
+      expect(closeModal).not.toHaveBeenCalled();
+      expect(showSnackbar).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
+      expect(screen.queryByText('Synthetic internal workspace failure')).not.toBeInTheDocument();
+      await user.click(retry);
+      await waitFor(() => expect(closeModal).toHaveBeenCalledTimes(1));
+      expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledTimes(1);
+      expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('waits for the workspace result and prevents a second status write while opening', async () => {
     const user = userEvent.setup();
@@ -204,7 +161,7 @@ describe('ServePatientModal', () => {
     );
     const closeModal = vi.fn();
     render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await user.dblClick(screen.getByRole('button', { name: /^atender$/i }));
+    await user.dblClick(screen.getByRole('button', startTriage));
     await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(1));
     expect(closeModal).not.toHaveBeenCalled();
     expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledTimes(1);
@@ -219,7 +176,7 @@ describe('ServePatientModal', () => {
     const user = userEvent.setup();
     const closeModal = vi.fn();
     render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await user.click(screen.getByRole('button', { name: /^atender$/i }));
+    await user.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(closeModal).not.toHaveBeenCalled();
@@ -253,7 +210,7 @@ describe('ServePatientModal', () => {
     );
     const closeModal = vi.fn();
     const view = render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await userEvent.click(screen.getByRole('button', { name: /^atender$/i }));
+    await userEvent.click(screen.getByRole('button', startTriage));
     const next = { ...queueEntry, uuid: 'synthetic-next-entry' };
     view.rerender(<ServePatientModal queueEntry={next} closeModal={closeModal} />);
     await act(async () => {
@@ -261,8 +218,8 @@ describe('ServePatientModal', () => {
     });
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(closeModal).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /^atender$/i })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: /^atender$/i }));
+    expect(screen.getByRole('button', startTriage)).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(closeModal).toHaveBeenCalledOnce());
     expect(mockUpdateEmergencyQueueEntry).toHaveBeenLastCalledWith(next.uuid, { statusUuid: inServiceStatusUuid });
   });
@@ -271,7 +228,7 @@ describe('ServePatientModal', () => {
     refresh.mockRejectedValueOnce(new Error('Synthetic internal refresh failure'));
     const closeModal = vi.fn();
     render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await userEvent.click(screen.getByRole('button', { name: /^atender$/i }));
+    await userEvent.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(closeModal).toHaveBeenCalledOnce());
     expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
     expect(mockUpdateEmergencyQueueEntry).toHaveBeenCalledOnce();
@@ -287,7 +244,7 @@ describe('ServePatientModal', () => {
         closeModal={closeModal}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: /^atender$/i }));
+    await userEvent.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(closeModal).toHaveBeenCalledOnce());
     expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
     expect(mockUpdateEmergencyQueueEntry).not.toHaveBeenCalled();
@@ -299,7 +256,7 @@ describe('ServePatientModal', () => {
     >);
     const closeModal = vi.fn();
     render(<ServePatientModal queueEntry={queueEntry} closeModal={closeModal} />);
-    await userEvent.click(screen.getByRole('button', { name: /^atender$/i }));
+    await userEvent.click(screen.getByRole('button', startTriage));
     await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(closeModal).not.toHaveBeenCalled();

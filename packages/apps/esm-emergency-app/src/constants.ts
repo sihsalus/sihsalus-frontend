@@ -2,7 +2,7 @@
  * Non-configurable constants for the Emergency module.
  *
  * All configurable values (UUIDs, priorities, encounter types, etc.) live in
- * config-schema.ts and are accessed via useConfig()/useEmergencyConfig() hooks.
+ * config-schema.ts and are accessed via the useConfig() hook.
  *
  * This file only contains truly static values that must NOT change per deployment.
  */
@@ -21,10 +21,9 @@ export const omrsDateFormat = 'YYYY-MM-DDTHH:mm:ss.SSSZZ';
 /** Modal identifiers — used in showModal() and index.ts registration */
 export const MODALS = {
   SERVE_PATIENT: 'emergency-serve-patient-modal',
-  REMOVE_QUEUE_ENTRY: 'emergency-remove-queue-entry-modal',
-  MOVE_QUEUE_ENTRY: 'emergency-move-queue-entry-modal',
-  TRANSITION_QUEUE_ENTRY: 'emergency-transition-queue-entry-modal',
-  CLEAR_QUEUE_ENTRIES: 'emergency-clear-queue-entries-modal',
+  ASSIGN_PRIORITY: 'emergency-assign-priority-modal',
+  CLOSE_OTHER_VISIT: 'emergency-close-other-visit-modal',
+  REMOVE_QUEUE_ENTRIES: 'emergency-remove-queue-entries-modal',
 } as const;
 
 /** Workspace identifiers — used in launchWorkspace() and index.ts registration */

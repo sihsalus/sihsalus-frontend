@@ -273,7 +273,6 @@
   "patientDoubleBooking": "El paciente ya agendó una cita para esta hora",
   "patientIdentifiers": "Identificadores del paciente",
   "patientName": "Nombre del paciente",
-  "patients": "Pacientes",
   "patientVitalStatusCheckFailed": "No se pudo verificar el estado vital actual del paciente. Intente nuevamente antes de programar la cita.",
   "period": "Periodo",
   "phoneNumber": "Número de teléfono",

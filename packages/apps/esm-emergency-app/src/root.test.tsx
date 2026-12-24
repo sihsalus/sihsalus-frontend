@@ -1,71 +1,53 @@
-/**
- * This is the root test for this page. It simply checks that the page
- * renders. If the components of your page are highly interdependent,
- * (e.g., if the `Root` component had state that communicated
- * information between `Greeter` and `PatientGetter`) then you might
- * want to do most of your testing here. If those components are
- * instead quite independent (as is the case in this example), then
- * it would make more sense to test those components independently.
- *
- * The key thing to remember, always, is: write tests that behave like
- * users. They should *look* for elements by their visual
- * characteristics, *interact* with them, and (mostly) *assert* based
- * on things that would be visually apparent to a user.
- *
- * To learn more about how we do testing, see the following resources:
- *   https://o3-docs.vercel.app/docs/frontend-modules/testing
- *   https://kentcdodds.com/blog/how-to-know-what-to-test
- *   https://kentcdodds.com/blog/testing-implementation-details
- *   https://kentcdodds.com/blog/common-mistakes-with-react-testing-library
- *
- * Kent C. Dodds is the inventor of `@testing-library`:
- *   https://testing-library.com/docs/guiding-principles
- */
-
-import { getDefaultsFromConfigSchema, UserHasAccess, useConfig } from '@openmrs/esm-framework';
+import { launchWorkspace, UserHasAccess, useConfig, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
-import { type Config, configSchema } from './config-schema';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { mockConfig } from '../test-utils/queue-entry';
+import type { Config } from './config-schema';
+import { WORKSPACES } from './constants';
+import EmergencyDashboard from './emergency-dashboard/emergency-dashboard.component';
 import Root from './root.component';
 
 vi.mock('react-router-dom', () => ({
-  BrowserRouter: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  Routes: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  Route: ({ element, children }: { element?: React.ReactNode; children?: React.ReactNode }) => element ?? children,
+  BrowserRouter: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Routes: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Route: ({ element, children }: { element?: ReactNode; children?: ReactNode }) => element ?? children,
 }));
 
-/**
- * This is an idiomatic way of dealing with mocked files. Note that
- * `useConfig` is already mocked; the Jest moduleNameMapper (see the
- * Jest config) has mapped the `@openmrs/esm-framework` import to a
- * mock file. This line just tells TypeScript that the object is, in
- * fact, a mock, and so will have methods like `mockReturnValue`.
- */
-const mockUseConfig = vi.mocked(useConfig<Config>);
+const formsPlace = 'Workspace Container';
 
-it('renders the emergency dashboard', () => {
-  const config: Config = {
-    ...(getDefaultsFromConfigSchema(configSchema) as Config),
-    priorityConfigs: [],
-    concepts: {
-      ...(getDefaultsFromConfigSchema(configSchema) as Config).concepts,
-      emergencyConceptUuid: 'mocked-emergency-concept-uuid',
-      urgencyConceptUuid: 'mocked-urgency-concept-uuid',
-    },
-  };
-  mockUseConfig.mockReturnValue(config);
+beforeEach(() => {
+  vi.mocked(useConfig<Config>).mockReturnValue(mockConfig);
+  vi.mocked(userHasAccess).mockReturnValue(true);
+  vi.mocked(UserHasAccess).mockReset();
+});
 
+it('shows the emergency dashboard, with a place for its forms', () => {
   render(<Root />);
 
   expect(screen.getByText(/emergency services/i)).toBeInTheDocument();
+  expect(screen.getAllByText(formsPlace)).toHaveLength(1);
 });
 
 it('does not show the patients to whoever has no access to the emergency service', () => {
-  mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema) as Config);
   vi.mocked(UserHasAccess).mockImplementation(({ fallback }) => <>{fallback}</>);
-
   render(<Root />);
 
   expect(screen.getByText('Sección no disponible para su usuario')).toBeInTheDocument();
   expect(screen.queryByText(/emergency services/i)).not.toBeInTheDocument();
+});
+
+describe('the dashboard in the home page', () => {
+  it('does not add a place for the forms, because the home page has one and each would draw them', () => {
+    render(<EmergencyDashboard />);
+    expect(screen.getByText(/emergency services/i)).toBeInTheDocument();
+    expect(screen.queryByText(formsPlace)).not.toBeInTheDocument();
+  });
+
+  it('starts the registration of a patient with its only button for it', async () => {
+    const user = userEvent.setup();
+    render(<EmergencyDashboard />);
+    await user.click(screen.getByRole('button', { name: 'Add patient' }));
+    expect(launchWorkspace).toHaveBeenCalledWith(WORKSPACES.EMERGENCY_WORKFLOW, expect.anything());
+  });
 });

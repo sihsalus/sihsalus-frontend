@@ -39,7 +39,6 @@ const queueEntry = {
   status: { uuid: 'status-uuid', display: 'In service' },
   queue: { uuid: 'queue-uuid', display: 'Attention' },
   startedAt: '2026-08-12T14:00:00.000Z',
-  sortWeight: 0,
 };
 
 describe('AttentionFormWorkspace', () => {

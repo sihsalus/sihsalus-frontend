@@ -1,231 +1,331 @@
-import { getDefaultsFromConfigSchema, useConfig, userHasAccess } from '@openmrs/esm-framework';
+import { showModal, useConfig, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Config, configSchema } from '../../config-schema';
+import { mockConfig, mockQueueEntry } from '../../../test-utils/queue-entry';
+import type { Config } from '../../config-schema';
+import { MODALS } from '../../constants';
 import { type EmergencyQueueEntry, useEmergencyQueueEntries } from '../../resources/emergency.resource';
 import EmergencyQueueTable from './emergency-queue-table.component';
 
-vi.mock('../../resources/emergency.resource', () => ({ useEmergencyQueueEntries: vi.fn() }));
-vi.mock('./emergency-queue-columns.resource', () => ({
-  useEmergencyQueueColumns: () => [
-    {
-      key: 'patient',
-      header: 'Patient',
-      CellComponent: ({ queueEntry }: { queueEntry: EmergencyQueueEntry }) => <span>{queueEntry.patient.display}</span>,
-      getFilterableValue: (queueEntry: EmergencyQueueEntry) => queueEntry.patient.display,
-    },
-  ],
+vi.mock('../../resources/emergency.resource', async () => ({
+  ...(await vi.importActual('../../resources/emergency.resource')),
+  useEmergencyQueueEntries: vi.fn(),
 }));
 
-const config = getDefaultsFromConfigSchema(configSchema) as Config;
-const mockUseQueueEntries = vi.mocked(useEmergencyQueueEntries);
+const { concepts } = mockConfig;
+const ana = mockQueueEntry('ANA QUISPE', { minutesInEmergency: 15, priorityUuid: concepts.emergencyConceptUuid });
+const luis = mockQueueEntry('LUIS CANAYO', {
+  minutesInEmergency: 45,
+  priorityComment: 'Dolor abdominal',
+  priorityUuid: concepts.priorityIIIConceptUuid,
+  stage: 'inAttention',
+});
 
-function makeEntry(index: number): EmergencyQueueEntry {
-  return {
-    uuid: `synthetic-entry-${index}`,
-    patient: { uuid: `synthetic-patient-${index}`, display: `Synthetic patient ${index}` },
-    priority: { uuid: config.concepts.emergencyConceptUuid, display: 'Emergency' },
-    status: { uuid: 'waiting', display: 'Waiting' },
-    providerWaitingFor: { uuid: 'synthetic-provider', display: 'Synthetic provider' },
-    queue: { uuid: 'synthetic-queue', display: 'Synthetic queue' },
-    startedAt: new Date(Date.now() - (60 - index) * 60_000).toISOString(),
-    sortWeight: 1,
-  };
+function setPatients(queueEntries?: Array<EmergencyQueueEntry>, error?: Error) {
+  vi.mocked(useEmergencyQueueEntries).mockReturnValue({ error, queueEntries });
 }
 
-function setEntries(entries: EmergencyQueueEntry[], error?: Error) {
-  mockUseQueueEntries.mockReturnValue({
-    queueEntries: entries,
-    isLoading: false,
-    error,
-    isValidating: false,
-  } as ReturnType<typeof useEmergencyQueueEntries>);
-}
+const getNames = () => screen.queryAllByRole('link').map((link) => link.textContent);
+const getFilter = (name: string) => screen.getByRole('combobox', { name });
+const clearFilters = { name: 'Limpiar filtros' };
 
 beforeEach(() => {
-  vi.mocked(useConfig).mockReturnValue(config);
-  vi.mocked(userHasAccess).mockReturnValue(false);
-  setEntries([makeEntry(1), { ...makeEntry(2), status: { uuid: 'in-service', display: 'In service' } }]);
+  vi.mocked(useConfig<Config>).mockReturnValue(mockConfig);
+  vi.mocked(userHasAccess).mockReturnValue(true);
+  setPatients([luis, ana]);
 });
 
-it('shows a loading error without describing a failed request as an empty queue', () => {
-  setEntries([], new Error('Synthetic queue catalog failure'));
-  render(<EmergencyQueueTable />);
+describe('EmergencyQueueTable', () => {
+  it('shows where each patient is and what comes next', () => {
+    render(<EmergencyQueueTable />);
 
-  expect(screen.getByText('Error State')).toBeInTheDocument();
-  expect(screen.queryByText('No patients to display')).not.toBeInTheDocument();
-  expect(screen.queryByRole('table')).not.toBeInTheDocument();
-});
-
-it('finds a patient when a pasted search has surrounding whitespace', async () => {
-  const user = userEvent.setup();
-  render(<EmergencyQueueTable />);
-
-  await user.type(screen.getByRole('searchbox'), '  synthetic PATIENT 1  ');
-
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.queryByText('Synthetic patient 2')).not.toBeInTheDocument();
-});
-
-it('finds a patient by the words of the name in another order', async () => {
-  const user = userEvent.setup();
-  render(<EmergencyQueueTable />);
-
-  await user.type(screen.getByRole('searchbox'), '2 patient');
-
-  expect(screen.getByText('Synthetic patient 2')).toBeInTheDocument();
-  expect(screen.queryByText('Synthetic patient 1')).not.toBeInTheDocument();
-});
-
-it.each([
-  ['Status', 'Waiting'],
-  ['Priority', 'Emergency'],
-  ['Provider', 'Synthetic provider'],
-  ['Identification', 'Confirmado'],
-  ['Tiempo en emergencia', 'De 20 min a 2 h'],
-])('clears the selected value shown by %s', async (filterLabel, option) => {
-  const user = userEvent.setup();
-  render(<EmergencyQueueTable />);
-  const dropdown = screen.getByRole('combobox', { name: filterLabel });
-
-  await user.click(dropdown);
-  await user.click(screen.getByRole('option', { name: option }));
-  await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
-
-  expect(dropdown).toHaveTextContent('All');
-  expect(dropdown).not.toHaveTextContent(option);
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.getByText('Synthetic patient 2')).toBeInTheDocument();
-});
-
-describe('time in emergency', () => {
-  /** Somebody who has just been moved between queues, after arriving some minutes ago. */
-  const makeMovedEntry = (index: number, minutesSinceArrival: number): EmergencyQueueEntry => ({
-    ...makeEntry(index),
-    startedAt: new Date().toISOString(),
-    visit: {
-      uuid: `synthetic-visit-${index}`,
-      display: 'Emergency',
-      visitType: { uuid: config.emergencyVisitTypeUuid },
-      startDatetime: new Date(Date.now() - minutesSinceArrival * 60_000).toISOString(),
-    },
+    const table = screen.getByRole('table', { name: 'Pacientes' });
+    const anaRow = within(table).getByRole('row', { name: /ANA QUISPE/ });
+    expect(within(anaRow).getByText('Emergencia')).toBeInTheDocument();
+    expect(within(anaRow).getByText('Espera triaje')).toBeInTheDocument();
+    expect(within(anaRow).getByRole('button', { name: 'Iniciar triaje' })).toBeInTheDocument();
+    const luisRow = within(table).getByRole('row', { name: /LUIS CANAYO/ });
+    expect(within(luisRow).getByText('Prioridad III')).toBeInTheDocument();
+    expect(within(luisRow).getByText('En atención')).toBeInTheDocument();
+    expect(within(luisRow).getByRole('button', { name: 'Registrar atención' })).toBeInTheDocument();
   });
 
-  it('puts first, within a priority, whoever arrived first', () => {
-    setEntries([
-      makeMovedEntry(1, 15),
-      { ...makeMovedEntry(2, 300), priority: { uuid: config.concepts.urgencyConceptUuid, display: 'Urgency' } },
-      makeMovedEntry(3, 45),
+  it('puts the most urgent first and, with the same priority, whoever arrived first', () => {
+    setPatients([
+      mockQueueEntry('FOURTH', {
+        minutesInEmergency: 300,
+        priorityUuid: concepts.priorityIVConceptUuid,
+        stage: 'waitingAttention',
+      }),
+      mockQueueEntry('THIRD', { minutesInEmergency: 5 }),
+      mockQueueEntry('SECOND', {
+        minutesInEmergency: 9,
+        priorityUuid: concepts.priorityIIConceptUuid,
+        stage: 'waitingAttention',
+      }),
+      mockQueueEntry('FIRST', { minutesInEmergency: 1, priorityUuid: concepts.emergencyConceptUuid }),
     ]);
     render(<EmergencyQueueTable />);
 
-    expect(screen.getAllByText(/^Synthetic patient/).map((name) => name.textContent)).toEqual([
-      'Synthetic patient 3',
-      'Synthetic patient 1',
-      'Synthetic patient 2',
-    ]);
+    expect(getNames()).toEqual(['FIRST', 'SECOND', 'THIRD', 'FOURTH']);
   });
 
-  it('filters by the time since the arrival', async () => {
+  it('includes whoever is in the general queue of the service', () => {
+    setPatients([mockQueueEntry('ANA QUISPE', { queue: { uuid: 'general-queue', display: 'Cola de Emergencia' } })]);
+    render(<EmergencyQueueTable />);
+
+    expect(screen.getByRole('tab', { name: 'Triaje (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Iniciar triaje' })).toBeInTheDocument();
+  });
+
+  it('separates the patients of triage and the ones of the attention', async () => {
     const user = userEvent.setup();
-    setEntries([makeMovedEntry(1, 15), makeMovedEntry(2, 300)]);
     render(<EmergencyQueueTable />);
+    expect(screen.getByRole('tab', { name: 'Todos (2)' })).toHaveAttribute('aria-selected', 'true');
 
-    await user.click(screen.getByRole('combobox', { name: 'Tiempo en emergencia' }));
-    await user.click(screen.getByRole('option', { name: 'De 10 a 20 min' }));
+    await user.click(screen.getByRole('tab', { name: 'Triaje (1)' }));
+    expect(getNames()).toEqual(['ANA QUISPE']);
 
-    expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-    expect(screen.queryByText('Synthetic patient 2')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Atención (1)' }));
+    expect(getNames()).toEqual(['LUIS CANAYO']);
+  });
+
+  it('says that nobody is in emergency, or in one of its stages', async () => {
+    const user = userEvent.setup();
+    setPatients([]);
+    render(<EmergencyQueueTable />);
+    expect(screen.getByText('No hay pacientes en emergencia.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Triaje (0)' }));
+    expect(screen.getByText('No hay pacientes en esta etapa.')).toBeInTheDocument();
+  });
+
+  it('reads only what the filters of Colas de servicio ask for', () => {
+    const filters = { locationUuid: 'another-location' };
+    render(<EmergencyQueueTable filters={filters} />);
+    expect(useEmergencyQueueEntries).toHaveBeenCalledWith(filters);
   });
 });
 
-it('clears both search text and dropdown filters', async () => {
-  const user = userEvent.setup();
-  render(<EmergencyQueueTable />);
-  const search = screen.getByRole('searchbox');
+describe('reading the list', () => {
+  it('shows a failure as such, not as an empty service', () => {
+    setPatients(undefined, new Error('synthetic failure'));
+    render(<EmergencyQueueTable />);
 
-  await user.click(screen.getByRole('combobox', { name: 'Status' }));
-  await user.click(screen.getByRole('option', { name: 'In service' }));
-  await user.type(search, 'Synthetic patient 1');
-  expect(screen.getByText('No patients to display')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByText('Error State')).toBeInTheDocument();
+    expect(screen.queryByText('No hay pacientes en emergencia.')).not.toBeInTheDocument();
+  });
 
-  expect(search).toHaveValue('');
-  expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('All');
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.getByText('Synthetic patient 2')).toBeInTheDocument();
+  it('keeps the patients when a later reading fails, and warns that they may be out of date', () => {
+    setPatients([ana], new Error('synthetic failure'));
+    render(<EmergencyQueueTable />);
+
+    expect(getNames()).toEqual(['ANA QUISPE']);
+    expect(screen.getByText('No se pudo actualizar la lista. Puede estar desactualizada.')).toBeInTheDocument();
+  });
+
+  it('does not say that nobody is in emergency before reading it', () => {
+    setPatients(undefined);
+    render(<EmergencyQueueTable />);
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('No hay pacientes en emergencia.')).not.toBeInTheDocument();
+  });
 });
 
-it('keeps an active provider filter visible when refreshed entries no longer have that provider', async () => {
-  const user = userEvent.setup();
-  const { rerender } = render(<EmergencyQueueTable />);
-  await user.click(screen.getByRole('combobox', { name: 'Provider' }));
-  await user.click(screen.getByRole('option', { name: 'Synthetic provider' }));
+describe('search and filters', () => {
+  it.each([
+    ['the words of the name in another order', '  quispe ANA '],
+    ['the HC number', '100046W'],
+    ['the reason for the visit', 'dificultad'],
+  ])('finds a patient by %s', async (_data, text) => {
+    const user = userEvent.setup();
+    setPatients([
+      luis,
+      mockQueueEntry('ANA QUISPE', {
+        patient: {
+          uuid: 'ana',
+          display: '100046W - ANA QUISPE',
+          person: { uuid: 'ana', display: 'ANA QUISPE', gender: 'F', age: 30, birthdate: '1996-01-01' },
+          identifiers: [
+            {
+              uuid: 'hc',
+              display: '100046W',
+              identifier: '100046W',
+              identifierType: { uuid: 'hc-type', display: 'N° Historia Clínica' },
+            },
+          ],
+        },
+        priorityComment: 'Dificultad respiratoria',
+      }),
+    ]);
+    render(<EmergencyQueueTable />);
 
-  setEntries([{ ...makeEntry(1), providerWaitingFor: null }]);
-  rerender(<EmergencyQueueTable />);
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar en esta lista' }), text);
 
-  expect(screen.getByRole('combobox', { name: 'Provider' })).toHaveTextContent('Synthetic provider');
-  expect(screen.getByText('No patients to display')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
+    expect(getNames()).toEqual(['ANA QUISPE']);
+  });
+
+  it('does not find patients by something that the list does not show', async () => {
+    const user = userEvent.setup();
+    render(<EmergencyQueueTable />);
+
+    // It is the identification status of everybody, which is only shown when something is missing.
+    await user.type(screen.getByRole('searchbox'), 'confirmado');
+
+    expect(getNames()).toEqual([]);
+    expect(screen.getByText('Ningún paciente coincide con la búsqueda o los filtros.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Estado', 'Espera triaje'],
+    ['Prioridad', 'Emergencia'],
+    ['Tiempo en emergencia', 'De 10 a 20 min'],
+  ])('filters by %s, and shows everybody again', async (name, option) => {
+    const user = userEvent.setup();
+    render(<EmergencyQueueTable />);
+    expect(screen.queryByRole('button', clearFilters)).not.toBeInTheDocument();
+
+    await user.selectOptions(getFilter(name), option);
+    expect(getNames()).toEqual(['ANA QUISPE']);
+
+    await user.click(screen.getByRole('button', clearFilters));
+    expect(getFilter(name)).toHaveValue('');
+    expect(getNames()).toEqual(['ANA QUISPE', 'LUIS CANAYO']);
+    // The button is not there any more.
+    expect(screen.getByRole('heading', { name: 'Pacientes' })).toHaveFocus();
+  });
+
+  it('filters by whoever is not identified yet', async () => {
+    const user = userEvent.setup();
+    const attributeType = { display: 'Estado de Identificación en Admisión' };
+    const { pendingUuid } = mockConfig.patientRegistration.identificationStatusConcepts;
+    const person = { uuid: 'unknown', display: 'DESCONOCIDO (100045V)', gender: 'U', age: null, birthdate: null };
+    setPatients([
+      ana,
+      mockQueueEntry('DESCONOCIDO', {
+        patient: {
+          uuid: 'unknown',
+          display: person.display,
+          person: { ...person, attributes: [{ attributeType, value: { uuid: pendingUuid } }] },
+        },
+      }),
+    ]);
+    render(<EmergencyQueueTable />);
+
+    await user.selectOptions(getFilter('Identificación'), 'Pendiente');
+
+    expect(getNames()).toEqual(['DESCONOCIDO (100045V)']);
+  });
+
+  it('clears the search and the filters together', async () => {
+    const user = userEvent.setup();
+    render(<EmergencyQueueTable />);
+    await user.selectOptions(getFilter('Estado'), 'En atención');
+    await user.type(screen.getByRole('searchbox'), 'ana');
+    expect(getNames()).toEqual([]);
+
+    await user.click(screen.getByRole('button', clearFilters));
+
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(getNames()).toEqual(['ANA QUISPE', 'LUIS CANAYO']);
+  });
+
+  it('forgets a state that the chosen stage does not have', async () => {
+    const user = userEvent.setup();
+    render(<EmergencyQueueTable />);
+    await user.selectOptions(getFilter('Estado'), 'Espera triaje');
+
+    await user.click(screen.getByRole('tab', { name: 'Atención (1)' }));
+
+    expect(getFilter('Estado')).toHaveValue('');
+    expect(getNames()).toEqual(['LUIS CANAYO']);
+  });
+
+  it('offers the health professionals only when somebody has one, and keeps the chosen one', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<EmergencyQueueTable />);
+    expect(screen.queryByRole('combobox', { name: 'Personal de salud' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Personal de salud' })).not.toBeInTheDocument();
+
+    setPatients([ana, { ...luis, providerWaitingFor: { uuid: 'provider', display: 'ROSA HUAMANI' } }]);
+    rerender(<EmergencyQueueTable />);
+    await user.selectOptions(getFilter('Personal de salud'), 'ROSA HUAMANI');
+    expect(getNames()).toEqual(['LUIS CANAYO']);
+
+    // Otherwise the list would stay empty without a visible reason.
+    setPatients([ana, luis]);
+    rerender(<EmergencyQueueTable />);
+    expect(getFilter('Personal de salud')).toHaveValue('ROSA HUAMANI');
+    expect(getNames()).toEqual([]);
+  });
 });
 
-it('returns to page one when search text keeps the same number of pages', async () => {
-  const user = userEvent.setup();
-  setEntries(Array.from({ length: 20 }, (_, index) => makeEntry(index + 1)));
-  render(<EmergencyQueueTable />);
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
+describe('pages', () => {
+  const nextPage = { name: 'Next page' };
+  const getPatients = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      mockQueueEntry(`PATIENT ${index + 1}`, { minutesInEmergency: 100 - index }),
+    );
 
-  await user.type(screen.getByRole('searchbox'), 'Synthetic patient 1');
+  it('goes back to the first page when the search changes', async () => {
+    const user = userEvent.setup();
+    setPatients(getPatients(25));
+    render(<EmergencyQueueTable />);
+    await user.click(screen.getByRole('button', nextPage));
+    expect(getNames()).toHaveLength(5);
 
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.queryByText('Synthetic patient 19')).not.toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'p');
+
+    expect(getNames()[0]).toBe('PATIENT 1');
+  });
+
+  it('stays in the page when somebody else arrives', async () => {
+    const user = userEvent.setup();
+    setPatients(getPatients(25));
+    const { rerender } = render(<EmergencyQueueTable />);
+    await user.click(screen.getByRole('button', nextPage));
+
+    setPatients(getPatients(26));
+    rerender(<EmergencyQueueTable />);
+
+    expect(getNames()).toHaveLength(6);
+  });
+
+  it('shows the last page that is left when the patients of the current one leave', async () => {
+    const user = userEvent.setup();
+    setPatients(getPatients(21));
+    const { rerender } = render(<EmergencyQueueTable />);
+    await user.click(screen.getByRole('button', nextPage));
+    expect(getNames()).toEqual(['PATIENT 21']);
+
+    setPatients(getPatients(20));
+    rerender(<EmergencyQueueTable />);
+
+    expect(getNames()).toHaveLength(20);
+  });
 });
 
-it('returns to page one when filtering keeps the same number of pages', async () => {
-  const user = userEvent.setup();
-  setEntries(
-    Array.from({ length: 20 }, (_, index) => ({
-      ...makeEntry(index + 1),
-      status: { uuid: index < 11 ? 'waiting' : 'in-service', display: index < 11 ? 'Waiting' : 'In service' },
-    })),
-  );
-  render(<EmergencyQueueTable />);
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
-  expect(screen.getByText('Synthetic patient 11')).toBeInTheDocument();
+describe('removing several patients', () => {
+  it('asks about the ones who match the filters, and only them', async () => {
+    const user = userEvent.setup();
+    const rosa = mockQueueEntry('ROSA HUAMANI', { minutesInEmergency: 12 });
+    setPatients([ana, luis, rosa]);
+    render(<EmergencyQueueTable />);
 
-  await user.click(screen.getByRole('combobox', { name: 'Status' }));
-  await user.click(screen.getByRole('option', { name: 'Waiting' }));
+    await user.click(screen.getByRole('tab', { name: 'Triaje (2)' }));
+    await user.click(screen.getByRole('button', { name: 'Retirar de la cola a estos 2 pacientes' }));
 
-  expect(screen.getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.queryByText('Synthetic patient 11')).not.toBeInTheDocument();
-});
+    expect(showModal).toHaveBeenCalledWith(
+      MODALS.REMOVE_QUEUE_ENTRIES,
+      expect.objectContaining({ queueEntries: [ana, rosa] }),
+    );
+  });
 
-it('preserves a valid page when refreshed queue data adds another page', async () => {
-  const user = userEvent.setup();
-  const entries = Array.from({ length: 20 }, (_, index) => makeEntry(index + 1));
-  setEntries(entries);
-  const { rerender } = render(<EmergencyQueueTable />);
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
-
-  setEntries([...entries, makeEntry(21)]);
-  rerender(<EmergencyQueueTable />);
-
-  expect(screen.getByText('Synthetic patient 11')).toBeInTheDocument();
-  expect(screen.queryByText('Synthetic patient 1')).not.toBeInTheDocument();
-});
-
-it('recovers to a valid page when refreshed queue data removes the last page', async () => {
-  const user = userEvent.setup();
-  const entries = Array.from({ length: 11 }, (_, index) => makeEntry(index + 1));
-  setEntries(entries);
-  const { rerender } = render(<EmergencyQueueTable />);
-  await user.click(screen.getByRole('button', { name: 'Next page' }));
-
-  setEntries(entries.slice(0, 10));
-  rerender(<EmergencyQueueTable />);
-
-  expect(within(screen.getByRole('table')).getByText('Synthetic patient 1')).toBeInTheDocument();
-  expect(screen.queryByText('No patients to display')).not.toBeInTheDocument();
+  it('is not for whoever can only consult', () => {
+    vi.mocked(userHasAccess).mockReturnValue(false);
+    render(<EmergencyQueueTable />);
+    expect(getNames()).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /Retirar de la cola/ })).not.toBeInTheDocument();
+  });
 });

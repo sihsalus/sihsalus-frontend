@@ -43,39 +43,49 @@ Al registrar:
 
 La tabla de emergencia debe permitir ubicar al paciente por HCE/código temporal, responsable, estado de identificación, condición de comunicación, servicio, ubicación y estado de cola. No debe depender del DNI como identificador principal.
 
-## Búsqueda y filtros de la cola
+## Lista de pacientes
 
-La búsqueda y los filtros se aplican conjuntamente a las entradas cargadas.
-La búsqueda ignora mayúsculas y espacios al inicio o al final. `Limpiar filtros`
-restablece tanto el texto buscado como las selecciones visibles. Si una
-actualización deja sin coincidencias un filtro activo, su selección permanece
-visible y puede limpiarse.
+La página muestra a todos los pacientes que están en la UPSS de emergencia, en cualquiera de sus colas,
+incluida la general que ofrece Colas de servicio. Lee todas las páginas que entrega el servidor. No
+sigue los filtros elegidos en Colas de servicio; solo los siguen las mismas piezas cuando se muestran
+dentro de esa página.
 
-Cambiar la búsqueda, un filtro o el tamaño de página vuelve a la primera página.
-La actualización de datos conserva la página actual mientras siga existiendo;
-si desaparece, muestra la última página disponible. Estos controles afectan la
-vista, sin modificar la prioridad clínica ni guardar cambios en las entradas.
+- **Etapas.** Triaje reúne a quien aún no tiene prioridad de I a IV y Atención a quien ya está en su
+  cola. `src/utils/stage.ts` decide la etapa por la cola y su estado.
+- **Orden.** Primero lo más urgente y, con la misma prioridad, quien llegó antes. Antes del triaje, quien
+  ingresó como Emergencia cuenta como Prioridad I y los demás como Prioridad II.
+- **Tiempos.** Se cuentan desde la llegada, no desde el último cambio de cola. El resumen, el aviso y la
+  tabla señalan a quien pasó el límite de su prioridad.
+- **Errores.** Si la lista no se puede leer, se muestra el error y no una lista vacía. Si falla una
+  actualización posterior, quedan los últimos datos con un aviso de que pueden estar desactualizados.
 
-La búsqueda y los filtros ocupan filas independientes de la tabla y se adaptan
-al ancho disponible. La primera columna reúne nombre, edad, sexo, HC y documento, y avisa si falta
-identificar al paciente o si no puede comunicarse; el buscador encuentra por todos esos datos. En pantallas
-estrechas, la tabla permite desplazamiento horizontal por teclado sin ocultar columnas clínicas; desde
-tableta, el botón del siguiente paso queda fijo a la derecha. El registro rápido adapta
-sus campos al ancho del panel lateral; las acciones para registrar pacientes
-identificados o sin identificación usan los botones estándar de Carbon.
+La página `/emergency` incluye su propio `WorkspaceContainer`. En `/home/emergency` los formularios se
+abren en el de la página de inicio: montar otro los dibuja dos veces.
 
-Cuando se solicita una cola concreta, primero se valida contra el catálogo de
-colas de la ubicación. Un fallo de ese catálogo se muestra como error de carga,
-incluidos los errores de sesión o permisos; no se presenta como una cola vacía
-ni se consulta otra cola como alternativa. La revalidación permite recuperar la
-cola solicitada cuando vuelve a estar disponible el catálogo. La consulta sin
-una cola concreta conserva su comportamiento independiente del catálogo.
+## Búsqueda y filtros de la lista
+
+La búsqueda y los filtros se aplican juntos. La búsqueda mira solo textos que se leen en la tabla: nombre,
+HC, documento, problema de comunicación, motivo de consulta, responsable y personal de salud. Ignora
+tildes, mayúsculas y el orden de las palabras. Lo demás tiene su propio filtro. `Limpiar filtros` borra
+el texto y las selecciones, y solo aparece cuando hay algo que limpiar. Si una actualización deja sin
+coincidencias un filtro activo, su selección permanece visible.
+
+Cambiar la búsqueda, un filtro, la etapa o el tamaño de página vuelve a la primera página. La
+actualización de datos conserva la página actual mientras siga existiendo; si desaparece, muestra la
+última disponible. Estos controles no modifican la prioridad ni las entradas. `Retirar de la cola a
+estos pacientes` actúa sobre los que coinciden con la búsqueda y los filtros, después de confirmar.
+
+La primera columna reúne nombre, edad, sexo, HC y documento, y avisa si falta identificar al paciente o si
+no puede comunicarse. En pantallas estrechas, la tabla permite desplazamiento horizontal por teclado sin
+ocultar columnas clínicas; desde tableta, el botón del siguiente paso queda fijo a la derecha. El registro
+rápido adapta sus campos al ancho del panel lateral; las acciones para registrar pacientes identificados o
+sin identificación usan los botones estándar de Carbon.
 
 Las regresiones locales están en
 `src/emergency-dashboard/emergency-queue-table/emergency-queue-table.component.test.tsx`
 y `src/resources/emergency-queue-loading.test.tsx`.
 La aceptación del flujo requiere un smoke con datos sintéticos en DEV/QLTY:
-combinar filtros, limpiar selecciones y comprobar la paginación mientras cambia
+combinar filtros, limpiar selecciones y comprobar la lista mientras cambia
 la cola. Las pruebas locales no sustituyen esa validación del backend desplegado.
 
 ## Integraciones

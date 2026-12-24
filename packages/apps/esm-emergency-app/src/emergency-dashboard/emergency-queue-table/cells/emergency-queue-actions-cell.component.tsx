@@ -1,9 +1,10 @@
 /**
  * What can be done with a patient of the queue. The button is the next step:
  *
- * - Waiting -> "Atender"
- * - In triage, without vital signs -> "Triaje"
- * - In triage, with vital signs -> "Asignar prioridad", which sends the patient to the attention
+ * - Waiting for triage -> "Iniciar triaje"
+ * - In triage, without vital signs -> "Registrar triaje"
+ * - With vital signs and no priority yet -> "Asignar prioridad", which sends the patient to the attention
+ * - Waiting for the attention -> "Atender"
  * - In attention -> "Registrar atención"
  *
  * The menu has the rest.
@@ -28,7 +29,8 @@ import { type Config } from '../../../config-schema';
 import { emergencyEditPrivilege, MODALS, WORKSPACES } from '../../../constants';
 import { useTriageForm } from '../../../emergency-workflow/hooks/useTriageForm';
 import { updateEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../../../resources/emergency.resource';
-import { showQueueEntryModal } from '../../../utils/queue-entry-modal';
+import { showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
+import { getStage, isBeforeAttention } from '../../../utils/stage';
 import { hasTriageRecord } from '../../../utils/triage';
 import styles from './emergency-queue-actions-cell.scss';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
@@ -41,8 +43,8 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const openTriageForm = useTriageForm(queueEntry);
 
-  const isWaiting = queueEntry.status?.uuid === config.queueStatuses.waitingUuid;
-  const isInTriageQueue = queueEntry.queue?.uuid === config.emergencyTriageQueueUuid;
+  const stage = getStage(queueEntry, config);
+  const needsTriage = isBeforeAttention(queueEntry, config);
   const hasTriage = hasTriageRecord(queueEntry, config);
   const patientName = queueEntry.patient.person?.display || queueEntry.patient.display;
   const menuLabelId = useId();
@@ -54,19 +56,22 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
   const openAttentionForm = () => launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
   const openPriorityModal = () => showQueueEntryModal(MODALS.ASSIGN_PRIORITY, queueEntry);
 
+  const openServeModal = () => showQueueEntryModal(MODALS.SERVE_PATIENT, queueEntry);
+
   const getNextStep = (): { label: string; onClick: () => void } => {
-    if (isInTriageQueue && hasTriage) {
+    if (needsTriage && hasTriage) {
       return { label: t('assignPriority', 'Asignar prioridad'), onClick: openPriorityModal };
     }
-    if (isWaiting) {
-      return {
-        label: t('serve', 'Atender'),
-        onClick: () => showQueueEntryModal(MODALS.SERVE_PATIENT, queueEntry),
-      };
+    switch (stage) {
+      case 'waitingTriage':
+        return { label: t('startTriage', 'Iniciar triaje'), onClick: openServeModal };
+      case 'inTriage':
+        return { label: t('recordTriage', 'Registrar triaje'), onClick: openTriageForm };
+      case 'waitingAttention':
+        return { label: t('serve', 'Atender'), onClick: openServeModal };
+      case 'inAttention':
+        return { label: t('recordAttention', 'Registrar atención'), onClick: openAttentionForm };
     }
-    return isInTriageQueue
-      ? { label: t('triage', 'Triaje'), onClick: openTriageForm }
-      : { label: t('recordAttention', 'Registrar atención'), onClick: openAttentionForm };
   };
   const nextStep = getNextStep();
 
@@ -113,19 +118,19 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
         iconDescription={t('moreActions', 'Más acciones')}
         size={size}
       >
-        {canEdit && isInTriageQueue && !hasTriage && (
+        {canEdit && needsTriage && !hasTriage && (
           <OverflowMenuItem itemText={t('assignPriority', 'Asignar prioridad')} onClick={openPriorityModal} />
         )}
-        {canEdit && isInTriageQueue && hasTriage && (
+        {canEdit && needsTriage && hasTriage && (
           <OverflowMenuItem itemText={t('recordVitalSigns', 'Registrar signos vitales')} onClick={openTriageForm} />
         )}
-        {canEdit && !isInTriageQueue && !hasTriage && (
+        {canEdit && !needsTriage && !hasTriage && (
           <OverflowMenuItem itemText={t('completeTriage', 'Completar triaje')} onClick={openTriageForm} />
         )}
-        {canEdit && !isInTriageQueue && (
+        {canEdit && !needsTriage && (
           <OverflowMenuItem itemText={t('changePriority', 'Cambiar prioridad')} onClick={openPriorityModal} />
         )}
-        {canEdit && !isWaiting && (
+        {canEdit && (stage === 'inTriage' || stage === 'inAttention') && (
           <OverflowMenuItem itemText={t('returnToWaiting', 'Devolver a espera')} onClick={returnToWaiting} />
         )}
         <OverflowMenuItem
@@ -140,7 +145,7 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
             hasDivider
             isDelete
             itemText={t('removeFromQueue', 'Retirar de la cola')}
-            onClick={() => showQueueEntryModal(MODALS.REMOVE_QUEUE_ENTRY, queueEntry)}
+            onClick={() => showRemovalModal([queueEntry])}
           />
         )}
       </OverflowMenu>

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { PatientSummary } from '../components/patient-summary.component';
 import { PriorityTag } from '../components/priority-tag.component';
 import { type Config } from '../config-schema';
+import { usePriorityDisplay } from '../hooks/usePriorityDisplay';
 import {
   closeVisit,
   type EmergencyQueueEntry,
@@ -45,6 +46,7 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
 }) => {
   const { t } = useTranslation();
   const config = useConfig<Config>();
+  const getPriorityDisplay = usePriorityDisplay();
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionAttempt, setSubmissionAttempt] = useState<AttentionSubmissionAttempt | null>(null);
@@ -160,7 +162,7 @@ const AttentionFormWorkspace: React.FC<AttentionFormWorkspaceProps> = ({
       <div className={styles.container}>
         <div className={styles.patientHeader}>
           <PatientSummary patient={queueEntry.patient} />
-          <PriorityTag fallbackLabel={queueEntry.priority?.display} priorityUuid={queueEntry.priority?.uuid} />
+          <PriorityTag {...getPriorityDisplay(queueEntry)} />
         </div>
 
         <Stack gap={5}>

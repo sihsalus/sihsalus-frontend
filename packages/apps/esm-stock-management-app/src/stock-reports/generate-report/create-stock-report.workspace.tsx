@@ -176,7 +176,7 @@ const CreateReport: React.FC<CreateReportProps> = ({ model, closeWorkspace }) =>
         name: t('allCategories', 'All categories'),
         uuid: '',
       } as unknown as Concept,
-      ...((items && items?.answers?.length > 0 ? items?.answers : items?.setMembers) ?? []),
+      ...(items?.answers ?? []),
     ];
   }, [items, t]);
   const {

@@ -15,6 +15,7 @@ export const StockNotice: React.FC<{ kind?: 'error' | 'warning'; subtitle?: stri
     hideCloseButton
     kind={kind}
     lowContrast
+    role={kind === 'error' ? 'alert' : 'status'}
     subtitle={subtitle}
     title={title}
   />

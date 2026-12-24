@@ -2,13 +2,14 @@ import { Button, Form, InlineLoading, ModalBody, ModalFooter, ModalHeader, TextA
 import { getCoreTranslation, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { extractErrorMessagesFromResponse } from '../../constants';
 import { type StopOperationActionType } from '../../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationStatus } from '../../core/api/types/stockOperation/StockOperationStatus';
+import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { handleMutate } from '../../utils';
 import { getOperationActionName, getOperationPlaces, type OperationAction } from '../stock-operation.utils';
+import { describeRefusal } from '../stock-operation-refusal';
 import { executeStockOperationAction } from '../stock-operations.resource';
 import styles from './stock-operations.modal.scss';
 
@@ -37,6 +38,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
   const [reason, setReason] = useState('');
   const [isReasonMissing, setIsReasonMissing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [refusal, setRefusal] = useState('');
   const actionName = getOperationActionName(t, action);
   const requiresReason = actionsWithReason.includes(action);
 
@@ -49,6 +51,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
     }
 
     setIsSaving(true);
+    setRefusal('');
     try {
       await executeStockOperationAction({ name: action, reason: reason.trim(), uuid: operation.uuid });
       showSnackbar({
@@ -61,12 +64,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
       handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
       closeModal();
     } catch (error) {
-      const serverMessages = extractErrorMessagesFromResponse(error);
-      showSnackbar({
-        kind: 'error',
-        subtitle: serverMessages.join(', ').replace(/[[\]]/g, ''),
-        title: t('operationNotUpdated', 'The operation could not be updated'),
-      });
+      setRefusal(describeRefusal(t, error));
       setIsSaving(false);
     }
   };
@@ -81,6 +79,13 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
         })}
       />
       <ModalBody>
+        {refusal ? (
+          <StockNotice
+            kind="error"
+            subtitle={refusal}
+            title={t('operationNotUpdated', 'The operation could not be updated')}
+          />
+        ) : null}
         <p>
           {[translateStockOperationType(t, operation.operationTypeName), getOperationPlaces(t, operation)]
             .filter(Boolean)

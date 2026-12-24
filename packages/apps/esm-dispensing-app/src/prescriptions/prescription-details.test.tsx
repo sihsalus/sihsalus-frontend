@@ -63,7 +63,7 @@ describe('PrescriptionDetails', () => {
       render(<PrescriptionDetails encounterUuid={mockEncounterUuid} patientUuid={mockPatientUuid} />);
 
       // While loading allergies, should not show allergy details or no allergies message
-      expect(screen.queryByText(/no allergy details found/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/no allergies recorded/i)).not.toBeInTheDocument();
     });
 
     it('shows error message when fetching allergies fails', () => {
@@ -107,7 +107,7 @@ describe('PrescriptionDetails', () => {
 
       render(<PrescriptionDetails encounterUuid={mockEncounterUuid} patientUuid={mockPatientUuid} />);
 
-      expect(screen.getByText(/no allergy details found/i)).toBeInTheDocument();
+      expect(screen.getByText(/no allergies recorded/i)).toBeInTheDocument();
     });
 
     it('displays allergy count and names', () => {

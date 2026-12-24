@@ -105,7 +105,7 @@
   "medicationOrderCreated": "Nueva orden de medicamentos",
   "medicationOrderCreatedMessage": "Se agregó una nueva orden de medicamentos a la bandeja de farmacia.",
   "missedCollections": "Retiros no realizados",
-  "noAllergyDetailsFound": "No se encontraron detalles de alergias",
+  "noAllergyDetailsFound": "No hay alergias registradas. Confirme con el paciente",
   "noHistoryFound": "No se encontró historial",
   "noPrescriptionsFound": "No se encontraron recetas",
   "noPrescriptionsToDisplay": "No hay recetas para mostrar",

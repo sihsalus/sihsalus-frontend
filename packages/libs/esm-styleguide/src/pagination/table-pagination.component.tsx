@@ -18,6 +18,7 @@ export const TablePagination: React.FC<React.ComponentProps<typeof CarbonPaginat
         ? getCoreTranslation('paginationOfOnePage')
         : getCoreTranslation('paginationOfPages', undefined, { count: total })
     }
+    pageSelectLabelText={() => getCoreTranslation('paginationPage')}
     {...props}
   />
 );

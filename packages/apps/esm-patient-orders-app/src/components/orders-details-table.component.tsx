@@ -59,27 +59,27 @@ import {
   type OrderBasketItem,
   type OrderType,
   PatientChartPagination,
+  splitOrderPriority,
   type TestOrderBasketItem,
   useLaunchWorkspaceRequiringVisit,
   useOrderBasket,
   useOrderTypes,
   usePatientOrders,
 } from '@openmrs/esm-patient-common-lib';
+import dayjs from 'dayjs';
 import { capitalize, lowerCase } from 'lodash-es';
 import React, { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReactToPrint } from 'react-to-print';
 import useSWR from 'swr';
-import dayjs from 'dayjs';
 
 import type { ConfigObject } from '../config-schema';
 import { useOrderTypeLabel } from '../hooks/useOrderTypeLabel';
+import { orderBasketPrivileges } from '../order-basket-access';
 import PrintComponent from '../print/print.component';
-import { buildGeneralOrder, buildLabOrder, buildMedicationOrder } from '../utils';
-
+import { buildGeneralOrder, buildLabOrder, buildMedicationOrder, getPriorityConfig } from '../utils';
 import GeneralOrderTable from './general-order-table.component';
 import MedicationRecord from './medication-record.component';
-import { orderBasketPrivileges } from '../order-basket-access';
 import styles from './order-details-table.scss';
 import TestOrder from './test-order.component';
 
@@ -540,10 +540,10 @@ const OrderDetailsTable: React.FC<OrderDetailsProps> = ({ patientUuid, showAddBu
   const tableRows = useMemo(
     () =>
       filteredOrders.map((order) => {
-        const priorityMatch = order.instructions?.match(/\|\|priorityUuid:([a-fA-F0-9-]+)\|\|/);
-        const parsedUrgency = priorityMatch ? priorityMatch[1] : order.urgency;
-        const selectedPriority = priorityConfigs?.find((p) => p.conceptUuid === parsedUrgency);
-        const priorityLabel = selectedPriority?.label ?? t(order.urgency, capitalize(order.urgency.replace('_', ' ')));
+        const parsedUrgency = splitOrderPriority(order.instructions).priorityUuid ?? order.urgency;
+        const priorityLabel =
+          getPriorityConfig(priorityConfigs, parsedUrgency)?.label ??
+          t(order.urgency, capitalize(order.urgency.replace('_', ' ')));
 
         return {
           id: order.uuid,

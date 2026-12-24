@@ -12,4 +12,13 @@ describe('patient orders configuration defaults', () => {
       formWorkspaceName: 'request-interconsulta-workspace',
     });
   });
+
+  it('offers the imaging catalog and asks for the presumptive diagnosis in the request', () => {
+    const imagingOrder = configSchema.orderTypes._default.find(
+      (orderType) => orderType.orderTypeUuid === 'f9c5d0b8-8b5a-11e5-8e9b-12345678a01a',
+    );
+
+    expect(imagingOrder).toMatchObject({ requireDiagnosis: true });
+    expect(imagingOrder.orderableConceptSets).toHaveLength(5);
+  });
 });

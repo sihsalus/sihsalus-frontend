@@ -1,135 +1,69 @@
-/**
- * Priority Selector Component
- *
- * Allows users to select an emergency priority level for a patient.
- * Displays the 4 priority levels according to Peruvian technical standards.
- */
-
-import { InlineNotification, RadioButton, RadioButtonGroup } from '@carbon/react';
-import { Warning } from '@carbon/react/icons';
+import { RadioButton, RadioButtonGroup } from '@carbon/react';
+import { useConfig } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePriorityConfig } from '../../hooks/usePriorityConfig';
+import { PriorityTag } from '../../components/priority-tag.component';
+import type { Config } from '../../config-schema';
+import { getPriorityConfigByLevel } from '../../utils/priority-helpers';
+import { formatMinutes } from '../../utils/waiting-time';
+import { type TriagePriority, triagePriorities } from '../utils';
 import styles from './priority-selector.component.scss';
 
 interface PrioritySelectorProps {
-  selectedPriorityUuid?: string;
-  onChange: (priorityUuid: string) => void;
-  disabled?: boolean;
+  invalid?: boolean;
+  onChange: (priority: TriagePriority) => void;
+  value: TriagePriority | null;
 }
 
-const PrioritySelector: React.FC<PrioritySelectorProps> = ({ selectedPriorityUuid, onChange, disabled = false }) => {
+/** The four priorities of the Peruvian standard, with what they mean and how long the patient can wait. */
+const PrioritySelector: React.FC<PrioritySelectorProps> = ({ invalid, onChange, value }) => {
   const { t } = useTranslation();
-  const { getAllPriorities, getPriorityByUuid } = usePriorityConfig();
-  const priorities = getAllPriorities();
-
-  const getPriorityDescription = (code: string) => {
-    switch (code) {
-      case 'PRIORITY_I':
-        return t(
-          'priorityIDescription',
-          'Paciente cuya condición clínica puede poner en riesgo inminente su vida, función vital u órgano.',
-        );
-      case 'PRIORITY_II':
-        return t(
-          'priorityIIDescription',
-          'Paciente con riesgo de complicación o descompensación de la enfermedad o lesión actual.',
-        );
-      case 'PRIORITY_III':
-        return t(
-          'priorityIIIDescription',
-          'Paciente con condición aguda, sin riesgo vital actual, que necesita atención en el día.',
-        );
-      case 'PRIORITY_IV':
-        return t(
-          'priorityIVDescription',
-          'Paciente con condición crónica, sin evidencia de deterioro reciente que necesita atención.',
-        );
-      default:
-        return '';
-    }
-  };
-
-  const getPriorityColorClass = (code: string) => {
-    switch (code) {
-      case 'PRIORITY_I':
-        return styles.priorityI;
-      case 'PRIORITY_II':
-        return styles.priorityII;
-      case 'PRIORITY_III':
-        return styles.priorityIII;
-      case 'PRIORITY_IV':
-        return styles.priorityIV;
-      default:
-        return '';
-    }
+  const { priorityConfigs } = useConfig<Config>();
+  const definitions: Record<TriagePriority, string> = {
+    I: t('priorityIDefinition', 'Riesgo inminente de muerte.'),
+    II: t('priorityIIDefinition', 'Cuadro súbito o agudo con riesgo de muerte o de complicaciones serias.'),
+    III: t('priorityIIIDefinition', 'Sin riesgo de muerte ni de secuelas.'),
+    IV: t(
+      'priorityIVDefinition',
+      'Sin compromiso de las funciones vitales ni riesgo inmediato. Puede atenderse en Consulta Externa.',
+    ),
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <Warning size={20} className={styles.warningIcon} />
-        <h6>{t('selectEmergencyPriority', 'Seleccione la prioridad de emergencia')}</h6>
-      </div>
-
-      <InlineNotification
-        kind="info"
-        lowContrast
-        hideCloseButton
-        subtitle={t(
-          'prioritySelectionInfo',
-          'Seleccione el nivel de prioridad según la evaluación inicial del paciente. Esto determinará el orden de atención.',
-        )}
-      />
-
-      <div className={styles.priorityOptions}>
-        <RadioButtonGroup
-          name="emergency-priority"
-          valueSelected={selectedPriorityUuid || ''}
-          onChange={onChange}
-          orientation="vertical"
-        >
-          {priorities.map((priority) => {
-            const priorityConfig = getPriorityByUuid(priority.uuid);
-            const priorityCode = priorityConfig?.code || '';
-            const maxWaitTime = priorityConfig?.maxWaitTimeMinutes || 0;
-
-            const labelContent = (
-              <div className={styles.priorityContent}>
-                <div className={styles.priorityHeader}>
-                  <span className={styles.priorityLabel}>{priority.label}</span>
-                  <span className={styles.priorityWaitTime}>
-                    {priority.sortWeight === 1
-                      ? t('immediate', 'Inmediato')
-                      : t('maxWaitMinutes', '< {{minutes}} min', { minutes: maxWaitTime })}
+    <RadioButtonGroup
+      className={styles.priorities}
+      invalid={invalid}
+      invalidText={t('choosePriority', 'Elija una prioridad.')}
+      legendText={t('priority', 'Prioridad')}
+      name="emergency-priority"
+      onChange={(level) => onChange(level as TriagePriority)}
+      orientation="vertical"
+      valueSelected={value ?? ''}
+    >
+      {triagePriorities.map((level) => {
+        const priority = getPriorityConfigByLevel(level, priorityConfigs);
+        return (
+          priority && (
+            <RadioButton
+              key={level}
+              labelText={
+                <span className={styles.priority}>
+                  <PriorityTag color={priority.color} label={priority.label} />
+                  <span className={styles.name}>{priority.description}</span>
+                  <span className={styles.wait}>
+                    {priority.maxWaitTimeMinutes === 0
+                      ? t('immediateAttention', 'Atención inmediata')
+                      : t('waitUpTo', 'Hasta {{limit}}', { limit: formatMinutes(priority.maxWaitTimeMinutes) })}
                   </span>
-                </div>
-                <p className={styles.priorityDescription}>{getPriorityDescription(priorityCode)}</p>
-              </div>
-            );
-
-            return (
-              <RadioButton
-                key={priority.uuid}
-                value={priority.uuid}
-                labelText={labelContent}
-                disabled={disabled}
-                className={`${styles.priorityOption} ${getPriorityColorClass(priorityCode)}`}
-              />
-            );
-          })}
-        </RadioButtonGroup>
-      </div>
-
-      {!selectedPriorityUuid && (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          subtitle={t('pleaseSelectPriority', 'Por favor seleccione una prioridad antes de continuar.')}
-        />
-      )}
-    </div>
+                  <span className={styles.definition}>{definitions[level]}</span>
+                </span>
+              }
+              value={level}
+            />
+          )
+        );
+      })}
+    </RadioButtonGroup>
   );
 };
 

@@ -58,6 +58,13 @@ describe('quickRegistrationSchema', () => {
     ).not.toThrow();
   });
 
+  it('does not ask for a name when the patient arrived alone', () => {
+    const arrivedAlone = { ...validKnownPatient, communicationCondition: 'unconscious', responsibleType: 'none' };
+
+    expect(quickRegistrationSchema.safeParse(arrivedAlone).success).toBe(true);
+    expect(quickRegistrationSchema.safeParse({ ...arrivedAlone, responsibleType: 'neighbor' }).success).toBe(false);
+  });
+
   it('requires a responsible party when a known patient is incapacitated', () => {
     const result = quickRegistrationSchema.safeParse({
       ...validKnownPatient,

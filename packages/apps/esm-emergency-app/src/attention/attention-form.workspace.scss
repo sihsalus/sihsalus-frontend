@@ -1,53 +1,117 @@
-@use '@carbon/styles/scss/spacing';
-@use '@carbon/styles/scss/type';
-@use '@carbon/styles/scss/theme';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.container {
-  padding: spacing.$spacing-05;
+.form {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: spacing.$spacing-05;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.container {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: layout.$spacing-06;
+  min-block-size: 0;
+  padding: layout.$spacing-05;
+  overflow-y: auto;
+
+  :global(.cds--radio-button__label) {
+    min-block-size: layout.$spacing-07;
+  }
+}
+
+/* Notices use the width of the form, like its fields. */
+.form :global(.cds--inline-notification) {
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: none;
 }
 
 .patientHeader {
   display: flex;
-  align-items: center;
-  gap: spacing.$spacing-04;
-  padding-bottom: spacing.$spacing-04;
-  border-bottom: 1px solid theme.$border-subtle-01;
-
-  h5 {
-    @include type.type-style('heading-compact-02');
-    margin: 0;
-  }
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: layout.$spacing-03;
+  margin-block-end: layout.$spacing-03;
 }
 
-.patientMeta {
-  @include type.type-style('body-compact-01');
-  color: theme.$text-secondary;
-}
-
-.formSection {
-  border: 1px solid theme.$border-subtle-01;
-  border-radius: 4px;
-  padding: spacing.$spacing-04 spacing.$spacing-05;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: spacing.$spacing-04;
+.section {
+  min-inline-size: 0;
 }
 
 .sectionTitle {
-  @include type.type-style('label-02');
-  color: theme.$text-primary;
-  font-weight: 600;
-  padding: 0 spacing.$spacing-02;
+  @include type.type-style('heading-02');
+
+  margin-block-end: layout.$spacing-05;
+  color: $ui-05;
 }
 
-.formActions {
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: layout.$spacing-05;
+}
+
+/* It separates what is written about the patient from what happens next. */
+.exit {
+  display: grid;
+  gap: layout.$spacing-05;
+  padding-block-start: layout.$spacing-06;
+  border-block-start: 1px solid $ui-03;
+
+  :global(.cds--radio-button-group .cds--label) {
+    @include type.type-style('heading-02');
+
+    color: $ui-05;
+  }
+}
+
+.footer {
+  flex-shrink: 0;
+  background-color: $ui-02;
+  border-block-start: 1px solid $ui-03;
+}
+
+.author {
+  @include type.type-style('helper-text-01');
+
+  padding: layout.$spacing-03 layout.$spacing-05;
+  color: $text-02;
+}
+
+.buttonSet {
   display: flex;
   justify-content: flex-end;
-  gap: spacing.$spacing-03;
-  padding-top: spacing.$spacing-05;
-  border-top: 1px solid theme.$border-subtle-01;
+}
+
+.buttonSet .button {
+  flex: 0 1 50%;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding-inline: layout.$spacing-05;
+}
+
+/* The window can be maximized. */
+@container (min-width: 60rem) {
+  .fields {
+    column-gap: layout.$spacing-06;
+  }
+
+  .buttonSet .button {
+    flex-basis: 16rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .container :global(.cds--radio-button__label) {
+    min-block-size: 2.75rem;
+  }
 }

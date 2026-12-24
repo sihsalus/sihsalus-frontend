@@ -1,0 +1,9 @@
+@use '@carbon/layout';
+
+.piece {
+  margin: layout.$spacing-05;
+
+  &:empty {
+    display: none;
+  }
+}

@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-explicit-any, @typescript-eslint/no-redundant-type-constituents */
+import type { CatalogConcept, DiagnosisConcept } from '@openmrs/esm-patient-common-lib';
+
 export interface EncountersFetchResponse {
   results: Array<RESTPatientNote>;
 }
@@ -41,33 +43,8 @@ export interface PatientNote {
   encounterProviderRole: string;
 }
 
-export interface ConceptReferenceMapping {
-  display?: string;
-  conceptReferenceTerm?: {
-    code?: string;
-    conceptSource?: {
-      display?: string;
-      name?: string;
-    };
-    display?: string;
-  };
-}
-
-/** A concept name as returned by the REST `names` representation. */
-export interface CatalogConceptName {
-  display?: string;
-  name?: string;
-  conceptNameType?: string | null;
-  locale?: string;
-}
-
-export interface Concept {
-  display: string;
-  conceptMappings?: Array<ConceptReferenceMapping>;
-  mappings?: Array<ConceptReferenceMapping>;
-  names?: Array<CatalogConceptName>;
+export interface Concept extends DiagnosisConcept {
   setMembers?: Array<Concept>;
-  uuid: string;
 }
 
 export interface DiagnosisData {
@@ -187,17 +164,13 @@ export interface ObsData {
   formFieldPath?: string;
 }
 
-export interface Diagnosis {
+export interface Diagnosis extends CatalogConcept {
   patient: string;
   diagnosis: {
     coded: string;
   };
   certainty: string;
   rank: number;
-  display: string;
-  conceptMappings?: Array<ConceptReferenceMapping>;
-  mappings?: Array<ConceptReferenceMapping>;
-  names?: Array<CatalogConceptName>;
   /** UUID de la respuesta al concepto "Tipo de diagnóstico" (NTS-139): Presuntivo | Definitivo | Repetitivo */
   tipoConceptUuid?: string;
 }

@@ -21,14 +21,34 @@
       "type": "form",
       "privileges": "app:home.emergencia.editar",
       "preferredWindowSize": "wider"
-    },
+    }
+  ],
+  "workspaces2": [
     {
       "name": "attention-form-workspace",
-      "title": "emergencyAttention",
       "component": "attentionFormWorkspace",
-      "type": "clinical-form",
-      "privileges": "app:home.emergencia.editar",
-      "preferredWindowSize": "wider"
+      "window": "emergency-attention-window",
+      "privileges": "app:home.emergencia.editar"
+    },
+    {
+      "name": "emergency-attention-vitals-workspace",
+      "component": "@sihsalus/esm-patient-vitals-app#vitalsBiometricsFormWorkspace",
+      "window": "emergency-attention-window",
+      "privileges": "app:hoja.clinica.signosVitales.editar"
+    }
+  ],
+  "workspaceWindows2": [
+    {
+      "name": "emergency-attention-window",
+      "group": "emergency-attention-group",
+      "width": "wider",
+      "canMaximize": true
+    }
+  ],
+  "workspaceGroups2": [
+    {
+      "name": "emergency-attention-group",
+      "scopePattern": "/(emergency|home/service-queues)"
     }
   ],
   "modals": [
@@ -38,23 +58,18 @@
       "privileges": "app:home.emergencia.editar"
     },
     {
-      "name": "emergency-remove-queue-entry-modal",
-      "component": "removeQueueEntryModal",
+      "name": "emergency-assign-priority-modal",
+      "component": "assignPriorityModal",
       "privileges": "app:home.emergencia.editar"
     },
     {
-      "name": "emergency-transition-queue-entry-modal",
-      "component": "transitionQueueEntryModal",
+      "name": "emergency-close-other-visit-modal",
+      "component": "closeOtherVisitModal",
       "privileges": "app:home.emergencia.editar"
     },
     {
-      "name": "emergency-move-queue-entry-modal",
-      "component": "moveQueueEntryModal",
-      "privileges": "app:home.emergencia.editar"
-    },
-    {
-      "name": "emergency-clear-queue-entries-modal",
-      "component": "clearQueueEntriesModal",
+      "name": "emergency-remove-queue-entries-modal",
+      "component": "removeQueueEntriesModal",
       "privileges": "app:home.emergencia.editar"
     }
   ],
@@ -82,55 +97,6 @@
       "offline": false
     },
     {
-      "name": "Priority I Card",
-      "component": "priorityICard",
-      "slot": "emergency-priority-card-slot",
-      "privileges": "app:home.emergencia",
-      "order": 1
-    },
-    {
-      "name": "Priority II Card",
-      "component": "priorityIICard",
-      "slot": "emergency-priority-card-slot",
-      "privileges": "app:home.emergencia",
-      "order": 2
-    },
-    {
-      "name": "Priority III Card",
-      "component": "priorityIIICard",
-      "slot": "emergency-priority-card-slot",
-      "privileges": "app:home.emergencia",
-      "order": 3
-    },
-    {
-      "name": "Priority IV Card",
-      "component": "priorityIVCard",
-      "slot": "emergency-priority-card-slot",
-      "privileges": "app:home.emergencia",
-      "order": 4
-    },
-    {
-      "name": "Total Active Card",
-      "component": "totalActiveCard",
-      "slot": "emergency-compact-metrics-slot",
-      "privileges": "app:home.emergencia",
-      "order": 1
-    },
-    {
-      "name": "Waiting Triage Card",
-      "component": "waitingTriageCard",
-      "slot": "emergency-compact-metrics-slot",
-      "privileges": "app:home.emergencia",
-      "order": 2
-    },
-    {
-      "name": "Avg Wait Time Compact Card",
-      "component": "avgWaitTimeCompactCard",
-      "slot": "emergency-compact-metrics-slot",
-      "privileges": "app:home.emergencia",
-      "order": 3
-    },
-    {
       "name": "emergency-header-extension",
       "component": "emergencyHeaderExtension",
       "slot": "service-queues-emergency-header-slot",
@@ -147,16 +113,8 @@
       "offline": false
     },
     {
-      "name": "emergency-priority-cards-container",
-      "component": "emergencyPriorityCardsContainer",
-      "slot": "service-queues-emergency-priority-cards-slot",
-      "privileges": "app:home.emergencia",
-      "online": true,
-      "offline": false
-    },
-    {
-      "name": "emergency-metrics-extension",
-      "component": "emergencyMetricsExtension",
+      "name": "emergency-summary-extension",
+      "component": "emergencySummaryExtension",
       "slot": "service-queues-emergency-metrics-slot",
       "privileges": "app:home.emergencia",
       "online": true,

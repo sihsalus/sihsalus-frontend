@@ -4,8 +4,7 @@
  * Entrypoint for the Emergency microfrontend (@sihsalus/esm-emergency-app).
  *
  * This module operates in two modes simultaneously:
- * - **Standalone**: Route `/openmrs/spa/emergency` renders the full emergency dashboard
- *   with custom ExtensionSlots (header, alerts, metrics, queue table, priority cards).
+ * - **Standalone**: the full emergency dashboard, in the home page (`/home/emergency`) and at `/emergency`.
  * - **Integrated**: Extensions inject into `@openmrs/esm-service-queues-app` slots when
  *   the emergency location is selected. These use `useIsEmergencyLocation()` for
  *   conditional rendering.
@@ -13,8 +12,8 @@
  * Exports registered via `getAsyncLifecycle()`:
  * - Pages: root
  * - Workspaces: emergencyWorkflow, attentionForm (triage vitals use the shared vitals workspace)
- * - Extensions: header, alerts, metrics, queue table, priority cards (standalone + integrated)
- * - Modals: serve, remove, transition, move, clear queue entries
+ * - Extensions: dashboard; header, alerts, summary and queue table (integrated)
+ * - Modals: serve, assign the priority, close another visit and remove patients from the queue
  */
 import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { configSchema } from './config-schema';
@@ -72,25 +71,6 @@ export const emergencyWorkflowWorkspace = getAsyncLifecycle(
 );
 
 /**
- * Compact Metrics Extensions
- * These are registered as extensions in the emergency-compact-metrics-slot
- */
-export const totalActiveCard = getAsyncLifecycle(
-  () => import('./emergency-dashboard/compact-metrics/metrics-cards/total-active-card.extension'),
-  options,
-);
-
-export const waitingTriageCard = getAsyncLifecycle(
-  () => import('./emergency-dashboard/compact-metrics/metrics-cards/waiting-triage-card.extension'),
-  options,
-);
-
-export const avgWaitTimeCompactCard = getAsyncLifecycle(
-  () => import('./emergency-dashboard/compact-metrics/metrics-cards/avg-wait-time-card.extension'),
-  options,
-);
-
-/**
  * Service Queues Integration Extensions
  *
  * These extensions inject emergency-specific components into service-queues-app
@@ -112,47 +92,10 @@ export const emergencyAlertsExtension = getAsyncLifecycle(
   },
 );
 
-/**
- * Priority Card Extensions for emergency-priority-card-slot (standalone dashboard)
- */
-export const priorityICard = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/priority-cards/emergency-priority-i-card-wrapper.extension'),
-  options,
-);
-
-export const priorityIICard = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/priority-cards/emergency-priority-ii-card-wrapper.extension'),
-  options,
-);
-
-export const priorityIIICard = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/priority-cards/emergency-priority-iii-card-wrapper.extension'),
-  options,
-);
-
-export const priorityIVCard = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/priority-cards/emergency-priority-iv-card-wrapper.extension'),
-  options,
-);
-
-/**
- * Emergency Priority Cards Container for Service Queues Integration
- *
- * Single extension that renders all 4 priority cards together in service-queues-metrics-slot.
- * This ensures they appear in a dedicated row below the standard metrics.
- */
-export const emergencyPriorityCardsContainer = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/priority-cards/emergency-priority-cards-container.extension'),
+export const emergencySummaryExtension = getAsyncLifecycle(
+  () => import('./extensions/service-queues-integration/emergency-summary.extension'),
   {
-    featureName: 'emergency-priority-cards-container',
-    moduleName,
-  },
-);
-
-export const emergencyMetricsExtension = getAsyncLifecycle(
-  () => import('./extensions/service-queues-integration/emergency-metrics.extension'),
-  {
-    featureName: 'emergency-metrics-extension',
+    featureName: 'emergency-summary-extension',
     moduleName,
   },
 );
@@ -170,18 +113,13 @@ export const emergencyQueueTableExtension = getAsyncLifecycle(
  */
 export const servePatientModal = getAsyncLifecycle(() => import('./modals/serve-patient.modal'), options);
 
-export const removeQueueEntryModal = getAsyncLifecycle(() => import('./modals/remove-queue-entry.modal'), options);
+export const assignPriorityModal = getAsyncLifecycle(() => import('./modals/assign-priority.modal'), options);
 
-export const transitionQueueEntryModal = getAsyncLifecycle(
-  () => import('./modals/transition-queue-entry.modal'),
-  options,
-);
+export const closeOtherVisitModal = getAsyncLifecycle(() => import('./modals/close-other-visit.modal'), options);
 
-export const moveQueueEntryModal = getAsyncLifecycle(() => import('./modals/move-queue-entry.modal'), options);
-
-export const clearQueueEntriesModal = getAsyncLifecycle(() => import('./modals/clear-queue-entries.modal'), options);
+export const removeQueueEntriesModal = getAsyncLifecycle(() => import('./modals/remove-queue-entries.modal'), options);
 
 /**
- * Attention Form Workspace — Emergency medical attention (diagnosis, treatment, exams)
+ * What a professional writes about a patient of the service: the first note, the evolutions and the exit
  */
 export const attentionFormWorkspace = getAsyncLifecycle(() => import('./attention/attention-form.workspace'), options);

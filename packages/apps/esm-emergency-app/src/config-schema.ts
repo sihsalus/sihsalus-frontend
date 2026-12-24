@@ -4,6 +4,9 @@ import {
   INSURANCE_TYPE_CONCEPT_SET_UUID,
   INSURANCE_TYPE_PERSON_ATTRIBUTE_TYPE_UUID,
 } from '@openmrs/esm-patient-common-lib';
+import type { DiagnosisType, ExitCondition, NoteText } from './attention/attention-note';
+import { type TriageProblem, triageProblemGroups, triageProblems } from './emergency-workflow/triage-problems';
+import { triagePriorities } from './emergency-workflow/utils/priority-calculator';
 
 /**
  * Configuration schema for the Emergency module.
@@ -143,7 +146,7 @@ export const configSchema = {
         color: 'yellow',
         style: null,
         sortWeight: 3,
-        maxWaitTimeMinutes: 60,
+        maxWaitTimeMinutes: 20,
       },
       {
         code: 'PRIORITY_IV',
@@ -194,7 +197,8 @@ export const configSchema = {
       maxWaitTimeMinutes: {
         _type: Type.Number,
         _default: 0,
-        _description: 'Tiempo máximo de espera en minutos según norma técnica',
+        _description:
+          'Minutos máximos desde la llegada hasta la atención; 0 es atención inmediata. La NT 042-MINSA (Anexo 1) fija 0, 10 y 20 para I, II y III; para IV no fija ninguno y 120 es un valor local.',
       },
     },
   },
@@ -243,8 +247,36 @@ export const configSchema = {
   },
 
   /**
+   * Problemas que se ofrecen como motivo de consulta al asignar la prioridad
+   */
+  triageProblems: {
+    _type: Type.Array,
+    _default: triageProblems,
+    _description:
+      'Problemas que se ofrecen como motivo de consulta al asignar la prioridad, con la que les corresponde según la NT 042-MINSA (Anexo 4).',
+    _elements: {
+      name: {
+        _type: Type.String,
+        _description: 'Nombre del problema',
+      },
+      priority: {
+        _type: Type.String,
+        _description: 'Prioridad que le corresponde (I, II, III o IV)',
+        _validators: [validators.oneOf(triagePriorities)],
+      },
+      group: {
+        _type: Type.String,
+        _default: 'all',
+        _description:
+          'A quiénes se ofrece: a todos (all), a adultos (adults), a menores de 18 años (children) o a mujeres (women)',
+        _validators: [validators.oneOf(triageProblemGroups)],
+      },
+    },
+  },
+
+  /**
    * Configuración del encounter de triaje
-   * Encounter type y conceptos de signos vitales (CIEL estándar)
+   * Encounter type y conceptos de los signos vitales que sirven para sugerir la prioridad
    */
   triageEncounter: {
     encounterTypeUuid: {
@@ -253,11 +285,47 @@ export const configSchema = {
       _description:
         'UUID del tipo Triaje de Emergencia para clasificaciones nuevas, separado del registro longitudinal de signos vitales y del tipo histórico mixto.',
     },
+    concepts: {
+      systolicBloodPressureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5085AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Presión arterial sistólica, el mismo que usa el formulario de signos vitales',
+      },
+      diastolicBloodPressureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5086AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Presión arterial diastólica, el mismo que usa el formulario de signos vitales',
+      },
+      pulseUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Pulso, el mismo que usa el formulario de signos vitales',
+      },
+      temperatureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Temperatura, el mismo que usa el formulario de signos vitales',
+      },
+      oxygenSaturationUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5092AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Saturación de oxígeno, el mismo que usa el formulario de signos vitales',
+      },
+      respiratoryRateUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5242AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Frecuencia respiratoria, el mismo que usa el formulario de signos vitales',
+      },
+      glasgowTotalUuid: {
+        _type: Type.ConceptUuid,
+        _default: '9ba86e50-a4fd-48b7-b8b2-f537fde5a382',
+        _description: 'Concepto Total de la escala de Glasgow, el mismo que usa el formulario de signos vitales',
+      },
+    },
   },
 
   /**
-   * Configuración del encounter de atención de emergencia
-   * Encounter type y conceptos para diagnóstico, tratamiento y exámenes auxiliares
+   * Configuración de las notas de la atención de emergencia: la primera, las de evolución y la salida
    */
   attentionEncounter: {
     encounterTypeUuid: {
@@ -265,21 +333,173 @@ export const configSchema = {
       _default: '1b70fe57-92c1-4e35-87f7-13d0e04ff12f',
       _description: 'UUID del encounter type "Atención en Emergencia"',
     },
+    encounterRoleUuid: {
+      _type: Type.UUID,
+      _default: '240b26f9-dd88-4172-823d-4a8bfeb7841f',
+      _description: 'UUID del encounter role de quien escribe la nota: Médico Responsable',
+    },
+    diagnosisConceptClassUuid: {
+      _type: Type.UUID,
+      _default: '8d4918b0-c2cc-11de-8d13-0010c6dffd0f',
+      _description: 'UUID de la clase de concepto en la que se buscan los diagnósticos CIE-10',
+    },
+    /** Un texto por concepto */
     concepts: {
-      diagnosisUuid: {
+      visitReasonUuid: {
         _type: Type.ConceptUuid,
-        _default: '6080231e-f27e-4ee6-93ba-ea2ca0bf2906',
-        _description: 'Concepto Diagnóstico (Text)',
+        _default: '71b58cff-879b-4358-98d5-2165434d4324',
+        _description: 'Concepto Motivo de consulta',
+      },
+      illnessDurationUuid: {
+        _type: Type.ConceptUuid,
+        _default: '577876b1-0b6e-4c57-b4c3-7af969a1d501',
+        _description: 'Concepto Tiempo de enfermedad',
+      },
+      symptomsUuid: {
+        _type: Type.ConceptUuid,
+        _default: '2eed3ae0-0a0f-4280-af03-9ca293948893',
+        _description: 'Concepto Signos y síntomas principales',
+      },
+      illnessAccountUuid: {
+        _type: Type.ConceptUuid,
+        _default: '392aba5c-5f5a-46f1-9506-5869c0e1bd31',
+        _description: 'Concepto Relato cronológico de la enfermedad',
+      },
+      historyUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'cb6ac639-5ae3-445d-a4ed-b6887aea3176',
+        _description: 'Concepto Especificar antecedente personal',
+      },
+      generalConditionUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'b564fd45-c5e8-4889-ba05-e878b485cdd1',
+        _description: 'Concepto Estado General',
+      },
+      consciousnessUuid: {
+        _type: Type.ConceptUuid,
+        _default: '2944f99e-bda8-4acc-8a4e-d5709dd82041',
+        _description: 'Concepto Conciencia y orientación',
+      },
+      skinUuid: {
+        _type: Type.ConceptUuid,
+        _default: '23205e1e-fa88-43e0-a421-452516c04f9e',
+        _description: 'Concepto Piel y Faneras',
+      },
+      physicalExamUuid: {
+        _type: Type.ConceptUuid,
+        _default: '7b6a7d70-e6f1-4591-be1a-301a5aeb4ef7',
+        _description: 'Concepto Examen físico (descripción)',
+      },
+      subjectiveUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'f0000202-0000-4000-8000-000000000202',
+        _description: 'Concepto SOAP subjetivo, para la nota de evolución',
+      },
+      objectiveUuid: {
+        _type: Type.ConceptUuid,
+        _default: '160532AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto SOAP objetivo, para la nota de evolución',
+      },
+      diagnosesUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'b746ba2a-5de9-4269-a290-ee832fe3f747',
+        _description: 'Concepto Diagnósticos, para quien no puede registrar diagnósticos CIE-10',
+      },
+      auxiliaryExamsUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'c099c045-7434-4d17-9dab-2a1a2637f31d',
+        _description: 'Concepto Exámenes auxiliares',
+      },
+      workPlanUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5628516a-71b4-4532-8fbf-291d83a25113',
+        _description: 'Concepto Plan de Trabajo',
       },
       treatmentUuid: {
         _type: Type.ConceptUuid,
         _default: 'b8723c0f-b7e5-4ab2-bda6-dc59616a428e',
-        _description: 'Concepto Tratamiento (Text)',
+        _description: 'Concepto Tratamiento',
       },
-      auxiliaryExamsUuid: {
+      destinationUuid: {
         _type: Type.ConceptUuid,
-        _default: '291971f3-d912-4b7f-946a-9d071c888a9f',
-        _description: 'Concepto Exámenes Auxiliares Realizados (Text)',
+        _default: 'af5ac8e2-21b3-4d1f-b167-f54cdcf7188d',
+        _description: 'Concepto Motivo del Alta: a dónde va el paciente al salir de emergencia',
+      },
+      referralFacilityUuid: {
+        _type: Type.ConceptUuid,
+        _default: '6a1e18c1-8874-45fe-92dd-26758d5d6ba7',
+        _description: 'Concepto Establecimiento destino de la referencia',
+      },
+      dischargeInstructionsUuid: {
+        _type: Type.ConceptUuid,
+        _default: '29c8eb15-24ae-4dab-b2ed-2ac60f6bc57d',
+        _description: 'Concepto Indicaciones a la Alta',
+      },
+    },
+    /** Tipo de cada diagnóstico, según la NTS 139 */
+    diagnosisTypes: {
+      conceptUuid: {
+        _type: Type.ConceptUuid,
+        _default: '2d53d39f-c93f-4128-8f7c-1bb45b498497',
+        _description: 'Concepto Tipo de diagnóstico (pregunta)',
+      },
+      presumptiveUuid: {
+        _type: Type.ConceptUuid,
+        _default: '4f59cf03-f888-4d34-a5dc-f24269b1945d',
+        _description: 'Respuesta Presuntivo',
+      },
+      definitiveUuid: {
+        _type: Type.ConceptUuid,
+        _default: '2c60a8f6-1787-41be-8434-30ebeb5656ff',
+        _description: 'Respuesta Definitivo',
+      },
+      repeatedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '6f653861-8469-4dfa-a0b5-2804f1cfc527',
+        _description: 'Respuesta Repetitivo',
+      },
+    },
+    /** Condición del paciente al salir de emergencia */
+    exitConditions: {
+      conceptUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'a280f2b1-ab9d-433c-92ef-2976f5812e4e',
+        _description: 'Concepto Condiciones de Egreso (pregunta)',
+      },
+      curedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '0da62a25-074a-4337-b8b1-f7962386851c',
+        _description: 'Respuesta Curada',
+      },
+      improvedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '70d73d95-397f-477e-8c03-c93268e12b9c',
+        _description: 'Respuesta Mejorada',
+      },
+      notTreatedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '06bc04f6-aed0-41cc-b4b7-22216b737a41',
+        _description: 'Respuesta No Tratada',
+      },
+      referredUuid: {
+        _type: Type.ConceptUuid,
+        _default: 'e5564c12-bf4d-442e-b250-041069469cb2',
+        _description: 'Respuesta Referida',
+      },
+      atOwnRequestUuid: {
+        _type: Type.ConceptUuid,
+        _default: '19885ea5-f0ae-4568-82e8-2c40f595fd87',
+        _description: 'Respuesta A su Solicitud',
+      },
+      escapedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '048fa4b5-e5a0-48ee-bd30-09e7541d35e3',
+        _description: 'Respuesta Fugada',
+      },
+      deceasedUuid: {
+        _type: Type.ConceptUuid,
+        _default: '830a8966-35e8-4d68-8ac4-5f891c6f3926',
+        _description: 'Respuesta Fallecida',
       },
     },
   },
@@ -307,7 +527,7 @@ export const configSchema = {
     _type: Type.Boolean,
     _default: true,
     _description:
-      'Si es true, la visita de emergencia se cierra (stopDatetime) al registrar la atención y finalizar la entrada de cola.',
+      'Si es true, la visita de emergencia se cierra (stopDatetime) al registrar la salida del paciente. Mientras sigue en emergencia, la visita queda abierta.',
   },
 
   /**
@@ -359,11 +579,6 @@ export const configSchema = {
       _default: '05a29f94-c0ed-11e2-94be-8c13b969e334',
       _description: 'UUID del identifier type "N° Historia Clínica"',
     },
-    unknownPatientAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '8b56eac7-5c76-4b9c-8c6f-1deab8d3fc47',
-      _description: 'UUID del person attribute type para marcar pacientes desconocidos (booleano)',
-    },
     nationalityAttributeTypeUuid: {
       _type: Type.UUID,
       _default: '9b3df0a1-0c58-4f55-9868-9c38f1db1007',
@@ -388,21 +603,6 @@ export const configSchema = {
       _type: Type.UUID,
       _default: INSURANCE_CODE_PERSON_ATTRIBUTE_TYPE_UUID,
       _description: 'UUID del person attribute type Código de Seguro (Text)',
-    },
-    companionNameAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '4697d0e6-5b24-416b-aee6-708cd9a3a1db',
-      _description: 'UUID del person attribute type Nombre del Acompañante (Text)',
-    },
-    companionAgeAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '70ce4571-2e2e-44da-a39f-9dae2a658606',
-      _description: 'UUID del person attribute type Edad del Acompañante (Text)',
-    },
-    companionRelationshipAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: 'a180fa5f-c44e-4490-a981-d7196b70c6ac',
-      _description: 'UUID del person attribute type Parentesco del Acompañante (Text)',
     },
     responsibleTypeAttributeTypeUuid: {
       _type: Type.UUID,
@@ -493,16 +693,26 @@ export interface Config {
     emergencyConceptUuid: string;
     urgencyConceptUuid: string;
   };
+  triageProblems: Array<TriageProblem>;
   triageEncounter: {
     encounterTypeUuid: string;
+    concepts: {
+      systolicBloodPressureUuid: string;
+      diastolicBloodPressureUuid: string;
+      pulseUuid: string;
+      temperatureUuid: string;
+      oxygenSaturationUuid: string;
+      respiratoryRateUuid: string;
+      glasgowTotalUuid: string;
+    };
   };
   attentionEncounter: {
     encounterTypeUuid: string;
-    concepts: {
-      diagnosisUuid: string;
-      treatmentUuid: string;
-      auxiliaryExamsUuid: string;
-    };
+    encounterRoleUuid: string;
+    diagnosisConceptClassUuid: string;
+    concepts: Record<`${NoteText}Uuid`, string>;
+    diagnosisTypes: Record<'conceptUuid' | `${DiagnosisType}Uuid`, string>;
+    exitConditions: Record<'conceptUuid' | `${ExitCondition}Uuid`, string>;
   };
   autoRefreshInterval: number;
   emergencyVisitTypeUuid: string;
@@ -517,15 +727,11 @@ export interface Config {
     defaultLocationUuid: string;
     identifierSourceUuid: string;
     openMrsIdIdentifierTypeUuid: string;
-    unknownPatientAttributeTypeUuid: string;
     nationalityAttributeTypeUuid: string;
     nationalityConceptSetUuid: string;
     peruNationalityConceptUuid: string;
     insuranceTypeAttributeTypeUuid: string;
     insuranceCodeAttributeTypeUuid: string;
-    companionNameAttributeTypeUuid: string;
-    companionAgeAttributeTypeUuid: string;
-    companionRelationshipAttributeTypeUuid: string;
     responsibleTypeAttributeTypeUuid: string | null;
     communicationConditionAttributeTypeUuid: string | null;
     identificationStatusAttributeTypeUuid: string | null;

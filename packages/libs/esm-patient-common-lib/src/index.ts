@@ -28,6 +28,7 @@ export {
 export { default as SelectedDateContext } from './contexts/selected-date-context';
 export * from './dashboards/createDashboardLink';
 export * from './dashboards/DashboardExtension';
+export * from './diagnoses';
 export * from './empty-state';
 export type { Encounter, EncounterProvider, MappedEncounter } from './encounter-list/encounter.resource';
 export { mapEncounters } from './encounter-list/encounter.resource';

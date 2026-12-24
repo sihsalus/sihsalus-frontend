@@ -5,7 +5,7 @@ import {
   PATIENT_VITAL_STATUS_UNAVAILABLE,
 } from '@openmrs/esm-patient-common-lib';
 import {
-  assertEmergencyQueueEntryIsActiveForSubject,
+  closeVisit,
   createEmergencyQueueEntry,
   EMERGENCY_QUEUE_ENTRY_ALREADY_ENDED,
   EMERGENCY_QUEUE_ENTRY_CLOSE_UNVERIFIED,
@@ -14,15 +14,12 @@ import {
   EMERGENCY_QUEUE_ENTRY_CREATION_UNVERIFIED,
   EMERGENCY_QUEUE_ENTRY_PATIENT_UNAVAILABLE,
   EMERGENCY_QUEUE_ENTRY_SEARCH_STALLED,
-  EMERGENCY_QUEUE_ENTRY_STATE_UNAVAILABLE,
-  EMERGENCY_QUEUE_ENTRY_SUBJECT_MISMATCH,
   EMERGENCY_QUEUE_ENTRY_TRANSITION_CONFLICT,
   EMERGENCY_QUEUE_ENTRY_TRANSITION_UNVERIFIED,
   EMERGENCY_QUEUE_ENTRY_UPDATE_UNVERIFIED,
   EMERGENCY_QUEUE_ENTRY_UUID_UNAVAILABLE,
   endEmergencyQueueEntry,
   transitionEmergencyQueueEntry,
-  transitionToAttentionQueue,
   updateEmergencyQueueEntry,
 } from './emergency.resource';
 
@@ -61,32 +58,29 @@ describe('createEmergencyQueueEntry', () => {
     mockAssertFreshPatientIsAlive.mockResolvedValue({ dead: false, deathDate: null, isDeceased: false });
   });
 
-  it('preserves sortWeight 0 for direct emergency attention', async () => {
-    const directEntry = {
-      ...createdEmergencyEntry,
-      priority: { uuid: 'priority-i-uuid' },
-      status: { uuid: 'in-service-uuid' },
-      sortWeight: 0,
-    };
+  it('accepts the sort weight that the server derives from the priority', async () => {
     mockOpenmrsFetch
       .mockResolvedValueOnce(response({ results: [] }))
-      .mockResolvedValueOnce(response({ uuid: directEntry.uuid }, 201))
-      .mockResolvedValueOnce(response({ results: [directEntry] }));
+      .mockResolvedValueOnce(response({ uuid: createdEmergencyEntry.uuid }, 201))
+      .mockResolvedValueOnce(response({ results: [{ ...createdEmergencyEntry, sortWeight: 0 }] }));
 
     await expect(
-      createEmergencyQueueEntry('patient-uuid', 'visit-uuid', 'priority-i-uuid', 'in-service-uuid', 'queue-uuid', 0),
-    ).resolves.toMatchObject({ data: { uuid: directEntry.uuid } });
+      createEmergencyQueueEntry('patient-uuid', 'visit-uuid', 'priority-uuid', 'waiting-status-uuid', 'queue-uuid'),
+    ).resolves.toMatchObject({ data: { uuid: createdEmergencyEntry.uuid } });
 
     expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(2, `${restBaseUrl}/visit-queue-entry`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+      headers: { 'Content-Type': 'application/json' },
+      body: {
+        visit: { uuid: 'visit-uuid' },
+        queueEntry: {
+          status: { uuid: 'waiting-status-uuid' },
+          priority: { uuid: 'priority-uuid' },
+          queue: { uuid: 'queue-uuid' },
+          patient: { uuid: 'patient-uuid' },
+          startedAt: expect.any(String),
+        },
       },
-      body: expect.objectContaining({
-        queueEntry: expect.objectContaining({
-          sortWeight: 0,
-        }),
-      }),
     });
     expect(mockAssertFreshPatientIsAlive).toHaveBeenCalledWith('patient-uuid');
     expect(mockAssertFreshPatientIsAlive.mock.invocationCallOrder[0]).toBeLessThan(
@@ -94,25 +88,17 @@ describe('createEmergencyQueueEntry', () => {
     );
   });
 
-  it('defaults sortWeight only when none is provided', async () => {
+  it("starts the wait with the server's clock", async () => {
+    const headers = new Headers({ Date: 'Wed, 12 Aug 2026 14:00:00 GMT' });
     mockOpenmrsFetch
-      .mockResolvedValueOnce(response({ results: [] }))
+      .mockResolvedValueOnce({ data: { results: [] }, headers, status: 200 } as FetchResponse)
       .mockResolvedValueOnce(response({ uuid: createdEmergencyEntry.uuid }, 201))
       .mockResolvedValueOnce(response({ results: [createdEmergencyEntry] }));
 
     await createEmergencyQueueEntry('patient-uuid', 'visit-uuid', 'priority-uuid', 'waiting-status-uuid', 'queue-uuid');
 
-    expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(
-      2,
-      `${restBaseUrl}/visit-queue-entry`,
-      expect.objectContaining({
-        body: expect.objectContaining({
-          queueEntry: expect.objectContaining({
-            sortWeight: 4,
-          }),
-        }),
-      }),
-    );
+    const { queueEntry } = mockOpenmrsFetch.mock.calls[1][1].body as { queueEntry: { startedAt: string } };
+    expect(new Date(queueEntry.startedAt)).toEqual(new Date('2026-08-12T14:00:00.000Z'));
   });
 
   it.each([
@@ -301,56 +287,6 @@ const transitionParams = {
   newStatus: expectedSuccessor.status.uuid,
   newPriority: expectedSuccessor.priority.uuid,
 };
-
-describe('assertEmergencyQueueEntryIsActiveForSubject', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('returns an authoritative active entry for the exact patient and visit', async () => {
-    const freshResponse = response(activeQueueEntry);
-    mockOpenmrsFetch.mockResolvedValueOnce(freshResponse);
-
-    await expect(
-      assertEmergencyQueueEntryIsActiveForSubject(
-        activeQueueEntry.uuid,
-        activeQueueEntry.patient.uuid,
-        activeQueueEntry.visit.uuid,
-      ),
-    ).resolves.toBe(freshResponse);
-  });
-
-  it.each([
-    ['wrong queue UUID', { ...activeQueueEntry, uuid: 'different-entry' }],
-    ['missing endedAt state', { ...activeQueueEntry, endedAt: undefined }],
-  ])('fails closed for %s', async (_reason, invalidEntry) => {
-    const data = { ...invalidEntry } as Record<string, unknown>;
-    if (_reason === 'missing endedAt state') {
-      delete data.endedAt;
-    }
-    mockOpenmrsFetch.mockResolvedValueOnce(response(data));
-
-    await expect(
-      assertEmergencyQueueEntryIsActiveForSubject(
-        activeQueueEntry.uuid,
-        activeQueueEntry.patient.uuid,
-        activeQueueEntry.visit.uuid,
-      ),
-    ).rejects.toMatchObject({ code: EMERGENCY_QUEUE_ENTRY_STATE_UNAVAILABLE });
-  });
-
-  it('fails closed when the fresh queue entry belongs to a different visit', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce(response({ ...activeQueueEntry, visit: { uuid: 'different-visit' } }));
-
-    await expect(
-      assertEmergencyQueueEntryIsActiveForSubject(
-        activeQueueEntry.uuid,
-        activeQueueEntry.patient.uuid,
-        activeQueueEntry.visit.uuid,
-      ),
-    ).rejects.toMatchObject({ code: EMERGENCY_QUEUE_ENTRY_SUBJECT_MISMATCH });
-  });
-});
 
 describe('updateEmergencyQueueEntry', () => {
   beforeEach(() => {
@@ -706,25 +642,35 @@ describe('transitionEmergencyQueueEntry', () => {
       code: DECEASED_PATIENT_OPERATION_BLOCKED,
     });
   });
+});
 
-  it('protects the post-triage transition using the patient from the fresh queue entry', async () => {
+describe('closeVisit', () => {
+  beforeEach(() => {
+    mockOpenmrsFetch.mockReset();
+  });
+
+  it('closes the visit at the time it is told through the operation meant for care staff', async () => {
+    mockOpenmrsFetch.mockResolvedValueOnce(response({ uuid: 'visit-uuid' }));
+
+    await closeVisit('visit-uuid', new Date('2026-08-12T14:00:00.000Z'));
+
+    expect(mockOpenmrsFetch).toHaveBeenCalledOnce();
+    const [url, request] = mockOpenmrsFetch.mock.calls[0];
+    expect(url).toBe(`${restBaseUrl}/clinicalvisitclosure`);
+    const { stopDatetime, visitUuid } = request.body as { stopDatetime: string; visitUuid: string };
+    expect(visitUuid).toBe('visit-uuid');
+    expect(new Date(stopDatetime)).toEqual(new Date('2026-08-12T14:00:00.000Z'));
+  });
+
+  it("closes the visit after everything the server has recorded, whatever this computer's clock says", async () => {
+    const headers = new Headers({ Date: 'Wed, 12 Aug 2026 14:00:00 GMT' });
     mockOpenmrsFetch
-      .mockResolvedValueOnce(response(activeQueueEntry))
-      .mockResolvedValueOnce(response({ uuid: expectedSuccessor.uuid }))
-      .mockResolvedValueOnce(response(endedQueueEntry))
-      .mockResolvedValueOnce(response({ results: [expectedSuccessor] }));
+      .mockResolvedValueOnce({ data: { uuid: 'visit-uuid' }, headers, status: 200 } as FetchResponse)
+      .mockResolvedValueOnce(response({ uuid: 'visit-uuid' }));
 
-    await transitionToAttentionQueue(
-      activeQueueEntry.uuid,
-      'stale-caller-patient-uuid',
-      activeQueueEntry.visit.uuid,
-      expectedSuccessor.priority.uuid,
-      expectedSuccessor.queue.uuid,
-      expectedSuccessor.status.uuid,
-      1,
-    );
+    await closeVisit('visit-uuid');
 
-    expect(mockAssertFreshPatientIsAlive).toHaveBeenCalledWith('fresh-patient-uuid');
-    expect(mockAssertFreshPatientIsAlive).not.toHaveBeenCalledWith('stale-caller-patient-uuid');
+    const { stopDatetime } = mockOpenmrsFetch.mock.calls[1][1].body as { stopDatetime: string };
+    expect(new Date(stopDatetime)).toEqual(new Date('2026-08-12T14:00:01.000Z'));
   });
 });

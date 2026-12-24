@@ -1,38 +1,32 @@
-import dayjs from 'dayjs';
-import React, { useEffect, useRef, useState } from 'react';
+import { Tag } from '@carbon/react';
+import { WarningAlt } from '@carbon/react/icons';
+import { useConfig } from '@openmrs/esm-framework';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Config } from '../../../config-schema';
+import { useNow } from '../../../hooks/useNow';
+import { formatMinutes, getExceededLimitInMinutes, getMinutesInEmergency } from '../../../utils/waiting-time';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
+import styles from './emergency-queue-wait-time-cell.scss';
 
+/** How long ago the patient arrived and, when it is too long, which limit was exceeded. */
 export const EmergencyQueueWaitTimeCell: React.FC<EmergencyQueueTableCellProps> = ({ queueEntry }) => {
   const { t } = useTranslation();
-  const startedAt = dayjs(queueEntry.startedAt);
-  const [currentTime, setCurrentTime] = useState(dayjs());
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const config = useConfig<Config>();
+  const now = useNow();
+  const exceededLimit = getExceededLimitInMinutes(queueEntry, config, now);
 
-  useEffect(() => {
-    intervalRef.current = setInterval(() => setCurrentTime(dayjs()), 60_000);
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, []);
-
-  const totalMinutes = currentTime.diff(startedAt, 'minutes');
-  const hours = Math.trunc(totalMinutes / 60);
-  const minutes = Math.trunc(totalMinutes % 60);
-
-  if (hours > 0) {
-    return (
-      <span>
-        {t('hourAndMinuteFormatted', '{{hours}} hour(s) and {{minutes}} minute(s)', {
-          hours,
-          minutes: Math.abs(minutes),
-        })}
-      </span>
-    );
-  }
-
-  return <span>{t('minuteFormatted', '{{minutes}} minute(s)', { minutes })}</span>;
+  return (
+    <div className={styles.waitTime}>
+      <span>{formatMinutes(getMinutesInEmergency(queueEntry, config, now))}</span>
+      {exceededLimit != null && (
+        // Carbon draws no icon in small tags.
+        <Tag renderIcon={WarningAlt} size="md" type="red">
+          {exceededLimit === 0
+            ? t('immediateAttention', 'Atención inmediata')
+            : t('waitLimit', 'Límite: {{limit}}', { limit: formatMinutes(exceededLimit) })}
+        </Tag>
+      )}
+    </div>
+  );
 };

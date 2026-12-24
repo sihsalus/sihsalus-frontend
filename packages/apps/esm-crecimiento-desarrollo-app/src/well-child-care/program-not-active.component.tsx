@@ -24,6 +24,7 @@ export default function ProgramNotActive() {
       subtitle={subtitle}
       actionButtonLabel={t('credEnrollInProgram')}
       onActionButtonClick={() => launchPatientWorkspace('programs-form-workspace')}
+      role="status"
     />
   ) : (
     <InlineNotification kind="info" lowContrast hideCloseButton title={title} subtitle={subtitle} />

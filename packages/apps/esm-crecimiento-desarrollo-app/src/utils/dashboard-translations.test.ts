@@ -9,7 +9,6 @@ const dashboardTranslationKeys = [
   'credGrowthTab',
   'credDevelopmentTab',
   'credImmunizationTab',
-  'credFollowupTab',
   'credLoadingProgram',
   'credProgramNotActive',
   'credProgramNotActiveDescription',

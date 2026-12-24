@@ -1,0 +1,41 @@
+@use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
+
+.status {
+  @include type.type-style("label-01");
+  display: inline-flex;
+  align-items: center;
+  gap: layout.$spacing-02;
+  color: theme.$text-primary;
+
+  svg {
+    flex-shrink: 0;
+    fill: theme.$icon-secondary;
+  }
+}
+
+.completed svg {
+  fill: theme.$support-success;
+}
+
+.scheduled svg,
+.pending svg {
+  fill: theme.$border-interactive;
+}
+
+.pending {
+  font-weight: 600;
+}
+
+.overdue {
+  font-weight: 600;
+
+  svg {
+    fill: theme.$support-error;
+  }
+}
+
+.missed {
+  color: theme.$text-secondary;
+}

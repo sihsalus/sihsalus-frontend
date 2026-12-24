@@ -1,10 +1,15 @@
-import { Button, Tile } from '@carbon/react';
+import { Button, Tag } from '@carbon/react';
 import { Education } from '@carbon/react/icons';
-import { userHasAccess, usePatient, useSession } from '@openmrs/esm-framework';
+import { useConfig, usePatient, userHasAccess, useSession } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ConfigObject } from '../../../config-schema';
 import { growthDevelopmentWritePrivileges } from '../../../constants';
 import { useCREDFormLauncher } from '../../../hooks/useCREDFormLauncher';
+import { getCREDFormsForAgeGroup } from '../../../hooks/useCREDFormsForAgeGroup';
+import { useDevelopmentScreenings } from '../../../hooks/useDevelopmentScreenings';
+import { RecordedResult } from '../../../ui/recorded-result.component';
+import { SummaryCard } from '../../../ui/summary-card.component';
 import { calculateAgeInMonths } from '../../../utils/age-group-utils';
 
 import styles from './development-overview.scss';
@@ -13,99 +18,106 @@ interface DevelopmentOverviewProps {
   patientUuid: string;
 }
 
-/**
- * Resumen de evaluaciones de desarrollo disponibles para uso clínico.
- */
+interface RecordButtonProps {
+  formKey: keyof ConfigObject['formsList'];
+  label: string;
+}
+
+function RecordButton({ formKey, label }: RecordButtonProps) {
+  const { launchForm, isLoading } = useCREDFormLauncher(formKey);
+
+  return (
+    <Button kind="ghost" size="sm" renderIcon={Education} onClick={() => launchForm()} disabled={isLoading}>
+      {label}
+    </Button>
+  );
+}
+
+/** Development tests of NTS 238 §6.6.8 and §6.6.9: last result, and which one corresponds to the child's age. */
 const DevelopmentOverview: React.FC<DevelopmentOverviewProps> = ({ patientUuid }) => {
   const { t } = useTranslation('@sihsalus/esm-cred-app');
   const session = useSession();
   const canEdit = userHasAccess(growthDevelopmentWritePrivileges, session?.user);
+  const config = useConfig<ConfigObject>();
   const { patient } = usePatient(patientUuid);
+  const { results, isLoading, error } = useDevelopmentScreenings(patientUuid);
   const ageInMonths = patient?.birthDate ? calculateAgeInMonths(patient.birthDate) : null;
-  const { launchForm: launchEdi, isLoading: isEdiLoading } = useCREDFormLauncher('ediDevelopmentForm');
-  const { launchForm: launchHuanca, isLoading: isHuancaLoading } = useCREDFormLauncher('huancaNeurodevelopmentForm');
-  const { launchForm: launchSkills, isLoading: isSkillsLoading } = useCREDFormLauncher('expectedSkillsBehaviorsForm');
-  const { launchForm: launchMchat, isLoading: isMchatLoading } = useCREDFormLauncher('autismScreeningForm');
+  const formsForAge = new Set(getCREDFormsForAgeGroup(config, patient?.birthDate).map(({ formKey }) => formKey));
 
-  const actions = [
+  const tests = [
     {
-      key: 'edi',
-      visible: ageInMonths !== null && ageInMonths >= 1 && ageInMonths < 61,
-      title: t('ediTitle', 'Evaluación del Desarrollo Infantil (EDI)'),
-      description: t(
-        'ediSummaryDescription',
-        'Registro resumido del resultado. La prueba se aplica con el instrumento oficial.',
-      ),
-      button: t('recordEdi', 'Registrar EDI'),
-      launch: launchEdi,
-      loading: isEdiLoading,
+      id: 'huanca',
+      formKey: 'huancaNeurodevelopmentForm',
+      fromMonths: 2,
+      untilMonths: 37,
+      title: t('huancaTitle', 'Vigilancia del desarrollo (Huanca Test)'),
+      recordLabel: t('recordHuanca', 'Registrar Huanca'),
     },
     {
-      key: 'huanca',
-      visible: ageInMonths !== null && ageInMonths >= 2 && ageInMonths < 37,
-      title: t('huancaTitle', 'Vigilancia del desarrollo Huanca'),
-      description: t(
-        'huancaSummaryDescription',
-        'Registro resumido de hitos observados; no sustituye la aplicación de la ficha normativa.',
-      ),
-      button: t('recordHuanca', 'Registrar vigilancia'),
-      launch: launchHuanca,
-      loading: isHuancaLoading,
+      id: 'edi',
+      formKey: 'ediDevelopmentForm',
+      fromMonths: 1,
+      untilMonths: 61,
+      title: t('ediTitle', 'Tamizaje del desarrollo (EDI)'),
+      recordLabel: t('recordEdi', 'Registrar EDI'),
     },
     {
-      key: 'mchat',
-      visible: ageInMonths !== null && ageInMonths >= 18 && ageInMonths < 31,
-      title: t('mchatTitle', 'Tamizaje TEA (M-CHAT-R/F)'),
-      description: t(
-        'mchatSummaryDescription',
-        'Universal a los 24 meses; entre 18 y 30 meses también corresponde si existe riesgo.',
-      ),
-      button: t('recordMchat', 'Registrar tamizaje'),
-      launch: launchMchat,
-      loading: isMchatLoading,
+      id: 'autism',
+      formKey: 'autismScreeningForm',
+      fromMonths: 18,
+      untilMonths: 31,
+      title: t('mchatTitle', 'Tamizaje de autismo (M-CHAT-R/F)'),
+      recordLabel: t('recordMchat', 'Registrar M-CHAT'),
     },
     {
-      key: 'skills',
-      visible: ageInMonths !== null && ageInMonths >= 48 && ageInMonths < 144,
+      id: 'skills',
+      formKey: 'expectedSkillsBehaviorsForm',
+      fromMonths: 48,
+      untilMonths: 144,
       title: t('expectedSkillsTitle', 'Habilidades y conductas esperadas'),
-      description: t(
-        'expectedSkillsSummaryDescription',
-        'Registro resumido por áreas; aplicar la lista normativa correspondiente a la edad.',
-      ),
-      button: t('recordExpectedSkills', 'Registrar habilidades'),
-      launch: launchSkills,
-      loading: isSkillsLoading,
+      recordLabel: t('recordExpectedSkills', 'Registrar habilidades'),
     },
-  ].filter(({ visible }) => visible);
+  ] as const;
 
-  if (actions.length === 0) return null;
+  const rows = tests.flatMap(({ id, formKey, fromMonths, untilMonths, title, recordLabel }) => {
+    const result = results[id];
+    const isApplicable = ageInMonths !== null && ageInMonths >= fromMonths && ageInMonths < untilMonths;
+    if (!isApplicable && !result) return [];
+
+    return {
+      id,
+      label: (
+        <>
+          {title}
+          {formsForAge.has(formKey) && (
+            <Tag className={styles.dueTag} type="blue" size="sm">
+              {t('developmentTestDueAtAge', 'Corresponde a esta edad')}
+            </Tag>
+          )}
+        </>
+      ),
+      value: result && (
+        <RecordedResult needsAttention={result.needsAttention} date={result.date}>
+          {result.display}
+        </RecordedResult>
+      ),
+      action: canEdit && isApplicable && <RecordButton formKey={formKey} label={recordLabel} />,
+    };
+  });
+
+  if (!isLoading && !error && rows.length === 0) return null;
 
   return (
-    <Tile className={styles.card}>
-      <div className={styles.header}>
-        <h5>{t('developmentOverview', 'Evaluación del Desarrollo')}</h5>
-      </div>
-
-      <div className={styles.testCards}>
-        {actions.map((action) => (
-          <div className={styles.testCard} key={action.key}>
-            <div className={styles.testInfo}>
-              <h6>{action.title}</h6>
-              <p className={styles.description}>{action.description}</p>
-            </div>
-            <Button
-              kind="tertiary"
-              size="sm"
-              renderIcon={Education}
-              onClick={() => action.launch()}
-              disabled={action.loading || !canEdit}
-            >
-              {action.button}
-            </Button>
-          </div>
-        ))}
-      </div>
-    </Tile>
+    <SummaryCard
+      title={t('developmentOverview', 'Evaluación del desarrollo')}
+      isLoading={isLoading}
+      error={error}
+      rows={rows}
+      note={t(
+        'developmentTestsNote',
+        'Aplique la ficha oficial y registre aquí el resultado. Fuera de su edad, una prueba procede por riesgo o captación tardía.',
+      )}
+    />
   );
 };
 

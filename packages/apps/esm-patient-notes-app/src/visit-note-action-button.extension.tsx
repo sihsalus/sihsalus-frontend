@@ -34,6 +34,7 @@ const VisitNoteActionButton: React.FC<PatientChartWorkspaceActionButtonProps> = 
       <ActionMenuButton2
         icon={(props: ComponentProps<typeof PenIcon>) => <PenIcon {...props} />}
         label={t('visitNote', 'Visit note')}
+        shortLabel={t('visitNoteShort', 'Note')}
         workspaceToLaunch={{
           workspaceName: 'visit-notes-form-workspace',
           workspaceProps: {},

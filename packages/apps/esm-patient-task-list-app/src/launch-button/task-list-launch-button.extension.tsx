@@ -10,6 +10,7 @@ const TaskListActionButton: React.FC = () => {
       <ActionMenuButton2
         icon={(props: ComponentProps<typeof ListCheckedIcon>) => <ListCheckedIcon {...props} />}
         label={t('taskList', 'Task list')}
+        shortLabel={t('taskListShort', 'Task list')}
         workspaceToLaunch={{
           workspaceName: 'task-list',
           workspaceProps: {},

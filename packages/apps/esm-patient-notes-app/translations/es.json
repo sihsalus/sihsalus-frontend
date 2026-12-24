@@ -116,6 +116,7 @@
   "visitNoteSaved": "Resumen de consulta guardado",
   "visitNoteSaveError": "Error al guardar el resumen de consulta",
   "visitNoteSaveRejected": "No se pudo guardar el resumen de consulta.",
+  "visitNoteShort": "Consulta",
   "visitNoteVerificationError": "No se pudo verificar el resumen de la atención activa. Recargue e inténtelo nuevamente.",
   "visitNoteVisitMismatch": "Este resumen pertenece a otra atención y no puede editarse desde la atención activa.",
   "visitNoteWorkspaceTitle": "Resumen de consulta",

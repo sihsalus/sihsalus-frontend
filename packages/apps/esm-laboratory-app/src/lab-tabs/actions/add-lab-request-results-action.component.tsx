@@ -12,7 +12,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { mutate } from 'swr';
 import { type Config } from '../../config-schema';
-import { laboratoryEditPrivilege, labResultsWorkspaceName, labResultsAddOrderWorkspaceName } from '../../constants';
+import { laboratoryEditPrivilege, labResultsAddOrderWorkspaceName, labResultsWorkspaceName } from '../../constants';
+import { launchPrintLabResults } from '../modals/launch-print-lab-results';
 import styles from './actions.scss';
 
 interface AddLabRequestResultsActionProps {
@@ -39,6 +40,7 @@ const AddLabRequestResultsAction: React.FC<AddLabRequestResultsActionProps> = ({
         order,
         invalidateLabOrders,
         labOrderWorkspaceName: labResultsAddOrderWorkspaceName,
+        printResults: () => launchPrintLabResults([{ ...order, fulfillerStatus: 'COMPLETED' }]),
       },
       {
         patient: order.patient,

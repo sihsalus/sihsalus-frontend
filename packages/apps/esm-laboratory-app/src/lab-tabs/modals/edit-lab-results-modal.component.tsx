@@ -1,12 +1,13 @@
 import { Button, InlineNotification, ModalBody, ModalFooter, ModalHeader, Select, SelectItem } from '@carbon/react';
-import { launchWorkspace2, useSession, userHasAccess } from '@openmrs/esm-framework';
+import { launchWorkspace2, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { laboratoryEditPrivilege, labResultsAddOrderWorkspaceName, labResultsWorkspaceName } from '../../constants';
-import { fetchLabOrderResult, getResultPatientUuid } from '../../laboratory-results.resource';
 import { useInvalidateLabOrders } from '../../laboratory.resource';
+import { fetchLabOrderResult, getResultPatientUuid } from '../../laboratory-results.resource';
 import type { Order } from '../../types';
 import styles from './lab-result-actions.scss';
+import { launchPrintLabResults } from './launch-print-lab-results';
 
 export interface LabResultModalProps {
   orders: Array<Order>;
@@ -38,7 +39,13 @@ export default function EditLabResultsModal({ orders, closeModal }: LabResultMod
       if (controller.signal.aborted) return;
       const opened = await launchWorkspace2(
         labResultsWorkspaceName,
-        { patient: order.patient, order, invalidateLabOrders, labOrderWorkspaceName: labResultsAddOrderWorkspaceName },
+        {
+          patient: order.patient,
+          order,
+          invalidateLabOrders,
+          labOrderWorkspaceName: labResultsAddOrderWorkspaceName,
+          printResults: () => launchPrintLabResults([{ ...order, fulfillerStatus: 'COMPLETED' }]),
+        },
         {
           patient: order.patient,
           patientUuid: order.patient.uuid,

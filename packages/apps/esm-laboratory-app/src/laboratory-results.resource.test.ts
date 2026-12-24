@@ -41,6 +41,15 @@ it('loads only the selected persisted order, encounter and observation, includin
   ).toBe(true);
 });
 
+it('dates the report with the clock of the server', async () => {
+  const date = 'Wed, 23 Sep 2026 15:30:00 GMT';
+  fetch
+    .mockResolvedValueOnce(response(resultOrder))
+    .mockResolvedValueOnce(response(encounter()))
+    .mockResolvedValueOnce({ ...response(resultObservation), headers: new Headers({ date }) });
+  expect((await fetchLabOrderResult(resultOrder, ['COMPLETED'])).readOn).toBe(date);
+});
+
 it.each([
   ['another patient', { patient: { uuid: 'other-patient' } }],
   ['another encounter', { encounter: { uuid: 'other-encounter' } }],

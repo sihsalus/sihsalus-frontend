@@ -98,7 +98,7 @@ const OrderCancellationForm: React.FC<OrderCancellationFormProps> = ({
             ))}
           </div>
         </div>
-        <ButtonSet className={isTablet ? styles.tablet : styles.desktop}>
+        <ButtonSet className={styles.buttonSet}>
           <Button className={styles.button} kind="secondary" onClick={() => closeWorkspace()}>
             {t('discard', 'Discard')}
           </Button>

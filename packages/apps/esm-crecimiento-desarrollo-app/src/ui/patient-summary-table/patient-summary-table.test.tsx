@@ -207,6 +207,50 @@ it('shows declared birth measurement units, preserves zero scores and leaves mis
   expect(screen.queryByText('-- cm')).not.toBeInTheDocument();
 });
 
+it.each([undefined, 0, 75])('reads the historical interval and any observed minutes (%s)', (minutes) => {
+  vi.mocked(useLatestValidEncounter).mockReturnValue({
+    ...history,
+    encounter: {
+      ...existingEncounter,
+      obs: [
+        {
+          uuid: 'interval',
+          concept: { uuid: '3bbebee4-ccc8-4a01-a5e8-14f9222a6827' },
+          groupMembers: [],
+          value: { uuid: 'c4fc217e-7e91-4094-90b1-1b33e657cb15', display: '45 a 60 minutos' },
+        },
+        ...(minutes === undefined ? [] : [{
+          uuid: 'duration',
+          concept: { uuid: 'ff8d124f-6858-466d-94fb-1e1655aea36b' },
+          groupMembers: [],
+          value: minutes,
+        }]),
+      ],
+    },
+  });
+  render(<NeonatalAttention patientUuid="synthetic-child" />);
+  expect(screen.getByText('45 a 60 minutos')).toBeInTheDocument();
+  const row = screen.getByText(/Duración observada|Observed skin-to-skin duration/i).closest('tr');
+  expect(within(row).getByText(minutes === undefined ? '--' : `${minutes} min`)).toBeInTheDocument();
+});
+
+it('shows the documented screening result on the birth record', () => {
+  vi.mocked(useLatestValidEncounter).mockReturnValue({
+    ...history,
+    encounter: {
+      ...existingEncounter,
+      obs: [{
+        uuid: 'screening',
+        concept: { uuid: '8f634c38-562a-441e-bf8c-097cbddb78bd' },
+        groupMembers: [],
+        value: 'Tamizaje sintético del 4 de diciembre',
+      }],
+    },
+  });
+  render(<BirthDataTable patientUuid="synthetic-child" />);
+  expect(screen.getByText('Tamizaje sintético del 4 de diciembre')).toBeInTheDocument();
+});
+
 it('keeps esophageal and anal observations distinct when the published form uses the same concept', async () => {
   vi.mocked(useLatestValidEncounter).mockReturnValue({
     ...history,

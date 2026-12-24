@@ -61,6 +61,8 @@ neonatal. Los indicadores de cabecera de Crecimiento y nutrición, Desarrollo y
 Seguimiento conservan su posición al ocultar las acciones de escritura para un
 perfil de solo lectura.
 
+El resumen de atención inmediata del recién nacido distingue los minutos observados (concepto institucional 3308, formulario 1.4) del intervalo de las fichas previas (1378, formulario 1.3). CRED muestra también el informe de tamizaje neonatal (218) de Detalles de Nacimiento 1.3. Una observación ausente queda sin valor. El resumen de un encuentro histórico se lee por su nombre de formulario y muestra las observaciones del encuentro aunque el esquema ya esté retirado de captura.
+
 La pantalla neonatal usa `TabbedDashboard`: Signos vitales, Balance de líquidos,
 Registro perinatal, Atención inmediata, Evaluación cefalocaudal, Alojamiento
 conjunto y Lactancia. Solo monta la pestaña activa y reinicia la selección al

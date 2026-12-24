@@ -28,6 +28,7 @@ const FuaEncounterActionContent: React.FC<PatientChartWorkspaceActionButtonProps
     <ActionMenuButton2
       icon={(props: ComponentProps<typeof Receipt>) => <Receipt {...props} />}
       label={t('viewPatientFuas', 'Ver FUAs del paciente')}
+      shortLabel={t('viewPatientFuasShort', 'FUAs')}
       workspaceToLaunch={{
         workspaceName: patientFuasWorkspaceName,
         workspaceProps: patientUuid ? { patientUuid } : {},

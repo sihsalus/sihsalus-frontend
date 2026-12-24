@@ -31,6 +31,7 @@ const OrderBasketActionButton: React.FC<PatientChartWorkspaceActionButtonProps> 
       <ActionMenuButton2
         icon={(props: ComponentProps<typeof ShoppingCartIcon>) => <ShoppingCartIcon {...props} />}
         label={t('orderBasket', 'Order basket')}
+        shortLabel={t('orderBasketShort', 'Basket')}
         tagContent={orders?.length > 0 ? orders.length : undefined}
         workspaceToLaunch={{
           workspaceName: 'order-basket',

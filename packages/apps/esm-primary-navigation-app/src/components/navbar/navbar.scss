@@ -84,6 +84,18 @@
   .divider {
     display: none;
   }
+
+  // Whoever has every permission sees eight icons: they share the width of the narrowest phones.
+  .headerMenuButton {
+    width: min(#{layout.$spacing-09}, 12.5vw);
+    padding-inline: 0;
+    margin-inline-end: 0;
+  }
+
+  .headerGlobalBar :global(.cds--btn.cds--header__action) {
+    inline-size: min(#{layout.$spacing-09}, 12.5vw);
+    min-inline-size: 0;
+  }
 }
 
 @media (max-width: 48rem) {
@@ -97,8 +109,9 @@
   }
 
   .headerGlobalBar :global(.cds--header__action).userMenuButton {
-    width: layout.$spacing-09;
-    padding: 0 layout.$spacing-04 !important;
+    width: min(#{layout.$spacing-09}, 12.5vw);
+    min-width: 0;
+    padding: 0 !important;
   }
 
   .userDisplayName {

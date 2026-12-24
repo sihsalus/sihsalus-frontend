@@ -1,4 +1,4 @@
-import { ActionMenuButton2, DocumentIcon, UserHasAccess } from '@openmrs/esm-framework';
+import { ActionMenuButton2, BabyIcon, UserHasAccess } from '@openmrs/esm-framework';
 import {
   type PatientChartWorkspaceActionButtonProps,
   usePatientChartStore,
@@ -29,8 +29,9 @@ const CREDFormActionButton: React.FC<PatientChartWorkspaceActionButtonProps> = (
   return (
     <UserHasAccess privilege={growthDevelopmentWritePrivileges}>
       <ActionMenuButton2
-        icon={(props: ComponentProps<typeof DocumentIcon>) => <DocumentIcon {...props} />}
-        label={t('credForms', 'Formularios Crecimiento y Desarrollo')}
+        icon={(props: ComponentProps<typeof BabyIcon>) => <BabyIcon {...props} />}
+        label={t('credForms', 'Formularios CRED')}
+        shortLabel={t('credFormsShort', 'CRED')}
         workspaceToLaunch={{
           workspaceName: 'wellchild-control-form',
           workspaceProps: { patientUuid },

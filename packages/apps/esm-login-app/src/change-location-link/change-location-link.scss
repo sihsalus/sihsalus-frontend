@@ -27,10 +27,10 @@
 }
 
 @media (max-width: 48rem) {
+  // As wide as the other icons of the bar, which share the width of the narrowest phones.
   .changeLocationButton {
-    width: layout.$spacing-09;
-    min-width: layout.$spacing-09;
-    padding-inline: layout.$spacing-04 !important;
+    width: min(#{layout.$spacing-09}, 12.5vw);
+    padding-inline: 0 !important;
   }
 
   .currentLocationText {

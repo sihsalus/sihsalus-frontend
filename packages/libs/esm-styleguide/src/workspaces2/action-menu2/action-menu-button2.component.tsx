@@ -31,6 +31,11 @@ function Tags({ getIcon, hasUnsavedChanges, tagContent }: TagsProps) {
 export interface ActionMenuButtonProps2 {
   icon: (props: object) => JSX.Element;
   label: string;
+  /**
+   * One word of the label, for phones, where all the buttons share one line at the bottom.
+   * Assistive technology still announces the whole label.
+   */
+  shortLabel?: string;
   tagContent?: string | React.ReactNode;
   workspaceToLaunch: {
     workspaceName: string;
@@ -67,6 +72,7 @@ export interface ActionMenuButtonProps2 {
 export const ActionMenuButton2: React.FC<ActionMenuButtonProps2> = ({
   icon: getIcon,
   label,
+  shortLabel,
   tagContent,
   workspaceToLaunch,
   onBeforeWorkspaceLaunch,
@@ -117,7 +123,14 @@ export const ActionMenuButton2: React.FC<ActionMenuButtonProps2> = ({
         <span className={styles.elementContainer}>
           <Tags hasUnsavedChanges={hasUnsavedChanges} getIcon={getIcon} tagContent={tagContent} />
         </span>
-        <span>{label}</span>
+        {layout === 'phone' && shortLabel ? (
+          <>
+            <span aria-hidden="true">{shortLabel}</span>
+            <span className="cds--visually-hidden">{label}</span>
+          </>
+        ) : (
+          <span>{label}</span>
+        )}
       </Button>
     );
   }

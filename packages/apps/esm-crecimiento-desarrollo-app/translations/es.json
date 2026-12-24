@@ -192,7 +192,7 @@
   "credFormNotAvailableSubtitle": "El formulario de crecimiento y desarrollo no está disponible. Solicite al administrador que revise su publicación y configuración.",
   "credFormNotConfigured": "Formulario de crecimiento y desarrollo no configurado",
   "credFormNotConfiguredSubtitle": "No hay un formulario configurado para esta sección. Contacte al administrador.",
-  "credForms": "Formularios de crecimiento y desarrollo",
+  "credForms": "Formularios CRED",
   "credFormsInstructions": "Seleccione los formularios que desea completar para este control de crecimiento y desarrollo.",
   "credFormsSelection": "Selección de formularios de crecimiento y desarrollo",
   "credGrowthTab": "Crecimiento y nutrición",
@@ -695,5 +695,6 @@
   "missedCount_other": "{{count}} no realizados",
   "tpedHistoricalReference": "Test Peruano (TPED): referencia histórica",
   "growthIndicator": "Indicador",
-  "noAnemia": "Sin anemia"
+  "noAnemia": "Sin anemia",
+  "credFormsShort": "CRED"
 }

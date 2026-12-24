@@ -54,6 +54,7 @@
   "billProcessed": "Bill processed",
   "billProcessedSuccessfully": "Bill processed successfully",
   "billProcessingError": "Bill processing error",
+  "bills__lower": "bills",
   "billsTable": "Bills table",
   "billTotal": "Bill total",
   "billWaiver": "Bill waiver",

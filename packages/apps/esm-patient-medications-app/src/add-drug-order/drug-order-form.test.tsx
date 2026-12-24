@@ -1,4 +1,11 @@
-import { getDefaultsFromConfigSchema, useConfig, useLayoutType, useSession } from '@openmrs/esm-framework';
+import {
+  formatDate,
+  getDefaultsFromConfigSchema,
+  parseDate,
+  useConfig,
+  useLayoutType,
+  useSession,
+} from '@openmrs/esm-framework';
 import { type DrugOrderBasketItem } from '@openmrs/esm-patient-common-lib';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -605,6 +612,28 @@ describe('DrugOrderForm - required field indicators', () => {
       'Frequency',
       'Start date',
     ]);
+  });
+});
+
+describe('DrugOrderForm - texts', () => {
+  it('names the free-text switch by what it does, not by the state it is in', async () => {
+    const user = userEvent.setup();
+    renderDrugOrderForm(createNewOrderBasketItem());
+
+    const toggle = screen.getByRole('switch', { name: 'Free-text dosage (exception)' });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+
+    expect(toggle).toBeChecked();
+    expect(screen.queryByText(/^(On|Off)$/)).not.toBeInTheDocument();
+  });
+
+  it('tells the sex and the birth date of the patient', () => {
+    renderDrugOrderForm(createNewOrderBasketItem());
+
+    expect(screen.getByText(/^Male/)).toHaveTextContent(
+      formatDate(parseDate(mockFhirPatient.birthDate), { noToday: true, time: false }),
+    );
   });
 });
 
@@ -1305,10 +1334,10 @@ describe('DrugOrderForm - auto-calculation of dispense quantity', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('shows the required duration error on tablet', async () => {
+  it.each(['tablet', 'phone'] as const)('shows the required duration error on a %s', async (layout) => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    mockUseLayoutType.mockReturnValue('tablet');
+    mockUseLayoutType.mockReturnValue(layout);
     renderDrugOrderForm(createNewOrderBasketItem(), onSave);
 
     const durationInput = screen.getByRole('textbox', { name: /duration/i });

@@ -120,9 +120,10 @@ function clearOrders(options?: ClearOrdersOptions, explicitPatientUuid?: string)
 type UseOrderBasketReturn<T, U> = {
   orders: Array<T>;
   clearOrders: (options?: ClearOrdersOptions) => void;
-  setOrders: U extends string
-    ? (value: OrdersUpdate<T>) => void
-    : (groupingKey: string, value: OrdersUpdate<T>) => void;
+  // Asks for `undefined` and not for `string`: without strict null checks, as in most apps, `undefined` is also a string.
+  setOrders: U extends undefined
+    ? (groupingKey: string, value: OrdersUpdate<T>) => void
+    : (value: OrdersUpdate<T>) => void;
 };
 
 /**
@@ -154,7 +155,7 @@ export function useOrderBasket<T extends OrderBasketItem>(
   patientOrGrouping?: fhir.Patient | string | null,
   groupingOrPostDataPrepFunction?: string | PostDataPrepFunction,
   maybePostDataPrepFunction?: PostDataPrepFunction,
-): UseOrderBasketReturn<T, string | undefined> {
+): UseOrderBasketReturn<T, undefined> | UseOrderBasketReturn<T, string> {
   const explicitPatientUuid =
     typeof patientOrGrouping === 'object' && patientOrGrouping != null ? (patientOrGrouping.id ?? '') : undefined;
   const grouping =

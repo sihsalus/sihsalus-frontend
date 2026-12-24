@@ -65,7 +65,9 @@ const OrderFilters: React.FC<OrderFiltersProps> = ({ criteria, onChange, rows })
     criteria.days ?? [null, null],
   );
 
-  const getFilterProps = (criterion: 'type' | 'state' | 'priority' | 'labGroup') => ({
+  const getFilterProps = (
+    criterion: 'type' | 'state' | 'priority' | 'labGroup',
+  ): Pick<FilterProps, 'chosen' | 'onChoose' | 'size'> => ({
     chosen: criteria[criterion],
     onChoose: (option: Option | null) => onChange({ [criterion]: option }),
     size,

@@ -111,8 +111,13 @@
   }
 }
 
+// The chart makes every table as wide as its longest text. Here the texts take several lines.
+.card :global(table.cds--data-table) {
+  min-inline-size: 0;
+}
+
 // With less, the columns leave the names of the orders in pieces of a few letters.
-:global(.omrs-breakpoint-gt-tablet) .table {
+:global(.omrs-breakpoint-gt-tablet) .card .table {
   min-inline-size: 42rem;
 }
 

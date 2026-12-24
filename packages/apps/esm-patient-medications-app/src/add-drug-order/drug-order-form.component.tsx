@@ -721,6 +721,7 @@ export function DrugOrderForm({
                       control={control}
                       name="freeTextDosage"
                       type="textArea"
+                      id="freeTextDosage"
                       labelText={<RequiredFieldLabel label={t('freeTextDosage', 'Free-text dosage (exception)')} />}
                       placeholder={t('freeTextDosage', 'Free-text dosage (exception)')}
                       maxLength={65535}
@@ -830,6 +831,7 @@ export function DrugOrderForm({
                           control={control}
                           name="patientInstructions"
                           type="textArea"
+                          id="patientInstructions"
                           labelText={t('patientInstructions', 'Patient instructions')}
                           placeholder={t(
                             'patientInstructionsPlaceholder',

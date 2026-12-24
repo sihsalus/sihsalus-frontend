@@ -21,8 +21,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 
 ### Dashboard & Monitoring
 
-- **Metrics**: Dashboard showing stock levels, alerts, and key performance indicators
-- **Alerts**: Notifications for expiring stock (6-month forecasting), out-of-stock items, and disposal requirements
+- **Summary**: Batches that expire within 6 months and expired ones still in stock, items that ran out, pending operations, and the disposals of the last 12 months by reason
 - **Inventory Visibility**: Stock by location with movement history
 
 ### Advanced Management
@@ -54,7 +53,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 - **Integration**: Uses OpenMRS drug, location, and encounter models
 - **Offline Support**: Operates in both online and offline modes
 - **Multi-language**: Support for 40+ languages with internationalization
-- **Responsive Design**: Desktop and tablet layouts
+- **Responsive Design**: Desktop, tablet and phone layouts
 
 ## Use Cases
 
@@ -112,6 +111,19 @@ The SIH Salus content package provisions these concept sets and their controlled
 catalog configuration reproducible: it does not create stock items, batches, suppliers, user location scopes, or
 opening balances. Those records must be loaded explicitly from an approved physical inventory. Never seed a
 synthetic positive balance in a clinical environment.
+
+### Places, scopes and lists
+
+- Only the locations tagged `Main Store`, `Main Pharmacy` or `Dispensary` keep stock. Without any of them, the summary
+  asks to tag one.
+- Each person only sees the quantities and registers the operations of the places given to them in **User role
+  scopes**, administrators included, and nobody can give a scope to themselves. The backend module answers with empty
+  lists to a person without scopes, so the pages explain it.
+- What a person may register comes from `/stockmanagement/session`. The list of scopes is only for the roles that
+  manage them.
+- In the lists of the backend module `startIndex` is the number of the page, starting at 0, and not the position of its
+  first row; its `next` links do not take that into account. Build new lists with `useServerList` and `ListPage` of
+  `src/core/components/list-page`.
 
 ### Display & Behavior Options
 

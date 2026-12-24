@@ -8,10 +8,6 @@ export const formatBatchExpiryDate = (date: Date | null | undefined, format?: st
   return date ? dayjs(date).format(format ?? 'YYYY-MMM') : '';
 };
 
-export const formatDisplayDateTime = (date: Date | null | undefined, format?: string) => {
-  return date ? dayjs(date).format(format ?? 'DD-MMM-YYYY HH:mm') : '';
-};
-
 export const DATE_PICKER_FORMAT = 'DD/MM/YYYY';
 export const formatForDatePicker = (date: Date | null | undefined) => {
   return formatDisplayDate(date, DATE_PICKER_FORMAT);

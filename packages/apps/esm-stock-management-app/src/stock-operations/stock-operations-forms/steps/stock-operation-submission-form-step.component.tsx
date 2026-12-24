@@ -126,21 +126,21 @@ const StockOperationSubmissionFormStep: React.FC<StockOperationSubmissionFormSte
   const handleComplete = useCallback(() => {
     handleSave().then((operation) => {
       if (operation) {
-        launchStockOperationsModal('Complete', false, { ...operation, status: 'COMPLETED' });
+        launchStockOperationsModal('COMPLETE', operation);
       }
     });
   }, [handleSave]);
   const handleSubmitForReview = useCallback(() => {
     handleSave().then((operation) => {
       if (operation) {
-        launchStockOperationsModal('Submit', false, { ...operation, status: 'SUBMITTED' });
+        launchStockOperationsModal('SUBMIT', operation);
       }
     });
   }, [handleSave]);
   const handleDispatch = useCallback(() => {
     handleSave().then((operation) => {
       if (operation) {
-        launchStockOperationsModal('Dispatch', false, { ...operation, status: 'DISPATCHED' });
+        launchStockOperationsModal('DISPATCH', operation);
       }
     });
   }, [handleSave]);

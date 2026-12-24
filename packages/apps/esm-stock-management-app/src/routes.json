@@ -189,19 +189,14 @@
       "privileges": "app:gestionInventario.articulos.editar"
     },
     {
-      "name": "expired-stock-modal",
-      "component": "expiredStockModal",
-      "privileges": "app:gestionInventario.operaciones"
-    },
-    {
       "name": "import-bulk-stock-items",
       "component": "importBulkStockItemsModal",
       "privileges": "app:gestionInventario.articulos.editar"
     },
     {
-      "name": "receiving-stock-modal",
-      "component": "receivingStockModal",
-      "privileges": "app:gestionInventario.operaciones.editar"
+      "name": "stock-list-modal",
+      "component": "stockListModal",
+      "privileges": "app:gestionInventario.resumen"
     },
     {
       "name": "stock-operations-modal",

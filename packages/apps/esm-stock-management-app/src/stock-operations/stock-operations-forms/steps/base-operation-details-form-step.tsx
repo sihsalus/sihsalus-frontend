@@ -135,7 +135,7 @@ const BaseOperationDetailsFormStep: FC<BaseOperationDetailsFormStepProps> = ({
               <DatePickerInput
                 id={`operationDate-input`}
                 placeholder={DATE_PICKER_FORMAT}
-                labelText={t('operationDate', 'Operation Date')}
+                labelText={t('operationDate', 'Operation date')}
                 invalid={!!error?.message}
                 invalidText={error?.message}
                 size="lg"

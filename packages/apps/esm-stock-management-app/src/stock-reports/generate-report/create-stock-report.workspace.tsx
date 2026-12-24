@@ -336,7 +336,7 @@ const CreateReport: React.FC<CreateReportProps> = ({ model, closeWorkspace }) =>
             subtitle: t('batchJobSuccess', 'Batch job created successfully'),
             kind: 'success',
           });
-          handleMutate(`${restBaseUrl}/stockmanagement/batchjob?batchJobType=Report&v=default`);
+          handleMutate(`${restBaseUrl}/stockmanagement/batchjob`);
           closeWorkspace();
         } else {
           showSnackbar({

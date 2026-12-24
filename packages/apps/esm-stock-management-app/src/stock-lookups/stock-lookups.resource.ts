@@ -1,12 +1,4 @@
-import {
-  type FetchResponse,
-  fhirBaseUrl,
-  type OpenmrsResource,
-  openmrsFetch,
-  restBaseUrl,
-  useFhirFetchAll,
-  useSession,
-} from '@openmrs/esm-framework';
+import { type FetchResponse, fhirBaseUrl, openmrsFetch, restBaseUrl, useFhirFetchAll } from '@openmrs/esm-framework';
 import { uniqBy } from 'lodash-es';
 import { useMemo } from 'react';
 import useSWR from 'swr';
@@ -14,9 +6,9 @@ import { type ResourceFilterCriteria, type ResourceRepresentation, toQueryParams
 import { type Concept } from '../core/api/types/concept/Concept';
 import { type Drug } from '../core/api/types/concept/Drug';
 import { type Patient } from '../core/api/types/identity/Patient';
+import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { type Role } from '../core/api/types/identity/Role';
 import { type User } from '../core/api/types/identity/User';
-import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
 import { type OpenMRSLocation, type OpenMRSLocationTag } from '../core/api/types/Location';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type Party } from '../core/api/types/Party';
@@ -139,11 +131,6 @@ export function useStockOperationTypes() {
     isLoading,
     error,
   };
-}
-
-export function getStockOperationTypes(): Promise<FetchResponse<PageableResult<StockOperationType>>> {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockoperationtype?v=default`;
-  return openmrsFetch(apiUrl);
 }
 
 // getUsers
@@ -287,30 +274,15 @@ export function usePatient(patientUuid: string) {
   return { isLoading, error, patient: data?.data };
 }
 
-type UserRole = {
-  results: Array<{
-    userUuid: string;
-    locations: Array<OpenmrsResource>;
-    operationTypes: Array<{
-      uuid: string;
-      operationTypeName: string;
-      operationTypeUuid: string;
-    }>;
-  }>;
-};
+/**
+ * What the signed-in person may do with the stock, for each place and type of operation. Anyone can ask it about
+ * themselves, while the list of user role scopes is only for whoever manages them.
+ */
+export function useStockPrivileges() {
+  const { data, error, isLoading } = useSWR<FetchResponse<{ privileges?: Array<PrivilegeScope> }>, Error>(
+    `${restBaseUrl}/stockmanagement/session`,
+    openmrsFetch,
+  );
 
-export const useUserRoles = () => {
-  const { user: loggedInUser } = useSession();
-  const url = `${restBaseUrl}/stockmanagement/userrolescope`;
-  const { data, isLoading, error } = useSWR<{ data: UserRole }>(url, openmrsFetch);
-  const currentUserRoles = data?.data?.results.find((user) => user.userUuid === loggedInUser.uuid);
-  return {
-    userRoles: currentUserRoles,
-    isLoading,
-    error,
-  };
-};
-export function getUserRoleScopes(): Promise<FetchResponse<PageableResult<UserRoleScope>>> {
-  const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope`;
-  return openmrsFetch(apiUrl);
+  return { error, isLoading, privileges: data?.data?.privileges };
 }

@@ -1,142 +1,122 @@
 import { Button, Form, InlineLoading, ModalBody, ModalFooter, ModalHeader, TextArea } from '@carbon/react';
 import { getCoreTranslation, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { extractErrorMessagesFromResponse } from '../../constants';
-import {
-  type StopOperationAction,
-  type StopOperationActionType,
-} from '../../core/api/types/stockOperation/StockOperationAction';
+import { type StopOperationActionType } from '../../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
+import { type StockOperationStatus } from '../../core/api/types/stockOperation/StockOperationStatus';
+import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { handleMutate } from '../../utils';
+import { getOperationActionName, getOperationPlaces, type OperationAction } from '../stock-operation.utils';
 import { executeStockOperationAction } from '../stock-operations.resource';
-import styles from './stock-operations.scss';
+import styles from './stock-operations.modal.scss';
+
+/** The status in which every action leaves the operation. */
+const nextStatuses: Record<OperationAction, StockOperationStatus> = {
+  APPROVE: 'COMPLETED',
+  CANCEL: 'CANCELLED',
+  COMPLETE: 'COMPLETED',
+  DISPATCH: 'DISPATCHED',
+  REJECT: 'REJECTED',
+  RETURN: 'RETURNED',
+  SUBMIT: 'SUBMITTED',
+};
+
+const actionsWithReason: Array<StopOperationActionType> = ['CANCEL', 'REJECT', 'RETURN'];
 
 interface StockOperationsModalProps {
-  title: string;
-  requireReason: boolean;
-  operation: StockOperationDTO;
+  action: OperationAction;
   closeModal: () => void;
+  operation: StockOperationDTO;
 }
 
-const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ title, requireReason, operation, closeModal }) => {
-  const confirmType = title.toLocaleLowerCase().trim();
+const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, closeModal, operation }) => {
   const { t } = useTranslation();
-  const [notes, setNotes] = useState('');
-  const [isApproving, setIsApproving] = useState(false);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const [reason, setReason] = useState('');
+  const [isReasonMissing, setIsReasonMissing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const actionName = getOperationActionName(t, action);
+  const requiresReason = actionsWithReason.includes(action);
 
-  const handleClick = async (event) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-
-    setIsApproving(true);
-
-    let actionName: StopOperationActionType | null = null;
-
-    switch (confirmType) {
-      case 'submit':
-        actionName = 'SUBMIT';
-        break;
-      case 'dispatch':
-        actionName = 'DISPATCH';
-        break;
-      case 'complete':
-        actionName = 'COMPLETE';
-        break;
-      case 'complete dispatch':
-        actionName = 'COMPLETE';
-        break;
-      case 'cancel':
-        actionName = 'CANCEL';
-        break;
-      case 'reject':
-        actionName = 'REJECT';
-        break;
-      case 'return':
-        actionName = 'RETURN';
-        break;
-      case 'approve':
-        actionName = 'APPROVE';
-        break;
-      case 'dispatchapproval':
-        // messagePrefix = "dispatch";
-        actionName = 'DISPATCH';
-        break;
-    }
-    if (!actionName) {
+    if (requiresReason && !reason.trim()) {
+      setIsReasonMissing(true);
+      reasonRef.current?.focus();
       return;
     }
 
-    const payload: StopOperationAction = {
-      name: actionName,
-      uuid: operation?.uuid,
-      reason: notes,
-    };
-
-    // submit action
-    executeStockOperationAction(payload).then(
-      () => {
-        setIsApproving(false);
-        showSnackbar({
-          title: t('operationSuccessTitle', '{{title}} Operation', { title }),
-          subtitle: t('operationSuccessful', 'You have successfully {{title}} operation', {
-            title,
-          }),
-          kind: 'success',
-        });
-        closeModal();
-        handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
-      },
-      (err) => {
-        setIsApproving(false);
-        const errorMessages = extractErrorMessagesFromResponse(err);
-        const message = errorMessages[0].replace(/[[\]]/g, '');
-        showSnackbar({
-          title: t('stockOperationErrorTitle', 'Error on saving form'),
-          subtitle: t('stockOperationErrorDescription', 'Details: {{message}}', {
-            message,
-          }),
-          kind: 'error',
-        });
-        closeModal();
-      },
-    );
+    setIsSaving(true);
+    try {
+      await executeStockOperationAction({ name: action, reason: reason.trim(), uuid: operation.uuid });
+      showSnackbar({
+        kind: 'success',
+        subtitle: [operation.operationNumber, translateStockOperationStatus(t, nextStatuses[action])]
+          .filter(Boolean)
+          .join(': '),
+        title: t('operationUpdated', 'Operation updated'),
+      });
+      handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+      closeModal();
+    } catch (error) {
+      const serverMessages = extractErrorMessagesFromResponse(error);
+      showSnackbar({
+        kind: 'error',
+        subtitle: serverMessages.join(', ').replace(/[[\]]/g, ''),
+        title: t('operationNotUpdated', 'The operation could not be updated'),
+      });
+      setIsSaving(false);
+    }
   };
 
   return (
-    <div>
-      <Form onSubmit={handleClick}>
-        <ModalHeader closeModal={closeModal} title={t('operationModalTitle', '{{title}} Operation', { title })} />
-        <ModalBody>
-          <div className={styles.modalBody}>
-            <section className={styles.section}>
-              <h5 className={styles.section}>
-                {t('confirmOperation', 'Would you really like to {{title}} the operation?', { title })}
-              </h5>
-            </section>
-            <br />
-            {requireReason && (
-              <section className={styles.section}>
-                <TextArea
-                  labelText={t('notes', 'Please explain the reason:')}
-                  id="nextNotes"
-                  name="nextNotes"
-                  invalidText={t('required', 'Required')}
-                  maxCount={500}
-                  enableCounter
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </section>
-            )}
-          </div>
-        </ModalBody>
-        <ModalFooter>
-          <Button kind="secondary" onClick={closeModal}>
-            {getCoreTranslation('cancel')}
-          </Button>
-          {isApproving ? <InlineLoading /> : <Button type="submit">{t('submit', 'Submit')}</Button>}
-        </ModalFooter>
-      </Form>
-    </div>
+    <Form onSubmit={handleSubmit}>
+      <ModalHeader
+        closeModal={closeModal}
+        title={t('actionOnOperation', '{{action}} operation {{number}}', {
+          action: actionName,
+          number: operation.operationNumber ?? '',
+        })}
+      />
+      <ModalBody>
+        <p>
+          {[translateStockOperationType(t, operation.operationTypeName), getOperationPlaces(t, operation)]
+            .filter(Boolean)
+            .join(': ')}
+        </p>
+        {requiresReason ? (
+          <TextArea
+            className={styles.reason}
+            enableCounter
+            id="stock-operation-reason"
+            invalid={isReasonMissing}
+            invalidText={t('required', 'Required')}
+            labelText={t('reason', 'Reason')}
+            maxCount={500}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setIsReasonMissing(false);
+            }}
+            ref={reasonRef}
+            value={reason}
+          />
+        ) : null}
+      </ModalBody>
+      <ModalFooter>
+        <Button kind="secondary" onClick={closeModal}>
+          {getCoreTranslation('close')}
+        </Button>
+        <Button
+          disabled={isSaving}
+          kind={action === 'CANCEL' || action === 'REJECT' ? 'danger' : 'primary'}
+          type="submit"
+        >
+          {isSaving ? <InlineLoading description={actionName} /> : actionName}
+        </Button>
+      </ModalFooter>
+    </Form>
   );
 };
 

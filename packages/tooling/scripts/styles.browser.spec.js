@@ -850,7 +850,7 @@ test('workspace rail reserves desktop chart space without changing overlay or ta
   assert.equal(bottomRail.y + bottomRail.height, 1024);
 });
 
-test('shared styles declare the Carbon colors that the apps read and keep page titles inside their header', async (t) => {
+test('shared styles declare the Carbon colors that the apps read and keep page titles and actions inside their header', async (t) => {
   const fixture = await mkdtemp(path.join(tmpdir(), 'shared-styles-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
   const workspace = path.join(repositoryRoot, 'packages/libs/esm-styleguide');
@@ -884,7 +884,11 @@ window.headerStyles = header;`,
   await page.setContent(
     '<div id="omrs-apps-container"><main style="display: grid; flex: 1">' +
       '<div id="header"><div id="content"><svg width="80" height="80"></svg>' +
-      '<div id="labels"><p>SIHSALUS</p><p id="title">Crear nuevo paciente</p></div></div></div></main></div>' +
+      '<div id="labels"><p>SIHSALUS</p><h1 id="title">Monitoreo y seguimiento de casos</h1></div></div>' +
+      '<button class="cds--btn cds--btn--primary" id="action" type="button">Agregar seguimiento</button></div>' +
+      '<div class="cds--tabs"><button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="line-tab"></button></div>' +
+      '<div class="cds--tabs cds--tabs--contained">' +
+      '<button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="contained-tab"></button></div></main></div>' +
       '<div class="omrs-snackbars-container"><div>Paciente registrado</div></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
@@ -923,7 +927,10 @@ window.headerStyles = header;`,
     document.getElementById('content').className = headerStyles.pageHeaderContent;
     document.getElementById('labels').className = headerStyles.pageLabels;
     document.getElementById('title').className = headerStyles.pageName;
+    document.documentElement.style.setProperty('--brand-03', 'rgb(1, 2, 3)');
   });
+  await expect(page.locator('#line-tab')).toHaveCSS('border-block-end-color', 'rgb(1, 2, 3)');
+  await expect(page.locator('#contained-tab')).toHaveCSS('box-shadow', /rgb\(1, 2, 3\)/);
   for (const [width, breakpoint] of [
     [320, 'omrs-breakpoint-lt-tablet omrs-breakpoint-lt-desktop'],
     [820, 'omrs-breakpoint-lt-desktop'],
@@ -935,7 +942,7 @@ window.headerStyles = header;`,
     }, breakpoint);
     const box = await page.locator('#header').boundingBox();
     assert.ok(box.height >= 96 && (width < 600 || box.height === 96), `header height at ${width}px: ${box.height}`);
-    for (const label of await page.locator('#labels p').all()) {
+    for (const label of await page.locator('#labels > *').all()) {
       const text = await label.boundingBox();
       assert.ok(
         text.y >= box.y + 8 && text.y + text.height <= box.y + box.height - 8,
@@ -943,6 +950,16 @@ window.headerStyles = header;`,
       );
       assert.ok(text.x + text.width <= width, `the title fits at ${width}px`);
     }
+    const title = await page.locator('#content').boundingBox();
+    const action = await page.locator('#action').boundingBox();
+    assert.ok(
+      action.x >= 16 && action.x + action.width <= width - 16 && action.y + action.height <= box.y + box.height - 8,
+      `the action fits in the header at ${width}px: ${JSON.stringify({ box, action })}`,
+    );
+    assert.ok(
+      width < 600 ? action.y >= title.y + title.height : action.x >= title.x + title.width,
+      `the action does not cover the title at ${width}px: ${JSON.stringify({ title, action })}`,
+    );
     const notices = await page.locator('.omrs-snackbars-container').boundingBox();
     assert.ok(notices.x >= 0 && notices.x + notices.width <= width, `the notices fit at ${width}px`);
   }

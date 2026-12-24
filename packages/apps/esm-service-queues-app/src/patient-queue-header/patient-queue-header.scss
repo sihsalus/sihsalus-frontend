@@ -2,47 +2,29 @@
 @use "@carbon/type";
 @use "@openmrs/esm-styleguide/src/vars" as *;
 
-.header {
-  background-color: $ui-02;
-  border: 1px solid $ui-03;
-  border-left: 0px;
+.filters {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-right: layout.$spacing-03;
-  height: auto;
-  min-height: layout.$spacing-12;
-  padding-block: layout.$spacing-03;
-}
-
-.dropdownContainer {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(14rem, 20rem));
-  align-items: end;
-  gap: layout.$spacing-03;
-  margin: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  min-inline-size: 0;
 
   > * {
-    min-width: 0;
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    max-inline-size: 20rem;
+  }
+
+  // Actions keep the width of their buttons.
+  > .actions {
+    flex: 0 1 auto;
+    max-inline-size: 100%;
   }
 }
 
-.dropdownSkeletonContainer {
-  width: 100%;
-}
-
-.errorContainer {
-  max-width: 26rem;
-}
-
-.view {
-  @include type.type-style("label-01");
-}
-
 .dropdown {
-  width: 100%;
-
-  :global(.cds--dropdown__wrapper),
   :global(.cds--dropdown),
   :global(.cds--list-box) {
     width: 100%;
@@ -58,71 +40,41 @@
   }
 }
 
-.actions {
-  min-width: 0;
-}
-
 .dateFilter {
-  grid-column: 1 / -1;
+  :global(.cds--date-picker-container) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  :global(.cds--form-item),
+  :global(.cds--date-picker),
+  :global([role="group"]) {
+    width: 100%;
+  }
+
+  :global([role="group"] > button:last-child) {
+    margin-inline-start: auto;
+  }
 }
 
 .dateActions {
+  @include type.type-style("label-01");
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: layout.$spacing-02;
-  @include type.type-style("label-01");
 }
 
-@media (max-width: 1279px) {
-  .header {
-    flex-wrap: wrap;
-    height: auto;
-    padding-block: layout.$spacing-05;
-    row-gap: layout.$spacing-05;
-  }
+// On a phone each filter takes the whole row.
+@media (max-width: $breakpoint-phone-max) {
+  .filters {
+    flex-basis: 100%;
 
-  .dropdownContainer {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    box-sizing: border-box;
-    padding-inline: layout.$spacing-05;
-  }
-
-  .actions {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: $breakpoint-tablet-max) {
-  .header {
-    align-items: stretch;
-    padding: layout.$spacing-05 layout.$spacing-03;
-  }
-
-  .dropdownContainer {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: 0;
-  }
-
-  .actions {
-    grid-column: auto;
-  }
-}
-
-// Overriding styles for RTL support
-html[dir="rtl"] {
-  .date-and-location {
-    margin-right: unset;
-    margin-left: layout.$spacing-05;
-    & > svg:first-child {
-      order: -1;
-    }
-    & > svg:nth-child(4) {
-      order: 1;
-    }
-    & > span:nth-child(2) {
-      order: -2;
+    > * {
+      flex-basis: 100%;
+      max-inline-size: none;
     }
   }
 }

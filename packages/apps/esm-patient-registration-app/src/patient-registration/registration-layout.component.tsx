@@ -45,14 +45,7 @@ export function RegistrationLayout({
   return (
     <>
       <PageHeader className={styles.registrationHeader}>
-        <PageHeaderContent
-          title={
-            <span role="heading" aria-level={1}>
-              {title}
-            </span>
-          }
-          illustration={<RegistrationPictogram />}
-        />
+        <PageHeaderContent title={title} illustration={<RegistrationPictogram />} />
       </PageHeader>
       <div className={styles.formContainer}>
         <div className={styles.sidebar}>

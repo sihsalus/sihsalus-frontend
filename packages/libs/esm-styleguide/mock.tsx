@@ -183,7 +183,7 @@ export const PageHeaderContent = ({
 }) => (
   <div className={className}>
     {illustration}
-    <span>{title}</span>
+    <h1>{title}</h1>
   </div>
 );
 

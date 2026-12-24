@@ -1,26 +1,16 @@
-@use '@carbon/layout';
-@use '@carbon/type';
+.mode {
+  flex: 1 1 12rem;
+}
 
-.datePickerWrapper {
-  display: flex;
-  gap: layout.$spacing-05;
-  align-items: center;
+.range {
+  flex: 1 1 17rem;
 
-  :global(.cds--select-input) {
-    min-width: 11rem;
+  :global(.cds--date-picker) {
+    inline-size: 100%;
   }
-}
 
-.filterLabel {
-  @include type.type-style('body-compact-01');
-  color: var(--cds-text-secondary);
-  white-space: nowrap;
-}
-
-.dateRangePicker {
-  flex-grow: unset;
-
-  input {
-    background-color: transparent;
+  :global(.cds--date-picker-container) {
+    flex: 1;
+    min-inline-size: 0;
   }
 }

@@ -6,12 +6,16 @@
 .widgetCard {
   border: 1px solid $ui-03;
 
+  // The content switcher goes below the title when both do not fit in a line.
   > :first-child {
-    height: auto;
-    min-height: layout.$spacing-09;
     flex-wrap: wrap;
     gap: layout.$spacing-03;
-    padding-right: layout.$spacing-03;
+    padding-block: layout.$spacing-04;
+    padding-inline-end: layout.$spacing-03;
+
+    > h4 {
+      margin-block: 0;
+    }
   }
 }
 

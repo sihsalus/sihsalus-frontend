@@ -1,21 +1,10 @@
 @use "@carbon/layout";
-@use "@carbon/colors";
+@use "@carbon/type";
+@use "@openmrs/esm-styleguide/src/vars" as *;
 
 .page {
-  min-height: 100%;
-  background-color: colors.$gray-10;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.headerActions {
-  display: flex;
-  gap: layout.$spacing-03;
-  padding-right: layout.$spacing-05;
+  min-block-size: 100%;
+  background-color: $ui-01;
 }
 
 .content {
@@ -23,7 +12,8 @@
 }
 
 .serviceContainer {
-  background-color: colors.$white;
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
 }
 
 .filters {
@@ -36,29 +26,49 @@
 }
 
 .views {
-  flex: 1 1 28rem;
-  max-width: 44rem;
+  flex: 0 1 24rem;
+}
+
+// Each view takes the width of its name, so none is cut on a phone.
+.views:global(.cds--content-switcher) :global(button.cds--content-switcher-btn) {
+  flex: 1 1 auto;
+  inline-size: auto;
+  padding-inline: layout.$spacing-03;
 }
 
 .filterFields {
   display: flex;
-  flex: 1 1 24rem;
+  flex: 1 1 min(100%, 24rem);
+  flex-wrap: wrap;
   gap: layout.$spacing-03;
-  max-width: 36rem;
+  max-inline-size: 40rem;
+
+  > :first-child {
+    flex: 1 1 14rem;
+  }
+}
+
+.period {
+  flex: 0 0 11.5rem;
 }
 
 .date {
   white-space: nowrap;
 }
 
+// On a phone the table scrolls, instead of leaving a word per line.
+.name {
+  min-inline-size: 10rem;
+}
+
 .secondary {
   display: block;
-  color: colors.$gray-70;
+  color: $text-02;
 }
 
 .longText {
-  min-width: 12rem;
-  max-width: 24rem;
+  min-inline-size: 12rem;
+  max-inline-size: 24rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -67,27 +77,24 @@
   display: flex;
   flex-direction: column;
   gap: layout.$spacing-05;
-  margin-bottom: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
 }
 
 .emptyState {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 8rem;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-08 layout.$spacing-05;
+  border-block-start: 1px solid $ui-03;
+  text-align: center;
+
+  p {
+    @include type.type-style("body-01");
+    color: $text-02;
+  }
 }
 
 .updating {
   padding: 0 layout.$spacing-05;
-}
-
-@media (max-width: 671px) {
-  .header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .headerActions {
-    flex-wrap: wrap;
-    padding: 0 layout.$spacing-05 layout.$spacing-05;
-  }
 }

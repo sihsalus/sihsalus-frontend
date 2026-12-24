@@ -17,31 +17,29 @@ const FuaOrdersTabs: React.FC = () => {
   };
 
   return (
-    <div className={styles.appointmentList} data-testid="fua-tabs">
-      <div className={styles.tabs}>
-        <Tabs selectedIndex={activeTabIndex} onChange={handleTabChange}>
-          <TabList style={{ paddingLeft: '1rem' }} aria-label="FUA tabs" contained>
-            <Tab className={styles.tab}>{t('inProgressFuas', 'Visitas')}</Tab>
-            <Tab className={styles.tab}>{t('completedFuas', 'Lista de Formatos FUA')}</Tab>
-            <Tab className={styles.tab}>{t('allFuas', 'FUAs solicitados')}</Tab>
-            <Tab className={styles.tab}>{t('envioFuas', 'Envio FUAs')}</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel className={styles.tabPanel}>
-              <VisitTable />
-            </TabPanel>
-            <TabPanel className={styles.tabPanel}>
-              <FuaFormatTable />
-            </TabPanel>
-            <TabPanel className={styles.tabPanel}>
-              <FuaRequestTable statusFilter="all" />
-            </TabPanel>
-            <TabPanel className={styles.tabPanel}>
-              <FuaRequestTable statusFilter="declined" />
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </div>
+    <div className={styles.tabs} data-testid="fua-tabs">
+      <Tabs selectedIndex={activeTabIndex} onChange={handleTabChange}>
+        <TabList aria-label={t('fuaManagement', 'Formato Único de Atención (FUA)')} contained>
+          <Tab className={styles.tab}>{t('inProgressFuas', 'Visitas')}</Tab>
+          <Tab className={styles.tab}>{t('completedFuas', 'Lista de Formatos FUA')}</Tab>
+          <Tab className={styles.tab}>{t('allFuas', 'FUAs solicitados')}</Tab>
+          <Tab className={styles.tab}>{t('envioFuas', 'Envio FUAs')}</Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel className={styles.tabPanel}>
+            <VisitTable />
+          </TabPanel>
+          <TabPanel className={styles.tabPanel}>
+            <FuaFormatTable />
+          </TabPanel>
+          <TabPanel className={styles.tabPanel}>
+            <FuaRequestTable statusFilter="all" />
+          </TabPanel>
+          <TabPanel className={styles.tabPanel}>
+            <FuaRequestTable statusFilter="ENVIADO" />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </div>
   );
 };

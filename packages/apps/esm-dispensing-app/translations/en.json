@@ -153,6 +153,7 @@
   "registeredMedicationOrders_one": "Registered medication order ({{count}})",
   "registeredMedicationOrders_other": "Registered medication orders ({{count}})",
   "route": "Route",
+  "saveChanges": "Save changes",
   "schedule": "Schedule",
   "search": "Search",
   "searchByPatientIdOrName": "Search by patient ID or name",

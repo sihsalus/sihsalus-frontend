@@ -7,8 +7,14 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: layout.$spacing-04 0 layout.$spacing-04 layout.$spacing-05;
+  padding-inline-start: layout.$spacing-05;
   background-color: $ui-background;
+
+  h4 {
+    // A long title takes more lines on a phone and the header grows with it.
+    margin-block: layout.$spacing-03;
+    color: $text-02;
+  }
 
   h4:after {
     content: '';
@@ -20,26 +26,17 @@
 }
 
 .desktopHeader {
-  height: layout.$spacing-09;
+  min-height: layout.$spacing-09;
+
   h4 {
     @include type.type-style('heading-compact-02');
-    color: $text-02;
   }
 }
 
 .tabletHeader {
-  height: 4.5rem;
+  min-height: 4.5rem;
+
   h4 {
     @include type.type-style('heading-03');
-    color: $text-02;
-  }
-}
-
-// Overriding styles for RTL support
-html[dir='rtl'] {
-  .desktopHeader,
-  .tabletHeader {
-    text-align: right;
-    padding: layout.$spacing-04 layout.$spacing-05 layout.$spacing-04 0;
   }
 }

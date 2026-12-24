@@ -1,0 +1,50 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.card {
+  container-type: inline-size;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+}
+
+.filter {
+  max-inline-size: 22rem;
+  padding: layout.$spacing-03 layout.$spacing-05 layout.$spacing-05;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-03 layout.$spacing-05 layout.$spacing-05;
+
+  > svg {
+    flex: none;
+    block-size: layout.$spacing-08;
+    inline-size: layout.$spacing-08;
+  }
+
+  p {
+    @include type.type-style('heading-compact-01');
+    color: $text-02;
+  }
+}
+
+.noWrap {
+  white-space: nowrap;
+}
+
+.details {
+  display: grid;
+  gap: layout.$spacing-05;
+  // On a phone the table is wider than the card, and its details stay in sight.
+  max-inline-size: calc(100cqi - #{layout.$spacing-10} - #{layout.$spacing-05});
+  padding-block: layout.$spacing-05;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+}

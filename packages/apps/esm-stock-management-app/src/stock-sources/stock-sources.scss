@@ -176,7 +176,6 @@
 .desktopHeading,
 .tabletHeading {
   text-align: left;
-  text-transform: capitalize;
   margin-bottom: layout.$spacing-05;
 
   h4:after {
@@ -185,6 +184,10 @@
     width: 2rem;
     padding-top: 3px;
     border-bottom: 0.375rem solid var(--brand-03);
+  }
+
+  h4::first-letter {
+    text-transform: uppercase;
   }
 }
 

@@ -8,17 +8,6 @@
   min-width: 0;
 }
 
-.pageHeader {
-  background-color: $ui-02;
-  border-bottom: 1px solid $ui-03;
-  align-items: center;
-  gap: layout.$spacing-05;
-  height: auto;
-  min-height: layout.$spacing-12;
-  padding: layout.$spacing-05;
-  flex-wrap: wrap;
-}
-
 .locationFilter {
   width: 24rem;
   max-width: 100%;

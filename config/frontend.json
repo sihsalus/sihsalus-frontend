@@ -478,6 +478,11 @@
       }
     }
   },
+  "@sihsalus/esm-patient-vitals-app": {
+    "biometrics": {
+      "bmiMinimumAge": 5
+    }
+  },
   "@openmrs/esm-styleguide": {
     "preferredDateLocale": {
       "en": "es-ES",

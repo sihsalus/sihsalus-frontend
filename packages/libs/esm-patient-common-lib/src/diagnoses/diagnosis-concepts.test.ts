@@ -1,6 +1,15 @@
 import { openmrsFetch } from '@openmrs/esm-framework';
-import { getCie10MappedCode } from './catalog-concept.utils';
-import { fetchDiagnosisConceptByUuid, fetchDiagnosisConceptsByName } from './visit-notes.resource';
+import {
+  fetchDiagnosisConceptByUuid,
+  fetchDiagnosisConceptsByName,
+  getCie10MappedCode,
+  toReadableDiagnosisName,
+} from './diagnosis-concepts';
+
+vi.mock('@openmrs/esm-framework', async () => ({
+  ...(await vi.importActual('@openmrs/esm-framework')),
+  openmrsFetch: vi.fn(),
+}));
 
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
@@ -132,5 +141,15 @@ describe('fetchDiagnosisConceptByUuid', () => {
       ReturnType<typeof openmrsFetch>
     >);
     await expect(fetchDiagnosisConceptByUuid('synthetic-diagnosis')).rejects.toThrow('could not be verified');
+  });
+});
+
+describe('toReadableDiagnosisName', () => {
+  it.each([
+    ['NEUMONÍA, NO ESPECIFICADA', 'Neumonía, no especificada'],
+    ['DIABETES  MELLITUS TIPO II', 'Diabetes mellitus tipo II'],
+    ['Fiebre por el virus del Ébola', 'Fiebre por el virus del Ébola'],
+  ])('writes %s as %s', (name, readableName) => {
+    expect(toReadableDiagnosisName(name)).toBe(readableName);
   });
 });

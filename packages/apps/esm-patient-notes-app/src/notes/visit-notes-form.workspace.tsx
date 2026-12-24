@@ -37,8 +37,10 @@ import {
   Workspace2,
 } from '@openmrs/esm-framework';
 import {
+  getCie10MappedCode,
   invalidateVisitAndEncounterData,
   type PatientWorkspace2DefinitionProps,
+  toReadableDiagnosisName,
   useAllowedFileExtensions,
 } from '@openmrs/esm-patient-common-lib';
 import classnames from 'classnames';
@@ -53,12 +55,7 @@ import { z } from 'zod';
 import type { ConfigObject } from '../config-schema';
 import { visitNotesEditPrivilege } from '../constants';
 import type { Concept, Diagnosis, ObsPayload, VisitNotePayload } from '../types';
-import {
-  formatPrestacionalDisplay,
-  getCie10DisplayParts,
-  getCie10MappedCode,
-  getPrestacionalDisplayParts,
-} from './catalog-concept.utils';
+import { formatPrestacionalDisplay, getCie10DisplayParts, getPrestacionalDisplayParts } from './catalog-concept.utils';
 import ReadOnlyClinicalSummary from './read-only-clinical-summary.component';
 import { defaultVisitNoteClinicalConceptUuids } from './visit-note-config-schema';
 import {
@@ -166,38 +163,6 @@ interface CatalogHelpLinkProps {
   ariaLabel: string;
   href?: string;
   tooltipLabel: string;
-}
-
-function isMostlyUpperCase(value: string) {
-  const letters: Array<string> = value.match(/\p{L}/gu) ?? [];
-  if (!letters.length) {
-    return false;
-  }
-
-  const upperCaseLetters = letters.filter((letter) => letter === letter.toLocaleUpperCase('es-PE'));
-  return upperCaseLetters.length / letters.length > 0.8;
-}
-
-function toReadableDiagnosisName(value: string) {
-  const normalizedValue = value.trim().replace(/\s+/g, ' ');
-
-  if (!isMostlyUpperCase(normalizedValue)) {
-    return normalizedValue.replace(/\b[ivxlcdm]+\b/gi, (romanNumber) => romanNumber.toLocaleUpperCase('es-PE'));
-  }
-
-  return normalizedValue
-    .toLocaleLowerCase('es-PE')
-    .split(' ')
-    .map((word, index) => {
-      const normalizedWord = word.replace(/[^\p{L}]/gu, '');
-
-      if (/^[ivxlcdm]+$/i.test(normalizedWord)) {
-        return word.toLocaleUpperCase('es-PE');
-      }
-
-      return index === 0 ? word.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase('es-PE')) : word;
-    })
-    .join(' ');
 }
 
 function formatDiagnosisDisplay(conceptOrDiagnosis: Concept | Diagnosis) {

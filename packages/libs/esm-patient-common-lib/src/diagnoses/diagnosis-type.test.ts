@@ -4,7 +4,7 @@ import {
   parseTipoDxObs,
   TIPO_DX_FIELD_PREFIX,
   TIPO_DX_FORM_FIELD_NAMESPACE,
-} from './visit-notes.resource';
+} from './diagnosis-type';
 
 const presuntivoUuid = 'tipo-presuntivo-uuid';
 const definitivoUuid = 'tipo-definitivo-uuid';

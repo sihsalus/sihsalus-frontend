@@ -1,9 +1,5 @@
-import {
-  formatPrestacionalDisplay,
-  getCie10DisplayParts,
-  getCie10MappedCode,
-  getPrestacionalDisplayParts,
-} from './catalog-concept.utils';
+import { getCie10MappedCode } from '@openmrs/esm-patient-common-lib';
+import { formatPrestacionalDisplay, getCie10DisplayParts, getPrestacionalDisplayParts } from './catalog-concept.utils';
 
 describe('catalog concept display', () => {
   it('reads CIE-10 from the concept mapping and puts it before the diagnosis name', () => {

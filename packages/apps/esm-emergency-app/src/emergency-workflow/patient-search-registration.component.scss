@@ -2,11 +2,24 @@
 @use "@carbon/styles/scss/type";
 @use "@carbon/styles/scss/theme";
 @use "@carbon/styles/scss/colors";
+@use "@openmrs/esm-styleguide/src/vars" as *;
 
 .container {
   min-width: 0;
   max-width: 100%;
   padding: spacing.$spacing-05;
+
+  // The panel already has its own margin.
+  @media (max-width: $breakpoint-phone-max) {
+    padding: 0;
+  }
+
+  // Carbon keeps them at least 18rem wide: more than what a narrow phone has here.
+  :global(.cds--inline-notification) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
 }
 
 .header {

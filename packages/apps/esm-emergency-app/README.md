@@ -80,6 +80,9 @@ actualización de datos conserva la página actual mientras siga existiendo; si 
 última disponible. Estos controles no modifican la prioridad ni las entradas. `Retirar de la cola a
 estos pacientes` actúa sobre los que coinciden con la búsqueda y los filtros, después de confirmar.
 
+`Imprimir etiqueta` abre el diálogo compartido de `esm-patient-label-printing-app`. Solo aparece con el
+permiso que exige el servidor, `App: Can generate a Patient Identity Sticker`.
+
 La primera columna reúne nombre, edad, sexo, HC y documento, y avisa si falta identificar al paciente o si
 no puede comunicarse. En pantallas estrechas, la tabla permite desplazamiento horizontal por teclado sin
 ocultar columnas clínicas; desde tableta, el botón del siguiente paso queda fijo a la derecha. El registro

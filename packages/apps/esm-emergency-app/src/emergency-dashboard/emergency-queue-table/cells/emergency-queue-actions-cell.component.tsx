@@ -16,7 +16,6 @@ import {
   isDesktop,
   launchWorkspace2,
   navigate,
-  restBaseUrl,
   showSnackbar,
   useConfig,
   useLayoutType,
@@ -26,10 +25,16 @@ import {
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from '../../../config-schema';
-import { emergencyEditPrivilege, MODALS, WORKSPACES } from '../../../constants';
+import {
+  emergencyEditPrivilege,
+  emergencyPrivilege,
+  MODALS,
+  patientIdentityPrintPrivilege,
+  WORKSPACES,
+} from '../../../constants';
 import { useTriageForm } from '../../../emergency-workflow/hooks/useTriageForm';
 import { updateEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../../../resources/emergency.resource';
-import { showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
+import { showIdentityPrintModal, showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
 import { getStage, isBeforeAttention } from '../../../utils/stage';
 import { hasAttentionRecord, hasTriageRecord } from '../../../utils/visit-records';
 import styles from './emergency-queue-actions-cell.scss';
@@ -39,7 +44,9 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
   const { t } = useTranslation();
   const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const config = useConfig<Config>();
-  const canEdit = userHasAccess(emergencyEditPrivilege, useSession()?.user);
+  const user = useSession()?.user;
+  const canEdit = userHasAccess(emergencyEditPrivilege, user);
+  const canPrintLabel = userHasAccess([emergencyPrivilege, patientIdentityPrintPrivilege, 'Get Patients'], user);
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const openTriageForm = useTriageForm(queueEntry);
 
@@ -97,13 +104,6 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
     }
   };
 
-  const printSticker = () => {
-    globalThis.open(
-      `${globalThis.openmrsBase}${restBaseUrl}/patientdocuments/patientIdSticker?patientUuid=${queueEntry.patient.uuid}&inline=true`,
-      '_blank',
-    );
-  };
-
   return (
     <div className={styles.actionsCell}>
       {canEdit && (
@@ -144,7 +144,12 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
             navigate({ to: `${globalThis.spaBase}/patient/${queueEntry.patient.uuid}/chart/Patient%20Summary` })
           }
         />
-        <OverflowMenuItem itemText={t('printSticker', 'Imprimir etiqueta')} onClick={printSticker} />
+        {canPrintLabel && (
+          <OverflowMenuItem
+            itemText={t('printSticker', 'Imprimir etiqueta')}
+            onClick={() => showIdentityPrintModal(queueEntry.patient.uuid)}
+          />
+        )}
         {canEdit && (
           <OverflowMenuItem
             hasDivider

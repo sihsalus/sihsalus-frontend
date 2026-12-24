@@ -61,6 +61,5 @@
   "status": "Statut",
   "time": "Heure",
   "visitHistoryError": "Impossible de charger l'historique des prises en charge",
-  "visitType": "Type de visite",
-  "visitTypes": "Types de visite"
+  "visitType": "Type de visite"
 }

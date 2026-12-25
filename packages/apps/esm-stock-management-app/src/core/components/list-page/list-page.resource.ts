@@ -27,6 +27,10 @@ export interface ListData<Row> {
 function usePage(filterKey: string) {
   const [pageSize, setPageSize] = useState(10);
   const [chosen, setChosen] = useState({ filterKey, page: 1 });
+  if (chosen.filterKey !== filterKey) {
+    // The page is forgotten at once, or it would come back with the previous search.
+    setChosen({ filterKey, page: 1 });
+  }
   const goTo = useCallback((page: number) => setChosen({ filterKey, page }), [filterKey]);
 
   return { currentPage: chosen.filterKey === filterKey ? chosen.page : 1, goTo, pageSize, setPageSize };

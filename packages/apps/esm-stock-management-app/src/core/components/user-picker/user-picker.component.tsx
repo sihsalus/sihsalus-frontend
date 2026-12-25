@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type User } from '../../api/types/identity/User';
 import { type PageableResult } from '../../api/types/PageableResult';
+import { inOneLine } from '../../utils/one-line';
 import {
   type PickerOption,
   type PickerProps,
@@ -38,7 +39,7 @@ export const UserPicker = React.forwardRef<HTMLInputElement, UserPickerProps>(fu
   const people = useMemo(() => {
     const users: Array<PersonOption> = (data?.data?.results ?? []).map(({ display, person, uuid }) => ({
       detail: display,
-      name: (person?.display || display).trim(),
+      name: inOneLine(person?.display || display),
       uuid,
     }));
     return withOtherPerson ? [...users, { name: t('otherPerson', 'Another person'), uuid: otherPersonUuid }] : users;

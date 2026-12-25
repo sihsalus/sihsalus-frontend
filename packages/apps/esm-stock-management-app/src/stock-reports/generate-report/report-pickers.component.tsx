@@ -9,6 +9,7 @@ import {
   SearchPicker,
   usePickerSearch,
 } from '../../core/components/search-picker/search-picker.component';
+import { inOneLine } from '../../core/utils/one-line';
 import { getItemName } from '../../stock-items/stock-item.utils';
 import { useItemSearch } from '../../stock-items/stock-items.resource';
 
@@ -52,7 +53,7 @@ export const PatientPicker = React.forwardRef<HTMLInputElement, PickerProps>(fun
     (): Array<PickerOption> =>
       (data?.data?.results ?? []).map(({ identifiers = [], person, uuid }) => ({
         detail: (identifiers.find(({ preferred }) => preferred) ?? identifiers[0])?.identifier,
-        name: person?.display ?? '',
+        name: inOneLine(person?.display),
         uuid,
       })),
     [data],

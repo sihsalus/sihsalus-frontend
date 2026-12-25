@@ -28,9 +28,8 @@ import {
   usePromptBeforeClosing,
 } from '../../core/components/stock-form/stock-form.component';
 import { formatDay } from '../../core/utils/calendar-day';
-import { translateStockLocation } from '../../core/utils/translationUtils';
 import { createBatchJob } from '../../stock-batch/stock-batch.resource';
-import { useConcept, useStockTagLocations } from '../../stock-lookups/stock-lookups.resource';
+import { useConcept } from '../../stock-lookups/stock-lookups.resource';
 import { useStockSources } from '../../stock-sources/stock-sources.resource';
 import { handleMutate } from '../../utils';
 import { getReportTexts, type ReportParameter, type ReportType } from '../ReportType';
@@ -41,6 +40,7 @@ import {
   getPeriodKind,
   type ReportAnswer,
   type ReportFormValues,
+  useReportPlaces,
   writeEnd,
   writeParameters,
   writeStart,
@@ -49,18 +49,21 @@ import { ItemPicker, PatientPicker } from './report-pickers.component';
 
 const everyFulfillment = ['Full', 'Partial', 'None'];
 
-type ReportEditorProps = Omit<StockFormProps, 'formKey'> & { reportTypes: Array<ReportType> };
+type ReportEditorProps = Omit<StockFormProps, 'formKey'> & {
+  places: Array<FieldOption>;
+  reportTypes: Array<ReportType>;
+};
 
 const ReportEditor: React.FC<ReportEditorProps> = ({
   closeWorkspace,
   closeWorkspaceWithSavedChanges,
+  places,
   promptBeforeClosing,
   reportTypes,
 }) => {
   const { t } = useTranslation();
   const { stockItemCategoryUUID } = useConfig<ConfigObject>();
   const { items: categories } = useConcept(stockItemCategoryUUID);
-  const { stockLocations } = useStockTagLocations();
   const { items: sources } = useStockSources({ totalCount: true, v: ResourceRepresentation.Default });
   const [notice, setNotice] = useState<FormNotice | null>(null);
   const {
@@ -81,7 +84,7 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
       limit: getDefaultLimit('days'),
       moving: 'MostMoving',
       patient: null,
-      placeUuid: '',
+      placeUuid: places.length === 1 ? places[0].value : '',
       reorderPercentage: '0',
       sourceUuid: '',
       systemName: '',
@@ -126,7 +129,6 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
     StockSourceDestination: t('operationDestination', 'Goes to'),
   };
 
-  const placeOptions = stockLocations.map(({ id, name }) => ({ label: translateStockLocation(t, name), value: id }));
   const sourceOptions = (sources.results ?? []).map(({ name, uuid }) => ({ label: name, value: uuid }));
   const categoryOptions = (categories.answers ?? []).map(({ display, uuid }) => ({ label: display, value: uuid }));
   const groupOptions = [
@@ -176,16 +178,8 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
       { parameter: 'Date', text: formatDay(values.date), value: writeEnd(values.date, kind) },
       { parameter: 'StartDate', text: formatDay(values.startDate), value: writeStart(values.startDate, kind) },
       { parameter: 'EndDate', text: formatDay(values.endDate), value: writeEnd(values.endDate, kind) },
-      {
-        parameter: 'Location',
-        text: getChosen(placeOptions, values.placeUuid) || t('allPlaces', 'All the places'),
-        value: values.placeUuid,
-      },
-      {
-        parameter: 'ChildLocations',
-        text: t('yes', 'Yes'),
-        value: values.placeUuid && values.includesInside ? 'true' : '',
-      },
+      { parameter: 'Location', text: getChosen(places, values.placeUuid), value: values.placeUuid },
+      { parameter: 'ChildLocations', text: t('yes', 'Yes'), value: values.includesInside ? 'true' : '' },
       {
         parameter: 'StockItemCategory',
         text: getChosen(categoryOptions, values.categoryUuid),
@@ -216,9 +210,9 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
       },
     ];
 
-    // The server takes what is missing as everything. The place is always written because the list shows it.
+    // The server takes what is missing as everything.
     return answers
-      .filter(({ parameter, value }) => takes(parameter) && (value || parameter === 'Location'))
+      .filter(({ parameter, value }) => takes(parameter) && value)
       .map((answer) => ({ ...answer, label: labels[answer.parameter] }));
   };
 
@@ -314,17 +308,22 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
           <FieldWithDetails>
             <SelectField
               control={control}
-              emptyText={t('allPlaces', 'All the places')}
+              helperText={
+                places.length
+                  ? undefined
+                  : t('noPlaceForReports', 'You have no place assigned whose reports you can see.')
+              }
               label={labels.Location}
               name="placeUuid"
-              options={placeOptions}
+              options={places}
+              rules={{ required }}
             />
             {takes('ChildLocations') && placeUuid ? (
               <CheckboxField
                 control={control}
                 label={t('placesInsideToo', 'Also the places inside {{place}}', {
                   interpolation: { escapeValue: false },
-                  place: placeOptions.find(({ value }) => value === placeUuid)?.label,
+                  place: places.find(({ value }) => value === placeUuid)?.label,
                 })}
                 name="includesInside"
               />
@@ -431,11 +430,12 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
 
 /** Asks the server for one of its reports, which is ready some time later. */
 const StockReportForm: React.FC<StockFormProps> = ({ formKey, ...props }) => {
-  const { error: hasFailed, isLoading, reportTypes } = useReportTypes();
+  const { error: placesFailed, isLoading: isLoadingPlaces, places } = useReportPlaces();
+  const { error: typesFailed, isLoading: isLoadingTypes, reportTypes } = useReportTypes();
 
   return (
-    <FormLoader error={hasFailed} isLoading={isLoading}>
-      <ReportEditor key={formKey} {...props} reportTypes={reportTypes} />
+    <FormLoader error={placesFailed ?? typesFailed} isLoading={isLoadingPlaces || isLoadingTypes}>
+      <ReportEditor key={formKey} {...props} places={places} reportTypes={reportTypes} />
     </FormLoader>
   );
 };

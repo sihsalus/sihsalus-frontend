@@ -21,7 +21,7 @@ export const StockNotice: React.FC<{ kind?: 'error' | 'warning'; subtitle?: stri
   />
 );
 
-/** The server only shows quantities and operations of the places given to each person in the user role scopes. */
+/** The server only shows quantities, operations and reports of the places given to each person in the user role scopes. */
 export const StockScopeNotice: React.FC = () => {
   const { t } = useTranslation();
   const { privileges } = useStockPrivileges();
@@ -30,7 +30,7 @@ export const StockScopeNotice: React.FC = () => {
     <StockNotice
       subtitle={t(
         'noStockScopeHelp',
-        'You will not see quantities or operations until you are given a place in the user role scopes.',
+        'You will not see quantities, operations or reports until you are given a place in the user role scopes.',
       )}
       title={t('noStockScope', 'You have no stock places assigned')}
     />

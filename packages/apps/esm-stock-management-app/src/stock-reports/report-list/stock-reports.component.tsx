@@ -21,6 +21,7 @@ import {
 import { ListFilter } from '../../core/components/list-page/list-filter.component';
 import { ListPage, RowNote } from '../../core/components/list-page/list-page.component';
 import { useServerList } from '../../core/components/list-page/list-page.resource';
+import { StockScopeNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { getReportTexts, readReportSystemName } from '../ReportType';
 import NewReportActionButton from './new-report-button.component';
 import StockReportDetails, { ReportValues } from './stock-report-details.component';
@@ -113,6 +114,7 @@ const ReportList: React.FC = () => {
         />
       }
       isFiltered={Boolean(status)}
+      notice={<StockScopeNotice />}
       onClear={() => setStatus('')}
       renderActions={(report) =>
         report.status === BatchJobStatusCompleted && report.outputArtifactSize > 0 ? (

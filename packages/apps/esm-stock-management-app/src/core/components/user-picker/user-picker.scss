@@ -1,0 +1,7 @@
+@use '@carbon/layout';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.account {
+  color: $text-02;
+  margin-inline-start: layout.$spacing-03;
+}

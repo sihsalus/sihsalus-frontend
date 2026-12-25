@@ -21,7 +21,7 @@ const WardView: React.FC<{}> = () => {
 
   return (
     <div className={styles.page}>
-      <PageHeader className={styles.pageHeader}>
+      <PageHeader>
         <PageHeaderContent illustration={<InPatientPictogram />} title={t(dashboardMeta.title, 'Hospitalization')} />
         <div className={styles.locationFilter}>
           <WardLocationSelector selectedLocation={location} />

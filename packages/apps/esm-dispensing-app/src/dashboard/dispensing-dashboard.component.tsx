@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { useSWRConfig } from 'swr';
 import { type PharmacyConfig } from '../config-schema';
 import { PRESCRIPTIONS_TABLE_ENDPOINT } from '../constants';
-import FillPrescriptionButton from '../fill-prescription/fill-prescription-button.component';
 import { PharmacyHeader } from '../pharmacy-header/pharmacy-header.component';
 import { useMedicationOrderNotifications } from '../pharmacy-notifications.resource';
 import PrescriptionTabLists from '../prescriptions/prescription-tab-lists.component';
@@ -49,7 +48,6 @@ export default function DispensingDashboard() {
       <div className={`omrs-main-content`}>
         <PharmacyHeader />
         {/* <DispensingTiles /> */}
-        <FillPrescriptionButton />
         <PrescriptionTabLists />
       </div>
     );

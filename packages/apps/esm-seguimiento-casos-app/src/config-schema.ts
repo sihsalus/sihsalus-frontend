@@ -89,7 +89,8 @@ export const configSchema = {
       clinicalEncounterFormUuid: 'e958f902-64df-4819-afd4-7fb061f59308',
 
       // Follow-up forms
-      defaulterTracingFormUuid: 'a1a62d1e-2def-11e9-b210-d663bd873d93',
+      // Content does not bring a missed follow-up form yet; the page explains it while this is empty.
+      defaulterTracingFormUuid: '',
 
       // Consulta Externa Forms
       consultaExternaForm: 'CE-001-CONSULTA EXTERNA',
@@ -105,19 +106,27 @@ export const configSchema = {
   // 3. CASE MANAGEMENT
   caseManagementForms: {
     _type: Type.Array,
-    _description: 'List of form and encounter UUIDs',
+    _description:
+      'Follow-up forms offered in the patient chart. `formUuid` accepts the name of the published form, which is ' +
+      'preferred because each version has another UUID. `minAgeYears` and `maxAgeYears` limit who is offered the form.',
     _default: [
       {
-        id: 'high-iit-intervention',
-        title: 'High IIT Intervention Form',
-        formUuid: '6817d322-f938-4f38-8ccf-caa6fa7a499f',
-        encounterTypeUuid: '91b5f447-e6f6-4ad0-8ec5-75151b46bd82', // Atención Desnutrición y Anemia
+        id: 'home-visit',
+        title: 'Visita domiciliaria',
+        formUuid: 'CRED-023-VISITA DOMICILIARIA Y SEGUIMIENTO',
+        maxAgeYears: 11, // Childhood ends at 11 years in NTS 238
       },
       {
-        id: 'home-visit-checklist',
-        title: 'Home Visit Checklist Form',
-        formUuid: 'ac3152de-1728-4786-828a-7fb4db0fc384',
-        encounterTypeUuid: 'bfbb5dc2-d3e6-41ea-ad86-101336e3e38f', // Atención Extramural
+        id: 'nutritional-follow-up',
+        title: 'Seguimiento nutricional',
+        formUuid: 'CRED-008-SEGUIMIENTO NUTRICIONAL',
+        maxAgeYears: 11,
+      },
+      {
+        id: 'family-planning-follow-up',
+        title: 'Seguimiento de planificación familiar',
+        formUuid: 'PF-002-SEGUIMIENTO PLANIFICACIÓN FAMILIAR',
+        minAgeYears: 12,
       },
     ],
   },
@@ -308,8 +317,8 @@ export const configSchema = {
   defaulterTracingEncounterUuid: {
     _type: Type.String,
     _description:
-      'Encounter type UUID for missed follow-up / loss-to-follow-up tracing. Legacy key kept for compatibility.',
-    _default: '1495edf8-2df2-11e9-b210-d663bd873d93',
+      'Encounter type UUID for missed follow-up / loss-to-follow-up tracing. Empty while content does not define one.',
+    _default: '',
   },
 
   clinicalEncounterUuid: {
@@ -478,7 +487,8 @@ export interface ConfigObject {
     id: string;
     title: string;
     formUuid: string;
-    encounterTypeUuid: string;
+    minAgeYears?: number;
+    maxAgeYears?: number;
   }>;
   formsList: {
     // Clinical Forms

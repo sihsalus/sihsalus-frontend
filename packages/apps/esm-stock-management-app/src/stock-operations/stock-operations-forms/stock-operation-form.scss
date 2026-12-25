@@ -1,93 +1,222 @@
-@use '@carbon/type';
 @use '@carbon/layout';
-@use '@carbon/colors';
+@use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
+
+.layer,
+.form {
+  min-block-size: 100%;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 
 .form {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
 }
 
-.grid {
-  margin: layout.$spacing-05 layout.$spacing-05;
-  padding: layout.$spacing-05 0 0 0;
+.sections {
+  align-content: start;
+  display: grid;
+  flex: 1;
+  gap: layout.$spacing-07;
+  grid-template-columns: minmax(0, 1fr);
+  padding: layout.$spacing-05;
 }
 
-.button {
-  height: layout.$spacing-10;
-  display: flex;
-  align-content: flex-start;
-  align-items: baseline;
-  min-width: 50%;
+// The sections and the buttons already leave a space around a notice.
+.sections,
+.footer {
+  > :global(.cds--inline-notification) {
+    margin: 0;
+  }
 }
 
-.buttonSet {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
+.context {
+  @include type.type-style('body-01');
 }
 
-.datePickerInput span,
-.datePickerInput div,
-.datePickerInput input,
-.datePickerInput {
-  min-width: 100%;
+.section {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.title {
+.sectionTitle {
   @include type.type-style('heading-02');
-  padding: layout.$spacing-03;
+
+  color: $ui-05;
 }
 
-.heading {
-  text-align: left;
-  text-transform: capitalize;
+// As many columns as fit, all of the same width.
+.fields,
+.shortFields {
+  align-items: start;
+  display: grid;
+  gap: layout.$spacing-05;
+}
+
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.shortFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.wholeRow {
+  grid-column: 1 / -1;
+}
+
+.lines {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.line {
+  border: 1px solid $ui-03;
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  padding: layout.$spacing-05;
+}
+
+.lineHeader {
+  align-items: start;
   display: flex;
-  flex-direction: row;
+  gap: layout.$spacing-03;
   justify-content: space-between;
-  align-items: center;
-  margin: layout.$spacing-03 0 layout.$spacing-03 0;
 
-  h4 {
-    @include type.type-style('heading-compact-02');
-    color: colors.$gray-70;
+  // The text of the button starts with the name of the item, and its icon ends with the fields.
+  > button {
+    flex-shrink: 0;
+    margin-block: calc(-1 * #{layout.$spacing-04});
+    margin-inline-end: calc(-1 * #{layout.$spacing-05});
+  }
+}
 
-    &:after {
-      content: '';
-      display: block;
-      width: 2rem;
-      padding-top: 3px;
-      border-bottom: 0.375rem solid;
-      @include brand-03(border-bottom-color);
+.lineName {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+
+  p {
+    @include type.type-style('heading-compact-01');
+
+    color: $ui-05;
+  }
+}
+
+.lineName small,
+.results small {
+  @include type.type-style('label-01');
+
+  color: $text-02;
+  display: block;
+  margin-block-start: layout.$spacing-01;
+}
+
+.search {
+  display: grid;
+  gap: layout.$spacing-03;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results {
+  border: 1px solid $ui-03;
+
+  li + li {
+    border-block-start: 1px solid $ui-03;
+  }
+
+  button,
+  p {
+    @include type.type-style('body-compact-01');
+
+    align-items: flex-start;
+    color: $ui-05;
+    display: flex;
+    gap: layout.$spacing-03;
+    inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding: layout.$spacing-04 layout.$spacing-05;
+    text-align: start;
+  }
+
+  button {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      background-color: $ui-03;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $interactive-01;
+      outline-offset: -2px;
+    }
+  }
+
+  p {
+    display: block;
+  }
+
+  svg {
+    flex-shrink: 0;
+    margin-block-start: layout.$spacing-01;
+  }
+}
+
+.invalid,
+.notice {
+  @include type.type-style('label-01');
+}
+
+.invalid {
+  color: $danger;
+}
+
+.notice {
+  color: $text-02;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Each option has the height that a finger needs.
+.finish :global(.cds--radio-button-group--vertical .cds--radio-button-wrapper) {
+  margin-block-end: 0;
+
+  :global(.cds--radio-button__label) {
+    padding-block: layout.$spacing-02;
+
+    @media (pointer: coarse) {
+      padding-block: layout.$spacing-04;
     }
   }
 }
 
-.btnSet {
-  width: 100%;
+.footer {
+  background-color: $ui-02;
+  border-block-start: 1px solid $ui-03;
+  inset-block-end: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.buttonSet {
+  display: flex;
+}
+
+.buttonSet .button {
+  align-items: center;
   flex: 1;
-  display: flex;
-  flex-direction: row-reverse;
-  gap: layout.$spacing-03;
-  align-items: center;
-  margin-top: layout.$spacing-03;
-}
-
-.textHeading {
-  font-weight: bold;
-}
-
-.statusLabel {
-  display: flex;
-  flex-direction: row;
-  margin-bottom: layout.$spacing-05;
-}
-
-.statusBody {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  max-inline-size: none;
+  min-inline-size: 0;
+  padding-inline: layout.$spacing-05;
 }

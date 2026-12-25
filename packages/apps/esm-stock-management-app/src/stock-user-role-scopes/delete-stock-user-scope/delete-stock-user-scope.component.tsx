@@ -1,16 +1,17 @@
 import { IconButton, InlineLoading } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
-import { restBaseUrl, showModal, showSnackbar } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, restBaseUrl, showModal, showSnackbar } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { handleMutate } from '../../utils';
 import { deleteUserRoleScopes } from '../stock-user-role-scopes.resource';
 
 interface StockUserScopDeleteActionMenuProps {
+  name?: string;
   uuid: string;
 }
 
-const StockUserScopeDeleteActionMenu: React.FC<StockUserScopDeleteActionMenuProps> = ({ uuid }) => {
+const StockUserScopeDeleteActionMenu: React.FC<StockUserScopDeleteActionMenuProps> = ({ name, uuid }) => {
   const { t } = useTranslation();
 
   const [deletingUserScope, setDeletingUserScope] = useState(false);
@@ -40,7 +41,7 @@ const StockUserScopeDeleteActionMenu: React.FC<StockUserScopDeleteActionMenuProp
                 title: t('errorDeletingUserScope', 'Error deleting a user scope'),
                 kind: 'error',
                 isLowContrast: true,
-                subtitle: error?.message,
+                subtitle: getUserFacingErrorMessage(error, t('tryAgain', 'Try again in a moment.')),
               });
             },
           )
@@ -52,9 +53,9 @@ const StockUserScopeDeleteActionMenu: React.FC<StockUserScopDeleteActionMenuProp
 
   const deleteButton = (
     <IconButton
-      autoAlign
+      align="left"
       kind="ghost"
-      label={t('deleteUserRoleScope', 'Delete user role scope')}
+      label={[t('deleteUserRoleScope', 'Delete user role scope'), name].filter(Boolean).join(': ')}
       onClick={handleDeleteStockUserScope}
     >
       <TrashCan size={16} />

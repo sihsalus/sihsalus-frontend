@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ResourceRepresentation } from '../../../core/api/api';
 import DataList from '../../../core/components/table/table.component';
-import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
+import { formatExpiration } from '../../../core/utils/expiration';
 import { translateStockLocation } from '../../../core/utils/translationUtils';
 import { useStockItemQuantitiesHook } from './quantities.resource';
 
@@ -43,7 +43,7 @@ const StockQuantities: React.FC<StockQuantitiesProps> = ({ stockItemUuid }) => {
       id: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       key: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       uuid: `${row.partyUuid}${row.stockBatchUuid}${index}`,
-      expires: formatDisplayDate(row?.expiration),
+      expires: formatExpiration(row?.expiration),
       location: translateStockLocation(t, row?.partyName),
       quantity: row?.quantity?.toLocaleString() ?? '',
       batch: row.batchNumber ?? '',

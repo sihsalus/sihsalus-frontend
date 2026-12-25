@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import DataList from '../../../core/components/table/table.component';
 import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
+import { formatExpiration } from '../../../core/utils/expiration';
 import {
   translateStockLocation,
   translateStockOperationStatus,
@@ -84,7 +85,7 @@ const Transactions: React.FC<TransactionsProps> = ({ stockItemUuid }) => {
         quantity: `${stockItemTransaction?.quantity?.toLocaleString()} ${stockItemTransaction?.packagingUomName ?? ''}`,
         batch: stockItemTransaction.stockBatchNo
           ? `${stockItemTransaction.stockBatchNo}${
-              stockItemTransaction.expiration ? ` (${formatDisplayDate(stockItemTransaction.expiration)})` : ''
+              stockItemTransaction.expiration ? ` (${formatExpiration(stockItemTransaction.expiration)})` : ''
             }`
           : '',
         reference: (

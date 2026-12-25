@@ -21,8 +21,8 @@
       "privileges": "app:hoja.clinica.inmunizaciones"
     },
     {
-      "name": "vacunacion-detailed-history-card",
-      "component": "immunizationHistorySummary",
+      "name": "vacunacion-details-widget",
+      "component": "immunizationsDetailedSummary",
       "slot": "patient-chart-vacunacion-dashboard-slot",
       "privileges": "app:hoja.clinica.inmunizaciones",
       "meta": {
@@ -30,8 +30,8 @@
       }
     },
     {
-      "name": "vacunacion-details-widget",
-      "component": "immunizationsDetailedSummary",
+      "name": "vacunacion-detailed-history-card",
+      "component": "immunizationHistorySummary",
       "slot": "patient-chart-vacunacion-dashboard-slot",
       "privileges": "app:hoja.clinica.inmunizaciones",
       "meta": {

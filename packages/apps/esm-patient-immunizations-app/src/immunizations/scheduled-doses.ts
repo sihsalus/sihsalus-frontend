@@ -23,6 +23,18 @@ export interface ScheduledDose {
   /** Last day the norm allows an unrecorded dose, when less than a year remains. */
   lastDay?: Date;
   condition?: string;
+  /** Nobody has recorded it, its age has come and its limit has not passed. */
+  isDue: boolean;
+}
+
+/** The doses of the same age, as the vaccination card of every child groups them. */
+export interface ScheduledAge {
+  key: string;
+  ageLabel?: string;
+  ageInYears?: number;
+  /** The day on which the child reaches this age. */
+  start: Date;
+  doses: Array<ScheduledDose>;
 }
 
 export interface IntervalConflict {
@@ -87,11 +99,12 @@ export function buildScheduledDoses(
             return [];
           }
 
+          const isUpcoming = today.isBefore(start);
           const status = getStatus({
             isRecorded: Boolean(administered),
             isPastEnd,
             isConditional: Boolean(sequence.condition),
-            isUpcoming: today.isBefore(start),
+            isUpcoming,
           });
           const endsSoon = status === 'notRecorded' && end !== null && end.diff(today, 'month') < 12;
 
@@ -109,6 +122,7 @@ export function buildScheduledDoses(
               administeredOn: administered?.occurrenceDateTime,
               lastDay: endsSoon ? end.subtract(1, 'day').toDate() : undefined,
               condition: status === 'conditional' ? sequence.condition : undefined,
+              isDue: status === 'notRecorded' || (status === 'conditional' && !isUpcoming),
             },
           ];
         }),
@@ -120,6 +134,33 @@ export function buildScheduledDoses(
         a.vaccineName.localeCompare(b.vaccineName) ||
         a.doseNumber - b.doseNumber,
     );
+}
+
+/** Groups the doses by age. A yearly dose goes with the others that can be given from the same day. */
+export function groupByAge(doses: Array<ScheduledDose>): Array<ScheduledAge> {
+  const isYearly = ({ ageInYears }: ScheduledDose) => ageInYears !== undefined;
+  const ages = new Map<string, ScheduledAge>();
+  for (const dose of doses) {
+    const start = dose.start;
+    const { ageInYears, ageLabel } =
+      (isYearly(dose) && doses.find((other) => !isYearly(other) && other.start.getTime() === start.getTime())) || dose;
+    const key = `${start.getTime()}-${ageInYears ?? ageLabel}`;
+    const age = ages.get(key) ?? { key, ageLabel, ageInYears, start, doses: [] };
+    age.doses.push(dose);
+    ages.set(key, age);
+  }
+  return [...ages.values()];
+}
+
+/** Leaves the doses that can be recorded today and the ones of the next age. */
+export function getPendingAges(ages: Array<ScheduledAge>): Array<ScheduledAge> {
+  const next = ages.find(({ doses }) => doses.some(({ status }) => status === 'upcoming'));
+  return ages
+    .map((age) => ({
+      ...age,
+      doses: age.doses.filter(({ isDue, status }) => isDue || (age === next && status !== 'recorded')),
+    }))
+    .filter(({ doses }) => doses.length > 0);
 }
 
 /**

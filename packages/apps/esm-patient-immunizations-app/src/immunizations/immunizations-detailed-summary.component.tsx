@@ -293,15 +293,18 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
 
   return (
     <RequirePrivilege privilege={immunizationPrivilege}>
-      {content}
-      {!isLoading && !error && (
-        <ScheduledDoses
-          patientUuid={patientUuid}
-          definitions={sequenceDefinitions}
-          immunizations={consolidatedImmunizations}
-          onRecordDose={canEdit ? recordDose : undefined}
-        />
-      )}
+      {/* A single element, because the chart gives the height of the whole widget to each one. */}
+      <div className={styles.cards}>
+        {!isLoading && !error && (
+          <ScheduledDoses
+            patientUuid={patientUuid}
+            definitions={sequenceDefinitions}
+            immunizations={consolidatedImmunizations}
+            onRecordDose={canEdit ? recordDose : undefined}
+          />
+        )}
+        {content}
+      </div>
     </RequirePrivilege>
   );
 };

@@ -15,17 +15,17 @@ import AddStockItemsBulktImportActionButton from './add-bulk-stock-item/add-stoc
 import AddStockItemActionButton from './add-stock-item/add-stock-action-button.component';
 import { getItemName, launchAddOrEditStockItemWorkspace } from './stock-item.utils';
 import { type StockItemCreatedEventDetail, stockItemCreatedEvent } from './stock-items.events';
-import { type StockItemFilter } from './stock-items.resource';
+import { fetchStockItems, type StockItemFilter } from './stock-items.resource';
 
 type ItemKind = '' | 'drug' | 'other';
 
 /** The server lists the newest items last, so the one just added goes on top of the first page. */
 function useStockItemList(kind: ItemKind, q: string): ListData<StockItemDTO> {
-  const list = useServerList<StockItemDTO, StockItemFilter>('stockitem', {
-    isDrug: kind && String(kind === 'drug'),
-    q,
-    v: ResourceRepresentation.Full,
-  });
+  const list = useServerList<StockItemDTO, StockItemFilter>(
+    'stockitem',
+    { isDrug: kind && String(kind === 'drug'), q, v: ResourceRepresentation.Full },
+    { fetcher: fetchStockItems },
+  );
   const { currentPage, goTo } = list.pagination;
   const [addedUuid, setAddedUuid] = useState<string>();
   const { data } = useSWR<FetchResponse<StockItemDTO>, Error>(

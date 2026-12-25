@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import DataList from '../../../core/components/table/table.component';
-import { formatDisplayDate } from '../../../core/utils/datetimeUtils';
+import { formatExpiration } from '../../../core/utils/expiration';
 import { translateStockLocation } from '../../../core/utils/translationUtils';
 import { type StockItemInventoryFilter } from '../../stock-items.resource';
 import { useStockItemBatchInformationHook } from './batch-information.resource';
@@ -55,7 +55,7 @@ const BatchInformation: React.FC<BatchInformationProps> = ({ stockItemUuid }) =>
       id: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       key: `${row.partyUuid}${row.stockBatchUuid}${index}`,
       uuid: `${row.partyUuid}${row.stockBatchUuid}${index}`,
-      expires: formatDisplayDate(row?.expiration),
+      expires: formatExpiration(row?.expiration),
       location: translateStockLocation(t, row?.partyName),
       quantity: row?.quantity?.toLocaleString() ?? '',
       batch: row.batchNumber ?? '',

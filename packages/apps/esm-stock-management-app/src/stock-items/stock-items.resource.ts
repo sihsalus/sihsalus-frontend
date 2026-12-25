@@ -1,8 +1,7 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import useSWR from 'swr';
 import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
-import { type StockBatchDTO } from '../core/api/types/stockItem/StockBatchDTO';
 import { type InventoryGroupBy, type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
 import { type StockItemPackagingUOMDTO } from '../core/api/types/stockItem/StockItemPackagingUOM';
@@ -10,6 +9,7 @@ import { type StockItemReference, type StockItemReferenceDTO } from '../core/api
 import { type StockItemTransactionDTO } from '../core/api/types/stockItem/StockItemTransaction';
 import { type StockRule } from '../core/api/types/stockItem/StockRule';
 import { type StockOperationItemCost } from '../core/api/types/stockOperation/StockOperationItemCost';
+import { matchesSearch } from '../core/components/list-page/list-page.resource';
 import { type StockItemFormData } from './validationSchema';
 
 export interface StockItemFilter extends ResourceFilterCriteria {
@@ -69,21 +69,37 @@ export interface StockRuleFilter extends ResourceFilterCriteria {
   locationUuid?: string | null;
 }
 
-// getStockItems
-export function useStockItems(filter: StockItemFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockitem${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<StockItemDTO>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
+/**
+ * A page of items. When none has the text of the search, the server answers with all of them instead of with none, so
+ * an answer without the text in sight and as long as the whole list means that nothing was found.
+ */
+export async function fetchStockItems(url: string): Promise<FetchResponse<PageableResult<StockItemDTO>>> {
+  const answer = await openmrsFetch<PageableResult<StockItemDTO>>(url);
+  const [address, query] = url.split('?');
+  const filter = new URLSearchParams(query);
+  const search = filter.get('q');
+  const { results = [], totalCount } = answer.data ?? {};
 
-  return {
-    items: data?.data || <PageableResult<StockItemDTO>>{},
-    isLoading,
-    error,
-  };
+  if (
+    !search ||
+    !results.length ||
+    results.some(({ acronym, commonName, conceptName, drugName }) =>
+      matchesSearch([drugName, conceptName, commonName, acronym], search),
+    )
+  ) {
+    return answer;
+  }
+
+  // It may still have been found by another name of its drug or concept.
+  filter.delete('q');
+  filter.set('v', 'ref');
+  filter.set('limit', '1');
+  filter.set('startIndex', '0');
+  const everyItem = await openmrsFetch<PageableResult<StockItemDTO>>(`${address}?${filter}`);
+  if (everyItem.data?.totalCount === totalCount) {
+    answer.data = { ...answer.data, results: [], totalCount: 0 };
+  }
+  return answer;
 }
 
 // fetch filtered stock item
@@ -137,22 +153,6 @@ export function useStockOperationItemsCost(filter: string) {
   >(apiUrl, openmrsFetch);
   return {
     items: data.data ? data.data : [],
-    isLoading,
-    error,
-  };
-}
-
-// getStockBatches
-export function useStockBatches(filter: StockBatchFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockbatch${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<StockBatchDTO>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<StockBatchDTO>>{},
     isLoading,
     error,
   };

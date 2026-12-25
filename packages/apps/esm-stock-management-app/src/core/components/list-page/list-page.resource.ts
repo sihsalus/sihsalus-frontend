@@ -46,10 +46,11 @@ export function useServerList<Row, Filter extends ResourceFilterCriteria = Resou
     startIndex: page.currentPage - 1,
     totalCount: true,
   });
+  const { fetcher = openmrsFetch, ...options } = config ?? {};
   const { data, error, isLoading, mutate } = useSWR<FetchResponse<PageableResult<Row>>, Error>(
     `${restBaseUrl}/stockmanagement/${resource}${query}`,
-    openmrsFetch,
-    { keepPreviousData: true, ...config },
+    fetcher,
+    { keepPreviousData: true, ...options },
   );
 
   return {

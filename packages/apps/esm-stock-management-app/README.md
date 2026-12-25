@@ -46,7 +46,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 - **User Management**: Role-based permissions with location-specific access control
 - **Source Management**: Supplier/vendor setup with preferred vendor assignments
 - **Location Management**: Hierarchical location setup with inheritance rules
-- **Workflow Controls**: Multi-step approval processes for stock operations
+- **Workflow Controls**: Each operation can be sent for approval or completed by the person who registers it
 
 ### Technical Features
 
@@ -129,7 +129,7 @@ synthetic positive balance in a clinical environment.
 
 - **`useItemCommonNameAsDisplay`** _(default: true)_ - When true, displays the common name of stock items in the UI. When false, displays the drug name instead. Useful for sites that prefer clinical vs. common terminology.
 
-- **`autoPopulateResponsiblePerson`** _(default: false)_ - When enabled, automatically fills in the currently logged-in user as the responsible person for stock operations. Saves time for single-user workflows but may not be appropriate for multi-user scenarios.
+- **`autoPopulateResponsiblePerson`** _(default: true)_ - Proposes the signed-in person as the responsible person of a new stock operation. They can choose somebody else, or type the name of a person without an account.
 
 - **`enablePrintButton`** _(default: true)_ - Controls whether print buttons appear in the stock management interface. Set to false if printing capabilities are not needed or if using custom printing solutions.
 
@@ -140,7 +140,7 @@ synthetic positive balance in a clinical environment.
 ```json
 {
   "useItemCommonNameAsDisplay": true,
-  "autoPopulateResponsiblePerson": false,
+  "autoPopulateResponsiblePerson": true,
   "enablePrintButton": true,
   "printItemCost": false,
   "printBalanceOnHand": false
@@ -180,11 +180,28 @@ This app is released under the [MPL 2.0 license with Healthcare Disclaimer](http
 ### Form validation compatibility
 
 The [Zod 4 form contract](../../../docs/development/zod-form-validation.md)
-applies to stock forms. An operation draft may lack fields that are still being
-entered, but its operation-specific schema must validate before submission.
-Receipt batch/date, packaging units, selected existing batches and quantity
-restrictions remain enforced. Stock references use their dedicated reference
-schema rather than the unrelated stock-item details schema.
+applies to the forms that still use a schema. Stock references use their
+dedicated reference schema rather than the unrelated stock-item details schema.
+
+The form of a stock operation declares its rules next to each field with
+`react-hook-form`. Do not validate the identifier of an operation type as an
+RFC UUID: the backend module fixes them as `11111111-1111-…` to `99999999-9999-…`,
+which `z.string().uuid()` rejects, and that kept every operation from being saved.
+A draft follows the same rules as an operation that is sent, because the backend
+module does not store an incomplete one.
+
+### Dates of expiration
+
+The backend module sends the expiration of a batch as the first instant of a day
+in its own time zone (UTC). Read it with `parseExpiration` and write it with
+`formatExpiration` of `src/core/utils/expiration.ts`: read as an instant, it is
+the day before in Peru. Send it as `YYYY-MM-DD`.
+
+### Search of stock items
+
+When no item matches a text, the backend module answers with every item. Ask for
+items by text with `fetchStockItems` of `src/stock-items/stock-items.resource.ts`,
+which tells both cases apart.
 
 ### Bundle loading
 

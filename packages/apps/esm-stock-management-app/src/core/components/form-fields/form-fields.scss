@@ -1,0 +1,24 @@
+@use '@carbon/layout';
+
+.textArea textarea {
+  inline-size: 100%;
+}
+
+// The date field has a fixed width of its own: here it fills its column, with the calendar at the end.
+.date {
+  :global(.cds--date-picker),
+  [role='group'] {
+    inline-size: 100%;
+  }
+
+  :global(.cds--date-picker-container) {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+  }
+
+  [role='group'] > button:last-child {
+    margin-inline-start: auto;
+  }
+}

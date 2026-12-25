@@ -4,6 +4,7 @@ import { type StockOperationDTO } from '../../core/api/types/stockOperation/Stoc
 import { type StockOperationItemCost } from '../../core/api/types/stockOperation/StockOperationItemCost';
 import { type StockOperationItemDTO } from '../../core/api/types/stockOperation/StockOperationItemDTO';
 import { OperationType } from '../../core/api/types/stockOperation/StockOperationType';
+import { getResponsibleName } from '../stock-operation.utils';
 
 export interface StockOperationPrintData {
   operationNumber?: string;
@@ -62,9 +63,8 @@ export const BuildStockOperationData = async (
   data.location = parentOperation?.atLocationName ?? currentOperation?.atLocationName;
   data.source = currentOperation?.sourceName;
   data.destination = currentOperation?.destinationName;
-  data.responsiblePerson = data.orderedBy = parentOperation?.responsiblePersonFamilyName
-    ? `${parentOperation.responsiblePersonFamilyName ?? ''} ${parentOperation?.responsiblePersonGivenName ?? ''}`
-    : `${currentOperation.responsiblePersonFamilyName ?? ''} ${currentOperation.responsiblePersonGivenName ?? ''}`;
+  data.responsiblePerson = data.orderedBy =
+    (parentOperation && getResponsibleName(parentOperation)) || getResponsibleName(currentOperation);
   data.organizationName = HEALTH_CENTER_NAME;
   data.documentTitle = `${currentOperation.operationTypeName} ${currentOperation?.operationNumber}${
     parentOperation ? ` of ${parentOperation.operationTypeName} ${parentOperation?.operationNumber}` : ''

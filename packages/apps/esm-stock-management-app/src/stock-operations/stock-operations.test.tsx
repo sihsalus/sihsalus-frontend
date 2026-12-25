@@ -1,4 +1,5 @@
 import {
+  closeWorkspace,
   type FetchResponse,
   getDefaultsFromConfigSchema,
   launchWorkspace,
@@ -98,6 +99,10 @@ describe('StockOperations', () => {
     operation = receipt;
     privileges = [mayRegister('receipt-type')];
     vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    vi.mocked(closeWorkspace).mockImplementation((_name, options) => {
+      options?.onWorkspaceClose?.();
+      return true;
+    });
     mockOpenmrsFetch.mockImplementation(async (url: string) => ({ data: answer(url) }) as FetchResponse);
   });
 

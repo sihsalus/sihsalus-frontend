@@ -13,6 +13,7 @@ import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDisplayDate } from '../../../../core/utils/datetimeUtils';
+import { formatExpiration } from '../../../../core/utils/expiration';
 import { translateStockLocation, translateStockOperationType } from '../../../../core/utils/translationUtils';
 import PrintableStockcardTransactionHeader from './printable-stockcard-transaction-header.component';
 import styles from './printable-transaction.scss';
@@ -107,7 +108,7 @@ const TransactionsStockcardPrintout: React.FC<Props> = ({ columns, items, title 
         quantity: `${stockItemTransaction?.quantity?.toLocaleString()} ${stockItemTransaction?.packagingUomName ?? ''}`,
         batch: stockItemTransaction.stockBatchNo
           ? `${stockItemTransaction.stockBatchNo}${
-              stockItemTransaction.expiration ? ` (${formatDisplayDate(stockItemTransaction.expiration)})` : ''
+              stockItemTransaction.expiration ? ` (${formatExpiration(stockItemTransaction.expiration)})` : ''
             }`
           : '',
         out:

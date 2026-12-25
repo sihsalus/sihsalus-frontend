@@ -11,6 +11,7 @@ import {
   pendingStockOperationStatuses,
   StockOperationStatusCompleted,
 } from '../core/api/types/stockOperation/StockOperationStatus';
+import { isExpired, parseExpiration } from '../core/utils/expiration';
 import { getItemName } from '../stock-items/stock-item.utils';
 import {
   type StockBatchFilter,
@@ -32,7 +33,7 @@ const stockUrl = `${restBaseUrl}/stockmanagement`;
 export interface BatchInPlace {
   batchNo: string;
   batchUuid: string;
-  expiration: string;
+  expiration: Date | null;
   itemUuid: string;
   placeName: string;
   placeUuid: string;
@@ -69,8 +70,8 @@ export async function fetchEveryPage<T>(resource: string, filter: StockItemFilte
   return [first, ...others].flatMap((page) => page?.results ?? []);
 }
 
-const byExpiration = (first: { expiration: string }, second: { expiration: string }) =>
-  dayjs(first.expiration).valueOf() - dayjs(second.expiration).valueOf();
+const byExpiration = (first: BatchInPlace, second: BatchInPlace) =>
+  Number(first.expiration) - Number(second.expiration);
 
 async function fetchStock(places: Array<{ id?: string; name?: string }>) {
   const lastDay = dayjs().add(monthsAhead, 'month');
@@ -88,7 +89,7 @@ async function fetchStock(places: Array<{ id?: string; name?: string }>) {
           ({ batchNo, expiration, stockItemUuid, uuid }): BatchInPlace => ({
             batchNo,
             batchUuid: uuid,
-            expiration: expiration ? String(expiration) : '',
+            expiration: parseExpiration(expiration),
             itemUuid: stockItemUuid,
             placeName: name,
             placeUuid: id,
@@ -130,11 +131,10 @@ export function useStockSummary() {
 }
 
 async function fetchExpiredStock(): Promise<Array<BatchInPlace>> {
-  const today = dayjs().startOf('day');
-  const firstDay = today.subtract(monthsBack, 'month');
+  const firstDay = dayjs().startOf('day').subtract(monthsBack, 'month');
   const batches = await fetchEveryPage<StockBatchDTO>('stockbatch', { v: ResourceRepresentation.Default }, 500);
   const expired = batches.filter(
-    ({ expiration }) => expiration && !dayjs(expiration).isAfter(today) && dayjs(expiration).isAfter(firstDay),
+    ({ expiration }) => isExpired(expiration) && dayjs(parseExpiration(expiration)).isAfter(firstDay),
   );
   const expiredUuids = new Set(expired.map(({ uuid }) => uuid));
 
@@ -157,7 +157,7 @@ async function fetchExpiredStock(): Promise<Array<BatchInPlace>> {
     .map((row) => ({
       batchNo: row.batchNumber,
       batchUuid: row.stockBatchUuid,
-      expiration: String(row.expiration),
+      expiration: parseExpiration(row.expiration),
       itemUuid: row.stockItemUuid,
       placeName: row.partyName,
       placeUuid: row.partyUuid,

@@ -71,6 +71,33 @@ describe('StockItems', () => {
     await waitFor(() => expect(requestedUrls().at(-1)).toMatch(/\?isDrug=false&q=g&v=full&/));
   });
 
+  it('finds nothing when the server answers a search with the whole list', async () => {
+    const user = userEvent.setup();
+    renderWithSwr(<StockItems />);
+    await screen.findByText('PARACETAMOL 120 mg/5 mL');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search stock items' }), 'zzz');
+
+    expect(await screen.findByText('Nothing matches the search or the filters.')).toBeInTheDocument();
+    expect(screen.queryByText('PARACETAMOL 120 mg/5 mL')).not.toBeInTheDocument();
+  });
+
+  it('keeps what the server found by another name of the drug', async () => {
+    const user = userEvent.setup();
+    mockOpenmrsFetch.mockImplementation(async (url: string) =>
+      /[?&]q=/.test(url)
+        ? ({ data: { results: [syrup], totalCount: 1 } } as FetchResponse)
+        : ({ data: { results: [syrup, gloves], totalCount: 2 } } as FetchResponse),
+    );
+    renderWithSwr(<StockItems />);
+    await screen.findByText('Guantes');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search stock items' }), 'acetaminofen');
+
+    await waitFor(() => expect(screen.queryByText('Guantes')).not.toBeInTheDocument());
+    expect(screen.getByText('PARACETAMOL 120 mg/5 mL')).toBeInTheDocument();
+  });
+
   it('puts the item just added on top without hiding any other', async () => {
     renderWithSwr(<StockItems />);
     await screen.findByText('PARACETAMOL 120 mg/5 mL');

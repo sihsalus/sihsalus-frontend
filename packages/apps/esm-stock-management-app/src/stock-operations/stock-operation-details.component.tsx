@@ -1,15 +1,16 @@
 import { InlineLoading, Search, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
-import { formatDate, formatDatetime, parseDate, TablePagination, usePagination } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
+import { formatDatetime, parseDate, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemDTO } from '../core/api/types/stockOperation/StockOperationItemDTO';
 import { RowFact, RowFacts, RowNote } from '../core/components/list-page/list-page.component';
 import { matchesSearch } from '../core/components/list-page/list-page.resource';
+import { formatExpiration, isExpired } from '../core/utils/expiration';
 import { formatQuantity } from '../core/utils/format-quantity';
 import { translateStockOperationStatus } from '../core/utils/translationUtils';
 import { useOptionNames, useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
+import { getResponsibleName } from './stock-operation.utils';
 import StockoperationActions from './stock-operation-actions.component';
 import styles from './stock-operation-details.scss';
 import StockOperationLinks from './stock-operation-links.component';
@@ -74,9 +75,7 @@ const StockOperationHistory: React.FC<{ operation: StockOperationDTO }> = ({ ope
 /** Who answers for the operation. */
 const StockOperationResponsible: React.FC<{ operation: StockOperationDTO }> = ({ operation }) => {
   const { t } = useTranslation();
-  const name =
-    [operation.responsiblePersonFamilyName, operation.responsiblePersonGivenName].filter(Boolean).join(' ') ||
-    operation.responsiblePersonOther;
+  const name = getResponsibleName(operation);
 
   return name ? <RowFact name={t('responsiblePerson', 'Responsible Person')}>{name}</RowFact> : null;
 };
@@ -111,11 +110,11 @@ const StockOperationItems: React.FC<{ items: Array<StockOperationItemDTO> }> = (
       parts.push(t('batchName', 'Batch {{batch}}', { batch: batchNo, interpolation: { escapeValue: false } }));
     }
     if (expiration) {
-      const date = formatDate(parseDate(String(expiration)), { noToday: true, time: false });
+      const date = formatExpiration(expiration);
       parts.push(
-        dayjs(expiration).isAfter(dayjs())
-          ? t('expiresOn', 'Expires on {{date}}', { date })
-          : t('expiredOn', 'Expired on {{date}}', { date }),
+        isExpired(expiration)
+          ? t('expiredOn', 'Expired on {{date}}', { date })
+          : t('expiresOn', 'Expires on {{date}}', { date }),
       );
     }
     return parts.join(' · ');

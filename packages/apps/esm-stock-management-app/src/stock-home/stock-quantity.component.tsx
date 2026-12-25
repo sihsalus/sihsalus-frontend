@@ -1,7 +1,7 @@
 import { formatQuantity } from '../core/utils/format-quantity';
-import { useStockItemInventory } from '../stock-items/stock-items.resource';
+import { inventoryByBatch, useStockItemInventory } from '../stock-items/stock-items.resource';
 import { useOptionNames } from '../stock-lookups/stock-lookups.resource';
-import { type BatchInPlace, inventoryByBatch } from './stock-summary.resource';
+import { type BatchInPlace } from './stock-summary.resource';
 
 /** What is left of a batch in its place. Rows of the same item share one request. */
 function RequestedQuantity({ batch }: { batch: BatchInPlace }) {

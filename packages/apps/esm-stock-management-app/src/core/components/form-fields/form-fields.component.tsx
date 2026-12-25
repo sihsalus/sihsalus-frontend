@@ -158,7 +158,11 @@ export function SelectField<T extends FieldValues>({
   );
 }
 
-type ChoiceFieldProps<T extends FieldValues> = FieldProps<T> & { helperText?: string; options: Array<FieldOption> };
+type ChoiceFieldProps<T extends FieldValues> = FieldProps<T> & {
+  helperText?: string;
+  onValueChange?: (value: string) => void;
+  options: Array<FieldOption>;
+};
 
 /** One of a few options, all in sight. */
 export function ChoiceField<T extends FieldValues>({
@@ -166,6 +170,7 @@ export function ChoiceField<T extends FieldValues>({
   helperText,
   label,
   name,
+  onValueChange,
   options,
   rules,
 }: ChoiceFieldProps<T>) {
@@ -179,7 +184,10 @@ export function ChoiceField<T extends FieldValues>({
       invalidText={message}
       legendText={label}
       name={id}
-      onChange={field.onChange}
+      onChange={(value) => {
+        field.onChange(value);
+        onValueChange?.(String(value));
+      }}
       orientation="vertical"
       valueSelected={field.value ?? ''}
     >

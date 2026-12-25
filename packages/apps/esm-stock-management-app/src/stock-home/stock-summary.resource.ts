@@ -5,22 +5,20 @@ import useSWR from 'swr';
 import { ResourceRepresentation, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type StockBatchDTO } from '../core/api/types/stockItem/StockBatchDTO';
-import { LocationStockItemBatchNo, type StockItemDTO } from '../core/api/types/stockItem/StockItem';
+import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
 import {
   pendingStockOperationStatuses,
   StockOperationStatusCompleted,
 } from '../core/api/types/stockOperation/StockOperationStatus';
+import { fetchEveryPage } from '../core/components/list-page/list-page.resource';
 import { isExpired, parseExpiration } from '../core/utils/expiration';
 import { getItemName } from '../stock-items/stock-item.utils';
-import {
-  type StockBatchFilter,
-  type StockItemFilter,
-  type StockItemInventoryFilter,
-} from '../stock-items/stock-items.resource';
+import { inventoryByBatch } from '../stock-items/stock-items.resource';
 import { useOptionNames, useStockTagLocations } from '../stock-lookups/stock-lookups.resource';
 import { useStockOperations } from '../stock-operations/stock-operations.resource';
 
+/** How long before its date a batch is about to expire, unless its item has its own days of notice. */
 export const monthsAhead = 6;
 export const monthsBack = 12;
 
@@ -41,40 +39,10 @@ export interface BatchInPlace {
   quantityUoM?: string;
 }
 
-/** Every batch of an item with what is left of it in each place, expired ones included. */
-export function inventoryByBatch(stockItemUuid: string): StockItemInventoryFilter {
-  return {
-    v: ResourceRepresentation.Default,
-    stockItemUuid,
-    groupBy: LocationStockItemBatchNo,
-    excludeExpired: false,
-  };
-}
-
-/**
- * In this module `startIndex` is the number of the page and not the position of its first row, so the `next` links of
- * the answers, which add the size of the page to it, would skip most of the rows.
- */
-export async function fetchEveryPage<T>(resource: string, filter: StockItemFilter | StockBatchFilter, limit: number) {
-  const fetchPage = async (startIndex: number) => {
-    const query = toQueryParams({ ...filter, startIndex, limit, totalCount: true });
-    const { data } = await openmrsFetch<PageableResult<T>>(`${stockUrl}/${resource}${query}`);
-    return data;
-  };
-
-  const first = await fetchPage(0);
-  const pageCount = Math.ceil((first?.totalCount ?? 0) / limit);
-  const others = await Promise.all(
-    Array.from({ length: Math.max(pageCount - 1, 0) }, (_, index) => fetchPage(index + 1)),
-  );
-  return [first, ...others].flatMap((page) => page?.results ?? []);
-}
-
 const byExpiration = (first: BatchInPlace, second: BatchInPlace) =>
   Number(first.expiration) - Number(second.expiration);
 
 async function fetchStock(places: Array<{ id?: string; name?: string }>) {
-  const lastDay = dayjs().add(monthsAhead, 'month');
   const [items, batchesByPlace] = await Promise.all([
     fetchEveryPage<StockItemDTO>('stockitem', { v: ResourceRepresentation.Default }, 500),
     Promise.all(
@@ -101,9 +69,15 @@ async function fetchStock(places: Array<{ id?: string; name?: string }>) {
 
   const inStock = batchesByPlace.flat();
   const itemsInStock = new Set(inStock.map(({ itemUuid }) => itemUuid));
+  const daysOfNotice = new Map(items.map(({ expiryNotice, uuid }) => [uuid ?? '', expiryNotice]));
+  const isAboutToExpire = ({ expiration, itemUuid }: BatchInPlace) => {
+    const days = daysOfNotice.get(itemUuid);
+    const lastDay = days ? dayjs().add(days, 'day') : dayjs().add(monthsAhead, 'month');
+    return expiration && !dayjs(expiration).isAfter(lastDay);
+  };
 
   return {
-    expiring: inStock.filter(({ expiration }) => expiration && !dayjs(expiration).isAfter(lastDay)).sort(byExpiration),
+    expiring: inStock.filter(isAboutToExpire).sort(byExpiration),
     itemNames: new Map(items.map((item) => [item.uuid ?? '', getItemName(item)])),
     outOfStock: items
       .filter(({ uuid }) => !itemsInStock.has(uuid ?? ''))

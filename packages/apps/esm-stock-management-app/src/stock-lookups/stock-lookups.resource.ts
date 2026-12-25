@@ -14,17 +14,14 @@ import useSWRImmutable from 'swr/immutable';
 import { type ConfigObject } from '../config-schema';
 import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type Concept } from '../core/api/types/concept/Concept';
-import { type Drug } from '../core/api/types/concept/Drug';
 import { type Patient } from '../core/api/types/identity/Patient';
 import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
-import { type Role } from '../core/api/types/identity/Role';
 import { type OpenMRSLocation, type OpenMRSLocationTag } from '../core/api/types/Location';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type Party } from '../core/api/types/Party';
 import { type StockOperationType } from '../core/api/types/stockOperation/StockOperationType';
 
 export type ConceptFilterCriteria = ResourceFilterCriteria;
-export type DrugFilterCriteria = ResourceFilterCriteria;
 export type LocationFilterCriteria = ResourceFilterCriteria;
 export type PatientFilterCriteria = ResourceFilterCriteria;
 
@@ -104,22 +101,6 @@ export function useLocationTags(q: string) {
   >(apiUrl, openmrsFetch);
   return {
     items: data.data ? data.data : [],
-    isLoading,
-    error,
-  };
-}
-
-// getRoles
-export function useRoles(filter: ResourceFilterCriteria) {
-  const apiUrl = `${restBaseUrl}/role${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<Role>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<Role>>{},
     isLoading,
     error,
   };
@@ -225,38 +206,6 @@ export function useParties() {
 export function getParties(): Promise<FetchResponse<PageableResult<Party>>> {
   const apiUrl = `${restBaseUrl}/stockmanagement/party?v=default`;
   return openmrsFetch(apiUrl);
-}
-
-// getDrugs
-export function useDrugs(filter: DrugFilterCriteria, enabled = true) {
-  const apiUrl = `${restBaseUrl}/drug${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<Drug>;
-    },
-    Error
-  >(enabled ? apiUrl : null, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<Drug>>{},
-    isLoading,
-    error,
-  };
-}
-
-// getConcepts
-export function useConcepts(filter: ConceptFilterCriteria) {
-  const apiUrl = `${restBaseUrl}/concept${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<Concept>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<Concept>>{},
-    isLoading,
-    error,
-  };
 }
 
 // getPatients

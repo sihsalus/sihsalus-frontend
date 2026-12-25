@@ -123,7 +123,7 @@ describe('StockSummary', () => {
 
   it('lists what expires first with its batch, its place and what is left', async () => {
     renderWithSwr(<StockSummary />);
-    const card = await findCard('Expiring within 6 months');
+    const card = await findCard('About to expire');
 
     const batches = card.getAllByRole('listitem');
     expect(batches).toHaveLength(2);
@@ -136,6 +136,15 @@ describe('StockSummary', () => {
     expect(card.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('warns about each item as long before as the item says', async () => {
+    server.items = [{ ...syrup, expiryNotice: 10 }, { ...tablets, expiryNotice: 150 }, gloves];
+    renderWithSwr(<StockSummary />);
+    const card = await findCard('About to expire');
+
+    expect(card.getAllByRole('listitem')).toHaveLength(1);
+    expect(card.getByRole('listitem')).toHaveTextContent('AMOXICILINA 500 mg');
+  });
+
   it('puts first what expired and is still kept, and leaves out what was used up', async () => {
     server.everyBatch.push(batch('expired', 'syrup', -10), batch('used-up', 'syrup', -40), batch('old', 'syrup', -900));
     server.inventory.push(
@@ -144,7 +153,7 @@ describe('StockSummary', () => {
       kept('syrup', 'old', 8, -900),
     );
     renderWithSwr(<StockSummary />);
-    const card = await findCard('Expiring within 6 months');
+    const card = await findCard('About to expire');
 
     expect(await card.findByText(/expired batches are still in stock/)).toBeInTheDocument();
     const batches = card.getAllByRole('listitem');
@@ -159,7 +168,7 @@ describe('StockSummary', () => {
     server.everyBatch.push(batch('expired', 'syrup', -10));
     failFor('stockiteminventory');
     renderWithSwr(<StockSummary />);
-    const card = await findCard('Expiring within 6 months');
+    const card = await findCard('About to expire');
 
     expect(await card.findByText('Could not check whether expired batches are still in stock.')).toBeInTheDocument();
     expect(card.getAllByRole('listitem')).toHaveLength(2);

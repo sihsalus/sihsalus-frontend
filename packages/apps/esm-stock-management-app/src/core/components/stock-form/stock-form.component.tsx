@@ -67,14 +67,22 @@ export const StockForm: React.FC<StockFormLayoutProps> = ({ buttons, children, n
   );
 };
 
-export const FormSection: React.FC<{ children: React.ReactNode; title: string }> = ({ children, title }) => {
+interface FormSectionProps {
+  children: React.ReactNode;
+  /** What the section is for, when its title does not say it. */
+  description?: string;
+  title: string;
+}
+
+export const FormSection: React.FC<FormSectionProps> = ({ children, description, title }) => {
   const titleId = useId();
 
   return (
     <section aria-labelledby={titleId} className={styles.section}>
-      <h3 className={styles.sectionTitle} id={titleId}>
-        {title}
-      </h3>
+      <div className={styles.sectionHeader}>
+        <h3 id={titleId}>{title}</h3>
+        {description ? <p>{description}</p> : null}
+      </div>
       {children}
     </section>
   );

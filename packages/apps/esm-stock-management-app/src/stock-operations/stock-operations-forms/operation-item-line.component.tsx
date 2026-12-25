@@ -1,6 +1,5 @@
 import { Button } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
-import { getLocale } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import React, { useEffect, useId, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -9,7 +8,7 @@ import { today } from '../../constants';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import { DateField, FieldGrid, SelectField, TextField } from '../../core/components/form-fields/form-fields.component';
 import { formatExpiration, isExpired } from '../../core/utils/expiration';
-import { formatQuantity } from '../../core/utils/format-quantity';
+import { formatQuantity, formatUnit } from '../../core/utils/format-quantity';
 import { parseDecimal } from '../../core/utils/parse-decimal';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import {
@@ -257,13 +256,8 @@ export const OperationItemLine: React.FC<OperationItemLineProps> = ({
             control={control}
             label={t('packagingUnit', 'Packaging Unit')}
             name={`lines.${index}.unitUuid`}
-            options={line.packagingUnits.map(({ packagingUomName, uuid }) => ({
-              label: [
-                getOptionName(packagingUomName),
-                getFactor(uuid) > 1 ? getFactor(uuid).toLocaleString(getLocale()) : null,
-              ]
-                .filter(Boolean)
-                .join(' × '),
+            options={line.packagingUnits.map(({ factor, packagingUomName, uuid }) => ({
+              label: formatUnit(getOptionName(packagingUomName), factor),
               value: uuid,
             }))}
             rules={{

@@ -1,0 +1,49 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.lines {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.line {
+  align-items: start;
+  display: grid;
+  gap: layout.$spacing-03;
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  // The button is beside the fields, and not beside their labels.
+  > * + * {
+    margin-block-start: layout.$spacing-06;
+  }
+
+  > .text {
+    align-self: center;
+
+    + * {
+      margin-block-start: 0;
+    }
+  }
+
+  // On a phone the fields of a line go one under the other, and only this says where the next line starts.
+  @media (max-width: $breakpoint-phone-max) {
+    + .line {
+      border-block-start: 1px solid $ui-03;
+      padding-block-start: layout.$spacing-05;
+    }
+  }
+}
+
+.text {
+  @include type.type-style('body-compact-01');
+
+  color: $ui-05;
+  overflow-wrap: anywhere;
+}
+
+.add {
+  align-items: center;
+  justify-self: start;
+}

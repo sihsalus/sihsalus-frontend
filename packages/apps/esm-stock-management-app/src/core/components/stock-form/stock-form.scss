@@ -40,10 +40,19 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.sectionTitle {
-  @include type.type-style('heading-02');
+.sectionHeader {
+  h3 {
+    @include type.type-style('heading-02');
 
-  color: $ui-05;
+    color: $ui-05;
+  }
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+    margin-block-start: layout.$spacing-02;
+  }
 }
 
 .footer {

@@ -21,14 +21,14 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 
 ### Dashboard & Monitoring
 
-- **Summary**: Batches that expire within 6 months and expired ones still in stock, items that ran out, pending operations, and the disposals of the last 12 months by reason
-- **Inventory Visibility**: Stock by location with movement history
+- **Summary**: Batches about to expire (within the days of notice of each item, or 6 months without them) and expired ones still in stock, items that ran out, pending operations, and the disposals of the last 12 months by reason
+- **Inventory Visibility**: Stock of each item by place and batch, its movements, and a stock card to print
 
 ### Advanced Management
 
 - **Batch Management**: Full batch number tracking with expiry dates and quality control
 - **Packaging Units**: Support for multiple units of measure, pack sizes, and dispensing configurations
-- **Stock Rules**: Automated reorder levels, minimum/maximum thresholds, and alert frequencies
+- **Minimums**: The least there has to be of an item in each place; its stock says where there is less
 - **Bulk Operations**: CSV import capabilities for large-scale stock item setup
 
 ### Reporting & Analytics
@@ -39,7 +39,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
   - Expiry forecasting and disposal tracking
   - Fulfillment analysis (full/partial/none)
   - Most/least moving items analytics
-- **Print Capabilities**: Generate bin cards, stock cards, and operation vouchers
+- **Print Capabilities**: Generate stock cards and operation vouchers
 
 ### Administration
 
@@ -180,10 +180,9 @@ This app is released under the [MPL 2.0 license with Healthcare Disclaimer](http
 ### Form validation compatibility
 
 The [Zod 4 form contract](../../../docs/development/zod-form-validation.md)
-applies to the forms that still use a schema. Stock references use their
-dedicated reference schema rather than the unrelated stock-item details schema.
+applies to the form of a location, the only one that still uses a schema.
 
-The form of a stock operation declares its rules next to each field with
+The other forms declare their rules next to each field with
 `react-hook-form`. Do not validate the identifier of an operation type as an
 RFC UUID: the backend module fixes them as `11111111-1111-…` to `99999999-9999-…`,
 which `z.string().uuid()` rejects, and that kept every operation from being saved.
@@ -204,11 +203,36 @@ is not valid until the following day.
 
 ### Forms
 
-The forms of an operation, a source, a user role scope and a report share the
+The forms of an item, an operation, a source, a user role scope and a report share the
 shell of `src/core/components/stock-form` (sections, buttons, the reason why the
 server refused, and the warning before losing what was typed) and the fields of
 `src/core/components/form-fields`. Build new forms with them, and choose one of
 many options with `SearchPicker`, which looks for them in the server.
+
+### Stock items
+
+The same panel registers an item and says what is known of a registered one. Whoever
+may not change items only gets its stock and its movements, without the names of the
+patients.
+
+- **Every item has a unit of size 1**, the one it is dispensed in, and the form creates
+  it by itself. The backend module takes what is dispensed out of the stock in the
+  dispensing package of the item. Without it, 20 tablets of an item that only has boxes
+  would take out 20 boxes.
+- **The size of a saved package cannot be changed.** The backend module works out every
+  balance and every report, also the past ones, with the current size of the package.
+  Register another package and remove the old one instead.
+- An update of an item must carry all its details: the backend module clears the ones
+  that it does not receive. The price, the reorder level and the usual package can only
+  be saved after the packages exist.
+- When the server refuses a part, what was saved before stays, and saving again only
+  sends what is missing.
+- **A minimum warns on the screen, in the stock of the item.** It is a stock rule of the
+  backend module without a role to alert: the alerts of OpenMRS are not shown anywhere in
+  this distribution, and there is no mail server.
+- An item that was deleted cannot be registered again with the same drug or concept.
+- The stock card goes back from the current stock of a place through its movements, so
+  its last balance is always what there is.
 
 ### Reports
 

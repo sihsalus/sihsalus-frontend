@@ -12,12 +12,19 @@ export interface StockSourceFilter extends ResourceFilterCriteria {
 export function useStockSources(filter: StockSourceFilter) {
   const apiUrl = `${restBaseUrl}/stockmanagement/stocksource${toQueryParams(filter)}`;
 
-  const { data, error, isLoading } = useSWR<{ data: PageableResult<StockSource> }, Error>(apiUrl, openmrsFetch);
+  const { data, error, isLoading, mutate } = useSWR<{ data: PageableResult<StockSource> }, Error>(
+    apiUrl,
+    openmrsFetch,
+    {
+      keepPreviousData: true,
+    },
+  );
 
   return {
     items: data?.data || <PageableResult<StockSource>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 

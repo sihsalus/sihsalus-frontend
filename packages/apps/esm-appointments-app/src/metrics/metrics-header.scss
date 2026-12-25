@@ -4,11 +4,13 @@
 
 .metricsContainer {
   display: flex;
-  justify-content: space-between;
-  background-color: $ui-02;
-  height: layout.$spacing-10;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 0 layout.$spacing-05;
+  justify-content: space-between;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  min-block-size: layout.$spacing-10;
+  padding: layout.$spacing-03 layout.$spacing-05;
+  background-color: $ui-02;
 }
 
 .metricsTitle {
@@ -16,18 +18,9 @@
   color: $ui-05;
 }
 
-.link {
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-}
-
-.viewListBtn {
-  margin: 0 0 0 layout.$spacing-03;
-}
-
 .metricsContent {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: layout.$spacing-05;
+  gap: layout.$spacing-03 layout.$spacing-05;
 }

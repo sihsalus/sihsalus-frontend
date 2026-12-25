@@ -16,3 +16,11 @@ export const StockOperationStatusTypes = [
   StockOperationStatusRejected,
 ] as const;
 export type StockOperationStatus = (typeof StockOperationStatusTypes)[number];
+
+/** What somebody still has to submit, approve, receive or correct. */
+export const pendingStockOperationStatuses: ReadonlyArray<StockOperationStatus> = [
+  StockOperationStatusNew,
+  StockOperationStatusSubmitted,
+  StockOperationStatusDispatched,
+  StockOperationStatusReturned,
+];

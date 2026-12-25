@@ -1,0 +1,40 @@
+@use '@carbon/layout';
+
+.details {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.link {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  justify-content: flex-end;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Carbon indents every cell below an open row, even those of a table inside it: this needs more specificity than that.
+:global([data-child-row]) .details .items:global(.cds--data-table.cds--data-table--md) {
+  min-inline-size: 0;
+
+  td,
+  th {
+    max-inline-size: none;
+    padding-inline: layout.$spacing-03;
+  }
+
+  td:last-child {
+    white-space: nowrap;
+  }
+}

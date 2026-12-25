@@ -72,7 +72,7 @@ export const StockItemMovements: React.FC<{ saved: SavedItem }> = ({ saved: { it
       places,
       size: 'lg',
       unit: getOptionName(item.dispensingUnitName),
-    } satisfies StockCardModalProps & { size: string });
+    } satisfies StockCardModalProps & { size: 'lg' });
   };
 
   return (

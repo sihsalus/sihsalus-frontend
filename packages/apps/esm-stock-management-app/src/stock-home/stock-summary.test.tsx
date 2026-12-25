@@ -50,7 +50,7 @@ const makeServer = () => ({
   disposals: [disposal('d1', 'Vencimiento'), disposal('d2', 'Vencimiento'), disposal('d3')],
   everyBatch: [batch('later', 'tablets', 120), batch('sooner', 'syrup', 20), batch('far', 'syrup', 400)],
   inventory: [kept('syrup', 'sooner', 12, 20), kept('tablets', 'later', 3, 120)],
-  items: [syrup, tablets, gloves] as Array<{ uuid: string }>,
+  items: [syrup, tablets, gloves] as Array<{ expiryNotice?: number; uuid: string }>,
   pending: [
     {
       uuid: 'requisition',

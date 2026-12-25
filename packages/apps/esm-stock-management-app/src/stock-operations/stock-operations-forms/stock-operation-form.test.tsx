@@ -240,7 +240,8 @@ describe('StockOperationForm', () => {
     vi.mocked(useSession).mockReturnValue({
       authenticated: true,
       sessionId: 'session',
-      user: { uuid: 'rosa', display: 'rquispe', person: { display: 'Rosa Quispe' } },
+      // The server leaves the gap of the middle name in the full name of whoever has none.
+      user: { uuid: 'rosa', display: 'rquispe', person: { display: 'Rosa  Quispe' } },
     } as unknown as Session);
     mockOpenmrsFetch.mockImplementation(async (url: string, init) => {
       const path = url.split('/stockmanagement/')[1];
@@ -260,6 +261,7 @@ describe('StockOperationForm', () => {
     const { props } = renderForm(receiptOperationTypeMock);
 
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Comes from' }), 'DIRIS Loreto');
+    expect(screen.getByRole('combobox', { name: 'Responsible Person' })).toHaveValue('Rosa Quispe');
     await addItem(user, 'jarabe', syrupName);
     const line = lineOf(syrupName);
     await user.type(line.getByRole('textbox', { name: 'Batch number' }), 'L-400');

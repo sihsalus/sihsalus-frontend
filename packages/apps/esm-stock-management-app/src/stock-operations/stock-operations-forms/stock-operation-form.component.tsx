@@ -15,6 +15,7 @@ import { type ConfigObject } from '../../config-schema';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
+import { inOneLine } from '../../core/utils/one-line';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import { refreshStock } from '../../utils';
@@ -73,7 +74,7 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
     getInitialValues({
       me:
         autoPopulateResponsiblePerson && user
-          ? { name: (user.person?.display || user.display || '').trim(), uuid: user.uuid }
+          ? { name: inOneLine(user.person?.display || user.display), uuid: user.uuid }
           : null,
       operation: current,
       otherPersonName: t('otherPerson', 'Another person'),

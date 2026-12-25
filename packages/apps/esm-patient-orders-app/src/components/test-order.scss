@@ -4,8 +4,8 @@
 .results {
   border: 1px solid $ui-03;
 
-  // Carbon indents every cell below an open row, even in a table nested there.
-  &:global(.cds--data-table-container) :global(.cds--data-table-content) :global(.cds--data-table) td {
+  // Carbon indents every cell below an open row, even in a table nested there: this needs more specificity than that.
+  :global([data-child-row]) &:global(.cds--data-table-container) :global(.cds--data-table-content) :global(.cds--data-table) td {
     padding-inline-start: layout.$spacing-05;
   }
 }

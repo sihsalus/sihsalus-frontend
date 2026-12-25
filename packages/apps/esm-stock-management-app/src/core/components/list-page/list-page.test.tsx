@@ -94,6 +94,22 @@ describe('ListPage', () => {
     expect(mockOpenmrsFetch.mock.lastCall[0]).toMatch(/\?q=2&limit=10&totalCount=true$/);
   });
 
+  it('starts again at the first page when the search is emptied', async () => {
+    const user = userEvent.setup();
+    renderWithSwr(<PeoplePage />);
+    await findPerson('Person 1');
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    await findPerson('Person 11');
+    const search = screen.getByRole('searchbox', { name: 'Search people' });
+    await user.type(search, '2');
+    await findPerson('Person 2');
+
+    await user.clear(search);
+
+    expect(await findPerson('Person 1')).toBeInTheDocument();
+    expect(queryPerson('Person 11')).not.toBeInTheDocument();
+  });
+
   it('keeps the search and the previous rows in sight while the answer arrives', async () => {
     const user = userEvent.setup();
     renderWithSwr(<PeoplePage />);

@@ -114,31 +114,32 @@ async function fetchExpiredStock(): Promise<Array<BatchInPlace>> {
 
   // Whether something is left of an expired batch is only answered item by item: a few at a time, to leave the
   // browser free connections for the rest of the page.
-  const inventory: Array<StockItemInventory> = [];
-  for (const itemUuids of chunk(uniq(expired.map(({ stockItemUuid }) => stockItemUuid)), 5)) {
-    const answers = await Promise.all(
-      itemUuids.map((itemUuid) =>
-        openmrsFetch<PageableResult<StockItemInventory>>(
-          `${stockUrl}/stockiteminventory${toQueryParams(inventoryByBatch(itemUuid))}`,
-        ),
-      ),
+  const fetchLeftovers = async (itemUuid: string) => {
+    const { data } = await openmrsFetch<PageableResult<StockItemInventory>>(
+      `${stockUrl}/stockiteminventory${toQueryParams(inventoryByBatch(itemUuid))}`,
     );
-    inventory.push(...answers.flatMap(({ data }) => data?.results ?? []));
-  }
+    return (data?.results ?? [])
+      .filter(({ quantity, stockBatchUuid }) => quantity > 0 && expiredUuids.has(stockBatchUuid))
+      .map(
+        (row): BatchInPlace => ({
+          batchNo: row.batchNumber,
+          batchUuid: row.stockBatchUuid,
+          expiration: parseExpiration(row.expiration),
+          // The rows of the answer do not tell which item they are about.
+          itemUuid,
+          placeName: row.partyName,
+          placeUuid: row.partyUuid,
+          quantity: row.quantity,
+          quantityUoM: row.quantityUoM,
+        }),
+      );
+  };
 
-  return inventory
-    .filter(({ quantity, stockBatchUuid }) => quantity > 0 && expiredUuids.has(stockBatchUuid))
-    .map((row) => ({
-      batchNo: row.batchNumber,
-      batchUuid: row.stockBatchUuid,
-      expiration: parseExpiration(row.expiration),
-      itemUuid: row.stockItemUuid,
-      placeName: row.partyName,
-      placeUuid: row.partyUuid,
-      quantity: row.quantity,
-      quantityUoM: row.quantityUoM,
-    }))
-    .sort(byExpiration);
+  const leftovers: Array<BatchInPlace> = [];
+  for (const itemUuids of chunk(uniq(expired.map(({ stockItemUuid }) => stockItemUuid)), 5)) {
+    leftovers.push(...(await Promise.all(itemUuids.map(fetchLeftovers))).flat());
+  }
+  return leftovers.sort(byExpiration);
 }
 
 /** Batches that expired in the last year and are still in some place, waiting for their disposal. */

@@ -242,6 +242,10 @@ by its `systemName`. The form only asks for the options that a report declares i
 `parameters`. One of them is spelled `Fullfillment` in the backend module, and
 that report fails without it.
 
+A report always needs a place. The backend module lists each report only to
+whoever has its place in the user role scopes, so nobody would find one without a
+place. The form offers the places whose reports the person can see.
+
 ### Search of stock items
 
 When no item matches a text, the backend module answers with every item. Ask for

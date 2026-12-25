@@ -1,10 +1,11 @@
 import { Search } from '@carbon/react';
 import { Add } from '@carbon/react/icons';
+import { useDebounce } from '@openmrs/esm-framework';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StockItemDTO } from '../../core/api/types/stockItem/StockItem';
 import { getItemName } from '../../stock-items/stock-item.utils';
-import { useItemSearch } from './stock-operation-form.resource';
+import { useItemSearch } from '../../stock-items/stock-items.resource';
 import styles from './stock-operation-form.scss';
 
 const getOtherName = (item: StockItemDTO) =>
@@ -23,7 +24,7 @@ export const StockItemSearch = React.forwardRef<HTMLInputElement, StockItemSearc
   const { t } = useTranslation();
   const messageId = useId();
   const [text, setText] = useState('');
-  const { hasFailed, hasMore, isReady, items } = useItemSearch(text);
+  const { hasFailed, hasMore, isReady, items } = useItemSearch(useDebounce(text.trim()));
   const label = t('searchItemToAdd', 'Search for an item to add it');
 
   const getNotice = () => {

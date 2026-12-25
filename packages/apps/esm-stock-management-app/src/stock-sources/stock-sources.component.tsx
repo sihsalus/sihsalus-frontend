@@ -1,4 +1,4 @@
-import { launchWorkspace, useConfig } from '@openmrs/esm-framework';
+import { useConfig } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { type StockSource } from '../core/api/types/stockOperation/StockSource';
 import { ListFilter } from '../core/components/list-page/list-filter.component';
 import { ListPage, RowButton } from '../core/components/list-page/list-page.component';
 import { matchesSearch, useLocalPages } from '../core/components/list-page/list-page.resource';
+import { openStockForm } from '../core/utils/open-form';
 import { useConcept } from '../stock-lookups/stock-lookups.resource';
 import AddStockSourceActionButton from './add-stock-source-button.component';
 import { useStockSources } from './stock-sources.resource';
@@ -34,7 +35,7 @@ const StockSources: React.FC = () => {
   );
 
   const editSource = (source: StockSource) =>
-    launchWorkspace<{ model?: StockSource }>('stock-sources-form-workspace', {
+    openStockForm('stock-sources-form-workspace', {
       model: source,
       workspaceTitle: t('editStockSource', 'Edit stock source'),
     });

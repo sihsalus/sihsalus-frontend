@@ -7,7 +7,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { today } from '../../constants';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { DateField, SelectField, TextField } from '../../core/components/form-fields/form-fields.component';
+import { DateField, FieldGrid, SelectField, TextField } from '../../core/components/form-fields/form-fields.component';
 import { formatExpiration, isExpired } from '../../core/utils/expiration';
 import { formatQuantity } from '../../core/utils/format-quantity';
 import { parseDecimal } from '../../core/utils/parse-decimal';
@@ -175,7 +175,7 @@ export const OperationItemLine: React.FC<OperationItemLineProps> = ({
           />
         ) : null}
         {rules.requiresActualBatchInfo ? (
-          <div className={styles.fields}>
+          <FieldGrid>
             <TextField
               control={control}
               label={t('batchNo', 'Batch number')}
@@ -215,9 +215,9 @@ export const OperationItemLine: React.FC<OperationItemLineProps> = ({
                 }}
               />
             ) : null}
-          </div>
+          </FieldGrid>
         ) : null}
-        <div className={styles.shortFields}>
+        <FieldGrid size="short">
           {isAdjustment ? (
             <SelectField
               control={control}
@@ -286,7 +286,7 @@ export const OperationItemLine: React.FC<OperationItemLineProps> = ({
               }}
             />
           ) : null}
-        </div>
+        </FieldGrid>
       </fieldset>
     </li>
   );

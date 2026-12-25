@@ -33,7 +33,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 
 ### Reporting & Analytics
 
-- **Reports**: 15+ report types including:
+- **Reports**: the 14 reports of the backend module, including:
   - Stock forecasting and trend analysis
   - Movement history and transaction reports
   - Expiry forecasting and disposal tracking
@@ -196,6 +196,27 @@ The backend module sends the expiration of a batch as the first instant of a day
 in its own time zone (UTC). Read it with `parseExpiration` and write it with
 `formatExpiration` of `src/core/utils/expiration.ts`: read as an instant, it is
 the day before in Peru. Send it as `YYYY-MM-DD`.
+
+The dates of a user role scope are days too: send them as `YYYY-MM-DD` and read
+them with `parseDay` of `src/core/utils/calendar-day.ts`. The backend module
+compares them with its own midnight, so a scope that starts at midnight in Peru
+is not valid until the following day.
+
+### Forms
+
+The forms of an operation, a source, a user role scope and a report share the
+shell of `src/core/components/stock-form` (sections, buttons, the reason why the
+server refused, and the warning before losing what was typed) and the fields of
+`src/core/components/form-fields`. Build new forms with them, and choose one of
+many options with `SearchPicker`, which looks for them in the server.
+
+### Reports
+
+The backend module names its reports in English. `getReportTexts` of
+`src/stock-reports/ReportType.ts` gives the name and the explanation of each one
+by its `systemName`. The form only asks for the options that a report declares in
+`parameters`. One of them is spelled `Fullfillment` in the backend module, and
+that report fails without it.
 
 ### Search of stock items
 

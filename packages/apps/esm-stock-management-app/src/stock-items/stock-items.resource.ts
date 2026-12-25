@@ -1,6 +1,6 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import useSWR from 'swr';
-import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
+import { type ResourceFilterCriteria, ResourceRepresentation, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type InventoryGroupBy, type StockItemDTO } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
@@ -100,6 +100,35 @@ export async function fetchStockItems(url: string): Promise<FetchResponse<Pageab
     answer.data = { ...answer.data, results: [], totalCount: 0 };
   }
   return answer;
+}
+
+const itemsPerSearch = 10;
+const noItems: Array<StockItemDTO> = [];
+
+/** The items whose name has the text, with the units in which each one is moved. */
+export function useItemSearch(search: string) {
+  const { data, error, isLoading } = useSWR<FetchResponse<PageableResult<StockItemDTO>>, Error>(
+    search
+      ? `${restBaseUrl}/stockmanagement/stockitem${toQueryParams({
+          v: ResourceRepresentation.Full,
+          limit: itemsPerSearch,
+          q: search,
+          startIndex: 0,
+          totalCount: true,
+        })}`
+      : null,
+    fetchStockItems,
+    { keepPreviousData: true },
+  );
+  const items = (search && data?.data?.results) || noItems;
+
+  return {
+    hasFailed: Boolean(error),
+    hasMore: items.length > 0 && Number(data?.data?.totalCount ?? 0) > items.length,
+    items,
+    /** Whether the search has answered, even if it found nothing. */
+    isReady: Boolean(search && data && !isLoading),
+  };
 }
 
 // fetch filtered stock item

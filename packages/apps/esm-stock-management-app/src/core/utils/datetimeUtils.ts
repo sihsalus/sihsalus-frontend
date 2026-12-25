@@ -8,17 +8,10 @@ export const formatBatchExpiryDate = (date: Date | null | undefined, format?: st
   return date ? dayjs(date).format(format ?? 'YYYY-MMM') : '';
 };
 
-export const DATE_PICKER_FORMAT = 'DD/MM/YYYY';
-export const formatForDatePicker = (date: Date | null | undefined) => {
-  return formatDisplayDate(date, DATE_PICKER_FORMAT);
-};
-
 export const today = () => {
   const date = new Date();
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 };
-
-export const DATE_PICKER_CONTROL_FORMAT = 'd/m/Y';
 
 export const isDateAfterToday = (date: Date | null | undefined) => {
   if (date) {

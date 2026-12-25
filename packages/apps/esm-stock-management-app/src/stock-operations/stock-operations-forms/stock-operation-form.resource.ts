@@ -1,12 +1,4 @@
-import {
-  type FetchResponse,
-  getLocale,
-  openmrsFetch,
-  parseDate,
-  restBaseUrl,
-  useDebounce,
-} from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
+import { type FetchResponse, getLocale, openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -24,11 +16,11 @@ import { type StockOperationItemDTO } from '../../core/api/types/stockOperation/
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import { type FieldOption } from '../../core/components/form-fields/form-fields.component';
 import { otherPersonUuid, type PersonOption } from '../../core/components/user-picker/user-picker.component';
+import { toServerDay } from '../../core/utils/calendar-day';
 import { parseExpiration } from '../../core/utils/expiration';
 import { parseDecimal } from '../../core/utils/parse-decimal';
 import { translateStockLocation } from '../../core/utils/translationUtils';
 import { getItemName } from '../../stock-items/stock-item.utils';
-import { fetchStockItems } from '../../stock-items/stock-items.resource';
 import { useStockPrivileges } from '../../stock-lookups/stock-lookups.resource';
 import { type OperationAction } from '../stock-operation.utils';
 import {
@@ -240,36 +232,6 @@ export function useOperationPlaces(operationType: StockOperationType) {
 
 export type OperationPlaces = Pick<ReturnType<typeof useOperationPlaces>, 'destinations' | 'sources'>;
 
-const itemsPerSearch = 10;
-
-/** The items whose name has the typed text, with the units in which each one is moved. */
-export function useItemSearch(text: string) {
-  const search = useDebounce(text.trim());
-  const { data, error, isLoading } = useSWR<FetchResponse<PageableResult<StockItemDTO>>, Error>(
-    search
-      ? `${restBaseUrl}/stockmanagement/stockitem${toQueryParams({
-          v: ResourceRepresentation.Full,
-          limit: itemsPerSearch,
-          q: search,
-          startIndex: 0,
-          totalCount: true,
-        })}`
-      : null,
-    fetchStockItems,
-    { keepPreviousData: true },
-  );
-  const items = search ? (data?.data?.results ?? []) : [];
-
-  return {
-    hasFailed: Boolean(error),
-    hasMore: items.length > 0 && Number(data?.data?.totalCount ?? 0) > items.length,
-    isLoading,
-    items,
-    /** Whether the search has answered, even if it found nothing. */
-    isReady: Boolean(search && data && !isLoading),
-  };
-}
-
 export interface BatchInPlace {
   batchNo: string;
   expiration: Date | null;
@@ -365,7 +327,7 @@ function toItemPayload(line: OperationLine, rules: OperationRules): StockOperati
       ? {
           batchNo: line.batchNo.trim(),
           // The day alone: with an hour the server would not recognize the batch, and it might be another day.
-          expiration: line.hasExpiration && line.expiration ? dayjs(line.expiration).format('YYYY-MM-DD') : undefined,
+          expiration: line.hasExpiration && line.expiration ? toServerDay(line.expiration) : undefined,
         }
       : {}),
     ...(rules.canCaptureQuantityPrice ? { purchasePrice: parseDecimal(line.purchasePrice) ?? undefined } : {}),

@@ -12,13 +12,12 @@ import { useMemo } from 'react';
 import useSWR from 'swr';
 import useSWRImmutable from 'swr/immutable';
 import { type ConfigObject } from '../config-schema';
-import { type ResourceFilterCriteria, type ResourceRepresentation, toQueryParams } from '../core/api/api';
+import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type Concept } from '../core/api/types/concept/Concept';
 import { type Drug } from '../core/api/types/concept/Drug';
 import { type Patient } from '../core/api/types/identity/Patient';
 import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { type Role } from '../core/api/types/identity/Role';
-import { type User } from '../core/api/types/identity/User';
 import { type OpenMRSLocation, type OpenMRSLocationTag } from '../core/api/types/Location';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type Party } from '../core/api/types/Party';
@@ -28,7 +27,6 @@ export type ConceptFilterCriteria = ResourceFilterCriteria;
 export type DrugFilterCriteria = ResourceFilterCriteria;
 export type LocationFilterCriteria = ResourceFilterCriteria;
 export type PatientFilterCriteria = ResourceFilterCriteria;
-export type UserFilterCriteria = ResourceFilterCriteria;
 
 interface FHIRResponse {
   entry: Array<{ resource: fhir.Location }>;
@@ -138,38 +136,6 @@ export function useStockOperationTypes() {
   >(apiUrl, openmrsFetch);
   return {
     types: data?.data || <PageableResult<StockOperationType>>{},
-    isLoading,
-    error,
-  };
-}
-
-// getUsers
-export function useUsers(filter: UserFilterCriteria) {
-  const apiUrl = `${restBaseUrl}/user${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<User>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<User>>{},
-    isLoading,
-    error,
-  };
-}
-
-// getUser
-export function useUser(id: string, v?: string) {
-  const apiUrl = `${restBaseUrl}/user/${id}${toQueryParams({ v: (v as ResourceRepresentation) || undefined })}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: User;
-    },
-    Error
-  >(id ? apiUrl : null, openmrsFetch);
-  return {
-    data: data?.data || <User>{},
     isLoading,
     error,
   };

@@ -1,4 +1,5 @@
 import {
+  closeWorkspace,
   type FetchResponse,
   getDefaultsFromConfigSchema,
   launchWorkspace,
@@ -35,6 +36,10 @@ describe('StockSources', () => {
   beforeEach(() => {
     mockUserHasAccess.mockReset();
     vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    vi.mocked(closeWorkspace).mockImplementation((_name, options) => {
+      options?.onWorkspaceClose?.();
+      return true;
+    });
     mockOpenmrsFetch.mockImplementation(
       async (url: string) =>
         ({
@@ -78,6 +83,7 @@ describe('StockSources', () => {
     await user.click(await screen.findByRole('button', { name: 'Proveedor 2' }));
 
     expect(launchWorkspace).toHaveBeenCalledWith('stock-sources-form-workspace', {
+      formKey: expect.any(Number),
       model: sources[1],
       workspaceTitle: 'Edit stock source',
     });

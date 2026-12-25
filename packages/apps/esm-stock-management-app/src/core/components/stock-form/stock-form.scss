@@ -1,0 +1,67 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.layer,
+.form {
+  min-block-size: 100%;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.sections {
+  align-content: start;
+  display: grid;
+  flex: 1;
+  gap: layout.$spacing-07;
+  grid-template-columns: minmax(0, 1fr);
+  padding: layout.$spacing-05;
+}
+
+// The sections and the buttons already leave a space around a notice.
+.sections,
+.footer {
+  > :global(.cds--inline-notification) {
+    margin: 0;
+  }
+}
+
+.section {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sectionTitle {
+  @include type.type-style('heading-02');
+
+  color: $ui-05;
+}
+
+.footer {
+  background-color: $ui-02;
+  border-block-start: 1px solid $ui-03;
+  inset-block-end: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.buttonSet {
+  display: flex;
+}
+
+.buttonSet .button {
+  align-items: center;
+  flex: 1;
+  max-inline-size: none;
+  min-inline-size: 0;
+  padding-inline: layout.$spacing-05;
+}

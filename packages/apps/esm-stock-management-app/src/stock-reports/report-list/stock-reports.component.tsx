@@ -21,6 +21,7 @@ import {
 import { ListFilter } from '../../core/components/list-page/list-filter.component';
 import { ListPage, RowNote } from '../../core/components/list-page/list-page.component';
 import { useServerList } from '../../core/components/list-page/list-page.resource';
+import { getReportTexts, readReportSystemName } from '../ReportType';
 import NewReportActionButton from './new-report-button.component';
 import StockReportDetails, { ReportValues } from './stock-report-details.component';
 
@@ -52,6 +53,10 @@ const ReportList: React.FC = () => {
     Expired: { color: 'gray', label: t('expired', 'Expired') },
   };
 
+  // The ones asked for in other versions of the form were kept with their name in English.
+  const getName = ({ description, parameters }: BatchJob) =>
+    getReportTexts(t, readReportSystemName(parameters))?.name ?? description ?? '';
+
   return (
     <ListPage
       {...reports}
@@ -64,7 +69,7 @@ const ReportList: React.FC = () => {
         </RequirePrivilege>
       }
       columns={[
-        { header: t('report', 'Report'), key: 'report', render: ({ description }) => description, text: 'long' },
+        { header: t('report', 'Report'), key: 'report', render: getName, text: 'long' },
         {
           header: t('parameters', 'Parameters'),
           key: 'parameters',
@@ -95,7 +100,7 @@ const ReportList: React.FC = () => {
         },
       ]}
       details={{
-        getName: ({ description }) => description ?? '',
+        getName,
         render: (report) => <StockReportDetails report={report} />,
       }}
       emptyText={t('noReportsToDisplay', 'No stock reports to display')}
@@ -109,11 +114,11 @@ const ReportList: React.FC = () => {
       }
       isFiltered={Boolean(status)}
       onClear={() => setStatus('')}
-      renderActions={({ description, outputArtifactSize, status: reportStatus, uuid }) =>
-        reportStatus === BatchJobStatusCompleted && outputArtifactSize > 0 ? (
+      renderActions={(report) =>
+        report.status === BatchJobStatusCompleted && report.outputArtifactSize > 0 ? (
           <Link
-            aria-label={[t('download', 'Download'), description].filter(Boolean).join(': ')}
-            href={URL_BATCH_JOB_ARTIFACT(uuid, true)}
+            aria-label={[t('download', 'Download'), getName(report)].filter(Boolean).join(': ')}
+            href={URL_BATCH_JOB_ARTIFACT(report.uuid, true)}
             rel="noopener noreferrer"
             renderIcon={Download}
             target="_blank"

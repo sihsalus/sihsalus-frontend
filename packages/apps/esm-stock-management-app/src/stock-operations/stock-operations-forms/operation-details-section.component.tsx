@@ -1,8 +1,7 @@
-import { RadioButton, RadioButtonGroup } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
-import React, { useId } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import React from 'react';
+import { useController, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
 import { today } from '../../constants';
@@ -10,12 +9,17 @@ import { type LocationType, LocationTypeLocation } from '../../core/api/types/st
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import {
+  ChoiceField,
   DateField,
+  FieldGrid,
   type FieldOption,
   SelectField,
   TextAreaField,
   TextField,
+  WholeRow,
+  withCurrent,
 } from '../../core/components/form-fields/form-fields.component';
+import { FormSection } from '../../core/components/stock-form/stock-form.component';
 import {
   otherPersonUuid,
   type PersonOption,
@@ -24,11 +28,6 @@ import {
 import { translateStockLocation } from '../../core/utils/translationUtils';
 import { useConcept, useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import { type OperationFormValues, type OperationPlaces, type OperationRules } from './stock-operation-form.resource';
-import styles from './stock-operation-form.scss';
-
-/** What the operation already has must be seen in its list, even if it can no longer be chosen. */
-const withCurrent = (options: Array<FieldOption>, label: string, value?: string | null) =>
-  value && !options.some((option) => option.value === value) ? [...options, { label, value }] : options;
 
 function ResponsiblePersonField() {
   const { t } = useTranslation();
@@ -108,7 +107,6 @@ export const OperationDetailsSection: React.FC<OperationDetailsSectionProps> = (
   rules,
 }) => {
   const { t } = useTranslation();
-  const titleId = useId();
   const { control, getValues, setValue } = useFormContext<OperationFormValues>();
   const { destinationType, hasDestination, hasSource, sourceType } = operationType;
   const isRequisition = operationType.operationType === OperationType.REQUISITION_OPERATION_TYPE;
@@ -153,11 +151,8 @@ export const OperationDetailsSection: React.FC<OperationDetailsSectionProps> = (
   };
 
   return (
-    <section aria-labelledby={titleId} className={styles.section}>
-      <h3 className={styles.sectionTitle} id={titleId}>
-        {t('operationDetails', 'Operation details')}
-      </h3>
-      <div className={styles.fields}>
+    <FormSection title={t('operationDetails', 'Operation details')}>
+      <FieldGrid>
         <DateField
           control={control}
           label={t('operationDate', 'Operation date')}
@@ -201,11 +196,11 @@ export const OperationDetailsSection: React.FC<OperationDetailsSectionProps> = (
           <ReasonField operation={operation} operationType={operationType} />
         ) : null}
         <ResponsiblePersonField />
-        <div className={styles.wholeRow}>
+        <WholeRow>
           <TextAreaField control={control} label={t('remarks', 'Remarks')} maxCount={255} name="remarks" />
-        </div>
-      </div>
-    </section>
+        </WholeRow>
+      </FieldGrid>
+    </FormSection>
   );
 };
 
@@ -216,11 +211,11 @@ export const OperationFinishField: React.FC<{ operationType: StockOperationType;
 }) => {
   const { t } = useTranslation();
   const { control } = useFormContext<OperationFormValues>();
-  const { field } = useController({ control, name: 'finish' });
+  const finish = useWatch({ control, name: 'finish' });
   const isRequisition = operationType.operationType === OperationType.REQUISITION_OPERATION_TYPE;
 
   const getExplanation = () => {
-    if (field.value === 'review') {
+    if (finish === 'review') {
       return isRequisition
         ? t('reviewRequisitionHelp', 'The other place can attend the request once it is approved.')
         : t('reviewHelp', 'The stock changes when the operation is approved.');
@@ -234,22 +229,20 @@ export const OperationFinishField: React.FC<{ operationType: StockOperationType;
   };
 
   return (
-    <RadioButtonGroup
-      className={styles.finish}
+    <ChoiceField
+      control={control}
       helperText={getExplanation()}
-      legendText={t('whenFinished', 'When you finish')}
-      name={field.name}
-      onChange={field.onChange}
-      orientation="vertical"
-      valueSelected={field.value}
-    >
-      <RadioButton labelText={t('sendToReview', 'Send to review')} ref={field.ref} value="review" />
-      <RadioButton
-        labelText={
-          rules.requiresDispatchAcknowledgement ? t('dispatchNow', 'Dispatch now') : t('completeNow', 'Complete now')
-        }
-        value="now"
-      />
-    </RadioButtonGroup>
+      label={t('whenFinished', 'When you finish')}
+      name="finish"
+      options={[
+        { label: t('sendToReview', 'Send to review'), value: 'review' },
+        {
+          label: rules.requiresDispatchAcknowledgement
+            ? t('dispatchNow', 'Dispatch now')
+            : t('completeNow', 'Complete now'),
+          value: 'now',
+        },
+      ]}
+    />
   );
 };

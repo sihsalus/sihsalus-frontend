@@ -1,647 +1,443 @@
-import {
-  Button,
-  ButtonSet,
-  Checkbox,
-  ComboBox,
-  DatePicker,
-  DatePickerInput,
-  Form,
-  FormGroup,
-  InlineLoading,
-  NumberInput,
-  RadioButton,
-  RadioButtonGroup,
-  Select,
-  SelectItem,
-  Stack,
-} from '@carbon/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  type ConfigObject,
-  type DefaultWorkspaceProps,
-  getCoreTranslation,
-  restBaseUrl,
-  showSnackbar,
-  useConfig,
-  useLayoutType,
-} from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { getUserFacingErrorMessage, restBaseUrl, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
+import React, { useState } from 'react';
+import { useController, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { DATE_PICKER_CONTROL_FORMAT, DATE_PICKER_FORMAT, formatForDatePicker, today } from '../../constants';
+import { type ConfigObject } from '../../config-schema';
+import { today } from '../../constants';
+import { ResourceRepresentation } from '../../core/api/api';
 import { BatchJobTypeReport } from '../../core/api/types/BatchJob';
-import { type Concept } from '../../core/api/types/concept/Concept';
-import { formatDisplayDate } from '../../core/utils/datetimeUtils';
+import {
+  CheckboxField,
+  CheckboxListField,
+  ChoiceField,
+  DateField,
+  FieldGrid,
+  type FieldOption,
+  FieldWithDetails,
+  SelectField,
+  TextField,
+  WholeRow,
+} from '../../core/components/form-fields/form-fields.component';
+import {
+  FormLoader,
+  type FormNotice,
+  SaveButtons,
+  StockForm,
+  type StockFormProps,
+  usePromptBeforeClosing,
+} from '../../core/components/stock-form/stock-form.component';
+import { formatDay } from '../../core/utils/calendar-day';
+import { translateStockLocation } from '../../core/utils/translationUtils';
 import { createBatchJob } from '../../stock-batch/stock-batch.resource';
 import { useConcept, useStockTagLocations } from '../../stock-lookups/stock-lookups.resource';
+import { useStockSources } from '../../stock-sources/stock-sources.resource';
 import { handleMutate } from '../../utils';
-import {
-  getParamDefaultLimit,
-  getReportEndDateLabel,
-  getReportLimitLabel,
-  getReportStartDateLabel,
-  ReportParameter,
-} from '../ReportType';
-import { reportSchema, type StockReportSchema } from '../report-validation-schema';
+import { getReportTexts, type ReportParameter, type ReportType } from '../ReportType';
 import { useReportTypes } from '../stock-reports.resource';
-import styles from './create-stock-report.scss';
+import {
+  getDefaultLimit,
+  getDefaultPeriod,
+  getPeriodKind,
+  type ReportAnswer,
+  type ReportFormValues,
+  writeEnd,
+  writeParameters,
+  writeStart,
+} from './create-stock-report.resource';
+import { ItemPicker, PatientPicker } from './report-pickers.component';
 
-type CreateReportProps = DefaultWorkspaceProps & {
-  model?: ReportModel;
-};
+const everyFulfillment = ['Full', 'Partial', 'None'];
 
-export interface ReportModel {
-  reportSystemName?: string;
-  reportName?: string;
-  parameters?: string[];
-  date?: Date;
-  startDate?: Date;
-  endDate?: Date;
-  stockItemCategory?: string;
-  stockItemCategoryConceptUuid?: string;
-  location?: string;
-  locationUuid?: string;
-  childLocations: boolean;
-  stockSourceUuid?: string;
-  stockSource?: string;
-  stockSourceDestinationUuid?: string;
-  stockSourceDestination?: string;
-  inventoryGroupBy?: string;
-  inventoryGroupByName?: string;
-  maxReorderLevelRatio?: number;
-  stockItemUuid?: string;
-  stockItemName?: string;
-  patientUuid?: string;
-  patientName?: string;
-  limit?: number | null;
-  mostLeastMoving?: string;
-  mostLeastMovingName?: string;
-  fulfillment?: string[];
-  /** @deprecated Use `fulfillment` instead. */
-  fullFillment?: string[];
-}
+type ReportEditorProps = Omit<StockFormProps, 'formKey'> & { reportTypes: Array<ReportType> };
 
-function getReportParameter(
-  name: string,
-  value: string,
-  valueDescription: string,
-  description: string,
-  newLine: string,
-): string {
-  return `param.${name}.value=${value}${newLine}param.${name}.value.desc=${valueDescription}${newLine}param.${name}.description=${description}${newLine}`;
-}
-
-const CreateReport: React.FC<CreateReportProps> = ({ model, closeWorkspace }) => {
+const ReportEditor: React.FC<ReportEditorProps> = ({
+  closeWorkspace,
+  closeWorkspaceWithSavedChanges,
+  promptBeforeClosing,
+  reportTypes,
+}) => {
   const { t } = useTranslation();
   const { stockItemCategoryUUID } = useConfig<ConfigObject>();
-  const isTablet = useLayoutType() === 'tablet';
-
-  const { reportTypes, isLoading } = useReportTypes();
+  const { items: categories } = useConcept(stockItemCategoryUUID);
   const { stockLocations } = useStockTagLocations();
-  const { items } = useConcept(stockItemCategoryUUID);
-  const [displayDate, setDisplayDate] = useState<boolean>(false);
-  const [displayStartDate, setDisplayStartDate] = useState<boolean>(false);
-  const [displayEndDate, setDisplayEndDate] = useState<boolean>(false);
-  const [displayStockItemCategory, setDisplayStockItemCategory] = useState<boolean>(false);
-  const [displayLocation, setDisplayLocation] = useState<boolean>(false);
-  const [displayChildLocations, setDisplayChildLocations] = useState<boolean>(false);
-  const [displayStockSource, setDisplayStockSource] = useState<boolean>(false);
-  const [displayStockSourceDestination, setDisplayStockSourceDestination] = useState<boolean>(false);
-  const [displayInventoryGroupBy, setDisplayInventoryGroupBy] = useState<boolean>(false);
-  const [displayMaxReorderLevelRatio, setDisplayMaxReorderLevelRatio] = useState<boolean>(false);
-  const [displayPatient, setDisplayPatient] = useState<boolean>(false);
-  const [displayStockItem, setDisplayStockItem] = useState<boolean>(false);
-  const [displayLimit, setDisplayLimit] = useState<boolean>(false);
-  const [displayMostLeastMoving, setDisplayMostLeastMoving] = useState<boolean>(false);
-  const [displayFulfillment, setDisplayFulfillment] = useState<boolean>(false);
-  const [selectedReportName, setSelectedReportName] = useState<string>('');
-
-  const handleReportNameChange = (name: string) => {
-    setSelectedReportName(name);
-  };
-
-  useEffect(() => {
-    let hasResetParameters = false;
-    if (selectedReportName) {
-      const reportType = Array.isArray(reportTypes)
-        ? reportTypes.find((p) => p.name === selectedReportName)
-        : undefined;
-      if (reportType) {
-        setDisplayDate(reportType.parameters?.some((p) => p === ReportParameter.Date));
-        setDisplayStartDate(reportType.parameters?.some((p) => p === ReportParameter.StartDate));
-        setDisplayEndDate(reportType.parameters?.some((p) => p === ReportParameter.EndDate));
-        setDisplayStockItemCategory(reportType.parameters?.some((p) => p === ReportParameter.StockItemCategory));
-        setDisplayLocation(reportType.parameters?.some((p) => p === ReportParameter.Location));
-        setDisplayChildLocations(reportType.parameters?.some((p) => p === ReportParameter.ChildLocations));
-        setDisplayStockSource(reportType.parameters?.some((p) => p === ReportParameter.StockSource));
-        setDisplayStockSourceDestination(
-          reportType.parameters?.some((p) => p === ReportParameter.StockSourceDestination),
-        );
-        setDisplayInventoryGroupBy(reportType.parameters?.some((p) => p === ReportParameter.InventoryGroupBy));
-        setDisplayMaxReorderLevelRatio(reportType.parameters?.some((p) => p === ReportParameter.MaxReorderLevelRatio));
-        setDisplayStockItem(reportType.parameters?.some((p) => p === ReportParameter.StockItem));
-        setDisplayPatient(reportType.parameters?.some((p) => p === ReportParameter.Patient));
-        setDisplayLimit(reportType.parameters?.some((p) => p === ReportParameter.Limit));
-        setDisplayMostLeastMoving(reportType.parameters?.some((p) => p === ReportParameter.MostLeastMoving));
-        setDisplayFulfillment(
-          reportType.parameters?.some((p) => p === ReportParameter.Fulfillment || p === ReportParameter.Fullfillment),
-        );
-        hasResetParameters = true;
-      }
-    }
-    if (!hasResetParameters) {
-      setDisplayDate(false);
-      setDisplayStartDate(false);
-      setDisplayEndDate(false);
-      setDisplayStockItemCategory(false);
-      setDisplayLocation(false);
-      setDisplayChildLocations(false);
-      setDisplayStockSource(false);
-      setDisplayStockSourceDestination(false);
-      setDisplayInventoryGroupBy(false);
-      setDisplayMaxReorderLevelRatio(false);
-      setDisplayStockItem(false);
-      setDisplayPatient(false);
-      setDisplayLimit(false);
-      setDisplayMostLeastMoving(false);
-      setDisplayFulfillment(false);
-    }
-  }, [selectedReportName, reportTypes]);
-
-  const stockItemCategories = useMemo(() => {
-    return [
-      {
-        display: t('allCategories', 'All categories'),
-        name: t('allCategories', 'All categories'),
-        uuid: '',
-      } as unknown as Concept,
-      ...(items?.answers ?? []),
-    ];
-  }, [items, t]);
+  const { items: sources } = useStockSources({ totalCount: true, v: ResourceRepresentation.Default });
+  const [notice, setNotice] = useState<FormNotice | null>(null);
   const {
-    handleSubmit,
     control,
-    formState: { errors },
+    formState: { isDirty, isSubmitting },
+    handleSubmit,
     setValue,
-  } = useForm<StockReportSchema>({
-    mode: 'all',
-    resolver: zodResolver(reportSchema),
+  } = useForm<ReportFormValues>({
+    defaultValues: {
+      ...getDefaultPeriod('days'),
+      categoryUuid: '',
+      date: today(),
+      destinationUuid: '',
+      fulfillment: everyFulfillment,
+      groupBy: 'StockItemOnly',
+      includesInside: false,
+      item: null,
+      limit: getDefaultLimit('days'),
+      moving: 'MostMoving',
+      patient: null,
+      placeUuid: '',
+      reorderPercentage: '0',
+      sourceUuid: '',
+      systemName: '',
+    },
   });
+  const { field: itemField } = useController({ control, name: 'item' });
+  const { field: patientField } = useController({ control, name: 'patient' });
+  const placeUuid = useWatch({ control, name: 'placeUuid' });
+  const systemName = useWatch({ control, name: 'systemName' });
+  const reportType = reportTypes.find((type) => type.systemName === systemName);
+  const texts = getReportTexts(t, systemName);
+  const kind = getPeriodKind(systemName);
+  const required = t('required', 'Required');
+  const forAll = t('leaveEmptyForAll', 'Leave it empty to include them all');
 
-  if (isLoading) {
+  usePromptBeforeClosing(isDirty, promptBeforeClosing);
+
+  const takes = (parameter: ReportParameter) => Boolean(reportType?.parameters?.includes(parameter));
+  const labels: Record<ReportParameter, string> = {
+    ChildLocations: t('includesPlacesInside', 'Includes the places inside it'),
+    Date: t('date', 'Date'),
+    EndDate: {
+      days: t('activeTo', 'Until'),
+      expirations: t('expiresUntil', 'Expires until'),
+      history: t('consumptionUntil', 'Consumption until'),
+    }[kind],
+    Fullfillment: t('amountDelivered', 'Amount delivered'),
+    InventoryGroupBy: t('oneRowFor', 'One row for'),
+    Limit: kind === 'history' ? t('monthsToForecast', 'Months to forecast') : t('howManyItems', 'How many items'),
+    Location: t('stockPlace', 'Place'),
+    MaxReorderLevelRatio: t('reorderPercentage', 'Percentage of the reorder level'),
+    MostLeastMoving: t('order', 'Order'),
+    Patient: t('patient', 'Patient'),
+    StartDate: {
+      days: t('activeFrom', 'From'),
+      expirations: t('expiresFrom', 'Expires from'),
+      history: t('consumptionFrom', 'Consumption from'),
+    }[kind],
+    StockItem: t('item', 'Item'),
+    StockItemCategory: t('category', 'Category'),
+    StockSource: t('operationSource', 'Comes from'),
+    StockSourceDestination: t('operationDestination', 'Goes to'),
+  };
+
+  const placeOptions = stockLocations.map(({ id, name }) => ({ label: translateStockLocation(t, name), value: id }));
+  const sourceOptions = (sources.results ?? []).map(({ name, uuid }) => ({ label: name, value: uuid }));
+  const categoryOptions = (categories.answers ?? []).map(({ display, uuid }) => ({ label: display, value: uuid }));
+  const groupOptions = [
+    { label: t('item', 'Item'), value: 'StockItemOnly' },
+    { label: t('itemAndPlace', 'Item and place'), value: 'LocationStockItem' },
+    { label: t('itemPlaceAndBatch', 'Item, place and batch'), value: 'LocationStockItemBatchNo' },
+  ];
+  const movingOptions = [
+    { label: t('mostDeliveredFirst', 'The most delivered first'), value: 'MostMoving' },
+    { label: t('leastDeliveredFirst', 'The least delivered first'), value: 'LeastMoving' },
+  ];
+  const fulfillmentOptions = [
+    { label: t('deliveredInFull', 'In full'), value: 'Full' },
+    { label: t('deliveredInPart', 'In part'), value: 'Partial' },
+    { label: t('notDelivered', 'Not delivered'), value: 'None' },
+  ];
+
+  const applyReport = (nextSystemName: string) => {
+    const nextKind = getPeriodKind(nextSystemName);
+    if (nextKind !== kind) {
+      const { endDate, startDate } = getDefaultPeriod(nextKind);
+      setValue('endDate', endDate);
+      setValue('limit', getDefaultLimit(nextKind));
+      setValue('startDate', startDate);
+    }
+  };
+
+  const isWholeNumber = (typed: string, min: number, max: number) => {
+    const number = /^\d+$/.test(typed.trim()) ? Number(typed) : Number.NaN;
     return (
-      <InlineLoading
-        status="active"
-        iconDescription={t('loading', 'Loading')}
-        description={t('loadingData', 'Loading data...')}
-      />
+      (number >= min && number <= max) ||
+      t('wholeNumberBetween', 'Type a whole number between {{min}} and {{max}}', { max, min })
     );
-  }
+  };
 
-  const buildReportParameters = (report: StockReportSchema, reportSystemName: string | undefined): string => {
-    const newLine = '\r\n';
-    const entries = [
+  const isPast = (day: Date) =>
+    kind === 'expirations' || !dayjs(day).isAfter(dayjs()) || t('dateAfterToday', 'The date cannot be after today');
+
+  const getAnswers = (values: ReportFormValues): Array<ReportAnswer> => {
+    const getChosen = (options: Array<FieldOption>, ...chosen: Array<string>) =>
+      options
+        .filter(({ value }) => chosen.includes(value))
+        .map(({ label }) => label)
+        .join(', ');
+    const hasEveryFulfillment = values.fulfillment.length === everyFulfillment.length;
+    const answers: Array<Omit<ReportAnswer, 'label'>> = [
+      { parameter: 'Date', text: formatDay(values.date), value: writeEnd(values.date, kind) },
+      { parameter: 'StartDate', text: formatDay(values.startDate), value: writeStart(values.startDate, kind) },
+      { parameter: 'EndDate', text: formatDay(values.endDate), value: writeEnd(values.endDate, kind) },
       {
-        display: displayFulfillment,
-        type: ReportParameter.Fulfillment,
-        value: (report.fulfillment ?? ['All']).join(','),
-        desc: (report.fulfillment ?? [t('all', 'All')]).join(', '),
-        label: t('fulfillment', 'Fulfillment'),
+        parameter: 'Location',
+        text: getChosen(placeOptions, values.placeUuid) || t('allPlaces', 'All the places'),
+        value: values.placeUuid,
       },
       {
-        display: displayPatient,
-        type: ReportParameter.Patient,
-        value: report.patientUuid ?? '',
-        desc: report.patientName?.trim() ?? t('allPatients', 'All patients'),
-        label: t('patients', 'Patients'),
+        parameter: 'ChildLocations',
+        text: t('yes', 'Yes'),
+        value: values.placeUuid && values.includesInside ? 'true' : '',
       },
       {
-        display: displayStockItem,
-        type: ReportParameter.StockItem,
-        value: report.stockItemUuid ?? '',
-        desc: report.stockItemName?.trim() ?? t('allStockItems', 'All stock items'),
-        label: t('stockItem', 'Stock Item'),
+        parameter: 'StockItemCategory',
+        text: getChosen(categoryOptions, values.categoryUuid),
+        value: values.categoryUuid,
       },
+      { parameter: 'StockSource', text: getChosen(sourceOptions, values.sourceUuid), value: values.sourceUuid },
       {
-        display: displayStockItemCategory,
-        type: ReportParameter.StockItemCategory,
-        value: report.stockItemCategoryConceptUuid ?? '',
-        desc: report.stockItemCategory?.trim() ?? t('allCategories', 'All categories'),
-        label: t('stockItemCategory', 'Stock Item Category'),
+        parameter: 'StockSourceDestination',
+        text: getChosen(sourceOptions, values.destinationUuid),
+        value: values.destinationUuid,
       },
+      { parameter: 'StockItem', text: values.item?.name ?? '', value: values.item?.uuid ?? '' },
+      { parameter: 'Patient', text: values.patient?.name ?? '', value: values.patient?.uuid ?? '' },
       {
-        display: displayInventoryGroupBy,
-        type: ReportParameter.InventoryGroupBy,
-        value: report.inventoryGroupBy ?? 'LocationStockItemBatchNo',
-        desc: report.inventoryGroupByName?.trim() ?? 'Stock Item Batch Number',
-        label: t('inventoryGroupBy', 'Inventory group by'),
+        parameter: 'Fullfillment',
+        text: hasEveryFulfillment
+          ? t('allPrescriptions', 'All the prescriptions')
+          : getChosen(fulfillmentOptions, ...values.fulfillment),
+        value: hasEveryFulfillment ? 'All' : values.fulfillment.join(','),
       },
+      { parameter: 'InventoryGroupBy', text: getChosen(groupOptions, values.groupBy), value: values.groupBy },
+      { parameter: 'MostLeastMoving', text: getChosen(movingOptions, values.moving), value: values.moving },
+      { parameter: 'Limit', text: values.limit.trim(), value: values.limit.trim() },
       {
-        display: displayLocation,
-        type: ReportParameter.Location,
-        value: report.locationUuid,
-        desc: report.location?.trim() ?? '',
-        label: t('location', 'Location'),
-      },
-      {
-        display: displayLocation && displayChildLocations,
-        type: ReportParameter.ChildLocations,
-        value: report.childLocations ? 'true' : 'false',
-        desc: report.childLocations ? t('yes', 'Yes') : t('no', 'No'),
-        label: t('includeChildLocations', 'Include Child Locations'),
-      },
-      {
-        display: displayMaxReorderLevelRatio,
-        type: ReportParameter.MaxReorderLevelRatio,
-        value: (report.maxReorderLevelRatio ?? 0).toString(),
-        desc: `${(report.maxReorderLevelRatio ?? 0).toString()}%`,
-        label: t('maxReorderLevelRatio', 'Max reorder level ratio'),
-      },
-      {
-        display: displayStockSource,
-        type: ReportParameter.StockSource,
-        value: report.stockSourceUuid ?? '',
-        desc: report.stockSource?.trim() ?? t('allSources', 'All sources'),
-        label: t('stockSource', 'Stock source'),
-      },
-      {
-        display: displayStockSourceDestination,
-        type: ReportParameter.StockSourceDestination,
-        value: report.stockSourceDestinationUuid ?? '',
-        desc: report.stockSourceDestination?.trim() ?? t('allDestinations', 'All destinations'),
-        label: t('stockSourceDestination', 'Stock source destination'),
-      },
-      {
-        display: displayMostLeastMoving,
-        type: ReportParameter.MostLeastMoving,
-        value: report.mostLeastMoving ?? 'MostMoving',
-        desc: report.mostLeastMovingName?.trim() ?? t('mostMoving', 'Most moving'),
-        label: t('mostMoving', 'Most moving'),
-      },
-      {
-        display: displayLimit,
-        type: ReportParameter.Limit,
-        value: (report.limit ?? getParamDefaultLimit(report.reportSystemName) ?? 20).toString(),
-        desc: (report.limit ?? getParamDefaultLimit(report.reportSystemName) ?? 20).toString(),
-        label: t(getReportLimitLabel(report.reportSystemName)),
-      },
-      {
-        display: displayDate,
-        type: ReportParameter.Date,
-        value: report.date ? JSON.stringify(report.date).replaceAll('"', '') : '',
-        desc: formatDisplayDate(report.date) ?? '',
-        label: t('date', 'Date'),
-      },
-      {
-        display: displayStartDate,
-        type: ReportParameter.StartDate,
-        value: report.startDate ? JSON.stringify(report.startDate).replaceAll('"', '') : '',
-        desc: formatDisplayDate(report.startDate) ?? '',
-        label: t(getReportStartDateLabel(report.reportSystemName)),
-      },
-      {
-        display: displayEndDate,
-        type: ReportParameter.EndDate,
-        value: report.endDate ? JSON.stringify(report.endDate).replaceAll('"', '') : '',
-        desc: formatDisplayDate(report.endDate) ?? '',
-        label: t(getReportEndDateLabel(report.reportSystemName)),
+        parameter: 'MaxReorderLevelRatio',
+        text: `${values.reorderPercentage.trim()} %`,
+        value: values.reorderPercentage.trim(),
       },
     ];
 
-    let parameters = `param.report=${reportSystemName}${newLine}`;
-    for (const entry of entries) {
-      if (entry.display) {
-        parameters += getReportParameter(entry.type, entry.value, entry.desc, entry.label, newLine);
-      }
-    }
-    return parameters;
+    // The server takes what is missing as everything. The place is always written because the list shows it.
+    return answers
+      .filter(({ parameter, value }) => takes(parameter) && (value || parameter === 'Location'))
+      .map((answer) => ({ ...answer, label: labels[answer.parameter] }));
   };
 
-  const handleSave = async (report: StockReportSchema) => {
-    const reportSystemName = Array.isArray(reportTypes)
-      ? reportTypes.find((reportType) => reportType.name === report.reportName)?.systemName
-      : undefined;
-
-    const newItem = {
-      batchJobType: BatchJobTypeReport,
-      description: report.reportName,
-      parameters: buildReportParameters(report, reportSystemName),
-    };
-    await createBatchJob(newItem)
-      .then((response) => {
-        if (response.status === 201) {
-          showSnackbar({
-            title: t('batchJob', 'Batch Job'),
-            subtitle: t('batchJobSuccess', 'Batch job created successfully'),
-            kind: 'success',
-          });
-          handleMutate(`${restBaseUrl}/stockmanagement/batchjob`);
-          closeWorkspace();
-        } else {
-          showSnackbar({
-            title: t('batchJobErrorTitle', 'Batch job'),
-            subtitle: t('batchJobErrorMessage', 'Error creating batch job'),
-            kind: 'error',
-          });
-          closeWorkspace();
-        }
-      })
-      .catch(() => {
-        showSnackbar({
-          title: t('batchJobErrorTitle', 'Batch job'),
-          subtitle: t('batchJobErrorMessage', 'Error creating batch job'),
-          kind: 'error',
-        });
-        closeWorkspace();
+  const save = async (values: ReportFormValues) => {
+    setNotice(null);
+    try {
+      await createBatchJob({
+        batchJobType: BatchJobTypeReport,
+        description: texts?.name ?? reportType?.name,
+        parameters: writeParameters(values.systemName, getAnswers(values)),
       });
+    } catch (refusal) {
+      setNotice({
+        reason: getUserFacingErrorMessage(refusal, t('tryAgain', 'Try again in a moment.')),
+        title: t('reportNotRequested', 'The report could not be requested'),
+      });
+      return;
+    }
+    closeWorkspaceWithSavedChanges();
+    showSnackbar({
+      kind: 'success',
+      subtitle: t('reportRequestedHelp', 'You can download it from the list when it is ready.'),
+      title: t('reportRequested', 'Report requested'),
+    });
+    handleMutate(`${restBaseUrl}/stockmanagement/batchjob`);
   };
 
   return (
-    <Form className={styles.container} onSubmit={handleSubmit(handleSave)}>
-      <Stack className={styles.form} gap={5}>
-        <>
-          <FormGroup legendText={t('reportName', 'Report name')}>
-            <Controller
-              control={control}
-              name="reportName"
-              render={({ field: { onChange } }) => (
-                <ComboBox
-                  id="report"
-                  titleText={t('reportName', 'Report name')}
-                  items={Array.isArray(reportTypes) ? reportTypes : [reportTypes]}
-                  itemToString={(item) => item?.name ?? ''}
-                  placeholder={t('filter', 'Filter...')}
-                  onChange={({ selectedItem }) => {
-                    const selectedName = selectedItem?.name ?? '';
-                    onChange(selectedName);
-                    handleReportNameChange(selectedName);
-                  }}
-                />
-              )}
-            />
-          </FormGroup>
-        </>
-
-        {displayStockItemCategory && (
-          <>
-            <FormGroup legendText={t('stockItemCategory', 'Stock Item Category')}>
-              <Controller
-                control={control}
-                name="stockReportItemCategory"
-                render={({ field: { onChange } }) => (
-                  <ComboBox
-                    id="stockReportItem"
-                    size="md"
-                    titleText={t('stockItemCategory', 'Stock Item Category')}
-                    items={stockItemCategories}
-                    onChange={({ selectedItem }) => {
-                      onChange(selectedItem?.uuid ?? '');
-                    }}
-                    itemToString={(item) => (item && item?.display ? `${item?.display}` : '')}
-                    placeholder={t('filter', 'Filter...')}
-                  />
-                )}
-              />
-            </FormGroup>
-          </>
-        )}
-        {displayStartDate && (
-          <Controller
+    <StockForm
+      buttons={
+        <SaveButtons
+          isSaving={isSubmitting}
+          onCancel={() => closeWorkspace()}
+          saveName={t('generateReport', 'Generate report')}
+        />
+      }
+      notice={notice}
+      onSubmit={handleSubmit(save)}
+    >
+      <FieldGrid>
+        <WholeRow>
+          <SelectField
             control={control}
-            name="startDate"
-            render={({ field: { onChange, value } }) => (
-              <DatePicker
-                datePickerType="single"
-                maxDate={formatForDatePicker(today())}
-                locale="en"
-                dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                onChange={onChange}
-                value={value}
-              >
-                <DatePickerInput
-                  id="startDate"
-                  placeholder={DATE_PICKER_FORMAT}
-                  labelText={t('startDate', 'Start date')}
-                  invalid={!!errors?.startDate?.message}
-                  invalidText={errors?.startDate?.message}
-                />
-              </DatePicker>
-            )}
+            emptyText={t('chooseAReport', 'Choose a report')}
+            helperText={texts?.help}
+            label={t('report', 'Report')}
+            name="systemName"
+            onValueChange={applyReport}
+            options={reportTypes.map((type) => ({
+              label: getReportTexts(t, type.systemName)?.name ?? type.name,
+              value: type.systemName,
+            }))}
+            rules={{ required }}
           />
-        )}
-        {displayEndDate && (
-          <Controller
+        </WholeRow>
+        {takes('Date') ? (
+          <DateField
             control={control}
-            name="endDate"
-            render={({ field: { onChange, value } }) => (
-              <DatePicker
-                datePickerType="single"
-                maxDate={formatForDatePicker(today())}
-                locale="en"
-                dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                onChange={onChange}
-                value={value}
-              >
-                <DatePickerInput
-                  id="endDate"
-                  placeholder={DATE_PICKER_FORMAT}
-                  labelText={t('endDate', 'End date')}
-                  invalid={!!errors?.endDate?.message}
-                  invalidText={errors?.endDate?.message}
-                />
-              </DatePicker>
-            )}
-          />
-        )}
-        {displayInventoryGroupBy && (
-          <Select
-            id="inventoryGroupBy"
-            defaultValue={model?.inventoryGroupBy}
-            invalid={!!errors?.inventoryGroupBy?.message}
-            invalidText={errors?.inventoryGroupBy?.message}
-            labelText={t('inventoryBy', 'Inventory by')}
-            onChange={(e) => setValue('inventoryGroupBy', e.target.value)}
-          >
-            <SelectItem value="" text={t('selectOption', 'Select an option')} />
-            <SelectItem value="StockItemOnly" text={t('stockItem', 'Stock Item')} />
-            <SelectItem value="LocationStockItem" text={t('locationAndStockItem', 'Location and stock item')} />
-            <SelectItem value="LocationStockItemBatchNo" text={t('locationAndBatchNo', 'Location and batch')} />
-          </Select>
-        )}
-        {displayLocation && (
-          <Select
-            name="locationUuid"
-            className="select-field"
-            labelText={t('location', 'Location')}
-            id="location"
-            onChange={(e) => {
-              const selectedLocation = stockLocations?.find((loc) => loc.id === e.target.value);
-              setValue('locationUuid', e.target.value);
-              setValue('location', selectedLocation?.name || '');
-            }}
-            defaultValue=""
-            invalid={!!errors?.location?.message}
-            invalidText={errors?.location?.message}
-          >
-            <SelectItem disabled hidden value="" text={t('chooseALocation', 'Choose a location')} />
-            {(stockLocations ?? [])?.map((loc) => {
-              return <SelectItem key={loc.id} value={loc.id} text={loc.name} />;
-            })}
-          </Select>
-        )}
-        {displayChildLocations && (
-          <Controller
-            control={control}
-            name="childLocations"
-            render={({ field: { onChange, value } }) => (
-              <Checkbox
-                id="childLocations"
-                onChange={onChange}
-                checked={value}
-                labelText={t('includeChildLocations', 'Include Child Locations')}
-              />
-            )}
-          />
-        )}
-        {displayMostLeastMoving && (
-          <Controller
-            control={control}
-            name="mostLeastMoving"
-            render={({ field: { onChange, value } }) => (
-              <RadioButtonGroup name="mostLeastMoving" legendText={t('rank', 'Rank')} onChange={onChange} value={value}>
-                <RadioButton value="MostMoving" id="mostLeastMovingMost" labelText={t('mostMoving', 'Most moving')} />
-                <RadioButton
-                  value="LeastMoving"
-                  id="mostLeastMovingLeast"
-                  labelText={t('leastMoving', 'Least Moving')}
-                />
-              </RadioButtonGroup>
-            )}
-          />
-        )}
-        {displayLimit && (
-          <Controller
-            control={control}
-            name="limit"
-            render={({ field: { onChange, value } }) => (
-              <NumberInput
-                id="limitTop"
-                allowEmpty
-                disableWheel
-                hideSteppers
-                value={value}
-                onChange={onChange}
-                label={t('limit', 'Limit')}
-              />
-            )}
-          />
-        )}
-        {displayFulfillment && (
-          <div className={styles.flexRow}>
-            <Controller
-              control={control}
-              name="fulfillment"
-              render={({ field: { onChange, value } }) => (
-                <>
-                  <Checkbox
-                    id="allFulfillment"
-                    checked={value?.includes('All')}
-                    onChange={(event) => {
-                      const isChecked = event.target.checked;
-                      if (isChecked) {
-                        onChange(['All']);
-                      } else {
-                        onChange(value.filter((item) => item !== 'All'));
-                      }
-                    }}
-                    labelText={t('all', 'All')}
-                  />
-                  <Checkbox
-                    id="fullFulfillment"
-                    checked={value?.includes('Full')}
-                    onChange={(event) => {
-                      const isChecked = event.target.checked;
-                      onChange(
-                        isChecked
-                          ? [...value.filter((item) => item !== 'All'), 'Full']
-                          : value.filter((item) => item !== 'Full'),
-                      );
-                    }}
-                    labelText={t('fullFulfillment', 'Full Fulfillment')}
-                  />
-                  <Checkbox
-                    id="partialFulfillment"
-                    checked={value?.includes('Partial')}
-                    onChange={(event) => {
-                      const isChecked = event.target.checked;
-                      onChange(
-                        isChecked
-                          ? [...value.filter((item) => item !== 'All'), 'Partial']
-                          : value.filter((item) => item !== 'Partial'),
-                      );
-                    }}
-                    labelText={t('partialFulfillment', 'Partial Fulfillment')}
-                  />
-                  <Checkbox
-                    id="noneFulfillment"
-                    checked={value?.includes('None')}
-                    onChange={(event) => {
-                      const isChecked = event.target.checked;
-                      onChange(
-                        isChecked
-                          ? [...value.filter((item) => item !== 'All'), 'None']
-                          : value.filter((item) => item !== 'None'),
-                      );
-                    }}
-                    labelText={t('noneFulfillment', 'Non Fulfillment')}
-                  />
-                </>
-              )}
-            />
-          </div>
-        )}
-        {displayDate && (
-          <Controller
-            control={control}
+            label={labels.Date}
+            maxDate={today()}
             name="date"
-            render={({ field: { onChange, value } }) => (
-              <DatePicker
-                datePickerType="single"
-                maxDate={formatForDatePicker(today())}
-                locale="en"
-                dateFormat={DATE_PICKER_CONTROL_FORMAT}
-                onChange={onChange}
-                value={value}
-              >
-                <DatePickerInput
-                  id="date"
-                  placeholder={DATE_PICKER_FORMAT}
-                  labelText={t('date', 'Date')}
-                  invalid={!!errors?.date?.message}
-                  invalidText={errors?.date?.message}
-                />
-              </DatePicker>
-            )}
+            rules={{ validate: (day: Date | null) => (day ? isPast(day) : required) }}
           />
-        )}
-      </Stack>
-
-      <ButtonSet
-        className={classNames(styles.buttonSet, {
-          [styles.tablet]: isTablet,
-          [styles.desktop]: !isTablet,
-        })}
-      >
-        <Button kind="secondary" onClick={() => closeWorkspace()} className={styles.button}>
-          {getCoreTranslation('cancel')}
-        </Button>
-        <Button type="submit" className={styles.button}>
-          {getCoreTranslation('save')}
-        </Button>
-      </ButtonSet>
-    </Form>
+        ) : null}
+        {takes('StartDate') ? (
+          <DateField
+            control={control}
+            label={labels.StartDate}
+            maxDate={kind === 'expirations' ? undefined : today()}
+            name="startDate"
+            rules={{ deps: ['endDate'], validate: (day: Date | null) => (day ? isPast(day) : required) }}
+          />
+        ) : null}
+        {takes('EndDate') ? (
+          <DateField
+            control={control}
+            label={labels.EndDate}
+            maxDate={kind === 'expirations' ? undefined : today()}
+            name="endDate"
+            rules={{
+              validate: (day: Date | null, { startDate }: ReportFormValues) => {
+                if (!day) {
+                  return required;
+                }
+                return startDate && dayjs(day).isBefore(startDate, 'day')
+                  ? t('endsBeforeStart', 'It cannot end before it starts')
+                  : isPast(day);
+              },
+            }}
+          />
+        ) : null}
+        {takes('Location') ? (
+          <FieldWithDetails>
+            <SelectField
+              control={control}
+              emptyText={t('allPlaces', 'All the places')}
+              label={labels.Location}
+              name="placeUuid"
+              options={placeOptions}
+            />
+            {takes('ChildLocations') && placeUuid ? (
+              <CheckboxField
+                control={control}
+                label={t('placesInsideToo', 'Also the places inside {{place}}', {
+                  interpolation: { escapeValue: false },
+                  place: placeOptions.find(({ value }) => value === placeUuid)?.label,
+                })}
+                name="includesInside"
+              />
+            ) : null}
+          </FieldWithDetails>
+        ) : null}
+        {takes('StockItemCategory') ? (
+          <SelectField
+            control={control}
+            emptyText={t('allCategories', 'All categories')}
+            label={labels.StockItemCategory}
+            name="categoryUuid"
+            options={categoryOptions}
+          />
+        ) : null}
+        {takes('StockSource') ? (
+          <SelectField
+            control={control}
+            emptyText={t('allSources', 'All sources')}
+            label={labels.StockSource}
+            name="sourceUuid"
+            options={sourceOptions}
+          />
+        ) : null}
+        {takes('StockSourceDestination') ? (
+          <SelectField
+            control={control}
+            emptyText={t('allDestinations', 'All destinations')}
+            label={labels.StockSourceDestination}
+            name="destinationUuid"
+            options={sourceOptions}
+          />
+        ) : null}
+        {takes('StockItem') ? (
+          <ItemPicker
+            helperText={forAll}
+            label={labels.StockItem}
+            onChange={itemField.onChange}
+            ref={itemField.ref}
+            value={itemField.value}
+          />
+        ) : null}
+        {takes('Patient') ? (
+          <PatientPicker
+            helperText={forAll}
+            label={labels.Patient}
+            onChange={patientField.onChange}
+            ref={patientField.ref}
+            value={patientField.value}
+          />
+        ) : null}
+        {takes('InventoryGroupBy') ? (
+          <SelectField
+            control={control}
+            emptyText={null}
+            label={labels.InventoryGroupBy}
+            name="groupBy"
+            options={groupOptions}
+          />
+        ) : null}
+        {takes('Limit') ? (
+          <TextField
+            control={control}
+            inputMode="numeric"
+            label={labels.Limit}
+            name="limit"
+            rules={{ validate: (typed: string) => isWholeNumber(typed, 1, kind === 'history' ? 24 : 1000) }}
+          />
+        ) : null}
+        {takes('MaxReorderLevelRatio') ? (
+          <TextField
+            control={control}
+            helperText={t(
+              'reorderPercentageHelp',
+              'With 0 it only brings what has run out. With 100, also what is at its reorder level or below.',
+            )}
+            inputMode="numeric"
+            label={labels.MaxReorderLevelRatio}
+            name="reorderPercentage"
+            rules={{ validate: (typed: string) => isWholeNumber(typed, 0, 500) }}
+          />
+        ) : null}
+        {takes('MostLeastMoving') ? (
+          <WholeRow>
+            <ChoiceField control={control} label={labels.MostLeastMoving} name="moving" options={movingOptions} />
+          </WholeRow>
+        ) : null}
+        {takes('Fullfillment') ? (
+          <WholeRow>
+            <CheckboxListField
+              allText={t('allPrescriptions', 'All the prescriptions')}
+              control={control}
+              label={labels.Fullfillment}
+              name="fulfillment"
+              options={fulfillmentOptions}
+              rules={{ validate: (chosen: Array<string>) => chosen.length > 0 || required }}
+            />
+          </WholeRow>
+        ) : null}
+      </FieldGrid>
+    </StockForm>
   );
 };
 
-export default CreateReport;
+/** Asks the server for one of its reports, which is ready some time later. */
+const StockReportForm: React.FC<StockFormProps> = ({ formKey, ...props }) => {
+  const { error: hasFailed, isLoading, reportTypes } = useReportTypes();
+
+  return (
+    <FormLoader error={hasFailed} isLoading={isLoading}>
+      <ReportEditor key={formKey} {...props} reportTypes={reportTypes} />
+    </FormLoader>
+  );
+};
+
+export default StockReportForm;

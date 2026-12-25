@@ -1,19 +1,19 @@
-import { Button, Form, InlineLoading, Layer, TextInputSkeleton } from '@carbon/react';
-import {
-  type DefaultWorkspaceProps,
-  getUserFacingErrorMessage,
-  isDesktop,
-  showSnackbar,
-  useConfig,
-  useLayoutType,
-  useSession,
-} from '@openmrs/esm-framework';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { type DefaultWorkspaceProps, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
+import React, { useEffect, useRef, useState } from 'react';
 import { FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
+import {
+  FormButton,
+  FormLoader,
+  type FormNotice,
+  FormSection,
+  StockForm,
+  type StockFormProps,
+  usePromptBeforeClosing,
+} from '../../core/components/stock-form/stock-form.component';
 import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
@@ -36,9 +36,7 @@ import {
 } from './stock-operation-form.resource';
 import styles from './stock-operation-form.scss';
 
-type StockOperationFormProps = DefaultWorkspaceProps & {
-  /** Changes every time the form is opened, because the panel may keep the component of the previous one. */
-  formKey?: number;
+type StockOperationFormProps = StockFormProps & {
   /** The operation to change. Without it, the form registers a new one. */
   stockOperation?: StockOperationDTO;
   stockOperationType: StockOperationType;
@@ -61,9 +59,7 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
   stockOperationType,
 }) => {
   const { t } = useTranslation();
-  const itemsTitleId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
-  const fieldsAreGray = isDesktop(useLayoutType());
   const { autoPopulateResponsiblePerson } = useConfig<ConfigObject>();
   const { user } = useSession();
   const getOptionName = useOptionNames();
@@ -83,7 +79,7 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
 
   // The operation as the server has it, which changes when only part of what was asked for could be done.
   const [operation, setOperation] = useState(stockOperation);
-  const [notice, setNotice] = useState<{ reason: string; title: string } | null>(null);
+  const [notice, setNotice] = useState<FormNotice | null>(null);
   const [pressed, setPressed] = useState<OperationAction | 'draft' | null>(null);
   const [initialValues] = useState(() => getValuesOf(stockOperation));
   const form = useForm<OperationFormValues>({ defaultValues: initialValues });
@@ -96,9 +92,7 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
   const lastActionName =
     finish === 'review' ? t('sendToReview', 'Send to review') : getOperationActionName(t, lastAction);
 
-  useEffect(() => {
-    promptBeforeClosing(() => isDirty);
-  }, [isDirty, promptBeforeClosing]);
+  usePromptBeforeClosing(isDirty, promptBeforeClosing);
 
   const save = async (values: OperationFormValues, action?: OperationAction) => {
     if (!values.lines.length) {
@@ -159,88 +153,83 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
     return handleSubmit((values) => save(values, action))();
   };
 
-  const draftName = t('saveDraft', 'Save draft');
-
   return (
-    // The workspace is white on a computer and gray on a tablet or a phone, and a field has to stand out in both.
-    <Layer className={styles.layer} level={fieldsAreGray ? 0 : 1}>
-      <FormProvider {...form}>
-        {/* Enter, which a barcode reader also sends, must not register the operation. */}
-        <Form className={styles.form} noValidate onSubmit={(event: React.FormEvent) => event.preventDefault()}>
-          <div className={styles.sections}>
-            {operation?.status === 'RETURNED' ? (
-              <StockNotice
-                subtitle={operation.returnReason ?? undefined}
-                title={t('operationReturned', 'This operation was returned to be corrected')}
-              />
-            ) : null}
-            {requisition ? (
-              <p className={styles.context}>
-                {t('attendsRequisition', 'Attends the requisition {{number}}', {
-                  number: requisition.operationNumber,
-                })}
-              </p>
-            ) : null}
-            <OperationDetailsSection
-              operation={operation}
-              operationType={stockOperationType}
-              places={places}
-              requisition={requisition}
-              rules={rules}
-            />
-            <section aria-labelledby={itemsTitleId} className={styles.section}>
-              <h3 className={styles.sectionTitle} id={itemsTitleId}>
-                {t('operationItems', 'Items ({{total}})', { total: fields.length })}
-              </h3>
-              {fields.length ? (
-                <ol className={styles.lines}>
-                  {fields.map(({ key, ...line }, index) => (
-                    <OperationItemLine
-                      index={index}
-                      key={key}
-                      line={line}
-                      onRemove={() => {
-                        remove(index);
-                        searchRef.current?.focus();
-                      }}
-                      operationType={stockOperationType}
-                      rules={rules}
-                    />
-                  ))}
-                </ol>
-              ) : null}
-              <StockItemSearch
-                invalidText={
-                  isSubmitted && !fields.length
-                    ? t('mustAddAtLeastOneItem', 'You must add at least one item')
-                    : undefined
-                }
-                onChoose={(item) => append(createLine(item))}
-                ref={searchRef}
-              />
-            </section>
-            <OperationFinishField operationType={stockOperationType} rules={rules} />
-          </div>
-          <div className={styles.footer}>
-            {notice ? <StockNotice kind="error" subtitle={notice.reason} title={notice.title} /> : null}
-            <div className={styles.buttonSet}>
-              <Button className={styles.button} disabled={isSubmitting} kind="secondary" onClick={() => press()}>
-                {isSubmitting && pressed === 'draft' ? <InlineLoading description={draftName} /> : draftName}
-              </Button>
-              <Button className={styles.button} disabled={isSubmitting} onClick={() => press(lastAction)}>
-                {isSubmitting && pressed !== 'draft' ? <InlineLoading description={lastActionName} /> : lastActionName}
-              </Button>
-            </div>
-          </div>
-        </Form>
-      </FormProvider>
-    </Layer>
+    <FormProvider {...form}>
+      <StockForm
+        buttons={
+          <>
+            <FormButton
+              disabled={isSubmitting}
+              isWorking={isSubmitting && pressed === 'draft'}
+              kind="secondary"
+              onClick={() => press()}
+            >
+              {t('saveDraft', 'Save draft')}
+            </FormButton>
+            <FormButton
+              disabled={isSubmitting}
+              isWorking={isSubmitting && pressed !== 'draft'}
+              onClick={() => press(lastAction)}
+            >
+              {lastActionName}
+            </FormButton>
+          </>
+        }
+        notice={notice}
+      >
+        {operation?.status === 'RETURNED' ? (
+          <StockNotice
+            subtitle={operation.returnReason ?? undefined}
+            title={t('operationReturned', 'This operation was returned to be corrected')}
+          />
+        ) : null}
+        {requisition ? (
+          <p className={styles.context}>
+            {t('attendsRequisition', 'Attends the requisition {{number}}', {
+              number: requisition.operationNumber,
+            })}
+          </p>
+        ) : null}
+        <OperationDetailsSection
+          operation={operation}
+          operationType={stockOperationType}
+          places={places}
+          requisition={requisition}
+          rules={rules}
+        />
+        <FormSection title={t('operationItems', 'Items ({{total}})', { total: fields.length })}>
+          {fields.length ? (
+            <ol className={styles.lines}>
+              {fields.map(({ key, ...line }, index) => (
+                <OperationItemLine
+                  index={index}
+                  key={key}
+                  line={line}
+                  onRemove={() => {
+                    remove(index);
+                    searchRef.current?.focus();
+                  }}
+                  operationType={stockOperationType}
+                  rules={rules}
+                />
+              ))}
+            </ol>
+          ) : null}
+          <StockItemSearch
+            invalidText={
+              isSubmitted && !fields.length ? t('mustAddAtLeastOneItem', 'You must add at least one item') : undefined
+            }
+            onChoose={(item) => append(createLine(item))}
+            ref={searchRef}
+          />
+        </FormSection>
+        <OperationFinishField operationType={stockOperationType} rules={rules} />
+      </StockForm>
+    </FormProvider>
   );
 };
 
-/** Waits for what the form needs to know before anything can be typed in it. */
 const OperationLoader: React.FC<Omit<StockOperationFormProps, 'formKey'>> = ({ stockRequisitionUuid, ...props }) => {
-  const { t } = useTranslation();
   const {
     destinations,
     error: placesError,
@@ -252,34 +241,12 @@ const OperationLoader: React.FC<Omit<StockOperationFormProps, 'formKey'>> = ({ s
     isLoading: isLoadingRequisition,
     items: requisition,
   } = useStockOperationAndItems(stockRequisitionUuid);
-  const failure = placesError ?? requisitionError;
 
-  if (failure) {
-    return (
-      <div className={styles.sections}>
-        <StockNotice
-          kind="error"
-          subtitle={getUserFacingErrorMessage(failure, t('tryAgain', 'Try again in a moment.'))}
-          title={t('formNotLoaded', 'The form could not be loaded')}
-        />
-      </div>
-    );
-  }
-
-  if (isLoadingPlaces || isLoadingRequisition) {
-    return (
-      <div aria-busy="true" className={styles.sections}>
-        <div className={styles.fields}>
-          <TextInputSkeleton />
-          <TextInputSkeleton />
-          <TextInputSkeleton />
-          <TextInputSkeleton />
-        </div>
-      </div>
-    );
-  }
-
-  return <OperationEditor {...props} places={{ destinations, sources }} requisition={requisition} />;
+  return (
+    <FormLoader error={placesError ?? requisitionError} isLoading={isLoadingPlaces || isLoadingRequisition}>
+      <OperationEditor {...props} places={{ destinations, sources }} requisition={requisition} />
+    </FormLoader>
+  );
 };
 
 /** An operation that can no longer be changed, with what can still be done with it. */
@@ -296,7 +263,7 @@ const FinishedOperation: React.FC<{ operation: StockOperationDTO } & Pick<Defaul
   useEffect(() => setTitle(title), [setTitle, title]);
 
   return (
-    <div className={styles.sections}>
+    <div className={styles.finished}>
       <StockOperationDetails operation={current} />
     </div>
   );

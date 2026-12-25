@@ -2,7 +2,14 @@ import { getDefaultsFromConfigSchema } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { configSchema, type ImmunizationConfigObject } from '../config-schema';
 import type { ExistingDoses, ImmunizationGrouped } from '../types';
-import { buildScheduledDoses, findIntervalConflict, type ScheduledDose } from './scheduled-doses';
+import {
+  buildScheduledDoses,
+  findIntervalConflict,
+  getPendingAges,
+  groupByAge,
+  type ScheduledAge,
+  type ScheduledDose,
+} from './scheduled-doses';
 
 const { sequenceDefinitions } = getDefaultsFromConfigSchema(configSchema) as ImmunizationConfigObject;
 
@@ -43,6 +50,13 @@ function record(vaccineUuid: string, ...doses: Array<Partial<ExistingDoses>>): I
 
 function schedule(today: string, ...immunizations: Array<ImmunizationGrouped>) {
   return buildScheduledDoses(sequenceDefinitions, vaccineNames, immunizations, birthDate, dayjs(today));
+}
+
+function dosesByAge(ages: Array<ScheduledAge>) {
+  return ages.map(({ ageInYears, ageLabel, doses }) => [
+    ageInYears ?? ageLabel,
+    doses.map(({ doseNumber, vaccineName }) => `${vaccineName} ${doseNumber}`),
+  ]);
 }
 
 function statusesOf(doses: Array<ScheduledDose>, vaccineUuid: string) {
@@ -120,9 +134,57 @@ describe('buildScheduledDoses', () => {
     expect(statusesOf(schedule('2026-03-01'), uuids.Varicela)).toEqual(['notRecorded', 'conditional']);
   });
 
+  it('lets a conditional dose be recorded only from its age', () => {
+    const isDue = (today: string) =>
+      schedule(today).find((dose) => dose.vaccineUuid === uuids.Varicela && dose.doseNumber === 2).isDue;
+
+    expect(isDue('2026-01-30')).toBe(false);
+    expect(isDue('2026-01-31')).toBe(true);
+  });
+
   it('counts equivalent products', () => {
     const doses = schedule('2034-01-01', record(bivalentHpv, { doseNumber: 1, occurrenceDateTime: '2033-05-02' }));
     expect(statusesOf(doses, uuids.VPH)).toEqual(['recorded']);
+  });
+});
+
+describe('groupByAge', () => {
+  it('puts the yearly doses with the others that can be given from the same day', () => {
+    expect(dosesByAge(groupByAge(schedule('2024-01-31')))).toEqual([
+      ['Recién nacido; primeras 24 horas', ['BCG 1', 'HvB 1']],
+      ['Recién nacido', ['Nirsevimab 1']],
+      ['2 meses', ['IPV 1', 'Neumococo 1', 'Pentavalente 1', 'Rotavirus 1']],
+      ['4 meses', ['IPV 2', 'Neumococo 2', 'Pentavalente 2', 'Rotavirus 2']],
+      ['6 meses', ['Influenza pediátrica 1', 'IPV 3', 'Pentavalente 3']],
+      ['7 meses', ['Influenza pediátrica 2']],
+      ['12 meses', ['Influenza pediátrica 3', 'Neumococo 3', 'SPR 1', 'Varicela 1']],
+      ['15 meses', ['AMA 1', 'HvA 1']],
+      ['18 meses', ['DPT 11', 'IPV 11', 'SPR 2']],
+      ['2 años', ['Influenza pediátrica 3', 'Varicela 2']],
+      [3, ['Influenza adulto 1']],
+      ['4 años', ['APO 12', 'DPT 12', 'Influenza adulto 1']],
+      ['9 años', ['VPH 1']],
+    ]);
+  });
+});
+
+describe('getPendingAges', () => {
+  it('leaves the doses that can be recorded today and the ones of the next age', () => {
+    const doses = schedule(
+      '2024-04-10',
+      record(uuids.BCG, { doseNumber: 1, occurrenceDateTime: '2024-02-01' }),
+      record(
+        uuids.Rotavirus,
+        { doseNumber: 1, occurrenceDateTime: '2024-04-01' },
+        { doseNumber: 2, occurrenceDateTime: '2024-04-05' },
+      ),
+    );
+
+    expect(dosesByAge(getPendingAges(groupByAge(doses)))).toEqual([
+      ['Recién nacido', ['Nirsevimab 1']],
+      ['2 meses', ['IPV 1', 'Neumococo 1', 'Pentavalente 1']],
+      ['4 meses', ['IPV 2', 'Neumococo 2', 'Pentavalente 2']],
+    ]);
   });
 });
 

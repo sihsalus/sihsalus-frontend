@@ -1,17 +1,97 @@
 @use "@carbon/layout";
+@use "@carbon/type";
 @use "@openmrs/esm-styleguide/src/vars" as *;
 
 .widgetCard {
   border: 1px solid $ui-03;
   background-color: $ui-02;
-  margin-top: layout.$spacing-05;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: layout.$spacing-05;
+
+  > :first-child {
+    flex: 1 1 12rem;
+  }
+}
+
+.switcher {
+  flex: 0 1 16rem;
+  margin: 0 layout.$spacing-05 layout.$spacing-03;
+}
+
+// The chart makes a table as wide as its longest text. This one takes the width of its card, also on a phone.
+.widgetCard :global(table.cds--data-table) {
+  min-inline-size: 0;
+  table-layout: fixed;
+
+  thead th:first-child {
+    inline-size: 55%;
+  }
+
+  tbody th,
+  tbody td {
+    max-inline-size: none;
+    padding-block: layout.$spacing-03;
+    background-color: $ui-02;
+  }
+
+  .age th {
+    @include type.type-style("heading-compact-01");
+    background-color: $ui-01;
+    border-block-end: 1px solid $ui-03;
+    color: $ui-05;
+  }
 }
 
 .detail {
+  @include type.type-style("body-compact-01");
   color: $text-02;
-  margin-inline-start: layout.$spacing-03;
 }
 
-.action {
-  text-align: end;
+.dose {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: layout.$spacing-01 layout.$spacing-05;
+  color: $ui-05;
+}
+
+// On a phone the button goes below the state; with more room, beside it.
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tagAndDate {
+  flex: 1 1 7rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-01 layout.$spacing-03;
+}
+
+.tag {
+  // The dates of all the rows start at the same place.
+  min-inline-size: min(100%, 7rem);
+}
+
+.record {
+  padding-inline: layout.$spacing-03;
+  margin-inline-start: calc(-1 * #{layout.$spacing-03});
+}
+
+.empty {
+  @include type.type-style("body-compact-01");
+  color: $text-02;
+  padding: 0 layout.$spacing-05 layout.$spacing-05;
+}
+
+@media (min-width: $breakpoint-small-desktop-min) {
+  .widgetCard :global(table.cds--data-table) tbody td {
+    padding-block: layout.$spacing-02;
+  }
 }

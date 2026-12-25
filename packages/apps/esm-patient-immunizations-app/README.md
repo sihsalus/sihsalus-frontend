@@ -22,7 +22,7 @@ Estado de alineamiento:
 - "Otra dosis" permite registrar un número fuera de la pauta regular, como las tres dosis de VPH en personas con VIH.
 - `equivalentVaccineUuids` hace que otro producto cuente para la misma dosis. Se usa para VPH bivalente y queda listo para hexavalente, neumococo 20-valente y VPH nonavalente cuando tengan concepto canónico.
 - Los valores predeterminados describen la pauta infantil regular revisada; no son un calendario completo por curso de vida. El calendario publicado en `vaccinationschedule.schedule.PE` conserva su mecanismo existente y debe revisarse por el programa para el establecimiento.
-- En menores de 12 años, el detalle de vacunación muestra el "Calendario por edad": qué dosis constan, cuáles no tienen registro, cuáles vienen y cuáles pasaron su límite. "Sin registro" no significa que la dosis no se haya aplicado. Desde ahí se abre el formulario con la vacuna y la dosis elegidas.
+- En menores de 12 años, el detalle de vacunación muestra el "Calendario por edad": qué dosis constan, cuáles no tienen registro, cuáles vienen y cuáles pasaron su límite. Agrupa las dosis por edad; "Por registrar" deja las que pueden registrarse hoy y las de la siguiente edad, y "Todas" muestra el calendario completo. "Sin registro" no significa que la dosis no se haya aplicado. Desde ahí se abre el formulario con la vacuna y la dosis elegidas.
 - El formulario muestra advertencias cuando una dosis configurada se registra fuera de la ventana de edad MINSA. No bloquea el guardado porque pueden existir rescates, campañas o indicaciones especiales.
 
 ### Límite verificado del backend FHIR2 (21 de octubre de 2026)

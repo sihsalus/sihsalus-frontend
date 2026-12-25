@@ -1,21 +1,13 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { useMemo } from 'react';
 import useSWR from 'swr';
-import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
+import { type ResourceFilterCriteria } from '../core/api/api';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
-import { type PageableResult } from '../core/api/types/PageableResult';
 
 export type UserRoleScopeFilter = ResourceFilterCriteria;
 
-// getUserRoleScopes
-export function useUserRoleScopes(filter: UserRoleScopeFilter) {
-  const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<{ data: PageableResult<UserRoleScope> }, Error>(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<UserRoleScope>>{},
-    isLoading,
-    error,
-  };
-}
+export const getUserName = ({ userFamilyName, userGivenName, userName }: UserRoleScope) =>
+  [userFamilyName, userGivenName].filter(Boolean).join(' ') || (userName ?? '');
 
 // getUserRoleScope
 export function useUserRoleScope(id: string) {
@@ -50,31 +42,56 @@ export function deleteUserRoleScopes(ids: string[]) {
   });
 }
 
-function normalizeUserRoleScopePayload(item: UserRoleScope): UserRoleScope {
-  return {
-    ...item,
-    enabled: item?.enabled ?? true,
-    permanent: item?.permanent ?? true,
-    locations: (item?.locations ?? []).map((location) => ({
-      ...location,
-      enableDescendants: location?.enableDescendants ?? false,
-    })),
-    operationTypes: item?.operationTypes ?? [],
-  };
+export interface UserRoleScopePayload {
+  activeFrom: string | null;
+  activeTo: string | null;
+  enabled: boolean;
+  locations: Array<{ enableDescendants: boolean; locationUuid: string }>;
+  operationTypes: Array<{ operationTypeUuid: string }>;
+  permanent: boolean;
+  /** The name of the role. */
+  role: string;
+  /** Only for a new scope: the server does not let it change hands. */
+  userUuid?: string;
 }
 
-// createOrUpdateUserRoleScope
-export function createOrUpdateUserRoleScope(item: UserRoleScope) {
-  const payload = normalizeUserRoleScopePayload(item);
-  const abortController = new AbortController();
-  const hasUuid = payload.uuid != null;
-  const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope${hasUuid ? '/' + payload.uuid : ''}`;
-  return openmrsFetch(apiUrl, {
+/** Changes the scope with that uuid, or registers a new one. Its places and operations replace the ones it had. */
+export const saveUserRoleScope = (scope: UserRoleScopePayload, uuid?: string) =>
+  openmrsFetch(`${restBaseUrl}/stockmanagement/userrolescope${uuid ? `/${uuid}` : ''}`, {
+    body: scope,
+    headers: { 'Content-Type': 'application/json' },
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    signal: abortController.signal,
-    body: payload,
   });
+
+interface RoleWithPrivileges {
+  allInheritedRoles?: Array<{ privileges?: Array<{ name: string }> }>;
+  name: string;
+  privileges?: Array<{ name: string }>;
+}
+
+/**
+ * The names of the roles that let a person do something with the stock, either by themselves or through the ones they
+ * inherit. A scope with any other role has no effect.
+ */
+export function useStockRoles(userUuid?: string) {
+  const privileges = 'privileges:(name)';
+  const { data, error, isLoading } = useSWR<FetchResponse<{ roles?: Array<RoleWithPrivileges> }>, Error>(
+    userUuid
+      ? `${restBaseUrl}/user/${userUuid}?v=custom:(uuid,roles:(name,${privileges},allInheritedRoles:(${privileges})))`
+      : null,
+    openmrsFetch,
+  );
+  const roles = useMemo(
+    () =>
+      (data?.data?.roles ?? [])
+        .filter((role) =>
+          [role, ...(role.allInheritedRoles ?? [])].some((source) =>
+            source.privileges?.some(({ name }) => name.includes('stockmanagement.')),
+          ),
+        )
+        .map(({ name }) => name),
+    [data],
+  );
+
+  return { error, isLoading, roles };
 }

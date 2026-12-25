@@ -1,16 +1,17 @@
-import { Button, InlineLoading } from '@carbon/react';
+import { IconButton, InlineLoading } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
-import { restBaseUrl, showModal, showSnackbar } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, restBaseUrl, showModal, showSnackbar } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { handleMutate } from '../../utils';
 import { deleteStockSource } from '../stock-sources.resource';
 
 interface StockSourcesDeleteActionMenuProps {
+  name?: string;
   uuid: string;
 }
 
-const StockSourcesDeleteActionMenu: React.FC<StockSourcesDeleteActionMenuProps> = ({ uuid }) => {
+const StockSourcesDeleteActionMenu: React.FC<StockSourcesDeleteActionMenuProps> = ({ name, uuid }) => {
   const { t } = useTranslation();
 
   const [deletingSource, setDeletingSource] = useState(false);
@@ -41,7 +42,7 @@ const StockSourcesDeleteActionMenu: React.FC<StockSourcesDeleteActionMenuProps> 
                 title: t('errorDeletingSource', 'Error deleting a source'),
                 kind: 'error',
                 isLowContrast: true,
-                subtitle: error?.message,
+                subtitle: getUserFacingErrorMessage(error, t('tryAgain', 'Try again in a moment.')),
               });
             },
           )
@@ -52,9 +53,14 @@ const StockSourcesDeleteActionMenu: React.FC<StockSourcesDeleteActionMenuProps> 
   }, [t, uuid]);
 
   const deleteButton = (
-    <Button kind="ghost" size="md" onClick={handleDeleteStockSource} aria-label={t('deleteSource', 'Delete Source')}>
+    <IconButton
+      align="left"
+      kind="ghost"
+      label={[t('deleteSource', 'Delete Source'), name].filter(Boolean).join(': ')}
+      onClick={handleDeleteStockSource}
+    >
       <TrashCan size={16} />
-    </Button>
+    </IconButton>
   );
 
   return deletingSource ? <InlineLoading /> : deleteButton;

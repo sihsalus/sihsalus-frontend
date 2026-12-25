@@ -2,6 +2,7 @@ import { CLOSE_PRINT_AFTER_PRINT, STOCK_OPERATION_PRINT_DISABLE_COSTS } from '..
 import { GetHeaderSection, GetPrintTemplate } from '../../core/print/PrintTemplate';
 import { printDocument } from '../../core/print/printUtils';
 import { formatDisplayDate } from '../../core/utils/datetimeUtils';
+import { formatExpiration } from '../../core/utils/expiration';
 import { translateFromGlobal as t } from '../../core/utils/translationUtils';
 import { type StockOperationPrintData } from './StockOperationReport';
 
@@ -65,7 +66,7 @@ export const FormatTransferDocument = async (data: StockOperationPrintData): Pro
                     <td valign="middle">${p.itemCode ?? ''}</td>
                     <td valign="middle">${p.itemDescription ?? ''}</td>                    
                     <td valign="middle" class="center">${p.batchNumber ?? ''}</td>                    
-                    <td valign="middle" class="center">${formatDisplayDate(p.expiryDate)}</td>                    
+                    <td valign="middle" class="center">${formatExpiration(p.expiryDate)}</td>                    
                     <td valign="middle" class="center">${p.quantityRequired?.toLocaleString() ?? ''} ${
                       p.quantityRequiredUoM ?? ''
                     }</td>

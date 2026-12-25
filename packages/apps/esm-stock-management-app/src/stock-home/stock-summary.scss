@@ -1,0 +1,143 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  container-type: inline-size;
+  padding: layout.$spacing-05;
+}
+
+.cards {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (inline-size >= 44rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container (inline-size >= 96rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.card {
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  display: flex;
+  flex-direction: column;
+  padding: layout.$spacing-05;
+}
+
+.cardHeader {
+  align-items: baseline;
+  display: flex;
+  gap: layout.$spacing-05;
+  justify-content: space-between;
+  margin-block-end: layout.$spacing-04;
+
+  h2 {
+    @include type.type-style('heading-compact-02');
+
+    color: $ui-05;
+  }
+}
+
+.total {
+  @include type.type-style('heading-04');
+
+  color: $ui-05;
+}
+
+.emptyText,
+.rowDetails,
+.date {
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
+}
+
+.warning,
+.expired {
+  @include type.type-style('body-compact-01');
+
+  color: $danger;
+}
+
+.warning {
+  display: flex;
+  gap: layout.$spacing-03;
+  margin-block-end: layout.$spacing-03;
+
+  svg {
+    flex: none;
+    margin-block-start: 1px;
+  }
+}
+
+.list li {
+  align-items: baseline;
+  border-block-start: 1px solid $ui-03;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-05;
+  justify-content: space-between;
+  padding-block: layout.$spacing-03;
+}
+
+.rowText {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.rowTitle {
+  @include type.type-style('body-compact-01');
+
+  color: $ui-05;
+  overflow-wrap: break-word;
+}
+
+.rowDetails {
+  margin-block-start: layout.$spacing-01;
+
+  > :not(:last-child)::after {
+    content: '\00a0· ';
+  }
+
+  // A date or a quantity goes whole to the next line.
+  > :last-child {
+    display: inline-block;
+  }
+}
+
+.status {
+  margin: 0;
+}
+
+.count {
+  @include type.type-style('heading-compact-01');
+}
+
+.cardFooter {
+  margin-block-start: auto;
+  padding-block-start: layout.$spacing-03;
+
+  :global(.cds--btn) {
+    margin-inline-start: calc(-1 * #{layout.$spacing-05});
+  }
+}
+
+.link {
+  @include type.type-style('body-compact-01');
+
+  align-items: center;
+  color: $interactive-01;
+  display: inline-flex;
+  gap: layout.$spacing-03;
+  min-block-size: layout.$spacing-08;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

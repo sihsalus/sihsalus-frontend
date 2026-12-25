@@ -1,0 +1,8 @@
+@use '@carbon/layout';
+
+.notice {
+  inline-size: auto;
+  max-inline-size: none;
+  min-inline-size: 0;
+  margin-block-end: layout.$spacing-05;
+}

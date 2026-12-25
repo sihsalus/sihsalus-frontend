@@ -21,8 +21,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 
 ### Dashboard & Monitoring
 
-- **Metrics**: Dashboard showing stock levels, alerts, and key performance indicators
-- **Alerts**: Notifications for expiring stock (6-month forecasting), out-of-stock items, and disposal requirements
+- **Summary**: Batches that expire within 6 months and expired ones still in stock, items that ran out, pending operations, and the disposals of the last 12 months by reason
 - **Inventory Visibility**: Stock by location with movement history
 
 ### Advanced Management
@@ -34,7 +33,7 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 
 ### Reporting & Analytics
 
-- **Reports**: 15+ report types including:
+- **Reports**: the 14 reports of the backend module, including:
   - Stock forecasting and trend analysis
   - Movement history and transaction reports
   - Expiry forecasting and disposal tracking
@@ -47,14 +46,14 @@ The OpenMRS ESM Stock Management app records stock items, balances, and movement
 - **User Management**: Role-based permissions with location-specific access control
 - **Source Management**: Supplier/vendor setup with preferred vendor assignments
 - **Location Management**: Hierarchical location setup with inheritance rules
-- **Workflow Controls**: Multi-step approval processes for stock operations
+- **Workflow Controls**: Each operation can be sent for approval or completed by the person who registers it
 
 ### Technical Features
 
 - **Integration**: Uses OpenMRS drug, location, and encounter models
 - **Offline Support**: Operates in both online and offline modes
 - **Multi-language**: Support for 40+ languages with internationalization
-- **Responsive Design**: Desktop and tablet layouts
+- **Responsive Design**: Desktop, tablet and phone layouts
 
 ## Use Cases
 
@@ -113,11 +112,24 @@ catalog configuration reproducible: it does not create stock items, batches, sup
 opening balances. Those records must be loaded explicitly from an approved physical inventory. Never seed a
 synthetic positive balance in a clinical environment.
 
+### Places, scopes and lists
+
+- Only the locations tagged `Main Store`, `Main Pharmacy` or `Dispensary` keep stock. Without any of them, the summary
+  asks to tag one.
+- Each person only sees the quantities and registers the operations of the places given to them in **User role
+  scopes**, administrators included, and nobody can give a scope to themselves. The backend module answers with empty
+  lists to a person without scopes, so the pages explain it.
+- What a person may register comes from `/stockmanagement/session`. The list of scopes is only for the roles that
+  manage them.
+- In the lists of the backend module `startIndex` is the number of the page, starting at 0, and not the position of its
+  first row; its `next` links do not take that into account. Build new lists with `useServerList` and `ListPage` of
+  `src/core/components/list-page`.
+
 ### Display & Behavior Options
 
 - **`useItemCommonNameAsDisplay`** _(default: true)_ - When true, displays the common name of stock items in the UI. When false, displays the drug name instead. Useful for sites that prefer clinical vs. common terminology.
 
-- **`autoPopulateResponsiblePerson`** _(default: false)_ - When enabled, automatically fills in the currently logged-in user as the responsible person for stock operations. Saves time for single-user workflows but may not be appropriate for multi-user scenarios.
+- **`autoPopulateResponsiblePerson`** _(default: true)_ - Proposes the signed-in person as the responsible person of a new stock operation. They can choose somebody else, or type the name of a person without an account.
 
 - **`enablePrintButton`** _(default: true)_ - Controls whether print buttons appear in the stock management interface. Set to false if printing capabilities are not needed or if using custom printing solutions.
 
@@ -128,7 +140,7 @@ synthetic positive balance in a clinical environment.
 ```json
 {
   "useItemCommonNameAsDisplay": true,
-  "autoPopulateResponsiblePerson": false,
+  "autoPopulateResponsiblePerson": true,
   "enablePrintButton": true,
   "printItemCost": false,
   "printBalanceOnHand": false
@@ -168,11 +180,53 @@ This app is released under the [MPL 2.0 license with Healthcare Disclaimer](http
 ### Form validation compatibility
 
 The [Zod 4 form contract](../../../docs/development/zod-form-validation.md)
-applies to stock forms. An operation draft may lack fields that are still being
-entered, but its operation-specific schema must validate before submission.
-Receipt batch/date, packaging units, selected existing batches and quantity
-restrictions remain enforced. Stock references use their dedicated reference
-schema rather than the unrelated stock-item details schema.
+applies to the forms that still use a schema. Stock references use their
+dedicated reference schema rather than the unrelated stock-item details schema.
+
+The form of a stock operation declares its rules next to each field with
+`react-hook-form`. Do not validate the identifier of an operation type as an
+RFC UUID: the backend module fixes them as `11111111-1111-…` to `99999999-9999-…`,
+which `z.string().uuid()` rejects, and that kept every operation from being saved.
+A draft follows the same rules as an operation that is sent, because the backend
+module does not store an incomplete one.
+
+### Dates of expiration
+
+The backend module sends the expiration of a batch as the first instant of a day
+in its own time zone (UTC). Read it with `parseExpiration` and write it with
+`formatExpiration` of `src/core/utils/expiration.ts`: read as an instant, it is
+the day before in Peru. Send it as `YYYY-MM-DD`.
+
+The dates of a user role scope are days too: send them as `YYYY-MM-DD` and read
+them with `parseDay` of `src/core/utils/calendar-day.ts`. The backend module
+compares them with its own midnight, so a scope that starts at midnight in Peru
+is not valid until the following day.
+
+### Forms
+
+The forms of an operation, a source, a user role scope and a report share the
+shell of `src/core/components/stock-form` (sections, buttons, the reason why the
+server refused, and the warning before losing what was typed) and the fields of
+`src/core/components/form-fields`. Build new forms with them, and choose one of
+many options with `SearchPicker`, which looks for them in the server.
+
+### Reports
+
+The backend module names its reports in English. `getReportTexts` of
+`src/stock-reports/ReportType.ts` gives the name and the explanation of each one
+by its `systemName`. The form only asks for the options that a report declares in
+`parameters`. One of them is spelled `Fullfillment` in the backend module, and
+that report fails without it.
+
+A report always needs a place. The backend module lists each report only to
+whoever has its place in the user role scopes, so nobody would find one without a
+place. The form offers the places whose reports the person can see.
+
+### Search of stock items
+
+When no item matches a text, the backend module answers with every item. Ask for
+items by text with `fetchStockItems` of `src/stock-items/stock-items.resource.ts`,
+which tells both cases apart.
 
 ### Bundle loading
 

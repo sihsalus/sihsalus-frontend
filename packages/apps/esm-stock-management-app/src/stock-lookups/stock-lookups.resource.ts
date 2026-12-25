@@ -1,21 +1,23 @@
 import {
   type FetchResponse,
   fhirBaseUrl,
-  type OpenmrsResource,
+  getLocale,
   openmrsFetch,
   restBaseUrl,
+  useConfig,
   useFhirFetchAll,
-  useSession,
 } from '@openmrs/esm-framework';
 import { uniqBy } from 'lodash-es';
+import { useMemo } from 'react';
 import useSWR from 'swr';
-import { type ResourceFilterCriteria, type ResourceRepresentation, toQueryParams } from '../core/api/api';
+import useSWRImmutable from 'swr/immutable';
+import { type ConfigObject } from '../config-schema';
+import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type Concept } from '../core/api/types/concept/Concept';
 import { type Drug } from '../core/api/types/concept/Drug';
 import { type Patient } from '../core/api/types/identity/Patient';
+import { type PrivilegeScope } from '../core/api/types/identity/PriviledgeScope';
 import { type Role } from '../core/api/types/identity/Role';
-import { type User } from '../core/api/types/identity/User';
-import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
 import { type OpenMRSLocation, type OpenMRSLocationTag } from '../core/api/types/Location';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type Party } from '../core/api/types/Party';
@@ -25,7 +27,6 @@ export type ConceptFilterCriteria = ResourceFilterCriteria;
 export type DrugFilterCriteria = ResourceFilterCriteria;
 export type LocationFilterCriteria = ResourceFilterCriteria;
 export type PatientFilterCriteria = ResourceFilterCriteria;
-export type UserFilterCriteria = ResourceFilterCriteria;
 
 interface FHIRResponse {
   entry: Array<{ resource: fhir.Location }>;
@@ -140,46 +141,24 @@ export function useStockOperationTypes() {
   };
 }
 
-export function getStockOperationTypes(): Promise<FetchResponse<PageableResult<StockOperationType>>> {
-  const apiUrl = `${restBaseUrl}/stockmanagement/stockoperationtype?v=default`;
-  return openmrsFetch(apiUrl);
+const catalogOption = '(uuid,display,names:(name,locale,conceptNameType))';
+
+/** The short name in the language of the person: "Caja" and not "Unidad de empaque de inventario: Caja". */
+function getOptionName({ display, names }: Concept) {
+  const [language] = getLocale().split(/[-_]/);
+  const shortName = names?.find(
+    ({ conceptNameType, locale }) => conceptNameType === 'SHORT' && locale?.startsWith(language),
+  );
+  return shortName?.name ?? display;
 }
 
-// getUsers
-export function useUsers(filter: UserFilterCriteria) {
-  const apiUrl = `${restBaseUrl}/user${toQueryParams(filter)}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: PageableResult<User>;
-    },
-    Error
-  >(apiUrl, openmrsFetch);
-  return {
-    items: data?.data || <PageableResult<User>>{},
-    isLoading,
-    error,
-  };
-}
-
-// getUser
-export function useUser(id: string, v?: string) {
-  const apiUrl = `${restBaseUrl}/user/${id}${toQueryParams({ v: (v as ResourceRepresentation) || undefined })}`;
-  const { data, error, isLoading } = useSWR<
-    {
-      data: User;
-    },
-    Error
-  >(id ? apiUrl : null, openmrsFetch);
-  return {
-    data: data?.data || <User>{},
-    isLoading,
-    error,
-  };
-}
-
+/**
+ * A catalog of the module, with its options in `answers`. Content may define them as the answers of the concept or as
+ * the members of a set, which is what SIH.SALUS does.
+ */
 export function useConcept(conceptUuid: string) {
-  const apiUrl = `${restBaseUrl}/concept/${conceptUuid}`;
-  const { data, error, isLoading } = useSWR<
+  const apiUrl = `${restBaseUrl}/concept/${conceptUuid}?v=custom:(uuid,display,answers:${catalogOption},setMembers:${catalogOption})`;
+  const { data, error, isLoading } = useSWRImmutable<
     {
       data: Concept;
     },
@@ -188,11 +167,42 @@ export function useConcept(conceptUuid: string) {
     errorRetryCount: 2,
   });
 
+  const concept = data?.data;
+  const items = useMemo(() => {
+    if (!concept) {
+      return <Concept>{};
+    }
+    const options = concept.answers?.length ? concept.answers : (concept.setMembers ?? []);
+    return { ...concept, answers: options.map((option) => ({ ...option, display: getOptionName(option) })) };
+  }, [concept]);
+
   return {
-    items: data?.data || <Concept>{},
+    items,
     isLoading,
     error,
   };
+}
+
+/**
+ * The inventory module writes units and reasons with the whole name of their concept, in whichever language it finds
+ * first. This gives the name that the same option has in the forms.
+ */
+export function useOptionNames() {
+  const { dispensingUnitsUUID, packingUnitsUUID, stockAdjustmentReasonUUID, stockTakeReasonUUID } =
+    useConfig<ConfigObject>();
+  const { items: adjustmentReasons } = useConcept(stockAdjustmentReasonUUID);
+  const { items: dispensingUnits } = useConcept(dispensingUnitsUUID);
+  const { items: packagingUnits } = useConcept(packingUnitsUUID);
+  const { items: stockTakeReasons } = useConcept(stockTakeReasonUUID);
+
+  return useMemo(() => {
+    const optionNames = new Map(
+      [adjustmentReasons, dispensingUnits, packagingUnits, stockTakeReasons]
+        .flatMap(({ answers = [] }) => answers)
+        .flatMap(({ display, names = [] }) => names.map(({ name }): [string, string] => [name, display])),
+    );
+    return (name?: string | null) => optionNames.get(name ?? '') ?? name ?? '';
+  }, [adjustmentReasons, dispensingUnits, packagingUnits, stockTakeReasons]);
 }
 
 // getParties
@@ -273,30 +283,15 @@ export function usePatient(patientUuid: string) {
   return { isLoading, error, patient: data?.data };
 }
 
-type UserRole = {
-  results: Array<{
-    userUuid: string;
-    locations: Array<OpenmrsResource>;
-    operationTypes: Array<{
-      uuid: string;
-      operationTypeName: string;
-      operationTypeUuid: string;
-    }>;
-  }>;
-};
+/**
+ * What the signed-in person may do with the stock, for each place and type of operation. Anyone can ask it about
+ * themselves, while the list of user role scopes is only for whoever manages them.
+ */
+export function useStockPrivileges() {
+  const { data, error, isLoading } = useSWR<FetchResponse<{ privileges?: Array<PrivilegeScope> }>, Error>(
+    `${restBaseUrl}/stockmanagement/session`,
+    openmrsFetch,
+  );
 
-export const useUserRoles = () => {
-  const { user: loggedInUser } = useSession();
-  const url = `${restBaseUrl}/stockmanagement/userrolescope`;
-  const { data, isLoading, error } = useSWR<{ data: UserRole }>(url, openmrsFetch);
-  const currentUserRoles = data?.data?.results.find((user) => user.userUuid === loggedInUser.uuid);
-  return {
-    userRoles: currentUserRoles,
-    isLoading,
-    error,
-  };
-};
-export function getUserRoleScopes(): Promise<FetchResponse<PageableResult<UserRoleScope>>> {
-  const apiUrl = `${restBaseUrl}/stockmanagement/userrolescope`;
-  return openmrsFetch(apiUrl);
+  return { error, isLoading, privileges: data?.data?.privileges };
 }

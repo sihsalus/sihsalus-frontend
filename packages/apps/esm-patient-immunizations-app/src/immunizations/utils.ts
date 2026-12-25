@@ -1,3 +1,4 @@
+import { formatDate } from '@openmrs/esm-framework';
 import { BehaviorSubject } from 'rxjs';
 import {
   type ExistingDoses,
@@ -9,6 +10,8 @@ import {
 import { type ImmunizationSequenceDefinition } from '../types/fhir-immunization-domain';
 
 export const immunizationFormSub = new BehaviorSubject<ImmunizationFormState | null>(null);
+
+export const formatDay = (date: Date): string => formatDate(date, { mode: 'standard', noToday: true, time: false });
 
 export const linkConfiguredSequences = (
   existingImmunizations: Array<ImmunizationGrouped> | null | undefined,

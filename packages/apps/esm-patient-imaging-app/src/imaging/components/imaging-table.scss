@@ -101,8 +101,8 @@
   min-inline-size: 0;
 }
 
-/* Carbon indents every cell below an open row, even in a table nested there. */
-.imagingTable .details .imagingTable {
+/* Carbon indents every cell below an open row, even in a table nested there: this needs more specificity than that. */
+.imagingTable :global([data-child-row]) .details .imagingTable {
   .cell {
     padding-inline-start: layout.$spacing-05;
   }

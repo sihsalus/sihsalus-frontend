@@ -1,0 +1,22 @@
+@use '@carbon/layout';
+
+.orders {
+  inline-size: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: layout.$spacing-03;
+    border: 1px solid #8d8d8d;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

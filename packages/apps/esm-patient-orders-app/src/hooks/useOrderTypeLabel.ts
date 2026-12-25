@@ -11,7 +11,7 @@ export function useOrderTypeLabel() {
   return useCallback(
     (orderTypeUuid: string, fallbackLabel = '') => {
       const label = orderTypes?.find((orderType) => orderType.orderTypeUuid === orderTypeUuid)?.label;
-      return label ? t(label, { defaultValue: label }) : fallbackLabel;
+      return label ? t(label, label) : fallbackLabel;
     },
     [orderTypes, t],
   );

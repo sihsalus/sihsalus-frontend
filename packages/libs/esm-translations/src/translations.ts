@@ -102,6 +102,7 @@ export const coreTranslations = {
   paginationNextPage: 'Next page',
   paginationOfOnePage: 'of 1 page',
   paginationOfPages: 'of {{count}} pages',
+  paginationPage: 'Page',
   paginationPreviousPage: 'Previous page',
   patientAvatarAlt: 'Avatar for {{patientName}}',
   patientIdentifierSticker: 'Patient identifier sticker',

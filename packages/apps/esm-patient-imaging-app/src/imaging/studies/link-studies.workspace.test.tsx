@@ -24,7 +24,10 @@ describe('LinkStudiesWorkspace', () => {
   const mockUseOrthancConfigurations = vi.spyOn(imagingApi, 'useOrthancConfigurations');
   const mockGetLinkStudies = vi.spyOn(imagingApi, 'getLinkStudies');
 
-  const orthancConfigMock = [{ id: 1, orthancBaseUrl: 'http://orthanc.local' }];
+  const orthancConfigMock = [
+    { id: 1, orthancBaseUrl: 'http://orthanc.local' },
+    { id: 2, orthancBaseUrl: 'http://second-orthanc.local' },
+  ];
 
   const setup = () => {
     return render(
@@ -38,12 +41,8 @@ describe('LinkStudiesWorkspace', () => {
     );
   };
 
-  const selectOrthancServer = () => {
-    const comboBox = screen.getByRole('combobox');
-    fireEvent.change(comboBox, { target: { value: orthancConfigMock[0].orthancBaseUrl } });
-    fireEvent.keyDown(comboBox, { key: 'ArrowDown' });
-    fireEvent.keyDown(comboBox, { key: 'Enter' });
-  };
+  const getServer = () => screen.getByRole('combobox', { name: 'Imaging server' });
+  const selectOrthancServer = () => fireEvent.change(getServer(), { target: { value: '1' } });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -52,29 +51,58 @@ describe('LinkStudiesWorkspace', () => {
     >);
   });
 
-  beforeAll(() => {
-    // Fix Carbon ComboBox + jsdom issue
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  });
+  const mockSingleServer = () =>
+    mockUseOrthancConfigurations.mockReturnValue({ data: orthancConfigMock.slice(0, 1) } as ReturnType<
+      typeof imagingApi.useOrthancConfigurations
+    >);
 
-  it('renders from elements', () => {
+  it('offers the quick search first', () => {
     setup();
 
-    expect(screen.getByText(/Fetch option for link studies/i)).toBeInTheDocument();
-    expect(screen.getByText(/Orthanc configurations/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Fetch Study/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Studies to search for' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'New ones since the last search' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'All of them (it may take a while)' })).not.toBeChecked();
+    expect(getServer()).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  it('submits from successfully', async () => {
-    const getLinkStudiesMock = mockGetLinkStudies.mockResolvedValue(undefined);
+  it('searches the only server without asking for it', async () => {
+    mockSingleServer();
+    mockGetLinkStudies.mockResolvedValue(undefined);
+    setup();
+    expect(getServer()).toHaveValue('1');
+    fireEvent.click(screen.getByRole('radio', { name: 'All of them (it may take a while)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search for studies' }));
+    await waitFor(() =>
+      expect(mockGetLinkStudies).toHaveBeenCalledWith('all', orthancConfigMock[0], expect.any(AbortController)),
+    );
+  });
+
+  it('asks for the server when there are several', async () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Search for studies' }));
+    expect(await screen.findByText('Select the imaging server')).toBeInTheDocument();
+    expect(mockGetLinkStudies).not.toHaveBeenCalled();
+  });
+
+  it('explains why the search is not possible without servers', () => {
+    mockUseOrthancConfigurations.mockReturnValue({ data: [] } as ReturnType<
+      typeof imagingApi.useOrthancConfigurations
+    >);
+    setup();
+    expect(screen.getByText('There is no imaging server yet. Ask support to add it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search for studies' })).toBeDisabled();
+  });
+
+  it('opens the studies found on the chosen server', async () => {
+    mockGetLinkStudies.mockResolvedValue(undefined);
     setup();
 
     selectOrthancServer();
-    fireEvent.click(screen.getByRole('button', { name: /Fetch Study/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search for studies' }));
 
     await waitFor(() => {
-      expect(getLinkStudiesMock).toHaveBeenCalled();
+      expect(mockGetLinkStudies).toHaveBeenCalledWith('newest', orthancConfigMock[0], expect.any(AbortController));
       expect(mockParam).toHaveBeenCalled();
       expect(launchWorkspace).toHaveBeenCalledWith(expect.any(String), {
         configuration: orthancConfigMock[0],
@@ -89,7 +117,7 @@ describe('LinkStudiesWorkspace', () => {
     setup();
 
     selectOrthancServer();
-    fireEvent.click(screen.getByRole('button', { name: /fetch study/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search for studies' }));
 
     await waitFor(() => {
       expect(showSnackbar).toHaveBeenCalledWith(
@@ -116,9 +144,9 @@ describe('LinkStudiesWorkspace', () => {
     );
     const rendered = setup();
     selectOrthancServer();
-    fireEvent.click(screen.getByRole('button', { name: /fetch study/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Search for studies' }));
     await waitFor(() => expect(mockGetLinkStudies).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: /fetch study/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Search for studies' })).toBeDisabled();
     const controller = mockGetLinkStudies.mock.calls[0][2];
     rendered.unmount();
     expect(controller.signal.aborted).toBe(true);

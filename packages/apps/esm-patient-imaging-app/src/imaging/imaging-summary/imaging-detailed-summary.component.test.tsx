@@ -1,5 +1,6 @@
 import { launchWorkspace } from '@openmrs/esm-framework';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { mockRequest, mockStudy } from '../../../test-utils/imaging';
 import * as imagingApi from '../../api/api';
 import { addNewRequestWorkspace, linkStudiesFormWorkspace, uploadStudiesFormWorkspace } from '../constants';
 import { useImagingAccess } from '../utils/use-imaging-access';
@@ -10,26 +11,11 @@ type ErrorStateProps = {
   headerTitle: string;
 };
 
-vi.mock('@openmrs/esm-framework', async () => ({
-  ...(await vi.importActual('@openmrs/esm-framework')),
-  useLayoutType: vi.fn(() => 'desktop'),
-  launchWorkspace: vi.fn(),
-  usePagination: vi.fn((items, pageSize) => ({
-    results: items?.slice(0, pageSize) || [],
-    goTo: vi.fn(),
-    currentPage: 1,
-  })),
-  AddIcon: () => <span aria-hidden="true">AddIcon</span>,
-}));
-
 vi.mock('../components/studies-details-table.component', () => ({ default: () => <div>StudiesDetailTable</div> }));
-vi.mock('../components/requests-details-table.component', () => ({ default: () => <div>RequestProcedureTable</div> }));
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (_key: string, defaultValue: string, values?: Record<string, unknown>) =>
-      defaultValue.replace(/\{\{(\w+)\}\}/g, (placeholder, key) => String(values?.[key] ?? placeholder)),
-  }),
+vi.mock('../components/requests-details-table.component', () => ({
+  default: ({ studies }: { studies?: Array<unknown> }) => (
+    <div>{`RequestProcedureTable with ${studies?.length} studies`}</div>
+  ),
 }));
 
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
@@ -159,71 +145,49 @@ describe('<ImagingDetailedSummary />', () => {
     expect(screen.getByTestId('error-state')).not.toBeVisible();
   });
 
-  it('renders requests with one patient-scoped action that stops when editing access is lost', () => {
-    mockUseStudiesByPatient.mockReturnValue(buildStudiesHookResult());
+  it('explains that the user has no access instead of showing an error', () => {
+    const error = Object.assign(new Error('Forbidden'), { response: { status: 403 } });
+    mockUseStudiesByPatient.mockReturnValue(buildStudiesHookResult({ error }));
+    mockUseRequestsByPatient.mockReturnValue(buildRequestsHookResult({ error }));
+    render(<ImagingDetailedSummary patientUuid={patientUuid} />);
+    expect(screen.getAllByText('Your user cannot see this information.')).toHaveLength(2);
+    expect(screen.queryByTestId('error-state')).not.toBeInTheDocument();
+    expect(screen.queryByText(/There are no studies/)).not.toBeInTheDocument();
+  });
 
-    mockUseRequestsByPatient.mockReturnValue(
-      buildRequestsHookResult({
-        data: [
-          {
-            id: 1,
-            patientUuid,
-            accessionNumber: 'ACC-001',
-            status: 'scheduled',
-            priority: 'high',
-            requestingPhysician: 'Dr. House',
-            studyInstanceUID: 'STUDY-123',
-            requestDescription: 'Request 1',
-            orthancConfiguration: { id: 1, orthancBaseUrl: 'http://orthanc.local' },
-          },
-        ],
-      }),
-    );
+  it('renders requests with one patient-scoped action that stops when editing access is lost', () => {
+    mockUseStudiesByPatient.mockReturnValue(buildStudiesHookResult({ data: [mockStudy, { ...mockStudy, id: 2 }] }));
+    mockUseRequestsByPatient.mockReturnValue(buildRequestsHookResult({ data: [mockRequest] }));
 
     const { rerender } = render(<ImagingDetailedSummary patientUuid={patientUuid} />);
 
-    expect(screen.getByText('RequestProcedureTable')).not.toBeVisible();
-    fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
-    expect(screen.getByText('RequestProcedureTable')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Add' })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('tab', { name: 'Studies (2)' })).toBeInTheDocument();
+    expect(screen.getByText('RequestProcedureTable with 2 studies')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Requests (1)' }));
+    expect(screen.getByText('RequestProcedureTable with 2 studies')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'New request' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'New request' }));
     expect(launchWorkspace).toHaveBeenCalledWith(addNewRequestWorkspace, { patientUuid });
 
     vi.mocked(useImagingAccess).mockReturnValue({ canWrite: false, isOnline: true });
     vi.mocked(launchWorkspace).mockClear();
     rerender(<ImagingDetailedSummary patientUuid={patientUuid} />);
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('button', { name: 'New request' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'New request' }));
     expect(launchWorkspace).not.toHaveBeenCalled();
   });
 
   it('triggers workspace launches when buttons clicked', () => {
     mockUseStudiesByPatient.mockReturnValue(buildStudiesHookResult());
 
-    mockUseRequestsByPatient.mockReturnValue(
-      buildRequestsHookResult({
-        data: [
-          {
-            id: 1,
-            patientUuid,
-            accessionNumber: 'ACC-001',
-            status: 'scheduled',
-            priority: 'high',
-            requestingPhysician: 'Dr. House',
-            studyInstanceUID: 'STUDY-123',
-            requestDescription: 'Request1',
-            orthancConfiguration: { id: 1, orthancBaseUrl: 'http://orthanc.local' },
-          },
-        ],
-      }),
-    );
+    mockUseRequestsByPatient.mockReturnValue(buildRequestsHookResult({ data: [mockRequest] }));
 
     render(<ImagingDetailedSummary patientUuid={patientUuid} />);
 
     const linkButton = screen.getByText(/Link studies/i);
     fireEvent.click(linkButton);
 
-    const uploadButton = screen.getByRole('button', { name: 'Upload DICOM' });
+    const uploadButton = screen.getByRole('button', { name: 'Upload images' });
     fireEvent.click(uploadButton);
 
     const mockedLaunchWorkspace = vi.mocked(launchWorkspace);
@@ -252,7 +216,7 @@ describe('<ImagingDetailedSummary />', () => {
     expect(screen.getByRole('tab', { name: 'Studies' })).toHaveAttribute('aria-selected', 'true');
     expect(mockUseStudiesByPatient).toHaveBeenLastCalledWith('another-synthetic-patient');
     expect(mockUseRequestsByPatient).toHaveBeenLastCalledWith('another-synthetic-patient');
-    fireEvent.click(screen.getByRole('button', { name: 'Upload DICOM' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upload images' }));
     expect(launchWorkspace).toHaveBeenLastCalledWith(uploadStudiesFormWorkspace, {
       patientUuid: 'another-synthetic-patient',
     });
@@ -263,9 +227,9 @@ describe('<ImagingDetailedSummary />', () => {
     mockUseStudiesByPatient.mockReturnValue(buildStudiesHookResult());
     mockUseRequestsByPatient.mockReturnValue(buildRequestsHookResult());
     render(<ImagingDetailedSummary patientUuid={patientUuid} />);
-    expect(screen.getByRole('button', { name: 'Upload DICOM' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Upload images' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Link studies' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Upload DICOM' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upload images' }));
     fireEvent.click(screen.getByRole('button', { name: 'Link studies' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
     expect(screen.queryByRole('button', { name: 'Record requests' })).not.toBeInTheDocument();

@@ -2,29 +2,18 @@
 
 .body {
   display: grid;
+  // The wide table of the report scrolls inside its own box on phones.
+  grid-template-columns: minmax(0, 1fr);
   gap: layout.$spacing-05;
 }
 
-.report {
-  color: #161616;
-  background: white;
-  padding: layout.$spacing-05;
-  overflow-wrap: anywhere;
-
-  h2,
-  h3,
-  p {
-    margin-block-end: layout.$spacing-04;
-  }
-
-  section {
-    margin-block-start: layout.$spacing-06;
-  }
+.tableWrapper {
+  overflow-x: auto;
 
   table {
-    width: 100%;
+    inline-size: 100%;
+    min-inline-size: 34rem;
     border-collapse: collapse;
-    margin-block: layout.$spacing-04;
   }
 
   th,
@@ -33,23 +22,33 @@
     padding: layout.$spacing-03;
     text-align: start;
     vertical-align: top;
-    white-space: pre-wrap;
+  }
+
+  thead th,
+  th[colspan] {
+    font-weight: 600;
   }
 
   tr {
     break-inside: avoid;
   }
 
-  th:nth-child(3),
-  th:nth-child(4),
-  td:nth-child(4) {
-    white-space: nowrap;
+  td {
+    white-space: pre-wrap;
   }
 }
 
+.unitsSource {
+  margin-block-start: layout.$spacing-04;
+  font-size: 0.75rem;
+}
+
 @media print {
-  .report {
-    padding: 0;
-    font-size: 10pt;
+  .tableWrapper {
+    overflow: visible;
+
+    table {
+      min-inline-size: 0;
+    }
   }
 }

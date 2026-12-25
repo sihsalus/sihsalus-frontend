@@ -9,11 +9,15 @@ import {
   Workspace2,
 } from '@openmrs/esm-framework';
 import {
+  getPatientUuidFromStore,
   launchPatientWorkspace,
   type OrderBasketItem,
   type PatientWorkspace2DefinitionProps,
+  type SearchEquivalence,
   useOrderBasket,
   useOrderType,
+  useVisitDiagnoses,
+  useVisitOrOfflineVisit,
 } from '@openmrs/esm-patient-common-lib';
 import React, { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../../config-schema';
 import { useOrderTypeLabel } from '../../../hooks/useOrderTypeLabel';
 import { OrderForm } from '../general-order-form/general-order-form.component';
-import { prepOrderPostData } from '../resources';
+import { ordersEqual, prepOrderPostData, summarizeDiagnoses } from '../resources';
 
 import styles from './orderable-concept-search.scss';
 import OrderableConceptSearchResults from './search-results.component';
@@ -55,12 +59,6 @@ function isWorkspace2Props(
   return 'groupProps' in props && 'workspaceProps' in props;
 }
 
-type DrugsOrOrders = Pick<OrderBasketItem, 'action'>;
-
-export function ordersEqual(order1: DrugsOrOrders, order2: DrugsOrOrders) {
-  return order1.action === order2.action;
-}
-
 const OrderableConceptSearchWorkspace: React.FC<OrderableConceptSearchWorkspaceProps> = (props) => {
   const { t } = useTranslation();
   const {
@@ -85,6 +83,14 @@ const OrderableConceptSearchWorkspace: React.FC<OrderableConceptSearchWorkspaceP
   const { orderType } = useOrderType(orderTypeUuid);
   const getOrderTypeLabel = useOrderTypeLabel();
   const orderTypeLabel = getOrderTypeLabel(orderTypeUuid, orderType?.display);
+  const orderTypeConfig = orderTypes.find((orderType) => orderType.orderTypeUuid === orderTypeUuid);
+  const requireDiagnosis = Boolean(orderTypeConfig?.requireDiagnosis);
+  const patientUuid = isWorkspace2Props(props)
+    ? (props.groupProps?.patientUuid ?? getPatientUuidFromStore())
+    : getPatientUuidFromStore();
+  const { activeVisit } = useVisitOrOfflineVisit(patientUuid);
+  const { diagnoses } = useVisitDiagnoses(requireDiagnosis ? activeVisit?.uuid : null);
+  const visitDiagnosis = useMemo(() => summarizeDiagnoses(diagnoses), [diagnoses]);
   const handleSetTitle = useCallback(
     (value: string) => {
       if (isWorkspace2Props(props)) {
@@ -137,11 +143,8 @@ const OrderableConceptSearchWorkspace: React.FC<OrderableConceptSearchWorkspaceP
   }, [handleSetTitle, orderTypeLabel, t]);
 
   const orderableConceptSets = useMemo(
-    () =>
-      orderTypes.find((orderType) => orderType.orderTypeUuid === orderTypeUuid)?.orderableConceptSets ??
-      propOrderableConceptSets ??
-      [],
-    [orderTypeUuid, orderTypes, propOrderableConceptSets],
+    () => orderTypeConfig?.orderableConceptSets ?? propOrderableConceptSets ?? [],
+    [orderTypeConfig, propOrderableConceptSets],
   );
 
   const openOrderForm = useCallback(
@@ -176,8 +179,9 @@ const OrderableConceptSearchWorkspace: React.FC<OrderableConceptSearchWorkspaceP
           initialOrder={currentOrder}
           promptBeforeClosing={handlePromptBeforeClosing}
           orderTypeUuid={orderTypeUuid}
-          orderableConceptSets={orderableConceptSets}
           returnToOrderBasket={returnToOrderBasket}
+          requireDiagnosis={requireDiagnosis}
+          visitDiagnosis={visitDiagnosis}
         />
       ) : (
         <ConceptSearch
@@ -186,6 +190,9 @@ const OrderableConceptSearchWorkspace: React.FC<OrderableConceptSearchWorkspaceP
           orderableConceptSets={orderableConceptSets}
           orderTypeUuid={orderTypeUuid}
           orderTypeLabel={orderTypeLabel}
+          searchEquivalences={orderTypeConfig?.searchEquivalences}
+          requireDiagnosis={requireDiagnosis}
+          visitDiagnosis={visitDiagnosis}
         />
       )}
     </div>
@@ -208,6 +215,9 @@ interface ConceptSearchProps {
   orderTypeUuid: string;
   orderableConceptSets: Array<string>;
   orderTypeLabel: string;
+  searchEquivalences?: Array<SearchEquivalence>;
+  requireDiagnosis: boolean;
+  visitDiagnosis: string;
 }
 
 function ConceptSearch({
@@ -216,6 +226,9 @@ function ConceptSearch({
   openOrderForm,
   orderableConceptSets,
   orderTypeLabel,
+  searchEquivalences,
+  requireDiagnosis,
+  visitDiagnosis,
 }: ConceptSearchProps) {
   const { t } = useTranslation();
   const isTablet = useLayoutType() === 'tablet';
@@ -254,8 +267,10 @@ function ConceptSearch({
         focusAndClearSearchInput={focusAndClearSearchInput}
         returnToOrderBasket={returnToOrderBasket}
         orderTypeUuid={orderTypeUuid}
-        cancelOrder={() => returnToOrderBasket()}
         orderableConceptSets={orderableConceptSets}
+        searchEquivalences={searchEquivalences}
+        requireDiagnosis={requireDiagnosis}
+        visitDiagnosis={visitDiagnosis}
       />
       {isTablet && (
         <div className={styles.separatorContainer}>

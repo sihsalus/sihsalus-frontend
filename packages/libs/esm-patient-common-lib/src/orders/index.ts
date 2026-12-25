@@ -1,3 +1,6 @@
+export * from './fetchAllOrders';
+export * from './order-priority';
+export * from './orderable-concept-matching';
 export * from './postOrders';
 export * from './showOrderSuccessToast';
 export * from './types';
@@ -6,4 +9,3 @@ export * from './useOrderableConceptSets';
 export * from './useOrderBasket';
 export * from './useOrders';
 export * from './useOrderType';
-export * from './useOrderTypes';

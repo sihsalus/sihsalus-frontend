@@ -23,10 +23,18 @@ Las ordenes son datos clinicos y deben asociarse a una visita/consulta activa y 
 - No debe aparecer `t is not a function`; los helpers y componentes que renderizan mensajes deben recibir `t` o usar `useTranslation` localmente.
 - Los nombres de orden deben ser consistentes en plural: `Ordenes de laboratorio`, `Órdenes de imágenes médicas`, etc.
 - La etiqueta configurada en `orderTypes` se reutiliza en la canasta, el buscador y el historial, incluidos filtros, detalles e impresión. `Medical imaging orders` se traduce como `Órdenes de imágenes médicas`; el UUID del tipo de orden existente se conserva aunque el backend lo denomine `Radiology Order`.
-- Imágenes médicas abarca las modalidades que permita el catálogo institucional, incluidas ecografías. Esta denominación no provisiona estudios ni conecta las órdenes clínicas con las solicitudes DICOM de `esm-patient-imaging-app`. El catálogo, la ejecución y el informe requieren su propia validación de backend/content.
+- Imágenes médicas abarca las modalidades que permita el catálogo institucional, incluidas ecografías. Esta denominación no provisiona estudios ni conecta las órdenes clínicas con las solicitudes DICOM de `esm-patient-imaging-app`. La ejecución y el informe requieren su propia validación de backend/content.
+- El catálogo de imágenes sale de cinco secciones de procedimientos del MINSA que publica `sihsalus-content`: 1.4.1, 1.4.2, 1.4.5, 1.4.6 y 1.6.12 (Doppler vascular). Sus nombres no tienen sinónimos, así que `searchEquivalences` relaciona lo que se escribe a diario con el nombre del catálogo (`radiografía` con `examen radiológico`). Quite una equivalencia cuando la terminología publique ese sinónimo.
+- `requireDiagnosis` pide el diagnóstico presuntivo de la solicitud (NTS 139-MINSA/2018/DGAIN, formato 14.1). Se propone el de la consulta activa, el profesional puede corregirlo y se guarda en `orderReasonNonCoded`. Sin diagnóstico, la orden queda incompleta y no se puede firmar.
+- La prioridad elegida viaja como marca interna dentro de `instructions`, porque el core solo guarda tres urgencias. Use `splitOrderPriority` y `withOrderPriority` de `esm-patient-common-lib`; la marca no debe verse en ninguna pantalla ni documento.
 - La tarjeta de interconsultas abre `request-interconsulta-workspace` como child workspace de la canasta. El formulario agrega la solicitud a la canasta; no la publica antes de que el profesional use `Firmar y cerrar`.
 - El formulario de interconsulta distingue un consultorio/servicio local de un especialista externo o remoto. La segunda opción sigue siendo una orden de interconsulta y no inicia referencia, contrarreferencia ni traslado.
 - Cada agrupación de órdenes generales registra su transformador con el `careSettingUuid` configurado. El transformador también acepta el `careSetting` conservado en una orden y bloquea el envío si ninguno está disponible; nunca debe publicar una orden clínica sin ámbito asistencial.
+- El historial lee todas las páginas de las órdenes del paciente, y busca, filtra, ordena e imprime en el navegador. No se delegue en los filtros del servidor: con `status` u `orderType` empieza por las órdenes más antiguas, ignora las fechas o deja fuera las que ya terminaron.
+- El estado sale de `getOrderState`. Una orden reemplazada, descontinuada o vencida ya no está pendiente, aunque ningún servicio le haya puesto estado. Solo una orden pendiente ofrece cambios.
+- Los cambios de un medicamento van al grupo `medications` de la canasta, que es el que muestra y prepara `esm-patient-medications-app`; los de las demás órdenes, al UUID de su tipo. Un grupo sin preparador impide firmar toda la canasta.
+- Un examen se cancela con su motivo, que lee el servicio que iba a atenderlo. Un medicamento no se cancela así: seguiría entre los activos. Se descontinúa desde la canasta, como en `esm-patient-medications-app`.
+- Se imprimen todas las órdenes que coinciden con los filtros, no solo la página visible, en la hoja compartida `ClinicalReport`. `medicalRecordIdentifierTypeUuid` indica qué identificador del paciente es el número de historia clínica.
 - Al modificar medicamentos desde el historial general, el borrador conserva `urgency`, la fecha programada y la ausencia de una unidad de duración. La frecuencia codificada se conserva de forma independiente: una orden STAT diaria no se convierte en dosis única. La configuración y validación de dosis única pertenecen a `esm-patient-medications-app`.
 
 ## Dependencias backend/content
@@ -61,8 +69,8 @@ dispensación. La UI nunca debe ampliar ese acceso ni mostrar saldos de otra ubi
 | Ver el dashboard y el historial de órdenes                   | `app:hoja.clinica.ordenes`               |
 | Abrir los workspaces para crear o modificar órdenes          | `app:hoja.clinica.ordenes.editar`        |
 | Mostrar y abrir la ventana v2 de la canasta                  | `app:hoja.clinica.canastaOrdenes`        |
-| Mostrar la acción Modificar para una orden de medicamento    | `app:hoja.clinica.medicamentos.editar`   |
-| Modificar una orden general/laboratorio o cancelar una orden | `app:hoja.clinica.ordenes.editar`        |
+| Modificar o descontinuar una orden de medicamento            | `app:hoja.clinica.medicamentos.editar`   |
+| Modificar o cancelar una orden general o de laboratorio      | `app:hoja.clinica.ordenes.editar`        |
 | Completar el formulario específico de interconsulta          | `app:hoja.clinica.interconsultas.editar` |
 
 El workspace `test-results-form-workspace` ya no está registrado por este paquete. La captura de resultados no debe documentarse ni asignarse mediante `app:hoja.clinica.resultados.editar` como si fuera una capacidad activa de Patient Orders.
@@ -89,7 +97,7 @@ puede guardar.
 Una corrección guardada refresca las órdenes y las representaciones del encuentro
 utilizadas por la bandeja y sus comentarios, además de la observación editada.
 
-La modificación de medicamentos tiene una brecha de composición: `medicamentos.editar` hace visible la acción, pero esta abre `order-basket`, registrado con `ordenes.editar`. Hasta alinear ambos guards, el rol que complete el flujo necesita los dos privilegios; no debe interpretarse la visibilidad del comando como autorización end-to-end.
+Toda acción del historial termina en la canasta, así que también exige `ordenes.editar` y `canastaOrdenes`: con menos, el menú de la orden no se muestra. No debe interpretarse la visibilidad del comando como autorización end-to-end.
 
 Los guards de UI no autorizan la mutación en el backend. Los roles todavía necesitan los privilegios OpenMRS de Orders y la visita/encounter válidos para la operación.
 
@@ -103,7 +111,7 @@ puede asociarse cuando la orden, el encounter y el paciente ya tienen UUID persi
 - Probar Order Basket contra backend actualizado con medicamentos, laboratorios y ordenes generales reales.
 - Validar que los nombres de child workspaces sigan siendo configurables para integraciones externas como Ward y Dispensing.
 - Granularizar, si la política lo requiere, creación, modificación y descontinuación/cancelación; actualmente comparten `app:hoja.clinica.ordenes.editar`.
-- Alinear el guard de modificación de medicamentos con el privilegio del workspace de canasta y cubrir el flujo completo con una prueba de autorización.
+- Cubrir el flujo completo de modificación de medicamentos con una prueba de autorización.
 - Proteger explícitamente las extensiones de precio, stock y resultado de laboratorio, y retirar cualquier resto de código del workspace de resultados eliminado.
 - Agregar eventos auditables para crear/modificar/cancelar orden y para consultar precio/stock de insumos.
 - Definir fallback cuando `billing` no esté instalado: ocultar la extensión, mostrar dato no disponible o desactivar la acción.

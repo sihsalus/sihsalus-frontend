@@ -10,6 +10,7 @@ it('takes every visible text from the core translations', () => {
   expect(screen.getByText('[paginationItemsPerPage]')).toBeInTheDocument();
   expect(screen.getByText('[paginationItemRange]')).toBeInTheDocument();
   expect(screen.getByText('[paginationOfOnePage]')).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: '[paginationPage]' })).toBeInTheDocument();
 
   rerender(<TablePagination pageSizes={[10]} totalItems={25} />);
   expect(screen.getByText('[paginationOfPages]')).toBeInTheDocument();

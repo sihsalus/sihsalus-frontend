@@ -222,22 +222,22 @@ test.describe('Consulta externa - hoja clínica', () => {
       // Keep the same row after its action changes from Add to Remove.
       .filter({
         has: page.getByRole('button', {
-          name: /Agregar a la cesta|Add to basket|Quitar de la canasta|Remove from basket/i,
+          name: /Agregar a la canasta|Add to basket|Quitar de la canasta|Remove from basket/i,
         }),
       })
       .first();
     await expect(tgpResult, 'TGP debe resolver la prueba ALT configurada').toBeVisible({ timeout: 20_000 });
-    await tgpResult.getByRole('button', { name: /Agregar a la cesta|Add to basket/i }).click();
+    await tgpResult.getByRole('button', { name: /Agregar a la canasta|Add to basket/i }).click();
     await expect(tgpResult.getByRole('button', { name: /Quitar de la canasta|Remove from basket/i })).toBeVisible();
 
     await laboratorySearch.fill('TGO');
     const tgoResult = page
       .getByRole('listitem')
       .filter({ hasText: /glut[aá]mico|aspartato|AST|TGO/i })
-      .filter({ has: page.getByRole('button', { name: /Agregar a la cesta|Add to basket/i }) })
+      .filter({ has: page.getByRole('button', { name: /Agregar a la canasta|Add to basket/i }) })
       .first();
     await expect(tgoResult, 'TGO debe resolver la prueba AST configurada').toBeVisible({ timeout: 20_000 });
-    await tgoResult.getByRole('button', { name: /Agregar a la cesta|Add to basket/i }).click();
+    await tgoResult.getByRole('button', { name: /Agregar a la canasta|Add to basket/i }).click();
 
     await page.getByRole('button', { name: /Regresar a la canasta de [oó]rdenes|Back to order basket/i }).click();
     await expect(

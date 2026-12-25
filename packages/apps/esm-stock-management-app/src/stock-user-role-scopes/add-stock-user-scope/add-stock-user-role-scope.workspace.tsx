@@ -1,514 +1,363 @@
+import { TextInput } from '@carbon/react';
 import {
-  Button,
-  ButtonSet,
-  Checkbox,
-  CheckboxGroup,
-  ComboBox,
-  DatePicker,
-  DatePickerInput,
-  Form,
-  FormGroup,
-  InlineLoading,
-  Select,
-  SelectItem,
-  Stack,
-  Toggle,
-} from '@carbon/react';
-import { Save } from '@carbon/react/icons';
-import {
-  type DefaultWorkspaceProps,
-  getCoreTranslation,
+  getUserFacingErrorMessage,
+  isDesktop,
   restBaseUrl,
   showSnackbar,
   useLayoutType,
   useSession,
 } from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { type ChangeEvent, useEffect, useState } from 'react';
+import dayjs from 'dayjs';
+import React, { useEffect, useId, useState } from 'react';
+import { type Control, useController, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  DATE_PICKER_CONTROL_FORMAT,
-  DATE_PICKER_FORMAT,
-  extractErrorMessagesFromResponse,
-  formatForDatePicker,
-  INVENTORY_ADMINISTRATOR_ROLE_UUID,
-  INVENTORY_CLERK_ROLE_UUID,
-  INVENTORY_DISPENSING_ROLE_UUID,
-  INVENTORY_MANAGER_ROLE_UUID,
-  INVENTORY_REPORTING_ROLE_UUID,
-  today,
-} from '../../constants';
-import { ResourceRepresentation } from '../../core/api/api';
-import { type Role } from '../../core/api/types/identity/Role';
-import { type User } from '../../core/api/types/identity/User';
 import { type UserRoleScope } from '../../core/api/types/identity/UserRoleScope';
-import { type UserRoleScopeLocation } from '../../core/api/types/identity/UserRoleScopeLocation';
-import { type UserRoleScopeOperationType } from '../../core/api/types/identity/UserRoleScopeOperationType';
-import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { translateStockLocation, translateStockOperationType } from '../../core/utils/translationUtils';
 import {
-  useRoles,
-  useStockOperationTypes,
-  useStockTagLocations,
-  useUser,
-  useUsers,
-} from '../../stock-lookups/stock-lookups.resource';
+  CheckboxField,
+  CheckboxListField,
+  ChoiceField,
+  DateField,
+  FieldGrid,
+  type FieldOption,
+  SelectField,
+  WholeRow,
+  withCurrent,
+} from '../../core/components/form-fields/form-fields.component';
+import {
+  FormLoader,
+  type FormNotice,
+  FormSection,
+  SaveButtons,
+  StockForm,
+  type StockFormProps,
+  usePromptBeforeClosing,
+} from '../../core/components/stock-form/stock-form.component';
+import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
+import { type PersonOption, UserPicker } from '../../core/components/user-picker/user-picker.component';
+import { parseDay, toServerDay } from '../../core/utils/calendar-day';
+import { translateStockLocation, translateStockOperationType } from '../../core/utils/translationUtils';
+import { useStockOperationTypes, useStockTagLocations } from '../../stock-lookups/stock-lookups.resource';
 import { handleMutate } from '../../utils';
-import { createOrUpdateUserRoleScope } from '../stock-user-role-scopes.resource';
-import styles from './add-stock-user-role-scope.scss';
+import { getUserName, saveUserRoleScope, useStockRoles } from '../stock-user-role-scopes.resource';
 
-const MinDate: Date = today();
+interface ScopeFormValues {
+  activeFrom: Date | null;
+  activeTo: Date | null;
+  enabled: boolean;
+  /** For each place, whether it also counts for the places inside it. */
+  includesInside: Record<string, boolean>;
+  operationTypeUuids: Array<string>;
+  person: PersonOption | null;
+  placeUuids: Array<string>;
+  role: string;
+  validity: 'dates' | 'permanent';
+}
 
-type AddStockUserRoleScopeProps = DefaultWorkspaceProps & {
+type ScopeFormProps = StockFormProps & {
+  /** The scope to change. Without it, the form registers a new one. */
   model?: UserRoleScope;
-  editMode?: boolean;
 };
 
-const asBoolean = (value: unknown, fallback: boolean): boolean => {
-  return value === true || value === false ? value : fallback;
-};
-
-const getRoleValue = (role: Role): string => {
-  const roleWithFallbacks = role as Role & { name?: string };
-  return (
-    roleWithFallbacks?.role ?? roleWithFallbacks?.display ?? roleWithFallbacks?.name ?? roleWithFallbacks?.uuid ?? ''
-  );
-};
-
-const getRoleLabel = (role: Role): string => {
-  const roleWithFallbacks = role as Role & { name?: string };
-  return (
-    roleWithFallbacks?.display ?? roleWithFallbacks?.role ?? roleWithFallbacks?.name ?? roleWithFallbacks?.uuid ?? ''
-  );
-};
-
-const AddStockUserRoleScope: React.FC<AddStockUserRoleScopeProps> = ({ model, editMode, closeWorkspace }) => {
+function PersonField({ control, onPersonChange }: { control: Control<ScopeFormValues>; onPersonChange: () => void }) {
   const { t } = useTranslation();
-  const currentUser = useSession();
-  const [formModel, setFormModel] = useState<UserRoleScope>({
-    ...model,
-    enabled: model?.enabled ?? true,
-    permanent: model?.permanent ?? true,
-    locations: model?.locations ?? [],
-    operationTypes: model?.operationTypes ?? [],
+  const { user } = useSession();
+  const { field, fieldState } = useController({
+    control,
+    name: 'person',
+    rules: {
+      validate: (person: PersonOption | null) => {
+        if (!person) {
+          return t('required', 'Required');
+        }
+        return person.uuid !== user?.uuid || t('ownScope', 'Only somebody else can change your own scope.');
+      },
+    },
   });
-  const isTablet = useLayoutType() === 'tablet';
 
-  const [roles, setRoles] = useState<Role[]>([]);
+  return (
+    <UserPicker
+      invalidText={fieldState.error?.message}
+      label={t('user', 'User')}
+      onChange={(person) => {
+        if (person?.uuid !== field.value?.uuid) {
+          onPersonChange();
+        }
+        field.onChange(person);
+      }}
+      ref={field.ref}
+      value={field.value}
+    />
+  );
+}
 
-  const loggedInUserUuid = currentUser?.user?.uuid;
-  const [selectedUserUuid, setSelectedUserUuid] = useState<string | null>(null);
-  const { data: user } = useUser(selectedUserUuid);
+type ScopeEditorProps = Omit<ScopeFormProps, 'formKey'> & {
+  operationTypes: Array<FieldOption>;
+  places: Array<FieldOption>;
+};
 
-  // operation types
+const ScopeEditor: React.FC<ScopeEditorProps> = ({
+  closeWorkspace,
+  closeWorkspaceWithSavedChanges,
+  model,
+  operationTypes,
+  places,
+  promptBeforeClosing,
+}) => {
+  const { t } = useTranslation();
+  const nameId = useId();
+  const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
+  const [notice, setNotice] = useState<FormNotice | null>(null);
   const {
-    types: { results: stockOperations },
-    isLoading,
-  } = useStockOperationTypes();
-
-  // get users
-  const { items: users, isLoading: loadingUsers } = useUsers({
-    v: ResourceRepresentation.Default,
+    control,
+    formState: { isDirty, isSubmitting },
+    handleSubmit,
+    setValue,
+  } = useForm<ScopeFormValues>({
+    defaultValues: {
+      activeFrom: parseDay(model?.activeFrom) ?? dayjs().startOf('day').toDate(),
+      activeTo: parseDay(model?.activeTo),
+      enabled: model?.enabled ?? true,
+      includesInside: Object.fromEntries(
+        places.map(({ value }) => [
+          value,
+          Boolean(model?.locations?.find(({ locationUuid }) => locationUuid === value)?.enableDescendants),
+        ]),
+      ),
+      operationTypeUuids: operationTypes
+        .map(({ value }) => value)
+        .filter((uuid) => model?.operationTypes?.some(({ operationTypeUuid }) => operationTypeUuid === uuid)),
+      person: model?.userUuid ? { name: getUserName(model), uuid: model.userUuid } : null,
+      placeUuids: places
+        .map(({ value }) => value)
+        .filter((uuid) =>
+          model ? model.locations?.some(({ locationUuid }) => locationUuid === uuid) : places.length === 1,
+        ),
+      role: model?.role ?? '',
+      validity: model && !model.permanent ? 'dates' : 'permanent',
+    },
   });
+  const person = useWatch({ control, name: 'person' });
+  const validity = useWatch({ control, name: 'validity' });
+  const { error: rolesFailed, isLoading: isLoadingRoles, roles } = useStockRoles(person?.uuid);
+  const required = t('required', 'Required');
 
-  // get roles
-  const { isLoading: loadingRoles } = useRoles({
-    v: ResourceRepresentation.Default,
-  });
-
-  /* Only load locations tagged to perform stock related activities.
-     Unless a location is tag as main store, main pharmacy or dispensing, it will not be listed here.
-   */
-  const { stockLocations, isLoading: isLoadingStockLocations } = useStockTagLocations();
-  const onEnabledChanged = (): void => {
-    const isEnabled = !formModel?.enabled;
-    setFormModel({ ...formModel, enabled: isEnabled });
-  };
-
-  const onPermanentChanged = (): void => {
-    const isPermanent = !formModel?.permanent;
-    setFormModel({
-      ...formModel,
-      permanent: isPermanent,
-      activeFrom: undefined,
-      activeTo: undefined,
-    });
-  };
-
-  const [filteredItems, setFilteredItems] = useState<User[]>([]);
-
-  const usersResults = users?.results ?? [];
-  const userSelectionItems = usersResults.filter((item) => item.uuid !== loggedInUserUuid);
-
-  const filterItems = (query: string) => {
-    if (query && query.trim() !== '') {
-      const filtered = userSelectionItems.filter((item: any) => {
-        const displayName = item?.person?.display ?? item?.display ?? '';
-        return displayName?.toLowerCase().includes(query?.toLowerCase());
-      });
-      setFilteredItems(filtered);
-      return;
-    }
-
-    setFilteredItems([]);
-  };
+  usePromptBeforeClosing(isDirty, promptBeforeClosing);
 
   useEffect(() => {
-    if (model?.userUuid) {
-      setSelectedUserUuid(model.userUuid);
+    if (!model && roles.length === 1) {
+      setValue('role', roles[0], { shouldValidate: true });
     }
-  }, [model]);
+  }, [model, roles, setValue]);
 
-  const handleSearchQueryChange = (query: string) => {
-    filterItems(query);
-  };
-
-  const onStockOperationTypeChanged = (event: React.ChangeEvent<HTMLInputElement>): void => {
-    const operationType = formModel?.operationTypes?.find((x) => x.operationTypeUuid === event?.target?.value);
-    if (operationType) {
-      const newOperationTypes = [
-        ...formModel.operationTypes.filter((x) => x.operationTypeUuid !== operationType?.operationTypeUuid),
-      ];
-      setFormModel({ ...formModel, operationTypes: newOperationTypes });
-    } else {
-      const stockOperationType = stockOperations?.find((x) => x.uuid === event?.target?.value);
-      const operationType: UserRoleScopeOperationType = {
-        operationTypeName: stockOperationType?.name,
-        operationTypeUuid: stockOperationType?.uuid,
-      } as unknown as UserRoleScopeOperationType;
-      setFormModel({
-        ...formModel,
-        operationTypes: [...(formModel?.operationTypes ?? []), operationType],
-      });
+  const getRoleHelp = () => {
+    if (!person || isLoadingRoles) {
+      return undefined;
     }
-  };
-
-  const onLocationCheckBoxChanged = (event: ChangeEvent<HTMLInputElement>): void => {
-    const selectedLocation = formModel?.locations?.find((x) => x.locationUuid === event?.target?.value);
-    if (selectedLocation) {
-      const newLocations = [
-        ...(formModel?.locations?.filter((x) => x.locationUuid !== selectedLocation?.locationUuid) ?? []),
-      ];
-      setFormModel({ ...formModel, locations: newLocations });
-    } else {
-      const loc = stockLocations?.find((x) => x.id === event?.target?.value);
-      const newLocation: UserRoleScopeLocation = {
-        locationName: loc?.name,
-        locationUuid: loc?.id,
-        enableDescendants: false,
-      } as unknown as UserRoleScopeLocation;
-      const newLocations = [...(formModel?.locations ?? []), newLocation];
-      setFormModel({ ...formModel, locations: newLocations });
+    if (rolesFailed) {
+      return t('optionsNotLoaded', 'The options could not be loaded.');
     }
+    if (!roles.length) {
+      return t('noStockRole', 'This person has no inventory role yet. Ask for one to be given to them first.');
+    }
+    return model?.role && !roles.includes(model.role)
+      ? t('roleNotHeld', 'This person no longer has the role {{role}}, so the scope has no effect.', {
+          interpolation: { escapeValue: false },
+          role: model.role,
+        })
+      : undefined;
   };
 
-  const findCheckedLocation = (location: fhir.Location): UserRoleScopeLocation | null => {
-    const result = formModel?.locations?.filter((x) => x.locationUuid === location.id);
-    return result && result.length > 0 ? result[0] : null;
+  const getRolePrompt = () => {
+    if (!person) {
+      return t('choosePersonFirst', 'Choose the person first');
+    }
+    return isLoadingRoles ? t('loading', 'Loading') : undefined;
   };
 
-  const onActiveDatesChange = (dates: Date[]): void => {
-    setFormModel({ ...formModel, activeFrom: dates[0], activeTo: dates[1] });
-  };
+  const save = async (values: ScopeFormValues) => {
+    const isPermanent = values.validity === 'permanent';
 
-  const onUserChanged = (data: { selectedItem: User }) => {
-    const stockRolesUUIDs = [
-      INVENTORY_CLERK_ROLE_UUID,
-      INVENTORY_MANAGER_ROLE_UUID,
-      INVENTORY_DISPENSING_ROLE_UUID,
-      INVENTORY_REPORTING_ROLE_UUID,
-      INVENTORY_ADMINISTRATOR_ROLE_UUID,
-    ];
-
-    const filteredStockRoles = data.selectedItem?.roles.filter((role) => stockRolesUUIDs.includes(role.uuid));
-    setFormModel({ ...formModel, userUuid: data.selectedItem?.uuid });
-    setRoles(filteredStockRoles ?? []);
-    setSelectedUserUuid(data?.selectedItem?.uuid);
-  };
-
-  const onRoleChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const rootLocations = stockLocations?.filter((x) => !x.id)?.map((x) => x.id);
-    const filteredLocations =
-      formModel?.locations?.filter(
-        (x) => !rootLocations || rootLocations.length === 0 || !rootLocations.some((p) => p === x.locationUuid),
-      ) ?? [];
-
-    setFormModel({
-      ...formModel,
-      role: e.target.value,
-      locations: filteredLocations,
-    });
-  };
-
-  const isOperationChecked = (operationType: StockOperationType) => {
-    return formModel?.operationTypes?.filter((x) => x.operationTypeUuid === operationType.uuid)?.length > 0;
-  };
-
-  const addStockUserRole = async (e) => {
-    e.preventDefault();
-
-    if (!formModel?.userUuid) {
-      showSnackbar({
-        title: t('errorSavingUserRoleScope', 'Error Saving user role scope'),
-        kind: 'error',
-        isLowContrast: true,
-        subtitle: t('userRequired', 'User is required'),
+    setNotice(null);
+    try {
+      await saveUserRoleScope(
+        {
+          activeFrom: isPermanent || !values.activeFrom ? null : toServerDay(values.activeFrom),
+          activeTo: isPermanent || !values.activeTo ? null : toServerDay(values.activeTo),
+          enabled: values.enabled,
+          locations: values.placeUuids.map((locationUuid) => ({
+            enableDescendants: Boolean(values.includesInside[locationUuid]),
+            locationUuid,
+          })),
+          operationTypes: values.operationTypeUuids.map((operationTypeUuid) => ({ operationTypeUuid })),
+          permanent: isPermanent,
+          role: values.role,
+          ...(model ? {} : { userUuid: values.person?.uuid }),
+        },
+        model?.uuid,
+      );
+    } catch (refusal) {
+      setNotice({
+        reason: getUserFacingErrorMessage(refusal, t('tryAgain', 'Try again in a moment.')),
+        title: t('scopeNotSaved', 'The scope could not be saved'),
       });
       return;
     }
-
-    if (!formModel?.role) {
-      showSnackbar({
-        title: t('errorSavingUserRoleScope', 'Error Saving user role scope'),
-        kind: 'error',
-        isLowContrast: true,
-        subtitle: t('roleRequired', 'Role is required'),
-      });
-      return;
-    }
-
-    if (formModel?.userUuid === loggedInUserUuid) {
-      showSnackbar({
-        title: t('errorSavingUserRoleScope', 'Error Saving user role scope'),
-        kind: 'error',
-        isLowContrast: true,
-        subtitle: t(
-          'userRoleScopeSelfUpdate',
-          'User role scopes cannot be assigned to the logged in user from this screen.',
-        ),
-      });
-      return;
-    }
-
-    const payload: UserRoleScope = {
-      ...formModel,
-      enabled: asBoolean(formModel?.enabled, true),
-      permanent: asBoolean(formModel?.permanent, true),
-      locations: formModel?.locations ?? [],
-      operationTypes: formModel?.operationTypes ?? [],
-    };
-
-    createOrUpdateUserRoleScope(payload).then(
-      () => {
-        handleMutate(`${restBaseUrl}/stockmanagement/userrolescope`);
-        showSnackbar({
-          isLowContrast: true,
-          title: t('addUserRole', 'Add User role'),
-          kind: 'success',
-          subtitle: t('successfullySaved', 'You have successfully saved user role scope'),
-        });
-        closeWorkspace();
-      },
-      (err) => {
-        const errorMessages = extractErrorMessagesFromResponse(err);
-        const hasSelfUpdateError = errorMessages.some((message) =>
-          message.includes('userrolescopes.userUuid.selfupdate'),
-        );
-        const formattedError = errorMessages.map((message) => {
-          if (message.includes('userrolescopes.userUuid.selfupdate')) {
-            return t(
-              'userRoleScopeSelfUpdate',
-              'User role scopes cannot be assigned to the logged in user from this screen.',
-            );
-          }
-          return message;
-        });
-        showSnackbar({
-          title: t('errorSavingUserRoleScope', 'Error Saving user role scope'),
-          kind: 'error',
-          isLowContrast: true,
-          subtitle: hasSelfUpdateError
-            ? t(
-                'userRoleScopeSelfUpdate',
-                'User role scopes cannot be assigned to the logged in user from this screen.',
-              )
-            : formattedError.join(', '),
-        });
-      },
-    );
+    closeWorkspaceWithSavedChanges();
+    showSnackbar({ kind: 'success', subtitle: values.person?.name, title: t('scopeSaved', 'Scope saved') });
+    handleMutate(`${restBaseUrl}/stockmanagement/userrolescope`);
   };
-
-  if (isLoading || loadingRoles || loadingUsers || isLoadingStockLocations) {
-    return (
-      <InlineLoading
-        status="active"
-        iconDescription={t('loading', 'Loading')}
-        description={t('loadingData', 'Loading data...')}
-      />
-    );
-  }
-
-  const roleOptions = user?.roles ?? roles;
-  const hasSelectedRoleOption = roleOptions?.some((role) => getRoleValue(role) === formModel?.role);
 
   return (
-    <Form className={styles.container} onSubmit={addStockUserRole}>
-      <Stack className={styles.form} gap={5}>
-        <div>
-          {users?.results?.length > 0 && (
-            <FormGroup legendText={t('user', 'User')}>
-              <ComboBox
-                id="userName"
-                initialSelectedItem={usersResults.find((user) => user.uuid === model?.userUuid) ?? null}
-                items={filteredItems.length ? filteredItems : userSelectionItems}
-                itemToString={(item) => {
-                  if (!item || typeof item !== 'object') return '';
-                  const itemWithPerson = item as { person?: { display?: string }; display?: string };
-                  return `${itemWithPerson?.person?.display ?? itemWithPerson?.display ?? ''}`;
-                }}
-                titleText={t('user', 'User')}
-                onChange={onUserChanged}
-                onInputChange={handleSearchQueryChange}
-                placeholder={t('filterUsers', 'Filter users')}
-                shouldFilterItem={() => true}
-                size="md"
-              />
-            </FormGroup>
-          )}
-        </div>
-        <Select
-          id="select-role"
-          labelText={t('role', 'Role')}
-          name="role"
-          onChange={onRoleChange}
-          value={formModel.role}
-        >
-          <SelectItem value={''} text={t('chooseARole', 'Choose a role')} />
-          {editMode ? (
-            <SelectItem key={formModel?.role} value={formModel?.role} text={formModel?.role} />
+    <StockForm
+      buttons={<SaveButtons isSaving={isSubmitting} onCancel={() => closeWorkspace()} />}
+      notice={notice}
+      onSubmit={handleSubmit(save)}
+    >
+      <FormSection title={t('personAndRole', 'Person and role')}>
+        <FieldGrid>
+          {model ? (
+            <TextInput id={nameId} labelText={t('user', 'User')} readOnly size={size} value={person?.name ?? ''} />
           ) : (
+            <PersonField control={control} onPersonChange={() => setValue('role', '')} />
+          )}
+          <SelectField
+            control={control}
+            emptyText={getRolePrompt()}
+            helperText={getRoleHelp()}
+            label={t('role', 'Role')}
+            name="role"
+            options={withCurrent(
+              roles.map((role) => ({ label: role, value: role })),
+              model?.role ?? '',
+              model?.role,
+            )}
+            rules={{ required: getRoleHelp() ?? required }}
+          />
+        </FieldGrid>
+      </FormSection>
+      <FormSection title={t('scopeReach', 'What they can do and where')}>
+        <CheckboxListField
+          allText={t('allOperations', 'All the operations')}
+          control={control}
+          label={t('operations', 'Operations')}
+          name="operationTypeUuids"
+          options={operationTypes}
+          rules={{
+            validate: (chosen: Array<string>) =>
+              chosen.length > 0 || t('chooseAnOperation', 'Choose at least one operation'),
+          }}
+        />
+        {places.length ? (
+          <CheckboxListField
+            control={control}
+            label={t('stockPlaces', 'Places')}
+            name="placeUuids"
+            options={places}
+            renderDetails={({ label: place, value }) => (
+              <CheckboxField
+                control={control}
+                label={t('placesInsideToo', 'Also the places inside {{place}}', {
+                  interpolation: { escapeValue: false },
+                  place,
+                })}
+                name={`includesInside.${value}`}
+              />
+            )}
+            rules={{
+              validate: (chosen: Array<string>) => chosen.length > 0 || t('chooseAPlace', 'Choose at least one place'),
+            }}
+          />
+        ) : (
+          <StockNotice
+            subtitle={t(
+              'noStockPlacesHelp',
+              'Tag a location as Main Store, Main Pharmacy or Dispensary to keep stock in it.',
+            )}
+            title={t('noStockPlaces', 'There are no places to keep stock')}
+          />
+        )}
+      </FormSection>
+      <FormSection title={t('validity', 'Validity')}>
+        <FieldGrid>
+          <WholeRow>
+            <ChoiceField
+              control={control}
+              label={t('scopeLength', 'How long it lasts')}
+              name="validity"
+              options={[
+                { label: t('permanent', 'Permanent'), value: 'permanent' },
+                { label: t('betweenDates', 'Between two dates'), value: 'dates' },
+              ]}
+            />
+          </WholeRow>
+          {validity === 'dates' ? (
             <>
-              {formModel?.role && !hasSelectedRoleOption && (
-                <SelectItem key={formModel.role} value={formModel.role} text={formModel.role} />
-              )}
-              {roleOptions?.map((role) => {
-                const roleValue = getRoleValue(role);
-                if (!roleValue) {
-                  return null;
-                }
-                return <SelectItem key={role.uuid ?? roleValue} value={roleValue} text={getRoleLabel(role)} />;
-              })}
+              <DateField
+                control={control}
+                label={t('activeFrom', 'From')}
+                name="activeFrom"
+                rules={{ deps: ['activeTo'], required }}
+              />
+              <DateField
+                control={control}
+                label={t('activeTo', 'Until')}
+                name="activeTo"
+                rules={{
+                  validate: (last: Date | null, { activeFrom }: ScopeFormValues) => {
+                    if (!last) {
+                      return required;
+                    }
+                    if (activeFrom && dayjs(last).isBefore(activeFrom, 'day')) {
+                      return t('endsBeforeStart', 'It cannot end before it starts');
+                    }
+                    return (
+                      !dayjs(last).isBefore(dayjs(), 'day') || t('dateBeforeToday', 'This date has already passed')
+                    );
+                  },
+                }}
+              />
             </>
-          )}
-        </Select>
-        <CheckboxGroup className={styles.checkboxGrid} legendText="">
-          <Checkbox
-            checked={formModel?.enabled}
-            id="chk-userEnabled"
-            labelText={t('enabled', 'Enabled')}
-            onChange={onEnabledChanged}
-            value={model?.enabled ? 'true' : 'false'}
-          />
-          <Checkbox
-            checked={formModel?.permanent}
-            id="chk-userPermanent"
-            labelText={t('permanent', 'Permanent')}
-            name="isPermanent"
-            onChange={onPermanentChanged}
-            value={model?.permanent ? 'true' : 'false'}
-          />
-
-          {!formModel?.permanent && (
-            <DatePicker
-              dateFormat={DATE_PICKER_CONTROL_FORMAT}
-              datePickerType="range"
-              light
-              locale="en"
-              minDate={formatForDatePicker(MinDate)}
-              onChange={onActiveDatesChange}
-            >
-              <DatePickerInput
-                id="date-picker-input-id-start"
-                labelText={t('activeFrom', 'Active From')}
-                placeholder={DATE_PICKER_FORMAT}
+          ) : null}
+          {model ? (
+            <WholeRow>
+              <CheckboxField
+                control={control}
+                helperText={t('enabledHelp', 'While it is not enabled, the person cannot use it.')}
+                label={t('enabled', 'Enabled')}
+                name="enabled"
               />
-              <DatePickerInput
-                id="date-picker-input-id-finish"
-                labelText={t('activeTo', 'Active To')}
-                placeholder={DATE_PICKER_FORMAT}
-              />
-            </DatePicker>
-          )}
-        </CheckboxGroup>
-        <FormGroup legendText={t('stockOperations', 'Stock operations')}>
-          <span className={styles.subTitle}>
-            {t('roleDescription', 'The role will be applicable to only selected stock operations.')}
-          </span>
-        </FormGroup>
-        <CheckboxGroup className={styles.checkboxGrid} legendText="">
-          {stockOperations?.length > 0 &&
-            stockOperations.map((type) => {
-              return (
-                <div className={styles.flexRow} key={type.uuid}>
-                  <Checkbox
-                    checked={isOperationChecked(type)}
-                    className={styles.checkbox}
-                    id={type.uuid}
-                    labelText={translateStockOperationType(t, type.name)}
-                    onChange={(event) => onStockOperationTypeChanged(event)}
-                    value={type.uuid}
-                  />
-                </div>
-              );
-            })}
-        </CheckboxGroup>
-        <FormGroup legendText={t('locations', 'Locations')}>
-          <span className={styles.subTitle}>
-            {t('toggleMessage', 'Use the toggle to apply this scope to the locations under the selected location.')}
-          </span>
-        </FormGroup>
-        <CheckboxGroup className={styles.checkboxGrid} legendText="">
-          {stockLocations?.length > 0 &&
-            stockLocations.map((type) => {
-              const checkedLocation = findCheckedLocation(type);
-
-              const getToggledValue = (locationUuid) => {
-                const location = checkedLocation?.locationUuid === locationUuid ? checkedLocation : null;
-                return location?.enableDescendants === true;
-              };
-
-              return (
-                <div className={styles.flexRow} key={type.id}>
-                  <Checkbox
-                    checked={checkedLocation != null}
-                    className={styles.checkbox}
-                    id={`chk-loc-child-${type.id}`}
-                    key={`chk-loc-child-key-${type.id}`}
-                    labelText={translateStockLocation(t, type.name)}
-                    name="location"
-                    onChange={(event) => onLocationCheckBoxChanged(event)}
-                    value={type.id}
-                  />
-                  {checkedLocation && (
-                    <Toggle
-                      className={styles.toggle}
-                      hideLabel
-                      id={`tg-loc-child-${type.id}`}
-                      key={`tg-loc-child-key-${type.id}`}
-                      toggled={getToggledValue(type.id)}
-                      size="sm"
-                    />
-                  )}
-                </div>
-              );
-            })}
-        </CheckboxGroup>
-      </Stack>
-      <ButtonSet
-        className={classNames(styles.buttonSet, {
-          [styles.tablet]: isTablet,
-          [styles.desktop]: !isTablet,
-        })}
-      >
-        <Button kind="secondary" onClick={() => closeWorkspace()} className={styles.button}>
-          {getCoreTranslation('cancel')}
-        </Button>
-        <Button type="submit" className={styles.button} renderIcon={Save}>
-          {getCoreTranslation('save')}
-        </Button>
-      </ButtonSet>
-    </Form>
+            </WholeRow>
+          ) : null}
+        </FieldGrid>
+      </FormSection>
+    </StockForm>
   );
 };
 
-export default AddStockUserRoleScope;
+/** Gives a person the places and operations of the stock that they can see and register, or changes them. */
+const UserRoleScopeForm: React.FC<ScopeFormProps> = ({ formKey, ...props }) => {
+  const { t } = useTranslation();
+  const { error: placesFailed, isLoading: isLoadingPlaces, stockLocations } = useStockTagLocations();
+  const { error: typesFailed, isLoading: isLoadingTypes, types } = useStockOperationTypes();
+  const places = (props.model?.locations ?? []).reduce(
+    (options, { locationName, locationUuid }) =>
+      withCurrent(options, translateStockLocation(t, locationName), locationUuid),
+    stockLocations.map(({ id, name }) => ({ label: translateStockLocation(t, name), value: id })),
+  );
+
+  return (
+    <FormLoader error={placesFailed ?? typesFailed} isLoading={isLoadingPlaces || isLoadingTypes}>
+      <ScopeEditor
+        key={formKey}
+        {...props}
+        operationTypes={(types.results ?? []).map(({ name, uuid }) => ({
+          label: translateStockOperationType(t, name),
+          value: uuid,
+        }))}
+        places={places}
+      />
+    </FormLoader>
+  );
+};
+
+export default UserRoleScopeForm;

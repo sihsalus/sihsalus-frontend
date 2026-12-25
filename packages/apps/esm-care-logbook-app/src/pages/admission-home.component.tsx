@@ -18,7 +18,6 @@ import {
   TableRow,
   Tag,
   TextInput,
-  Tile,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
 import {
@@ -128,6 +127,15 @@ function CareLogbookTableEmptyState({ title, helper }: CareLogbookTableEmptyStat
       </div>
       <p className={styles.emptyStateTitle}>{title}</p>
       <p className={styles.emptyStateHelper}>{helper}</p>
+    </div>
+  );
+}
+
+function SummaryMetric({ label, isLoading, value }: { label: string; isLoading: boolean; value: number | null }) {
+  return (
+    <div className={styles.metric}>
+      <dt>{label}</dt>
+      <dd>{isLoading ? <SkeletonText width="2rem" /> : (value ?? '—')}</dd>
     </div>
   );
 }
@@ -243,6 +251,7 @@ export default function AdmissionHome() {
   const invalidRange = period === 'range' && Boolean(from && to && from > to);
   const validRange = !missingRange && !invalidRange;
   const { admissions, error, isLoading } = useAdmissions(config.admissionReportPageSize ?? 50, range, validRange);
+  const hasReport = validRange && !error;
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [serviceFilter, setServiceFilter] = useState('all');
@@ -396,60 +405,37 @@ export default function AdmissionHome() {
     <AppErrorBoundary appName="esm-care-logbook-app">
       <RequirePrivilege privilege={careLogbookPrivilege}>
         <main className={styles.page}>
-          <h1 className={styles.visuallyHidden}>{t('admissionReportByUps', 'Libro de Atenciones')}</h1>
-          <PageHeader className={styles.header}>
+          <PageHeader>
             <PageHeaderContent
-              className={styles.headerContent}
               title={t('admissionReportByUps', 'Libro de Atenciones')}
               illustration={<RegistrationPictogram />}
             />
           </PageHeader>
 
           <div className={styles.content}>
-            <section
-              className={styles.summary}
-              aria-label={t('admissionReportMetrics', 'Métricas del libro de atenciones')}
-            >
-              <Tile className={styles.summaryTile}>
-                <header className={styles.summaryTileHeader}>
-                  {t('reportedAdmissions', 'Atenciones registradas')}
-                </header>
-                <div className={styles.summaryTileDetails}>
-                  <div className={styles.summaryTileLabel}>{t('admissionCountUnit', 'Atenciones')}</div>
-                  <div className={styles.summaryTileValue}>
-                    {isLoading ? <SkeletonText width="2rem" /> : error || !validRange ? '—' : reportSummary.total}
-                  </div>
-                </div>
-              </Tile>
-              <Tile className={styles.summaryTile}>
-                <header className={styles.summaryTileHeader}>{t('activeAdmissions', 'En curso')}</header>
-                <div className={styles.summaryTileDetails}>
-                  <div className={styles.summaryTileLabel}>{t('admissionCountUnit', 'Atenciones')}</div>
-                  <div className={styles.summaryTileValue}>
-                    {isLoading ? <SkeletonText width="2rem" /> : error || !validRange ? '—' : reportSummary.active}
-                  </div>
-                </div>
-              </Tile>
-              <Tile className={styles.summaryTile}>
-                <header className={styles.summaryTileHeader}>{t('finishedAdmissions', 'Finalizadas')}</header>
-                <div className={styles.summaryTileDetails}>
-                  <div className={styles.summaryTileLabel}>{t('admissionCountUnit', 'Atenciones')}</div>
-                  <div className={styles.summaryTileValue}>
-                    {isLoading ? <SkeletonText width="2rem" /> : error || !validRange ? '—' : reportSummary.finished}
-                  </div>
-                </div>
-              </Tile>
-              <Tile className={styles.summaryTile}>
-                <header className={styles.summaryTileHeader}>
-                  {t('reportedVisitTypes', 'Tipos de visita reportados')}
-                </header>
-                <div className={styles.summaryTileDetails}>
-                  <div className={styles.summaryTileLabel}>{t('visitTypes', 'Tipos de visita')}</div>
-                  <div className={styles.summaryTileValue}>
-                    {isLoading ? <SkeletonText width="2rem" /> : error || !validRange ? '—' : reportSummary.visitTypes}
-                  </div>
-                </div>
-              </Tile>
+            <section aria-label={t('admissionReportMetrics', 'Métricas del libro de atenciones')}>
+              <dl className={styles.summary}>
+                <SummaryMetric
+                  label={t('reportedAdmissions', 'Atenciones registradas')}
+                  isLoading={isLoading}
+                  value={hasReport ? reportSummary.total : null}
+                />
+                <SummaryMetric
+                  label={t('activeAdmissions', 'En curso')}
+                  isLoading={isLoading}
+                  value={hasReport ? reportSummary.active : null}
+                />
+                <SummaryMetric
+                  label={t('finishedAdmissions', 'Finalizadas')}
+                  isLoading={isLoading}
+                  value={hasReport ? reportSummary.finished : null}
+                />
+                <SummaryMetric
+                  label={t('reportedVisitTypes', 'Tipos de visita reportados')}
+                  isLoading={isLoading}
+                  value={hasReport ? reportSummary.visitTypes : null}
+                />
+              </dl>
             </section>
 
             <section
@@ -457,132 +443,136 @@ export default function AdmissionHome() {
               aria-label={t('admissionReportFilters', 'Filtros del libro de atenciones')}
               onChange={() => setPage(1)}
             >
-              <Select
-                id="admission-period"
-                labelText={t('period', 'Periodo')}
-                value={period}
-                onChange={(event) => setPeriod(event.target.value as ReportPeriod)}
-              >
-                <SelectItem value="today" text={t('today', 'Hoy')} />
-                <SelectItem value="range" text={t('dateRange', 'Rango de fechas')} />
-                <SelectItem value="all" text={t('allHistory', 'Todo el histórico')} />
-              </Select>
-              {period === 'range' && (
-                <>
-                  <TextInput
-                    id="admission-from"
-                    type="date"
-                    labelText={t('fromDate', 'Desde')}
-                    value={from}
-                    onChange={(event) => setFrom(event.target.value)}
-                    invalid={!from}
-                    invalidText={t('dateRequired', 'Seleccione una fecha')}
-                  />
-                  <TextInput
-                    id="admission-to"
-                    type="date"
-                    labelText={t('toDate', 'Hasta')}
-                    value={to}
-                    onChange={(event) => setTo(event.target.value)}
-                    invalid={!to || invalidRange}
-                    invalidText={
-                      invalidRange
-                        ? t('invalidDateRange', 'La fecha final debe ser igual o posterior a la inicial')
-                        : t('dateRequired', 'Seleccione una fecha')
-                    }
-                  />
-                </>
-              )}
-              <Select
-                id="admission-service"
-                labelText={t('visitType', 'Tipo de visita')}
-                value={serviceFilter}
-                disabled={isLoading || Boolean(error) || !validRange}
-                onChange={(event) => setServiceFilter(event.target.value)}
-              >
-                <SelectItem value="all" text={t('allVisitTypes', 'Todos los tipos de atención')} />
-                {availableServices.map((service) => (
-                  <SelectItem key={service} value={service} text={service} />
-                ))}
-              </Select>
-              <Select
-                id="admission-location"
-                labelText={t('location', 'UPSS')}
-                value={locationFilter}
-                disabled={isLoading || Boolean(error) || !validRange}
-                onChange={(event) => setLocationFilter(event.target.value)}
-              >
-                <SelectItem value="all" text={t('allLocations', 'Todas las UPSS')} />
-                {availableLocations.map((location) => (
-                  <SelectItem key={location} value={location} text={location} />
-                ))}
-              </Select>
-              <Select
-                id="admission-status-filter"
-                labelText={t('filterByStatus', 'Filtrar por estado')}
-                value={statusFilter}
-                disabled={isLoading || Boolean(error) || !validRange}
-                onChange={(event) => setStatusFilter(event.target.value)}
-              >
-                <SelectItem value="all" text={t('allStatuses', 'Todos los estados')} />
-                {availableStatuses.map((status) => (
-                  <SelectItem key={status} value={status} text={visitStatusLabels[status] ?? status} />
-                ))}
-              </Select>
-              <TextInput
-                id="admission-report-search"
-                className={styles.searchControl}
-                labelText={t('searchAdmissions', 'Buscar atención')}
-                placeholder={t('searchAdmissionsPlaceholder', 'Paciente, DNI, HCE, código temporal o responsable')}
-                helperText={t(
-                  'searchAdmissionsHint',
-                  'Busca dentro del periodo seleccionado; incluye seguro, tipo y UPSS.',
+              <div className={styles.filters}>
+                <Select
+                  id="admission-period"
+                  labelText={t('period', 'Periodo')}
+                  value={period}
+                  onChange={(event) => setPeriod(event.target.value as ReportPeriod)}
+                >
+                  <SelectItem value="today" text={t('today', 'Hoy')} />
+                  <SelectItem value="range" text={t('dateRange', 'Rango de fechas')} />
+                  <SelectItem value="all" text={t('allHistory', 'Todo el histórico')} />
+                </Select>
+                {period === 'range' && (
+                  <>
+                    <TextInput
+                      id="admission-from"
+                      type="date"
+                      labelText={t('fromDate', 'Desde')}
+                      value={from}
+                      onChange={(event) => setFrom(event.target.value)}
+                      invalid={!from}
+                      invalidText={t('dateRequired', 'Seleccione una fecha')}
+                    />
+                    <TextInput
+                      id="admission-to"
+                      type="date"
+                      labelText={t('toDate', 'Hasta')}
+                      value={to}
+                      onChange={(event) => setTo(event.target.value)}
+                      invalid={!to || invalidRange}
+                      invalidText={
+                        invalidRange
+                          ? t('invalidDateRange', 'La fecha final debe ser igual o posterior a la inicial')
+                          : t('dateRequired', 'Seleccione una fecha')
+                      }
+                    />
+                  </>
                 )}
-                value={searchTerm}
-                disabled={isLoading || Boolean(error) || !validRange}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-              <div className={styles.reportActions}>
-                <Button
-                  kind="ghost"
-                  disabled={!hasActiveFilters}
-                  onClick={() => {
-                    setPeriod('today');
-                    setFrom(initialFrom);
-                    setTo(today);
-                    setSearchTerm('');
-                    setServiceFilter('all');
-                    setLocationFilter('all');
-                    setStatusFilter('all');
-                    setPage(1);
-                  }}
+                <Select
+                  id="admission-service"
+                  labelText={t('visitType', 'Tipo de visita')}
+                  value={serviceFilter}
+                  disabled={isLoading || !hasReport}
+                  onChange={(event) => setServiceFilter(event.target.value)}
                 >
-                  {t('clearFilters', 'Limpiar filtros')}
-                </Button>
-                <Button
-                  kind="primary"
-                  renderIcon={Download}
-                  onClick={exportFilteredAdmissions}
-                  disabled={isLoading || Boolean(error) || !validRange || filteredAdmissions.length === 0}
+                  <SelectItem value="all" text={t('allVisitTypes', 'Todos')} />
+                  {availableServices.map((service) => (
+                    <SelectItem key={service} value={service} text={service} />
+                  ))}
+                </Select>
+                <Select
+                  id="admission-location"
+                  labelText={t('location', 'UPSS')}
+                  value={locationFilter}
+                  disabled={isLoading || !hasReport}
+                  onChange={(event) => setLocationFilter(event.target.value)}
                 >
-                  {t('exportCsv', 'Exportar CSV')}
-                </Button>
+                  <SelectItem value="all" text={t('allLocations', 'Todas')} />
+                  {availableLocations.map((location) => (
+                    <SelectItem key={location} value={location} text={location} />
+                  ))}
+                </Select>
+                <Select
+                  id="admission-status-filter"
+                  labelText={t('visitStatus', 'Estado de atención')}
+                  value={statusFilter}
+                  disabled={isLoading || !hasReport}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                >
+                  <SelectItem value="all" text={t('allStatuses', 'Todos')} />
+                  {availableStatuses.map((status) => (
+                    <SelectItem key={status} value={status} text={visitStatusLabels[status] ?? status} />
+                  ))}
+                </Select>
+              </div>
+              <div className={styles.searchRow}>
+                <TextInput
+                  id="admission-report-search"
+                  className={styles.searchControl}
+                  labelText={t('searchAdmissions', 'Buscar atención')}
+                  placeholder={t('searchAdmissionsPlaceholder', 'Paciente, DNI, HCE, código temporal o responsable')}
+                  helperText={t(
+                    'searchAdmissionsHint',
+                    'Busca dentro del periodo seleccionado; incluye seguro, tipo y UPSS.',
+                  )}
+                  value={searchTerm}
+                  disabled={isLoading || !hasReport}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                />
+                <div className={styles.reportActions}>
+                  <Button
+                    kind="ghost"
+                    size="md"
+                    disabled={!hasActiveFilters}
+                    onClick={() => {
+                      setPeriod('today');
+                      setFrom(initialFrom);
+                      setTo(today);
+                      setSearchTerm('');
+                      setServiceFilter('all');
+                      setLocationFilter('all');
+                      setStatusFilter('all');
+                      setPage(1);
+                    }}
+                  >
+                    {t('clearFilters', 'Limpiar filtros')}
+                  </Button>
+                  <Button
+                    kind="primary"
+                    size="md"
+                    renderIcon={Download}
+                    onClick={exportFilteredAdmissions}
+                    disabled={isLoading || !hasReport || filteredAdmissions.length === 0}
+                  >
+                    {t('exportCsv', 'Exportar CSV')}
+                  </Button>
+                </div>
               </div>
             </section>
 
-            {error ? (
-              <InlineNotification
-                kind="error"
-                lowContrast
-                title={t('admissionReportError', 'No se pudo cargar el libro de atenciones')}
-              />
-            ) : null}
-
             <Layer>
-              {!validRange ? (
+              {error ? (
+                <InlineNotification
+                  kind="error"
+                  lowContrast
+                  title={t('admissionReportError', 'No se pudo cargar el libro de atenciones')}
+                />
+              ) : !validRange ? (
                 <CareLogbookTableEmptyState
-                  title={t('selectValidDateRange', 'Selecciona un rango de fechas válido')}
-                  helper={t('selectValidDateRangeHint', 'Completa ambas fechas para consultar las atenciones.')}
+                  title={t('selectValidDateRange', 'Seleccione un rango de fechas válido')}
+                  helper={t('selectValidDateRangeHint', 'Complete ambas fechas para consultar las atenciones.')}
                 />
               ) : isLoading ? (
                 <div className={styles.tableSkeleton}>
@@ -594,13 +584,30 @@ export default function AdmissionHome() {
                     zebra
                   />
                 </div>
+              ) : filteredAdmissions.length === 0 ? (
+                <CareLogbookTableEmptyState
+                  title={
+                    hasFacetFilters
+                      ? t('noMatchingAdmissions', 'No hay atenciones que coincidan')
+                      : period === 'today'
+                        ? t('noAdmissionsFound', 'No hay atenciones hoy')
+                        : t('noAdmissionsInPeriod', 'No hay atenciones en el periodo seleccionado')
+                  }
+                  helper={
+                    hasFacetFilters
+                      ? t('checkFilters', 'Revise los filtros o la búsqueda')
+                      : period === 'today'
+                        ? t('noAdmissionsFoundHint', 'Las atenciones registradas aparecerán aquí')
+                        : t('tryAnotherPeriod', 'Pruebe con otro rango de fechas o periodo')
+                  }
+                />
               ) : (
                 <div className={styles.tableSurface}>
                   <TableContainer
                     className={styles.tableWrap}
                     description={t(
                       'admissionDetailsHint',
-                      'Despliega una atención para ver responsable y datos complementarios.',
+                      'Despliegue una atención para ver el responsable y los datos complementarios.',
                     )}
                   >
                     <Table
@@ -659,24 +666,6 @@ export default function AdmissionHome() {
                       setPageSize(pageSize);
                     }}
                   />
-                  {!error && filteredAdmissions.length === 0 ? (
-                    <CareLogbookTableEmptyState
-                      title={
-                        hasFacetFilters
-                          ? t('noMatchingAdmissions', 'No hay atenciones que coincidan')
-                          : period === 'today'
-                            ? t('noAdmissionsFound', 'No hay atenciones recientes para mostrar')
-                            : t('noAdmissionsInPeriod', 'No hay atenciones en el periodo seleccionado')
-                      }
-                      helper={
-                        hasFacetFilters
-                          ? t('checkFilters', 'Comprobar los filtros anteriores')
-                          : period === 'today'
-                            ? t('noAdmissionsFoundHint', 'Las atenciones registradas aparecerán aquí')
-                            : t('tryAnotherPeriod', 'Prueba con otro rango de fechas o periodo')
-                      }
-                    />
-                  ) : null}
                 </div>
               )}
             </Layer>

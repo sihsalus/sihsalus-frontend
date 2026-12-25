@@ -454,7 +454,7 @@ const Dashboard: React.FC = () => {
 
   return (
     <main>
-      <Header title={t('home', 'Home')} />
+      <Header title={t('formBuilder', 'Form Builder')} />
       <div className={styles.container}>
         {(() => {
           if (error) {

@@ -21,7 +21,7 @@ const FuaDashboard: React.FC = () => {
 
   return (
     <div className={styles.dashboard}>
-      <FuaHeader title={t('fuaManagement', 'Formato Único de Atención')} />
+      <FuaHeader title={t('fuaManagement', 'Formato Único de Atención (FUA)')} />
       <FuaSummaryTiles />
       <FuaOrdersTabs />
     </div>

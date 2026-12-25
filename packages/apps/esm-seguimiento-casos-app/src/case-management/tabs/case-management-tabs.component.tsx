@@ -1,51 +1,64 @@
-import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
-import React, { useState } from 'react';
+import { DataTableSkeleton, Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
+import { ErrorState, useSession } from '@openmrs/esm-framework';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CaseManagementListActive from '../table/case-management-list-active-component';
-import CaseManagementListInActive from '../table/case-management-list-inactive-component';
+import CaseList from '../table/case-management-list.component';
+import { usePatientCases } from '../workspace/case-management.resource';
 
 import styles from './case-management-tabs.scss';
 
-interface CaseManagementTabsProps {
-  setActiveTabIndex: (index: number) => void;
-}
-
-const CaseManagementTabs: React.FC<CaseManagementTabsProps> = ({ setActiveTabIndex }) => {
+const CaseManagementTabs: React.FC = () => {
   const { t } = useTranslation();
-  const [activeTabIndex, setLocalActiveTabIndex] = useState<number>(0);
-  const [activeCasesCount, setActiveCasesCount] = useState<number>(0);
-  const [inactiveCasesCount, setInactiveCasesCount] = useState<number>(0);
+  const { user } = useSession();
+  const { cases, error } = usePatientCases(user?.person?.uuid);
 
-  const handleTabChange = ({ selectedIndex }: { selectedIndex: number }) => {
-    setLocalActiveTabIndex(selectedIndex);
-    setActiveTabIndex(selectedIndex);
-  };
+  if (!cases) {
+    return (
+      <div className={styles.container}>
+        {error ? (
+          <ErrorState error={error} headerTitle={t('caseManagemet', 'Case monitoring and follow-up')} />
+        ) : (
+          <DataTableSkeleton columnCount={3} role="progressbar" showHeader={false} showToolbar={false} />
+        )}
+      </div>
+    );
+  }
+
+  const openCases = cases.filter(({ endDate }) => !endDate);
+  const closedCases = cases.filter(({ endDate }) => Boolean(endDate));
+  const openLabel = t('activeCases', 'Active follow-ups');
+  const closedLabel = t('discontinuationCases', 'Closed follow-ups');
 
   return (
-    <div data-id="case-management-list">
-      <div className={styles.tabs}>
-        <Tabs selectedIndex={activeTabIndex} onChange={handleTabChange}>
-          <div style={{ display: 'flex' }}>
-            <TabList style={{ paddingLeft: '1rem' }} aria-label="case-management-tabs" contained>
-              <Tab className={styles.tab}>
-                {t('activeCases', 'Active cases')} ({activeCasesCount})
-              </Tab>
-              <Tab className={styles.tab}>
-                {t('discontinuationCases', 'Discontinuation cases')} ({inactiveCasesCount})
-              </Tab>
-            </TabList>
-          </div>
-          <TabPanels>
-            <TabPanel className={styles.tabPanel}>
-              <CaseManagementListActive setActiveCasesCount={setActiveCasesCount} activeTabIndex={activeTabIndex} />
-            </TabPanel>
-            <TabPanel className={styles.tabPanel}>
-              <CaseManagementListInActive setInactiveCasesCount={setInactiveCasesCount} />
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
-      </div>
+    <div className={styles.container}>
+      <Tabs>
+        <TabList aria-label={t('caseManagemet', 'Case monitoring and follow-up')} contained>
+          <Tab>
+            {openLabel} ({openCases.length})
+          </Tab>
+          <Tab>
+            {closedLabel} ({closedCases.length})
+          </Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel className={styles.tabPanel}>
+            <CaseList
+              cases={openCases}
+              emptyText={t('noActiveCasesToDisplay', 'There are no active follow-ups to display.')}
+              label={openLabel}
+            />
+          </TabPanel>
+          <TabPanel className={styles.tabPanel}>
+            <CaseList
+              cases={closedCases}
+              emptyText={t('noInActiveCasesToDisplay', 'There are no closed follow-ups to display.')}
+              isClosed
+              label={closedLabel}
+            />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </div>
   );
 };

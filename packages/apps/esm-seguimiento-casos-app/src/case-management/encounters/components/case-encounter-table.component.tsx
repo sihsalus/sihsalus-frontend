@@ -12,70 +12,50 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { formatDate, userHasAccess, useSession } from '@openmrs/esm-framework';
-import capitalize from 'lodash-es/capitalize';
+import { Edit, TrashCan } from '@carbon/react/icons';
+import { isDesktop, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Observation } from '../../../types';
 import { caseMonitoringEditPrivilege } from '../../../utils/constants';
+import styles from '../case-encounters.scss';
 import EncounterObservations from './encounter-observations/encounter-observations.component';
 
-interface CaseEncounterTableEncounter {
-  uuid: string;
-  encounterDatetime: string;
-  visit?: { visitType?: { display?: string } };
-  encounterProviders?: Array<{ provider: { display?: string; person?: { display?: string } } }>;
-  obs?: Array<Observation>;
-}
-
-interface CaseEncounterTableRow {
+export interface CaseEncounterRow {
   id: string;
-  [key: string]: string;
+  date: string;
+  title: string;
+  professional: string;
+  visitType: string;
 }
 
-type CaseEncounterTableProps = {
-  encounters: CaseEncounterTableEncounter[];
+interface CaseEncounterTableProps {
+  rows: Array<CaseEncounterRow>;
   onEdit: (encounterUuid: string) => void;
-  onDelete: (encounterUuid: string, encounterTypeName?: string) => void;
-  headers: { key: string; header: string }[];
-  rows?: CaseEncounterTableRow[];
-};
+  onDelete: (encounterUuid: string) => void;
+}
 
-const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ encounters, onEdit, onDelete, headers, rows }) => {
+const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ onDelete, onEdit, rows }) => {
   const { t } = useTranslation();
+  const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const session = useSession();
   const canEdit = userHasAccess(caseMonitoringEditPrivilege, session?.user);
 
-  function formatProviderName(display?: string) {
-    return display ? display.split('-')[0].trim() : '--';
-  }
-
-  const computedRows =
-    rows ||
-    encounters.map((encounter) => ({
-      id: encounter.uuid,
-      encounterDatetime: formatDate(new Date(encounter.encounterDatetime)),
-      visitType: encounter.visit?.visitType?.display ?? '--',
-      provider:
-        encounter.encounterProviders?.length > 0
-          ? formatProviderName(
-              capitalize(
-                encounter.encounterProviders[0].provider.display ??
-                  encounter.encounterProviders[0].provider.person?.display,
-              ),
-            )
-          : '--',
-    }));
+  const headers = [
+    { key: 'date', header: t('date', 'Date') },
+    { key: 'title', header: t('formName', 'Form') },
+    { key: 'professional', header: t('professional', 'Professional') },
+    { key: 'visitType', header: t('visitType', 'Visit type') },
+  ];
 
   return (
-    <DataTable size="sm" useZebraStyles rows={computedRows} headers={headers}>
-      {({ rows, headers, getHeaderProps, getRowProps, getExpandedRowProps, getTableProps, getTableContainerProps }) => (
-        <TableContainer {...getTableContainerProps()}>
+    <DataTable headers={headers} rows={rows} size={size}>
+      {({ rows, headers, getHeaderProps, getRowProps, getExpandedRowProps, getTableProps }) => (
+        <TableContainer>
           <Table {...getTableProps()} aria-label={t('caseEncounters', 'Case follow-up encounters')}>
             <TableHead>
               <TableRow>
-                <TableExpandHeader aria-label={t('expandRow', 'Expand row')} />
+                <TableExpandHeader aria-label={t('details', 'Details')} />
                 {headers.map((header) => (
                   <TableHeader key={header.key} {...getHeaderProps({ header })}>
                     {header.header}
@@ -84,28 +64,49 @@ const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ encounters, onE
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows.map((row, index) => (
-                <React.Fragment key={row.id}>
-                  <TableExpandRow {...getRowProps({ row })}>
-                    {row.cells.map((cell) => (
-                      <TableCell key={cell.id}>{cell.value}</TableCell>
-                    ))}
-                  </TableExpandRow>
-                  <TableExpandedRow colSpan={headers.length + 1} {...getExpandedRowProps({ row })}>
-                    <EncounterObservations observations={encounters[index].obs ?? []} />
-                    {canEdit ? (
-                      <>
-                        <Button onClick={() => onEdit(row.id)} kind="primary" size="sm">
-                          {t('edit', 'Edit')}
-                        </Button>
-                        <Button onClick={() => onDelete(row.id)} kind="danger" size="sm">
-                          {t('delete', 'Delete')}
-                        </Button>
-                      </>
-                    ) : null}
-                  </TableExpandedRow>
-                </React.Fragment>
-              ))}
+              {rows.map((row) => {
+                const [date, title] = row.cells.map(({ value }) => value);
+                return (
+                  <React.Fragment key={row.id}>
+                    <TableExpandRow
+                      {...getRowProps({ row })}
+                      aria-label={t('detailsOf', 'Details of {{title}}, {{date}}', {
+                        date,
+                        title,
+                        interpolation: { escapeValue: false },
+                      })}
+                    >
+                      {row.cells.map((cell) => (
+                        <TableCell className={cell.info.header === 'date' ? styles.noWrap : undefined} key={cell.id}>
+                          {cell.value}
+                        </TableCell>
+                      ))}
+                    </TableExpandRow>
+                    <TableExpandedRow colSpan={headers.length + 1} {...getExpandedRowProps({ row })}>
+                      {row.isExpanded ? (
+                        <div className={styles.details}>
+                          <EncounterObservations encounterUuid={row.id} />
+                          {canEdit ? (
+                            <div className={styles.actions}>
+                              <Button kind="tertiary" onClick={() => onEdit(row.id)} renderIcon={Edit} size={size}>
+                                {t('edit', 'Edit')}
+                              </Button>
+                              <Button
+                                kind="danger--ghost"
+                                onClick={() => onDelete(row.id)}
+                                renderIcon={TrashCan}
+                                size={size}
+                              >
+                                {t('delete', 'Delete')}
+                              </Button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </TableExpandedRow>
+                  </React.Fragment>
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>

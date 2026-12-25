@@ -1,0 +1,32 @@
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-block-size: 100%;
+}
+
+.tabs {
+  background-color: $ui-02;
+  border-block-end: 1px solid $ui-03;
+  inset-block-start: 0;
+  position: sticky;
+  z-index: 2;
+}
+
+// What each tab has already leaves its own space around.
+.form:global(.cds--tab-content),
+.list:global(.cds--tab-content) {
+  padding: 0;
+
+  &:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.list:global(.cds--tab-content) {
+  align-content: start;
+  background-color: $ui-01;
+}

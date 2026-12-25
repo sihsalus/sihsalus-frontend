@@ -1,81 +1,44 @@
-@use '@carbon/colors';
 @use '@carbon/layout';
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.container {
-  flex-grow: 1;
-}
-
-.tileContainer {
-  border: 1px solid $ui-03;
-  height: 7.875rem;
-  padding: layout.$spacing-05;
+.card {
   display: flex;
-  justify-content: space-between;
   flex-direction: column;
-}
-
-.tileHeader {
-  display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: layout.$spacing-03;
+  gap: layout.$spacing-03;
+  min-block-size: 7.875rem;
+  padding: layout.$spacing-05;
+  border: 1px solid $ui-03;
 }
 
-.headerLabel {
+.title {
   @include type.type-style('heading-compact-01');
   color: $text-02;
 }
 
-.totalsLabel {
-  @include type.type-style('label-01');
-  color: $text-02;
-}
-
-.totalsValue {
-  @include type.type-style('heading-04');
-  color: $ui-05;
-}
-
-.headerLabelContainer {
+.metrics {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: layout.$spacing-03 layout.$spacing-05;
 
-.link {
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  color: $interactive-01;
-}
-
-.metricsGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.countGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-self: flex-end;
-  column-gap: layout.$spacing-03;
-  row-gap: layout.$spacing-03;
-  margin: layout.$spacing-03;
-
-  & > span {
-    font-size: 0.625rem !important;
-    margin: 0;
-    color: colors.$gray-70;
+  dt {
+    @include type.type-style('label-01');
+    color: $text-02;
   }
 
-  & > p {
-    margin: 0;
+  dd {
+    @include type.type-style('heading-02');
+    color: $ui-05;
   }
-}
 
-.countGridThreeColumns {
-  grid-template-columns: repeat(3, 1fr);
+  // The total stays at the start and its breakdown at the end.
+  .total {
+    margin-inline-end: auto;
+
+    dd {
+      @include type.type-style('heading-04');
+    }
+  }
 }

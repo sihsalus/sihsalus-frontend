@@ -2,8 +2,8 @@ import {
   Button,
   DataTable,
   DataTableSkeleton,
-  Layer,
   Pagination,
+  Search,
   Select,
   SelectItem,
   Table,
@@ -13,9 +13,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableToolbar,
-  TableToolbarContent,
-  TableToolbarSearch,
   Tag,
   Tile,
   Tooltip,
@@ -195,11 +192,9 @@ const PatientCell: React.FC<{ visitUuid: string; patientInfo?: FuaRequestPatient
   }
 
   return (
-    <div>
-      <div>{patientInfo.display}</div>
-      {patientInfo.identifier ? (
-        <div style={{ fontSize: '0.75rem', color: 'var(--cds-text-secondary)' }}>{patientInfo.identifier}</div>
-      ) : null}
+    <div className={styles.patient}>
+      {patientInfo.display}
+      {patientInfo.identifier ? <small>{patientInfo.identifier}</small> : null}
     </div>
   );
 };
@@ -434,54 +429,48 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     <div className={styles.tableContainer}>
       <DataTable rows={rows} headers={headers} isSortable useZebraStyles size="sm">
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
-          <TableContainer className={styles.tableContainer}>
-            <TableToolbar>
-              <TableToolbarContent className={`${styles.toolbarContent} ${styles.requestToolbarContent}`}>
-                <Layer className={`${styles.toolbarItem} ${styles.requestSearchFilter}`}>
-                  <TableToolbarSearch
-                    expanded
-                    onChange={(e) => {
-                      setSearchString(typeof e === 'string' ? e : e.target.value);
-                    }}
-                    placeholder={t('searchNameOrDni', 'Buscar Nombre o DNI')}
-                    size="sm"
-                  />
-                </Layer>
-                <Layer className={`${styles.toolbarItem} ${styles.requestStatusFilter}`}>
-                  <span className={styles.filterLabel}>{t('status', 'Estado')}:</span>
-                  <Select
-                    id="fua-request-status-filter"
-                    hideLabel
-                    labelText={t('filterByStatus', 'Filtrar por estado')}
-                    size="md"
-                    value={selectedEstadoUuid}
-                    onChange={(event) => setSelectedEstadoUuid(event.target.value)}
-                  >
-                    <SelectItem value="all" text={t('allStatuses', 'Todos los estados')} />
-                    {estados.map((estado) => (
-                      <SelectItem key={estado.uuid} value={estado.uuid} text={estado.nombre} />
-                    ))}
-                  </Select>
-                </Layer>
-                <Layer className={`${styles.toolbarItem} ${styles.requestDateFilter}`}>
-                  <FuaDateRangePicker />
-                </Layer>
-                <div className={`${styles.toolbarActions} ${styles.requestToolbarActions}`}>
-                  <Button
-                    kind="ghost"
-                    size="sm"
-                    renderIcon={Download}
-                    onClick={handleExport}
-                    disabled={filteredData.length === 0}
-                  >
-                    {t('exportExcel', 'Exportar a Excel')}
-                  </Button>
-                  <Button kind="ghost" size="sm" renderIcon={Renew} onClick={handleRefresh} disabled={isValidating}>
-                    {isValidating ? t('refreshing', 'Actualizando...') : t('refresh', 'Actualizar')}
-                  </Button>
-                </div>
-              </TableToolbarContent>
-            </TableToolbar>
+          <TableContainer>
+            <div className={styles.toolbar}>
+              <Search
+                className={styles.toolbarSearch}
+                id={`fua-request-search-${statusFilter}`}
+                labelText={t('searchNameOrDni', 'Buscar Nombre o DNI')}
+                onChange={(event) => setSearchString(event.target.value)}
+                placeholder={t('searchNameOrDni', 'Buscar Nombre o DNI')}
+                size="md"
+                value={searchString}
+              />
+              {statusFilter === 'all' ? (
+                <Select
+                  className={styles.toolbarField}
+                  id="fua-request-status-filter"
+                  labelText={t('status', 'Estado')}
+                  size="md"
+                  value={selectedEstadoUuid}
+                  onChange={(event) => setSelectedEstadoUuid(event.target.value)}
+                >
+                  <SelectItem value="all" text={t('allStatuses', 'Todos los estados')} />
+                  {estados.map((estado) => (
+                    <SelectItem key={estado.uuid} value={estado.uuid} text={estado.nombre} />
+                  ))}
+                </Select>
+              ) : null}
+              <FuaDateRangePicker id={`fua-date-filter-${statusFilter}`} />
+              <div className={styles.toolbarActions}>
+                <Button
+                  kind="ghost"
+                  size="md"
+                  renderIcon={Download}
+                  onClick={handleExport}
+                  disabled={filteredData.length === 0}
+                >
+                  {t('exportExcel', 'Exportar a Excel')}
+                </Button>
+                <Button kind="ghost" size="md" renderIcon={Renew} onClick={handleRefresh} disabled={isValidating}>
+                  {isValidating ? t('refreshing', 'Actualizando...') : t('refresh', 'Actualizar')}
+                </Button>
+              </div>
+            </div>
             <Table {...getTableProps()} className={styles.table} aria-label={t('fuaRequests', 'Solicitudes FUA')}>
               <TableHead>
                 <TableRow>

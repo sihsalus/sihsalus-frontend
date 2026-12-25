@@ -9,8 +9,9 @@ export interface UserRoleScope extends BaseOpenmrsData {
   userGivenName?: string;
   userFamilyName?: string;
   permanent: boolean;
-  activeFrom?: Date;
-  activeTo?: Date;
+  /** A day without an hour, or nothing when it is permanent. */
+  activeFrom?: string | null;
+  activeTo?: string | null;
   enabled: boolean;
   locations: UserRoleScopeLocation[];
   operationTypes: UserRoleScopeOperationType[];

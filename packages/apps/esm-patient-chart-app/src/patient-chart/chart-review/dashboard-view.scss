@@ -75,6 +75,11 @@
   min-width: max-content;
 }
 
+// A long text takes several lines, instead of making the table as wide as the text.
+.dashboard :where(:global(.cds--data-table) > * > tr > *) {
+  max-width: 20rem;
+}
+
 .dashboard :global(.cds--data-table-header),
 .dashboard :global(.cds--table-toolbar) {
   min-width: 0;
@@ -116,4 +121,8 @@
 
 :global(.omrs-breakpoint-lt-tablet) .extension {
   max-width: 100%;
+}
+
+:global(.omrs-breakpoint-lt-tablet) .dashboard :where(:global(.cds--data-table) > * > tr > *) {
+  max-width: 14rem;
 }

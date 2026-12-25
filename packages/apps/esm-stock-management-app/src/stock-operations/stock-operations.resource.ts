@@ -7,7 +7,6 @@ import { type StockItemInventory } from '../core/api/types/stockItem/StockItemIn
 import { type StopOperationAction } from '../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemCost } from '../core/api/types/stockOperation/StockOperationItemCost';
-import { type StockOperationItemDtoSchema } from './validation-schema';
 
 const emptyStockOperationResult: PageableResult<StockOperationDTO> = {
   results: [],
@@ -62,35 +61,35 @@ function normalizeStockOperationResult(responseData: unknown): PageableResult<St
   return emptyStockOperationResult;
 }
 
-export type StockOperationPayload = Omit<StockOperationItemDtoSchema, 'stockOperationItems'> & {
-  stockOperationItems: Array<StockOperationItemDtoSchema['stockOperationItems'][number]>;
-};
-
-function toDateOnlyString(date: Date | string | null | undefined) {
-  if (!date) {
-    return date;
-  }
-
-  if (typeof date === 'string') {
-    return date.split('T')[0];
-  }
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+/** A line of an operation as the server takes it. Whatever it does not need is left out. */
+export interface StockOperationItemPayload {
+  batchNo?: string;
+  /** The day, as YYYY-MM-DD. */
+  expiration?: string;
+  purchasePrice?: number;
+  quantity?: number;
+  quantityRequested?: number;
+  quantityRequestedPackagingUOMUuid?: string;
+  stockBatchUuid?: string;
+  stockItemPackagingUOMUuid?: string;
+  stockItemUuid: string;
+  uuid?: string;
 }
 
-function toStockOperationRequestPayload(data: StockOperationPayload) {
-  const payload = {
-    ...data,
-    stockOperationItems: data.stockOperationItems.map((item) => ({
-      ...item,
-      expiration: toDateOnlyString(item.expiration),
-    })),
-  };
-  delete payload.atLocationName;
-  return payload;
+export interface StockOperationPayload {
+  approvalRequired: boolean;
+  destinationUuid?: string;
+  externalReference?: string;
+  operationDate: Date | null;
+  /** Only when it is created. */
+  operationTypeUuid?: string;
+  reasonUuid?: string;
+  remarks: string;
+  requisitionStockOperationUuid?: string;
+  responsiblePersonOther?: string;
+  responsiblePersonUuid?: string;
+  sourceUuid?: string;
+  stockOperationItems: Array<StockOperationItemPayload>;
 }
 
 export interface StockOperationFilter extends ResourceFilterCriteria {
@@ -142,18 +141,6 @@ export function getStockOperationLinks(filter: string) {
     },
     signal: abortController.signal,
   });
-}
-
-// getStockOperation
-
-export function useStockOperation(id: string | null) {
-  const apiUrl = id ? `${restBaseUrl}/stockmanagement/stockoperation/${id}` : null;
-  const { data, error, isLoading } = useSWR<{ data: StockOperationDTO }, Error>(apiUrl, apiUrl ? openmrsFetch : null);
-  return {
-    items: data?.data,
-    isLoading,
-    error,
-  };
 }
 
 // getStockOperation
@@ -214,14 +201,13 @@ export function deleteStockOperationItem(id: string) {
 export function createStockOperation(data: StockOperationPayload) {
   const apiUrl = `${restBaseUrl}/stockmanagement/stockoperation`;
   const abortController = new AbortController();
-  const payload = toStockOperationRequestPayload(data);
   return openmrsFetch<StockOperationDTO>(apiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
     signal: abortController.signal,
-    body: payload,
+    body: data,
   });
 }
 
@@ -229,14 +215,13 @@ export function createStockOperation(data: StockOperationPayload) {
 export function updateStockOperation(stockOperation: StockOperationDTO, data: StockOperationPayload) {
   const apiUrl = `${restBaseUrl}/stockmanagement/stockoperation/${stockOperation.uuid}`;
   const abortController = new AbortController();
-  const payload = toStockOperationRequestPayload(data);
   return openmrsFetch<StockOperationDTO>(apiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
     signal: abortController.signal,
-    body: payload,
+    body: data,
   });
 }
 
@@ -292,22 +277,3 @@ export function getStockItemInventory(filter: StockItemInventoryFilter) {
     signal: abortController.signal,
   });
 }
-
-export const operationStatusColor = (status: string) => {
-  switch (status) {
-    case 'NEW':
-      return '#0f62fe';
-    case 'SUBMITTED':
-      return '#4589ff';
-    case 'DISPATCHED':
-      return '#8a3ffc';
-    case 'COMPLETED':
-      return '#24a148';
-    case 'CANCELLED':
-      return '#da1e28';
-    case 'RETURNED':
-      return '#eb6200';
-    default:
-      break;
-  }
-};

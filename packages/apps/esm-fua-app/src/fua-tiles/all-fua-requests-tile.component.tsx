@@ -6,13 +6,13 @@ import { useFuaRequests } from '../hooks/useFuaRequests';
 const AllFuaRequestsTile = () => {
   const { t } = useTranslation();
 
-  const { fuaOrders } = useFuaRequests({ status: null, excludeCanceled: true });
+  const { fuaOrders, isError, isLoading } = useFuaRequests({ status: null, excludeCanceled: true });
 
   return (
     <FuaSummaryTile
-      label={t('totalFuas', 'Total FUAs')}
-      value={fuaOrders?.length}
-      headerLabel={t('fuasRequested', 'FUAs Solicitados')}
+      label={t('fuasRequested', 'FUAs Solicitados')}
+      isLoading={isLoading}
+      value={isError ? null : fuaOrders.length}
     />
   );
 };

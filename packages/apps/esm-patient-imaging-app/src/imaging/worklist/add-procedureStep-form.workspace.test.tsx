@@ -1,156 +1,145 @@
-import { showSnackbar } from '@openmrs/esm-framework';
+import { showSnackbar, useSession } from '@openmrs/esm-framework';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { mockPatientUuid, mockRequest } from '../../../test-utils/imaging';
 import * as api from '../../api';
+import { useImagingAccess } from '../utils/use-imaging-access';
 import AddNewProcedureStepWorkspace, {
   type AddNewProcedureStepWorkspaceProps,
 } from './add-procedureStep-form.workspace';
 
-type DatePickerProps = {
-  id: string;
-  value?: Date;
-  onChange: (date?: Date) => void;
-  labelText: string;
-  maxDate?: Date;
-  invalidText?: string;
-};
-
 vi.mock('../../api');
-vi.mock('@openmrs/esm-framework', async () => {
-  const { forwardRef } = await import('react');
-  return {
-    ...(await vi.importActual('@openmrs/esm-framework')),
-    OpenmrsDatePicker: forwardRef<HTMLInputElement, DatePickerProps>(
-      ({ id, onChange, labelText, maxDate, invalidText }, ref) => (
-        <label>
-          {labelText}
-          <input
-            ref={ref}
-            data-testid={id}
-            type="date"
-            max={maxDate?.toISOString().slice(0, 10)}
-            aria-description={invalidText}
-            onChange={(event) => {
-              const [year, month, day] = event.target.value.split('-').map(Number);
-              onChange(event.target.value ? new Date(year, month - 1, day) : undefined);
-            }}
-          />
-        </label>
-      ),
-    ),
-    useLayoutType: () => 'desktop',
-    ResponsiveWrapper: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    showSnackbar: vi.fn(),
-  };
-});
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
-}));
+vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn() }));
 
 const defaultProps: AddNewProcedureStepWorkspaceProps = {
-  patientUuid: 'synthetic-patient',
-  request: {
-    id: 31,
-    patientUuid: 'synthetic-patient',
-    status: 'scheduled',
-    orthancConfiguration: { id: 4, orthancBaseUrl: 'http://orthanc:8042' },
-    accessionNumber: 'SYNTHETIC-31',
-    requestingPhysician: 'Synthetic clinician',
-    requestDescription: 'Synthetic request',
-    priority: 'high',
-  },
+  patientUuid: mockPatientUuid,
+  request: mockRequest,
   closeWorkspace: vi.fn(),
   closeWorkspaceWithSavedChanges: vi.fn(),
   promptBeforeClosing: vi.fn(),
   setTitle: vi.fn(),
 };
 
+const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+/** The date, the exam and the responsible professional are suggested by the form. */
 function fillRequiredFields() {
-  fireEvent.change(screen.getByLabelText('AetTitle'), { target: { value: 'SYNTHETIC_AE' } });
-  fireEvent.change(screen.getByLabelText('Performing physician'), { target: { value: 'Synthetic clinician' } });
-  fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Synthetic procedure' } });
-  fireEvent.change(screen.getByTestId('stepStartDate'), { target: { value: '2030-09-04' } });
-  fireEvent.change(screen.getByTestId('stepStartTime'), { target: { value: '12:30' } });
-  fireEvent.change(screen.getByLabelText('Time Format'), { target: { value: 'PM' } });
+  fill('Type of exam', 'DX');
+  fill('Time', '14:30');
+  fill('Device code (AE Title)', 'SYNTHETIC_AE');
 }
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save and Close' }));
 
 describe('AddNewProcedureStepWorkspace', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.mocked(useImagingAccess).mockReturnValue({ canWrite: true, isOnline: true });
+    vi.mocked(useSession).mockReturnValue({
+      authenticated: true,
+      sessionId: 'synthetic-session',
+      user: { person: { display: 'Synthetic radiographer' } },
+    } as ReturnType<typeof useSession>);
     vi.mocked(api.saveRequestProcedureStep).mockReset();
     vi.mocked(api.saveRequestProcedureStep).mockResolvedValue({} as never);
     vi.mocked(api.useProcedureStep).mockReturnValue({ mutate: vi.fn() } as never);
     vi.mocked(api.useRequestsByPatient).mockReturnValue({ mutate: vi.fn() } as never);
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
-  it('allows a future date and sends separate DICOM DA8 and TM6 values', async () => {
+  it('schedules the requested exam with the data that the form already knows', async () => {
     render(<AddNewProcedureStepWorkspace {...defaultProps} />);
-    expect(screen.getByTestId('stepStartDate')).not.toHaveAttribute('max');
     fillRequiredFields();
+    fireEvent.change(screen.getByTestId('stepStartDate'), { target: { value: '2030-09-04' } });
     save();
     await waitFor(() =>
       expect(api.saveRequestProcedureStep).toHaveBeenCalledWith(
-        expect.objectContaining({ requestId: 31, modality: 'CR', stepStartDate: '20300904', stepStartTime: '123000' }),
-        31,
+        {
+          aetTitle: 'SYNTHETIC_AE',
+          modality: 'DX',
+          procedureStepLocation: null,
+          requestedProcedureDescription: 'Knee X-ray',
+          requestId: mockRequest.id,
+          scheduledPerformingPhysician: 'Synthetic radiographer',
+          stationName: null,
+          stepStartDate: '20300904',
+          stepStartTime: '143000',
+        },
+        mockRequest.id,
         expect.any(AbortController),
       ),
     );
-    expect(defaultProps.closeWorkspaceWithSavedChanges).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(defaultProps.closeWorkspaceWithSavedChanges).toHaveBeenCalledTimes(1));
+    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: 'Exam scheduled' }));
   });
 
-  it.each([
-    ['NM', 'NM (Nuclear Medicine)'],
-    ['PT', 'PT (Positron Emission Tomography)'],
-  ])('saves the selected %s modality without confusing nuclear medicine and PET', async (code, label) => {
+  it('shows which request is being scheduled', () => {
+    render(<AddNewProcedureStepWorkspace {...defaultProps} />);
+    expect(screen.getByText('Synthetic clinician')).toBeInTheDocument();
+    expect(screen.getByText('Routine')).toBeInTheDocument();
+    expect(screen.getByText('SYNTHETIC-1')).toBeInTheDocument();
+  });
+
+  it('does not suggest as the exam the requesting physician returned in its place', () => {
+    const request = { ...mockRequest, requestDescription: mockRequest.requestingPhysician };
+    render(<AddNewProcedureStepWorkspace {...defaultProps} request={request} />);
+    expect(screen.getByLabelText('Requested exam')).toHaveValue('');
+  });
+
+  it('saves the room and the device when they are known', async () => {
     render(<AddNewProcedureStepWorkspace {...defaultProps} />);
     fillRequiredFields();
-    const modality = screen.getByRole('combobox', { name: 'Modality' });
-    fireEvent.change(modality, { target: { value: code } });
-    fireEvent.click(await screen.findByRole('option', { name: label }));
-    expect(modality).toHaveValue(label);
+    fill('Room (optional)', 'Room 2');
+    fill('Device name (optional)', 'Device 1');
     save();
     await waitFor(() =>
       expect(api.saveRequestProcedureStep).toHaveBeenCalledWith(
-        expect.objectContaining({ modality: code }),
-        31,
+        expect.objectContaining({ procedureStepLocation: 'Room 2', stationName: 'Device 1' }),
+        mockRequest.id,
         expect.any(AbortController),
       ),
     );
   });
 
-  it.each(['13:00', '12:60', '1:5', ''])('rejects an invalid time before saving: %s', async (time) => {
+  it('asks for the type of exam, the time and the device, which it cannot guess', async () => {
     render(<AddNewProcedureStepWorkspace {...defaultProps} />);
-    fillRequiredFields();
-    fireEvent.change(screen.getByTestId('stepStartTime'), { target: { value: time } });
     save();
-    await screen.findByText('Enter a valid time from 01:00 to 12:59');
+    expect(await screen.findByText('Choose the type of exam')).toBeInTheDocument();
+    expect(screen.getByText('Enter the time')).toBeInTheDocument();
+    expect(screen.getByText('Enter the device code')).toBeInTheDocument();
     expect(api.saveRequestProcedureStep).not.toHaveBeenCalled();
   });
 
-  it.each(['AE-123456789012345', 'AE\\INVALID', 'AE-é'])('rejects an invalid DICOM AE value: %s', async (value) => {
+  it.each(['24:00', '12:60', '1:5', ''])('rejects the time %s', async (time) => {
     render(<AddNewProcedureStepWorkspace {...defaultProps} />);
     fillRequiredFields();
-    fireEvent.change(screen.getByLabelText('AetTitle'), { target: { value } });
+    fill('Time', time);
     save();
-    await waitFor(() => expect(screen.getByLabelText('AetTitle')).toHaveAttribute('data-invalid', 'true'));
+    expect(await screen.findByText('Enter the time')).toBeInTheDocument();
     expect(api.saveRequestProcedureStep).not.toHaveBeenCalled();
   });
 
+  it('rejects an empty date', async () => {
+    render(<AddNewProcedureStepWorkspace {...defaultProps} />);
+    fillRequiredFields();
+    fireEvent.change(screen.getByTestId('stepStartDate'), { target: { value: 'not a date' } });
+    save();
+    expect(await screen.findByText('Enter the date')).toBeInTheDocument();
+    expect(api.saveRequestProcedureStep).not.toHaveBeenCalled();
+  });
+
+  // The browser already stops longer texts while typing, so the form is submitted directly.
   it.each([
-    ['Performing physician', 65],
-    ['Description', 65],
-    ['stationName', 17],
-    ['procedureStepLocation', 17],
-  ] as const)('rejects a value exceeding DICOM length for %s', async (label, length) => {
+    ['Device code (AE Title)', 'AE-123456789012345', 'Use at most 16 characters'],
+    ['Device code (AE Title)', 'AE\\INVALID', 'Do not use the \\ character'],
+    ['Device code (AE Title)', 'AE-é', 'Use only letters without accents, numbers and symbols'],
+    ['Requested exam', 'X'.repeat(65), 'Use at most 64 characters'],
+    ['Responsible professional', 'X'.repeat(65), 'Use at most 64 characters'],
+    ['Device name (optional)', 'X'.repeat(17), 'Use at most 16 characters'],
+    ['Room (optional)', 'X'.repeat(17), 'Use at most 16 characters'],
+  ])('rejects in %s a value that DICOM does not accept: %s', async (label, value, message) => {
     render(<AddNewProcedureStepWorkspace {...defaultProps} />);
     fillRequiredFields();
-    fireEvent.change(screen.getByLabelText(label), { target: { value: 'X'.repeat(length) } });
-    save();
-    await screen.findByText(/Use at most/);
+    fill(label, value);
+    fireEvent.submit(screen.getByRole('button', { name: 'Save and Close' }).closest('form'));
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(api.saveRequestProcedureStep).not.toHaveBeenCalled();
   });
 
@@ -175,7 +164,7 @@ describe('AddNewProcedureStepWorkspace', () => {
         }),
       ),
     );
-    expect(screen.getByRole('button', { name: 'Save and Close' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and Close' })).toBeEnabled());
     expect(defaultProps.closeWorkspaceWithSavedChanges).not.toHaveBeenCalled();
   });
 
@@ -201,5 +190,3 @@ describe('AddNewProcedureStepWorkspace', () => {
     expect(showSnackbar).not.toHaveBeenCalled();
   });
 });
-
-vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn(() => ({ canWrite: true, isOnline: true })) }));

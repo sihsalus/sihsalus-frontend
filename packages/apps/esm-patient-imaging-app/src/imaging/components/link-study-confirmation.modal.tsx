@@ -1,6 +1,5 @@
 import {
   Button,
-  DataTable,
   ModalBody,
   ModalFooter,
   ModalHeader,
@@ -12,63 +11,44 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { showSnackbar, useLayoutType } from '@openmrs/esm-framework';
+import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { updateStudyLinkStatus, useStudiesByPatient } from '../../api';
-import { z } from 'zod';
+import { parseStudyComparison } from '../utils/study-comparison';
+import { useImagingLabels } from '../utils/use-imaging-labels';
 import { useImagingOperation } from '../utils/use-imaging-operation';
-import styles from './details-table.scss';
+import styles from './modal.scss';
+
+/** The status the server keeps for a study linked by a person. */
+const confirmedByUser = 0;
 
 interface LinkStudyModalProps {
   closeLinkingStudyModal: () => void;
-  linkStatus: number;
   comparisonResult: string;
   studyId: number;
   patientUuid: string;
 }
 
+/** Shows what differs between a received study and its request, so a person can accept the link. */
 const LinkingStudyModal: React.FC<LinkStudyModalProps> = ({
-  closeLinkingStudyModal: closeLinkingStudyModal,
-  linkStatus,
+  closeLinkingStudyModal,
   comparisonResult,
   studyId,
   patientUuid,
 }) => {
   const { t } = useTranslation();
-  const { start, isCurrent, finish, isPending, canWrite } = useImagingOperation(
-    `${patientUuid}:${studyId}:${linkStatus}`,
-  );
+  const { comparisonField, comparisonValue } = useImagingLabels();
+  const { start, isCurrent, finish, isPending, canWrite } = useImagingOperation(`${patientUuid}:${studyId}`);
   const { mutate } = useStudiesByPatient(patientUuid);
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-
-  const parsedComparisonResult = useMemo(() => {
-    try {
-      const result = z
-        .object({
-          score: z.number().min(0).max(100),
-          differences: z.array(
-            z.object({
-              tag: z.string(),
-              fromOpenmrs: z.string().nullable(),
-              fromPacs: z.string().nullable(),
-            }),
-          ),
-        })
-        .safeParse(JSON.parse(comparisonResult));
-      return result.success ? result.data : null;
-    } catch {
-      return null;
-    }
-  }, [comparisonResult]);
+  const comparison = useMemo(() => parseStudyComparison(comparisonResult), [comparisonResult]);
 
   const handleConfirmLinkingStudy = useCallback(async () => {
-    if (!parsedComparisonResult) return;
+    if (!comparison) return;
     const controller = start();
     if (!controller) return;
     try {
-      await updateStudyLinkStatus(linkStatus, studyId, controller);
+      await updateStudyLinkStatus(confirmedByUser, studyId, controller);
       if (!isCurrent(controller)) return;
       void Promise.resolve()
         .then(() => mutate())
@@ -79,17 +59,14 @@ const LinkingStudyModal: React.FC<LinkStudyModalProps> = ({
       showSnackbar({
         isLowContrast: true,
         kind: 'success',
-        title:
-          linkStatus === 0
-            ? t('linkStudyConfirm', 'Study link is confirmed')
-            : t('linkStudyChanged', 'Study link is changed'),
+        title: t('linkStudyConfirm', 'Study confirmed'),
       });
     } catch {
       if (!isCurrent(controller)) return;
       showSnackbar({
         isLowContrast: false,
         kind: 'error',
-        title: t('errorStudyLinking', 'An error occured while linking image study'),
+        title: t('errorStudyLinking', 'The study could not be confirmed'),
         subtitle: t(
           'imagingOperationFailed',
           'The operation could not be completed. Refresh and check the result before trying again.',
@@ -98,97 +75,53 @@ const LinkingStudyModal: React.FC<LinkStudyModalProps> = ({
     } finally {
       finish(controller);
     }
-  }, [closeLinkingStudyModal, linkStatus, studyId, mutate, t, start, isCurrent, finish, parsedComparisonResult]);
-
-  const tableHeader = [
-    { key: 'tag', header: t('dataName', 'Data Name') },
-    { key: 'fromOpenmrs', header: t('fromOpenmrs', 'From OpenMRS') },
-    { key: 'fromPacs', header: t('fromPacs', 'From Orthanc') },
-  ];
-
-  const tableRows = parsedComparisonResult?.differences.map((row, index) => ({
-    id: `row-${index}`,
-    tag: (
-      <div>
-        <span>{row.tag}</span>
-      </div>
-    ),
-    fromOpenmrs: (
-      <div>
-        <span>{row.fromOpenmrs}</span>
-      </div>
-    ),
-    fromPacs: (
-      <div>
-        <span>{row.fromPacs}</span>
-      </div>
-    ),
-  }));
+  }, [closeLinkingStudyModal, studyId, mutate, t, start, isCurrent, finish, comparison]);
 
   return (
     <div>
-      <ModalHeader closeModal={closeLinkingStudyModal} title={t('linkingImageStudy', 'Study linking')} />
+      <ModalHeader closeModal={closeLinkingStudyModal} title={t('compareWithRequest', 'Compare with the request')} />
       <ModalBody>
-        <div style={{ marginBottom: '10px' }}>
-          <h4 id="matchingScoreTitle">
-            {t('calculatedMatchingScore', 'Calculated matching score: ')}{' '}
-            {parsedComparisonResult ? `${parsedComparisonResult.score}%` : '—'}
-          </h4>
-        </div>
-        <div style={{ marginBottom: '10px' }}>
-          <h4 id="matchingTableTitle">{t('comparisonDifferences', 'Differences:')}</h4>
-        </div>
-        {parsedComparisonResult?.differences.length > 0 ? (
-          <DataTable
-            rows={tableRows}
-            headers={tableHeader}
-            useZebraStyles
-            data-floating-menu-container
-            size={isTablet ? 'lg' : 'sm'}
-          >
-            {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
-              <TableContainer>
-                <Table aria-label="Comparison Table" className={styles.table} {...getTableProps()}>
-                  <TableHead>
-                    <TableRow>
-                      {headers.map((header) => (
-                        <TableHeader key={header.key} {...getHeaderProps({ header })}>
-                          {header.header}
-                        </TableHeader>
-                      ))}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {rows.map((row) => (
-                      <TableRow key={row.id} className={styles.row} {...getRowProps({ row })}>
-                        {row.cells.map((cell) => (
-                          <TableCell className={styles.tableCell} key={cell.id}>
-                            {cell.value}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </DataTable>
+        <p className={styles.explanation}>
+          {t(
+            'comparisonDifferences',
+            'The study differs from the request in these data. Check that it is the same patient and exam.',
+          )}
+        </p>
+        {comparison?.differences.length ? (
+          <TableContainer>
+            <Table
+              aria-label={t('compareWithRequest', 'Compare with the request')}
+              className={styles.comparison}
+              size="lg"
+            >
+              <TableHead>
+                <TableRow>
+                  <TableHeader>{t('dataName', 'Data')}</TableHeader>
+                  <TableHeader>{t('fromOpenmrs', 'In the request')}</TableHeader>
+                  <TableHeader>{t('fromPacs', 'In the study')}</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {comparison.differences.map(({ tag, fromOpenmrs, fromPacs }) => (
+                  <TableRow key={tag}>
+                    <TableCell>{comparisonField(tag)}</TableCell>
+                    <TableCell>{comparisonValue(tag, fromOpenmrs) || '—'}</TableCell>
+                    <TableCell>{comparisonValue(tag, fromPacs) || '—'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         ) : (
-          <div className={styles.emptyState} style={{ color: 'red' }}>
-            {t('noComparisonData', 'No comparison data available')}
-          </div>
+          <p>{t('noComparisonData', 'No comparison data available')}</p>
         )}
       </ModalBody>
       <ModalFooter>
-        <Button kind="primary" onClick={closeLinkingStudyModal} data-testid="footer-close-button">
+        <Button kind="secondary" onClick={closeLinkingStudyModal} data-testid="footer-close-button">
           {t('close', 'Close')}
         </Button>
-        <Button
-          kind="secondary"
-          onClick={handleConfirmLinkingStudy}
-          disabled={isPending || !canWrite || !parsedComparisonResult}
-        >
-          {t('confirm', 'Confirm')}
+        <Button onClick={handleConfirmLinkingStudy} disabled={isPending || !canWrite || !comparison}>
+          {t('confirm', 'It is correct')}
         </Button>
       </ModalFooter>
     </div>

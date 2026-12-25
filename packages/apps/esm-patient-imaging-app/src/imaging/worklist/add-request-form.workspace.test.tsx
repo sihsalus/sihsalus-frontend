@@ -1,199 +1,193 @@
-import { showSnackbar } from '@openmrs/esm-framework';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import React from 'react';
-import type { Mock } from 'vitest';
+import { showSnackbar, useSession } from '@openmrs/esm-framework';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { mockPatientUuid, mockServer } from '../../../test-utils/imaging';
 import * as api from '../../api';
+import type { OrthancConfiguration } from '../../types';
+import { useImagingAccess } from '../utils/use-imaging-access';
 import AddNewRequestWorkspace from './add-request-form.workspace';
 
-type TextAreaMockProps = React.ComponentProps<'textarea'> & {
-  labelText: string;
-  invalid?: boolean;
-  invalidText?: string;
-};
-
 vi.mock('../../api');
-vi.mock('@openmrs/esm-framework', async () => ({
-  ...(await vi.importActual('@openmrs/esm-framework')),
-  showSnackbar: vi.fn(),
-  createErrorHandler: vi.fn(),
-  useLayoutType: vi.fn().mockReturnValue('desktop'),
-  ResponsiveWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
+vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn() }));
 
-vi.mock('@carbon/react', async () => {
-  const original = await vi.importActual('@carbon/react');
-  return {
-    ...original,
-    TextArea: ({ labelText, value, invalid: _invalid, invalidText: _invalidText, ...props }: TextAreaMockProps) => (
-      <label>
-        {labelText}
-        <textarea value={value ?? ''} {...props} />
-      </label>
-    ),
-  };
-});
+type ServersResponse = ReturnType<typeof api.useOrthancConfigurations>;
 
-describe('AddNewProcedureStepWorkspace', () => {
-  const patientUuid = 'patient-123';
-  const mockClose = vi.fn();
-  const mockCloseWithChanges = vi.fn();
-  const orthancConfigMock = [{ id: 1, orthancBaseUrl: 'http://orthanc.local', orthancProxyUrl: '' }];
+const secondServer: OrthancConfiguration = { id: 2, orthancBaseUrl: 'http://second-orthanc:8042' };
+const closeWorkspace = vi.fn();
+const closeWorkspaceWithSavedChanges = vi.fn();
+const promptBeforeClosing = vi.fn();
 
-  const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByPlaceholderText(/Select an Orthanc server/i));
-    await user.click(await screen.findByText(/orthanc.local/i));
-    await user.type(screen.getByTestId(/accessionNumber/i), 'ACC123');
-    await user.type(screen.getByLabelText(/Physician/i), 'Dr. ABC');
-    await user.type(screen.getByLabelText(/Request procedure description/i), 'Test procedure');
-    await user.click(screen.getByPlaceholderText(/Select the request priority/i));
-    await user.click(screen.getByText(/low/i));
-  };
+const mockServers = (response: Partial<ServersResponse>) =>
+  vi
+    .mocked(api.useOrthancConfigurations)
+    .mockReturnValue({ data: undefined, error: undefined, isLoading: false, ...response } as ServersResponse);
 
-  const defaultProps = {
-    patientUuid,
-    closeWorkspace: mockClose,
-    closeWorkspaceWithSavedChanges: mockCloseWithChanges,
-    promptBeforeClosing: vi.fn(),
-    setTitle: vi.fn(),
-  };
+const buildForm = (patientUuid = mockPatientUuid) => (
+  <AddNewRequestWorkspace
+    closeWorkspace={closeWorkspace}
+    closeWorkspaceWithSavedChanges={closeWorkspaceWithSavedChanges}
+    patientUuid={patientUuid}
+    promptBeforeClosing={promptBeforeClosing}
+    setTitle={vi.fn()}
+  />
+);
 
+const getExam = () => screen.getByRole('textbox', { name: 'Requested exam' });
+const getRequester = () => screen.getByRole('textbox', { name: 'Requested by' });
+const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save and Close' }));
+
+describe('AddNewRequestWorkspace', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetAllMocks();
-    (api.useOrthancConfigurations as Mock).mockReturnValue({
-      data: [{ id: 1, orthancBaseUrl: 'http://orthanc.local', orthancProxyUrl: '' }],
-    });
-    (api.useRequestsByPatient as Mock).mockReturnValue({ mutate: vi.fn() });
-    (api.saveRequestProcedure as Mock).mockResolvedValue({});
+    vi.mocked(useImagingAccess).mockReturnValue({ canWrite: true, isOnline: true });
+    vi.mocked(useSession).mockReturnValue({
+      authenticated: true,
+      sessionId: 'synthetic-session',
+      user: { person: { display: 'Synthetic clinician' } },
+    } as ReturnType<typeof useSession>);
+    vi.mocked(api.useRequestsByPatient).mockReturnValue({ mutate: vi.fn() } as never);
+    vi.mocked(api.saveRequestProcedure).mockReset();
+    vi.mocked(api.saveRequestProcedure).mockResolvedValue({} as never);
+    mockServers({ data: [mockServer] });
   });
 
-  it('renders form fields correctly', () => {
-    render(
-      <AddNewRequestWorkspace
-        patientUuid={patientUuid}
-        closeWorkspace={mockClose}
-        promptBeforeClosing={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        setTitle={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId(/accessionNumber/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Physician/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Request procedure description/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Save and Close/i })).toBeInTheDocument();
-  });
-
-  it('show validation errors when submitting empty form', async () => {
-    render(
-      <AddNewRequestWorkspace
-        patientUuid={patientUuid}
-        closeWorkspace={mockClose}
-        promptBeforeClosing={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        setTitle={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /Save and Close/i }));
-    expect(await screen.findAllByText(/required/i)).not.toHaveLength(0);
-    expect(await screen.findByText('Please select a valid Orthanc server')).toBeInTheDocument();
-  });
-
-  it('generates accession number when clicking button', async () => {
-    render(
-      <AddNewRequestWorkspace
-        patientUuid={patientUuid}
-        closeWorkspace={mockClose}
-        promptBeforeClosing={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        setTitle={vi.fn()}
-      />,
-    );
-
-    const button = screen.getByRole('button', { name: /Generate number/i });
-    fireEvent.click(button);
-
-    await waitFor(() => expect((screen.getByTestId(/accessionNumber/i) as HTMLInputElement).value).not.toBe(''));
-  });
-
-  it('submits form successfully', async () => {
-    const user = userEvent.setup();
-
-    render(<AddNewRequestWorkspace {...defaultProps} />);
-
-    const comboBox = screen.getByPlaceholderText(/Select an Orthanc server/i);
-    await user.click(comboBox);
-    const option = await screen.findByText(/orthanc.local/i);
-    await user.click(option);
-
-    await user.type(screen.getByTestId(/accessionNumber/i), 'ACC123');
-    await user.type(screen.getByLabelText(/Physician/i), 'Dr.ABC');
-    await user.type(screen.getByLabelText(/Request procedure description/i), 'Chest X-ray');
-
-    const priorityBox = screen.getByPlaceholderText(/Select the request priority/i);
-    await user.click(priorityBox);
-    const priorityOption = await screen.findByText(/low/i);
-    await user.click(priorityOption);
-
-    await user.click(screen.getByRole('button', { name: /Save and Close/i }));
-
-    await waitFor(() => {
+  it('saves a request after writing only the exam', async () => {
+    render(buildForm());
+    fill(getExam(), ' Knee X-ray ');
+    save();
+    await waitFor(() =>
       expect(api.saveRequestProcedure).toHaveBeenCalledWith(
-        expect.objectContaining({
-          accessionNumber: 'ACC123',
-          orthancConfiguration: orthancConfigMock[0],
-          requestingPhysician: 'Dr.ABC',
-          requestDescription: 'Chest X-ray',
-          priority: 'low',
-        }),
-        patientUuid,
+        {
+          accessionNumber: expect.stringMatching(/^[A-F0-9]{16}$/),
+          orthancConfiguration: mockServer,
+          patientUuid: mockPatientUuid,
+          priority: 'routine',
+          requestDescription: 'Knee X-ray',
+          requestingPhysician: 'Synthetic clinician',
+        },
+        mockPatientUuid,
         expect.any(AbortController),
-      );
-      expect(showSnackbar).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'success',
-          title: 'Request saved successfully',
-        }),
-      );
-      expect(mockCloseWithChanges).toHaveBeenCalled();
-    });
+      ),
+    );
+    await waitFor(() => expect(closeWorkspaceWithSavedChanges).toHaveBeenCalledTimes(1));
+    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: 'Request saved' }));
   });
 
-  it('shows error snackbar on save failure', async () => {
-    const user = userEvent.setup();
-    (api.saveRequestProcedure as Mock).mockRejectedValue(new Error('Save failed'));
+  it('saves the priority and the requester that the user chooses', async () => {
+    render(buildForm());
+    fill(getExam(), 'Head CT');
+    fill(getRequester(), 'Another clinician');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Priority' }), { target: { value: 'stat' } });
+    save();
+    await waitFor(() =>
+      expect(api.saveRequestProcedure).toHaveBeenCalledWith(
+        expect.objectContaining({ priority: 'stat', requestingPhysician: 'Another clinician' }),
+        mockPatientUuid,
+        expect.any(AbortController),
+      ),
+    );
+  });
 
-    render(<AddNewRequestWorkspace {...defaultProps} />);
+  it('offers routine, urgent and emergency priorities', () => {
+    render(buildForm());
+    const options = within(screen.getByRole('combobox', { name: 'Priority' })).getAllByRole('option');
+    expect(options.map(({ textContent }) => textContent)).toEqual(['Routine', 'Urgent', 'Emergency']);
+  });
 
-    await fillForm(user);
+  it('says what is missing and does not save', async () => {
+    render(buildForm());
+    fill(getRequester(), '');
+    save();
+    expect(await screen.findByText('Enter the requested exam')).toBeInTheDocument();
+    expect(screen.getByText('Enter who requests the exam')).toBeInTheDocument();
+    expect(api.saveRequestProcedure).not.toHaveBeenCalled();
+  });
 
-    await user.click(screen.getByRole('button', { name: /Save and Close/i }));
+  it('rejects the character that separates values in DICOM', async () => {
+    render(buildForm());
+    fill(getExam(), 'Knee\\Hip');
+    save();
+    expect(await screen.findByText('Do not use the \\ character')).toBeInTheDocument();
+    expect(api.saveRequestProcedure).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => {
-      expect(api.saveRequestProcedure).toHaveBeenCalled();
+  it('asks for the server only when there are several', async () => {
+    mockServers({ data: [mockServer, secondServer] });
+    render(buildForm());
+    expect(screen.getByRole('button', { name: 'Technical details' })).toHaveAttribute('aria-expanded', 'true');
+    fill(getExam(), 'Knee X-ray');
+    save();
+    expect(await screen.findByText('Select the imaging server')).toBeInTheDocument();
+    expect(api.saveRequestProcedure).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('combobox', { name: /^Imaging server/ }), { target: { value: '2' } });
+    save();
+    await waitFor(() =>
+      expect(api.saveRequestProcedure).toHaveBeenCalledWith(
+        expect.objectContaining({ orthancConfiguration: secondServer }),
+        mockPatientUuid,
+        expect.any(AbortController),
+      ),
+    );
+  });
+
+  it('keeps the technical details closed when nothing has to be chosen, and can renew the number', () => {
+    render(buildForm());
+    const details = screen.getByRole('button', { name: 'Technical details' });
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(details);
+    const number = screen.getByLabelText('Request number') as HTMLInputElement;
+    const generatedNumber = number.value;
+    expect(generatedNumber).toMatch(/^[A-F0-9]{16}$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Generate number' }));
+    expect(number.value).toMatch(/^[A-F0-9]{16}$/);
+    expect(number.value).not.toBe(generatedNumber);
+  });
+
+  it('explains why a request cannot be saved without servers', () => {
+    mockServers({ data: [] });
+    render(buildForm());
+    expect(screen.getByText('There is no imaging server yet. Ask support to add it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save and Close' })).toBeDisabled();
+  });
+
+  it('distinguishes a failure loading the servers from having none', () => {
+    mockServers({ error: new Error('private backend details') });
+    render(buildForm());
+    expect(screen.getByText('Imaging servers could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/There is no imaging server yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/private backend details/)).not.toBeInTheDocument();
+  });
+
+  it('reports a failed save with a safe message and lets the user try again', async () => {
+    vi.mocked(api.saveRequestProcedure).mockRejectedValueOnce(new Error('private backend details'));
+    render(buildForm());
+    fill(getExam(), 'Knee X-ray');
+    save();
+    await waitFor(() =>
       expect(showSnackbar).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: 'error',
           subtitle: 'The operation could not be completed. Refresh and check the result before trying again.',
         }),
-      );
-    });
+      ),
+    );
+    expect(closeWorkspaceWithSavedChanges).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save and Close' })).toBeEnabled());
   });
 
-  it('calls closeWorkSpace on discard', async () => {
-    render(
-      <AddNewRequestWorkspace
-        patientUuid={patientUuid}
-        closeWorkspace={mockClose}
-        closeWorkspaceWithSavedChanges={mockCloseWithChanges}
-        promptBeforeClosing={vi.fn()}
-        setTitle={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /Discard/i }));
-    expect(mockClose).toHaveBeenCalled();
+  it('asks before discarding only what the user wrote', () => {
+    render(buildForm());
+    expect(promptBeforeClosing.mock.lastCall[0]()).toBe(false);
+    fill(getExam(), 'Knee X-ray');
+    expect(promptBeforeClosing.mock.lastCall[0]()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(closeWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts an empty request when the patient changes', () => {
+    const { rerender } = render(buildForm());
+    fill(getExam(), 'Exam of the previous patient');
+    rerender(buildForm('another-patient'));
+    expect(getExam()).toHaveValue('');
   });
 });
-
-vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn(() => ({ canWrite: true, isOnline: true })) }));

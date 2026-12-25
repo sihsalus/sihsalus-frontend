@@ -1,8 +1,10 @@
 import { Button, DataTableSkeleton, InlineNotification, Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
-import { AddIcon, launchWorkspace } from '@openmrs/esm-framework';
-import { type DefaultPatientWorkspaceProps, EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
+import { Add, Link, Upload } from '@carbon/react/icons';
+import { isDesktop, launchWorkspace, useLayoutType } from '@openmrs/esm-framework';
+import { type DefaultPatientWorkspaceProps, EmptyState } from '@openmrs/esm-patient-common-lib';
 import { useTranslation } from 'react-i18next';
 import { useRequestsByPatient, useStudiesByPatient } from '../../api';
+import ImagingReadError from '../components/imaging-read-error.component';
 import RequestProcedureTable from '../components/requests-details-table.component';
 import StudiesDetailTable from '../components/studies-details-table.component';
 import { addNewRequestWorkspace, linkStudiesFormWorkspace, uploadStudiesFormWorkspace } from '../constants';
@@ -16,13 +18,15 @@ interface ImagingDetailedSummaryProps {
 export default function ImagingDetailedSummary({ patientUuid }: ImagingDetailedSummaryProps) {
   const { t } = useTranslation();
   const { canWrite, isOnline } = useImagingAccess();
+  const buttonSize = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const studies = useStudiesByPatient(patientUuid);
   const requests = useRequestsByPatient(patientUuid);
   const launch = (workspace: string) => {
     if (canWrite) launchWorkspace<DefaultPatientWorkspaceProps>(workspace, { patientUuid });
   };
+
   return (
-    <section className={styles.summary} aria-label={t('Medical Imaging', 'Medical imaging')}>
+    <section className={styles.summary} aria-label={t('Medical Imaging', 'Medical Imaging')}>
       {!isOnline && (
         <InlineNotification
           kind="warning"
@@ -33,16 +37,16 @@ export default function ImagingDetailedSummary({ patientUuid }: ImagingDetailedS
       )}
       <Tabs key={patientUuid}>
         <TabList aria-label={t('imagingSections', 'Imaging sections')}>
-          <Tab>{t('Studies', 'Studies')}</Tab>
-          <Tab>{t('requests', 'Requests')}</Tab>
+          <Tab>{withCount(t('Studies', 'Studies'), studies.data)}</Tab>
+          <Tab>{withCount(t('requests', 'Requests'), requests.data)}</Tab>
         </TabList>
         <TabPanels>
           <TabPanel>
             <div className={styles.actions}>
               <Button
                 kind="ghost"
-                size="sm"
-                renderIcon={AddIcon}
+                size={buttonSize}
+                renderIcon={Link}
                 onClick={() => launch(linkStudiesFormWorkspace)}
                 disabled={!canWrite}
               >
@@ -50,54 +54,43 @@ export default function ImagingDetailedSummary({ patientUuid }: ImagingDetailedS
               </Button>
               <Button
                 kind="ghost"
-                size="sm"
-                renderIcon={AddIcon}
+                size={buttonSize}
+                renderIcon={Upload}
                 onClick={() => launch(uploadStudiesFormWorkspace)}
                 disabled={!canWrite}
               >
-                {t('uploadDicom', 'Upload DICOM')}
+                {t('uploadDicom', 'Upload images')}
               </Button>
             </div>
             {studies.isLoading ? (
-              <DataTableSkeleton data-testid="studies-loading" role="progressbar" zebra />
+              <DataTableSkeleton data-testid="studies-loading" role="progressbar" showHeader={false} zebra />
             ) : studies.error ? (
-              <ErrorState error={studies.error} headerTitle={t('Studies', 'Studies')} />
+              <ImagingReadError error={studies.error} headerTitle={t('Studies', 'Studies')} />
             ) : studies.data?.length ? (
-              <StudiesDetailTable
-                isValidating={studies.isValidating}
-                studies={studies.data}
-                showDeleteButton
-                patientUuid={patientUuid}
-              />
+              <StudiesDetailTable studies={studies.data} patientUuid={patientUuid} />
             ) : (
               <EmptyState displayText={t('Studies', 'Studies')} headerTitle={t('Studies', 'Studies')} />
             )}
           </TabPanel>
           <TabPanel>
             {requests.isLoading ? (
-              <DataTableSkeleton data-testid="requests-loading" role="progressbar" zebra />
+              <DataTableSkeleton data-testid="requests-loading" role="progressbar" showHeader={false} zebra />
             ) : requests.error ? (
-              <ErrorState error={requests.error} headerTitle={t('requests', 'Requests')} />
+              <ImagingReadError error={requests.error} headerTitle={t('requests', 'Requests')} />
             ) : requests.data?.length ? (
               <>
                 <div className={styles.actions}>
                   <Button
                     kind="ghost"
-                    size="sm"
-                    renderIcon={AddIcon}
+                    size={buttonSize}
+                    renderIcon={Add}
                     onClick={() => launch(addNewRequestWorkspace)}
                     disabled={!canWrite}
                   >
-                    {t('Add', 'Add')}
+                    {t('newRequest', 'New request')}
                   </Button>
                 </div>
-                <RequestProcedureTable
-                  isValidating={requests.isValidating}
-                  requests={requests.data}
-                  showDeleteButton
-                  showCreateButton={false}
-                  patientUuid={patientUuid}
-                />
+                <RequestProcedureTable requests={requests.data} studies={studies.data} patientUuid={patientUuid} />
               </>
             ) : (
               <EmptyState
@@ -111,4 +104,8 @@ export default function ImagingDetailedSummary({ patientUuid }: ImagingDetailedS
       </Tabs>
     </section>
   );
+}
+
+function withCount(label: string, items?: Array<unknown>) {
+  return items?.length ? `${label} (${items.length})` : label;
 }

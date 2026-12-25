@@ -123,12 +123,13 @@
   .short {
     white-space: nowrap;
   }
+}
 
-  .rowActions {
-    padding-block: 0;
-    text-align: end;
-    white-space: nowrap;
-  }
+// The shared styles align every cell at the start: this needs more specificity than theirs.
+.table:global(.cds--data-table) .rowActions {
+  padding-block: 0;
+  text-align: end;
+  white-space: nowrap;
 }
 
 .rowButton:global(.cds--btn) {
@@ -214,7 +215,7 @@
       max-inline-size: 16rem;
     }
 
-    .details:global(.cds--expandable-row) > td {
+    .details:global(.cds--expandable-row[data-child-row]) > td {
       padding-inline: layout.$spacing-05;
     }
   }

@@ -24,8 +24,8 @@
   }
 }
 
-// As specific as the rules of Carbon that indent every cell of an open row, those of a table inside it included.
-.details .items:global(.cds--data-table.cds--data-table--md) {
+// Carbon indents every cell below an open row, even those of a table inside it: this needs more specificity than that.
+:global([data-child-row]) .details .items:global(.cds--data-table.cds--data-table--md) {
   min-inline-size: 0;
 
   td,

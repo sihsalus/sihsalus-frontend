@@ -3,7 +3,6 @@ import useSWR from 'swr';
 import { type ResourceFilterCriteria, toQueryParams } from '../core/api/api';
 import { type BatchJob, type BatchJobType } from '../core/api/types/BatchJob';
 import { type PageableResult } from '../core/api/types/PageableResult';
-import { type ReportType } from '../stock-reports/ReportType';
 
 export interface BatchJobFilter extends ResourceFilterCriteria {
   batchJobType?: BatchJobType | null | undefined;
@@ -60,14 +59,4 @@ export function createBatchJob(item: BatchJob) {
     signal: abortController.signal,
     body: item,
   });
-}
-// getReportTypes
-export function useReportTypes() {
-  const apiUrl = `${restBaseUrl}/stockmanagement/report?v=default`;
-  const { data, error, isLoading } = useSWR<{ data: PageableResult<ReportType> }, Error>(apiUrl, openmrsFetch);
-  return {
-    items: data.data ? data.data : [],
-    isLoading,
-    error,
-  };
 }

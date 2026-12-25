@@ -1,4 +1,11 @@
-import { type FetchResponse, launchWorkspace, openmrsFetch, type Session, useSession } from '@openmrs/esm-framework';
+import {
+  closeWorkspace,
+  type FetchResponse,
+  launchWorkspace,
+  openmrsFetch,
+  type Session,
+  useSession,
+} from '@openmrs/esm-framework';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithSwr } from 'test-utils';
@@ -27,8 +34,8 @@ const clerkScope = {
 
 const ownScope = {
   uuid: 'own-scope',
-  activeFrom: new Date(2026, 11, 1),
-  activeTo: new Date(2026, 11, 31),
+  activeFrom: '2026-12-01T00:00:00.000+0000',
+  activeTo: '2026-12-31T00:00:00.000+0000',
   enabled: true,
   locations: [],
   operationTypes: [],
@@ -41,6 +48,10 @@ const ownScope = {
 
 describe('StockUserRoleScopes', () => {
   beforeEach(() => {
+    vi.mocked(closeWorkspace).mockImplementation((_name, options) => {
+      options?.onWorkspaceClose?.();
+      return true;
+    });
     vi.mocked(useSession).mockReturnValue({
       authenticated: true,
       sessionId: 'session',
@@ -49,7 +60,12 @@ describe('StockUserRoleScopes', () => {
     mockOpenmrsFetch.mockResolvedValue({ data: { results: [clerkScope, ownScope], totalCount: 2 } } as FetchResponse);
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('says in which places and for how long each person may do what', async () => {
+    vi.stubEnv('TZ', 'America/Lima');
     renderWithSwr(<StockUserRoleScopes />);
 
     const clerkRow = (await screen.findByText('Quispe Rosa')).closest('tr');
@@ -60,7 +76,7 @@ describe('StockUserRoleScopes', () => {
     expect(clerkRow).toHaveTextContent('Permanent');
 
     const ownRow = screen.getByText('Ramos Elena').closest('tr');
-    expect(ownRow).toHaveTextContent(/2026.*–.*2026/);
+    expect(ownRow).toHaveTextContent(/\b0?1\D+2026 – 31\D+2026/);
     expect(screen.queryByText('Disabled')).not.toBeInTheDocument();
   });
 
@@ -81,6 +97,7 @@ describe('StockUserRoleScopes', () => {
     await user.click(await screen.findByRole('button', { name: 'Quispe Rosa' }));
 
     expect(launchWorkspace).toHaveBeenCalledWith('stock-user-role-scopes-form-workspace', {
+      formKey: expect.any(Number),
       model: clerkScope,
       workspaceTitle: 'Edit user role scope',
     });

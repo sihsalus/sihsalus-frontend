@@ -1,29 +1,22 @@
 import { Button, Form, InlineLoading, ModalBody, ModalFooter, ModalHeader, TextArea } from '@carbon/react';
-import { getCoreTranslation, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
+import { getCoreTranslation, showSnackbar } from '@openmrs/esm-framework';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StopOperationActionType } from '../../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
-import { type StockOperationStatus } from '../../core/api/types/stockOperation/StockOperationStatus';
 import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
-import { handleMutate } from '../../utils';
-import { getOperationActionName, getOperationPlaces, type OperationAction } from '../stock-operation.utils';
+import { refreshStock } from '../../utils';
+import {
+  getOperationActionName,
+  getOperationPlaces,
+  nextStatuses,
+  type OperationAction,
+} from '../stock-operation.utils';
 import { describeRefusal } from '../stock-operation-refusal';
 import { executeStockOperationAction } from '../stock-operations.resource';
 import styles from './stock-operations.modal.scss';
-
-/** The status in which every action leaves the operation. */
-const nextStatuses: Record<OperationAction, StockOperationStatus> = {
-  APPROVE: 'COMPLETED',
-  CANCEL: 'CANCELLED',
-  COMPLETE: 'COMPLETED',
-  DISPATCH: 'DISPATCHED',
-  REJECT: 'REJECTED',
-  RETURN: 'RETURNED',
-  SUBMIT: 'SUBMITTED',
-};
 
 const actionsWithReason: Array<StopOperationActionType> = ['CANCEL', 'REJECT', 'RETURN'];
 
@@ -63,7 +56,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
           .join(': '),
         title: t('operationUpdated', 'Operation updated'),
       });
-      handleMutate(`${restBaseUrl}/stockmanagement/stockoperation`);
+      refreshStock();
       closeModal();
     } catch (error) {
       setRefusal(describeRefusal(t, error, getOptionName));

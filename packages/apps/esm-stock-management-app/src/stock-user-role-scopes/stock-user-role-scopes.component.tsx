@@ -1,5 +1,5 @@
 import { Tag } from '@carbon/react';
-import { formatDate, launchWorkspace, parseDate, useDebounce, useSession } from '@openmrs/esm-framework';
+import { useDebounce, useSession } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,16 +8,12 @@ import { ResourceRepresentation } from '../core/api/api';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
 import { ListPage, RowButton, RowNote } from '../core/components/list-page/list-page.component';
 import { useServerList } from '../core/components/list-page/list-page.resource';
+import { formatDay } from '../core/utils/calendar-day';
+import { openStockForm } from '../core/utils/open-form';
 import { translateStockLocation, translateStockOperationType } from '../core/utils/translationUtils';
 import AddStockUserRoleScopeActionButton from './add-stock-user-role-scope-button.component';
 import StockUserScopeDeleteActionMenu from './delete-stock-user-scope/delete-stock-user-scope.component';
-import { type UserRoleScopeFilter } from './stock-user-role-scopes.resource';
-
-const getUserName = ({ userFamilyName, userGivenName, userName }: UserRoleScope) =>
-  [userFamilyName, userGivenName].filter(Boolean).join(' ') || userName;
-
-const formatDay = (date?: Date | null) =>
-  date ? formatDate(parseDate(String(date)), { noToday: true, time: false }) : '';
+import { getUserName, type UserRoleScopeFilter } from './stock-user-role-scopes.resource';
 
 const StockUserRoleScopes: React.FC = () => {
   const { t } = useTranslation();
@@ -32,7 +28,7 @@ const StockUserRoleScopes: React.FC = () => {
   const isOwn = ({ userUuid }: UserRoleScope) => userUuid === currentUser?.uuid;
 
   const editScope = (scope: UserRoleScope) =>
-    launchWorkspace<{ model?: UserRoleScope }>('stock-user-role-scopes-form-workspace', {
+    openStockForm('stock-user-role-scopes-form-workspace', {
       model: scope,
       workspaceTitle: t('editUserRoleScope', 'Edit user role scope'),
     });

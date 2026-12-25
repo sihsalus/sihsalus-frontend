@@ -13,19 +13,19 @@ import { formatQuantity } from '../core/utils/format-quantity';
 import { useOptionNames } from '../stock-lookups/stock-lookups.resource';
 import AddStockItemsBulktImportActionButton from './add-bulk-stock-item/add-stock-items-bulk-import-action-button.component';
 import AddStockItemActionButton from './add-stock-item/add-stock-action-button.component';
-import { getItemName, launchAddOrEditStockItemWorkspace } from './stock-item.utils';
+import { getItemName, openStockItem } from './stock-item.utils';
 import { type StockItemCreatedEventDetail, stockItemCreatedEvent } from './stock-items.events';
-import { type StockItemFilter } from './stock-items.resource';
+import { fetchStockItems, type StockItemFilter } from './stock-items.resource';
 
 type ItemKind = '' | 'drug' | 'other';
 
 /** The server lists the newest items last, so the one just added goes on top of the first page. */
 function useStockItemList(kind: ItemKind, q: string): ListData<StockItemDTO> {
-  const list = useServerList<StockItemDTO, StockItemFilter>('stockitem', {
-    isDrug: kind && String(kind === 'drug'),
-    q,
-    v: ResourceRepresentation.Full,
-  });
+  const list = useServerList<StockItemDTO, StockItemFilter>(
+    'stockitem',
+    { isDrug: kind && String(kind === 'drug'), q, v: ResourceRepresentation.Full },
+    { fetcher: fetchStockItems },
+  );
   const { currentPage, goTo } = list.pagination;
   const [addedUuid, setAddedUuid] = useState<string>();
   const { data } = useSWR<FetchResponse<StockItemDTO>, Error>(
@@ -84,9 +84,7 @@ const StockItems: React.FC = () => {
             const name = getItemName(item);
             return (
               <>
-                <RequirePrivilege fallback={name} privilege={stockManagementItemsEditPrivilege}>
-                  <RowButton onClick={() => launchAddOrEditStockItemWorkspace(t, item)}>{name}</RowButton>
-                </RequirePrivilege>
+                <RowButton onClick={() => openStockItem(t, item)}>{name}</RowButton>
                 {item.commonName && item.commonName !== name ? <RowNote>{item.commonName}</RowNote> : null}
               </>
             );
@@ -98,13 +96,13 @@ const StockItems: React.FC = () => {
           render: ({ drugUuid }) => (drugUuid ? t('drug', 'Drug') : t('other', 'Other')),
         },
         {
-          header: t('dispensingUnitName', 'Dispensing UoM'),
+          header: t('dispensingUnit', 'Dispensing unit'),
           key: 'dispensingUnit',
           render: ({ dispensingUnitName }) => getOptionName(dispensingUnitName),
         },
         {
-          header: t('defaultStockOperationsUoMName', 'Bulk packaging'),
-          key: 'packaging',
+          header: t('usualPackage', 'Usual package'),
+          key: 'usualPackage',
           render: ({ defaultStockOperationsUoMName }) => getOptionName(defaultStockOperationsUoMName),
         },
         {

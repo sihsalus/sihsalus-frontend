@@ -1,4 +1,5 @@
 import {
+  closeWorkspace,
   type FetchResponse,
   getDefaultsFromConfigSchema,
   launchWorkspace,
@@ -98,6 +99,10 @@ describe('StockOperations', () => {
     operation = receipt;
     privileges = [mayRegister('receipt-type')];
     vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    vi.mocked(closeWorkspace).mockImplementation((_name, options) => {
+      options?.onWorkspaceClose?.();
+      return true;
+    });
     mockOpenmrsFetch.mockImplementation(async (url: string) => ({ data: answer(url) }) as FetchResponse);
   });
 
@@ -234,8 +239,8 @@ describe('StockOperations', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Details of MAI-RE-0001' }));
 
-    expect(await screen.findByText('Expired')).toBeInTheDocument();
-    expect(screen.getByText('Se retiró del estante')).toBeInTheDocument();
+    expect(await screen.findByText('Se retiró del estante')).toBeInTheDocument();
+    expect(screen.getByText('Expired', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getByText('12 Box')).toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stockManagementOperationsPrivilege } from '../constants';
 import { StockNotice, StockScopeNotice } from '../core/components/stock-notice/stock-notice.component';
+import { formatExpiration } from '../core/utils/expiration';
 import {
   translateStockLocation,
   translateStockOperationStatus,
@@ -17,7 +18,6 @@ import { type StockListModalProps } from './stock-list.modal';
 import { StockQuantity } from './stock-quantity.component';
 import {
   type BatchInPlace,
-  monthsAhead,
   monthsBack,
   useDisposals,
   useExpiredStock,
@@ -31,8 +31,6 @@ const rowsPerCard = 5;
 const showEntireList = (list: Omit<StockListModalProps, 'closeModal'>) => {
   const closeModal = showModal('stock-list-modal', { ...list, closeModal: () => closeModal() });
 };
-
-const formatDay = (date: Date | string) => formatDate(parseDate(String(date)), { noToday: true, time: false });
 
 interface SummaryCardProps {
   children: React.ReactNode;
@@ -74,13 +72,13 @@ function ExpirationsCard({ error, isLoading, stock }: StockSummary) {
   const expiring = stock?.expiring ?? [];
   const batches = [...expired, ...expiring];
 
-  const title = t('expiringInMonths', 'Expiring within {{months}} months', { months: monthsAhead });
+  const title = t('aboutToExpire', 'About to expire');
   const getName = ({ itemUuid }: BatchInPlace) => stock?.itemNames.get(itemUuid) || t('unnamedItem', 'Unnamed item');
   const getId = ({ batchUuid, placeUuid }: BatchInPlace) => `${batchUuid}-${placeUuid}`;
   const getExpiration = (batch: BatchInPlace) =>
     expired.includes(batch)
-      ? t('expiredOn', 'Expired on {{date}}', { date: formatDay(batch.expiration) })
-      : t('expiresOn', 'Expires on {{date}}', { date: formatDay(batch.expiration) });
+      ? t('expiredOn', 'Expired on {{date}}', { date: formatExpiration(batch.expiration) })
+      : t('expiresOn', 'Expires on {{date}}', { date: formatExpiration(batch.expiration) });
 
   const showEveryBatch = () =>
     showEntireList({
@@ -106,7 +104,7 @@ function ExpirationsCard({ error, isLoading, stock }: StockSummary) {
 
   return (
     <SummaryCard
-      emptyText={t('nothingExpiring', 'Nothing in stock expires within {{months}} months.', { months: monthsAhead })}
+      emptyText={t('nothingExpiring', 'Nothing in stock is about to expire.')}
       error={error}
       footer={
         batches.length > rowsPerCard ? (
@@ -235,7 +233,7 @@ function PendingOperationsCard() {
               </p>
               <p className={styles.rowDetails}>
                 <span>{getOperationPlaces(t, operation)}</span>
-                <span>{formatDay(operation.operationDate)}</span>
+                <span>{formatDate(parseDate(String(operation.operationDate)), { noToday: true, time: false })}</span>
               </p>
             </div>
             <Tag className={styles.status} size="md" type="cool-gray">

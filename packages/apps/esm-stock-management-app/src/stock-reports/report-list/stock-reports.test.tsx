@@ -51,7 +51,8 @@ describe('StockReports', () => {
   it('writes the state of each report and what it was asked with', async () => {
     renderWithSwr(<StockReports />);
 
-    const row = (await screen.findByText('Stock status report')).closest('tr');
+    // The server keeps the name that it was asked with, which may be the one in English.
+    const row = (await screen.findByText('Stock on a date')).closest('tr');
     expect(row).toHaveTextContent('Location: Main Store');
     expect(row).not.toHaveTextContent('STOCK_STATUS_REPORT');
     expect(row).toHaveTextContent('Quispe Rosa');
@@ -63,7 +64,7 @@ describe('StockReports', () => {
   it('only offers the file of the reports that have one', async () => {
     renderWithSwr(<StockReports />);
 
-    expect(await screen.findByRole('link', { name: 'Download: Stock status report' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Download: Stock on a date' })).toHaveAttribute(
       'href',
       expect.stringMatching(/\/stockmanagement\/batchjobartifact\?id=completed-report&download=1$/),
     );

@@ -38,6 +38,8 @@ const answerWith = (reports: Array<BatchJob>) =>
     data: { results: reports, totalCount: reports.length },
   } as FetchResponse);
 
+const countRequests = () => mockOpenmrsFetch.mock.calls.filter(([url]) => url.includes('/batchjob?')).length;
+
 describe('StockReports', () => {
   beforeEach(() => {
     mockUserHasAccess.mockReset();
@@ -96,14 +98,24 @@ describe('StockReports', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderWithSwr(<StockReports />);
     await screen.findByText('Expiry forecast');
-    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+    expect(countRequests()).toBe(1);
 
     answerWith([completed, failed]);
     await act(() => vi.advanceTimersByTimeAsync(5_000));
-    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
+    expect(countRequests()).toBe(2);
 
     await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
+    expect(countRequests()).toBe(2);
+  });
+
+  it('explains why the list is empty to whoever has no place', async () => {
+    mockOpenmrsFetch.mockImplementation(
+      async (url: string) =>
+        ({ data: url.endsWith('/session') ? { privileges: [] } : { results: [], totalCount: 0 } }) as FetchResponse,
+    );
+    renderWithSwr(<StockReports />);
+
+    expect(await screen.findByText('You have no stock places assigned')).toBeInTheDocument();
   });
 
   it('does not ask for the reports of whoever may not see them', () => {

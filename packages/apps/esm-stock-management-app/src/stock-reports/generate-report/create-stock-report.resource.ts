@@ -1,6 +1,12 @@
+import { getLocale } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
+import { useTranslation } from 'react-i18next';
+import { APP_STOCKMANAGEMENT_REPORTS_VIEW } from '../../constants';
 import { type PickerOption } from '../../core/components/search-picker/search-picker.component';
 import { toServerDay } from '../../core/utils/calendar-day';
+import { inOneLine } from '../../core/utils/one-line';
+import { translateStockLocation } from '../../core/utils/translationUtils';
+import { useStockPrivileges, useStockTagLocations } from '../../stock-lookups/stock-lookups.resource';
 import { type ReportParameter } from '../ReportType';
 
 export interface ReportFormValues {
@@ -64,6 +70,27 @@ export function writeStart(day: Date | null, kind: PeriodKind) {
 export const writeEnd = (day: Date | null, kind: PeriodKind) =>
   day && kind !== 'expirations' && dayjs(day).isSame(dayjs(), 'day') ? new Date().toISOString() : writeStart(day, kind);
 
+/** The places whose reports the person can see. The server lists each report only to whoever has its place. */
+export function useReportPlaces() {
+  const { t } = useTranslation();
+  const { error: placesFailed, isLoading: isLoadingPlaces, stockLocations } = useStockTagLocations();
+  const { error: privilegesFailed, isLoading: isLoadingPrivileges, privileges } = useStockPrivileges();
+  const allowedUuids = new Set(
+    privileges
+      ?.filter(({ privilege }) => privilege === APP_STOCKMANAGEMENT_REPORTS_VIEW)
+      .map(({ locationUuid }) => locationUuid),
+  );
+
+  return {
+    error: placesFailed ?? privilegesFailed,
+    isLoading: isLoadingPlaces || isLoadingPrivileges,
+    places: stockLocations
+      .filter(({ id }) => allowedUuids.has(id))
+      .map(({ id, name }) => ({ label: translateStockLocation(t, name), value: id }))
+      .sort((first, second) => first.label.localeCompare(second.label, getLocale())),
+  };
+}
+
 export interface ReportAnswer {
   label: string;
   parameter: ReportParameter;
@@ -71,8 +98,6 @@ export interface ReportAnswer {
   text: string;
   value: string;
 }
-
-const inOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** The server reads one line for each value, as in a file of properties. */
 export const writeParameters = (systemName: string, answers: Array<ReportAnswer>) =>

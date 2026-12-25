@@ -42,13 +42,13 @@ describe('writeParameters', () => {
   it('writes one line for each value', () => {
     expect(
       writeParameters('STOCK_EXPIRY_REPORT', [
-        { label: 'Place', parameter: 'Location', text: 'All the\nplaces', value: '' },
+        { label: 'Place', parameter: 'Location', text: 'Main\nStore', value: 'store' },
         { label: 'Expires from', parameter: 'StartDate', text: '23 Dec 2026', value: '2026-12-23' },
       ]).split('\r\n'),
     ).toEqual([
       'param.report=STOCK_EXPIRY_REPORT',
-      'param.Location.value=',
-      'param.Location.value.desc=All the places',
+      'param.Location.value=store',
+      'param.Location.value.desc=Main Store',
       'param.Location.description=Place',
       'param.StartDate.value=2026-12-23',
       'param.StartDate.value.desc=23 Dec 2026',

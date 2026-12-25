@@ -30,15 +30,18 @@ const batch = (uuid: string, stockItemUuid: string, days: number) => ({
   stockItemUuid,
 });
 
+/** What is left of a batch. The rows of the server do not tell which item they are about. */
 const kept = (stockItemUuid: string, stockBatchUuid: string, quantity: number, days: number) => ({
-  batchNumber: stockBatchUuid.toUpperCase(),
-  expiration: inDays(days),
-  locationUuid: 'store',
-  partyName: 'Main Store',
-  partyUuid: 'store-party',
-  quantity,
-  quantityUoM: 'Caja',
-  stockBatchUuid,
+  row: {
+    batchNumber: stockBatchUuid.toUpperCase(),
+    expiration: inDays(days),
+    locationUuid: 'store',
+    partyName: 'Main Store',
+    partyUuid: 'store-party',
+    quantity,
+    quantityUoM: 'Caja',
+    stockBatchUuid,
+  },
   stockItemUuid,
 });
 
@@ -84,7 +87,9 @@ const answer = (url: string): unknown => {
       return page(searchParams.has('locationUuid') ? server.batchesInStock : server.everyBatch, searchParams);
     case 'stockiteminventory':
       return page(
-        server.inventory.filter(({ stockItemUuid }) => stockItemUuid === searchParams.get('stockItemUuid')),
+        server.inventory
+          .filter(({ stockItemUuid }) => stockItemUuid === searchParams.get('stockItemUuid'))
+          .map(({ row }) => row),
         searchParams,
       );
     case 'stockoperation':
@@ -158,6 +163,7 @@ describe('StockSummary', () => {
     expect(await card.findByText(/expired batches are still in stock/)).toBeInTheDocument();
     const batches = card.getAllByRole('listitem');
     expect(batches).toHaveLength(3);
+    expect(batches[0]).toHaveTextContent('PARACETAMOL 120 mg/5 mL');
     expect(batches[0]).toHaveTextContent('Batch EXPIRED');
     expect(batches[0]).toHaveTextContent('4 Caja');
     expect(batches[0]).toHaveTextContent(/Expired on \d/);

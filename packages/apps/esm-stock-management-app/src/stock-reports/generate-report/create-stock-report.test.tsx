@@ -5,7 +5,7 @@ import {
   showSnackbar,
   useConfig,
 } from '@openmrs/esm-framework';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { type ComponentProps } from 'react';
@@ -46,15 +46,25 @@ const reportTypes = [
 
 const syrupName = 'PARACETAMOL 120 mg/5 mL';
 
+/** The places whose reports the person can see. In every other one they can only register operations. */
+let reportPlaces: Array<string> = [];
+
 const answer = (url: string): unknown => {
   const { pathname } = new URL(url, globalThis.location.origin);
   switch (pathname.replace('/ws/rest/v1/', '')) {
     case 'patient':
       return {
-        results: [{ uuid: 'patient', identifiers: [{ identifier: '10000KP' }], person: { display: 'Rosa Quispe' } }],
+        results: [{ uuid: 'patient', identifiers: [{ identifier: '10000KP' }], person: { display: 'Rosa  Quispe' } }],
       };
     case 'stockmanagement/report':
       return { results: reportTypes };
+    case 'stockmanagement/session':
+      return {
+        privileges: [
+          { locationUuid: 'dispensary', privilege: 'Task: stockmanagement.stockoperations.mutate' },
+          ...reportPlaces.map((locationUuid) => ({ locationUuid, privilege: 'App: stockmanagement.reports' })),
+        ],
+      };
     case 'stockmanagement/stockitem':
       return { results: [{ uuid: 'syrup', drugName: syrupName, drugUuid: 'syrup-drug' }], totalCount: 1 };
     default:
@@ -93,6 +103,7 @@ const findRequest = async () => {
 
 describe('StockReportForm', () => {
   beforeEach(() => {
+    reportPlaces = ['store'];
     vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
     vi.mocked(useStockTagLocations).mockReturnValue({
       error: undefined,
@@ -100,6 +111,7 @@ describe('StockReportForm', () => {
       stockLocations: [
         { id: 'store', name: 'Main Store', resourceType: 'Location' },
         { id: 'pharmacy', name: 'Main Pharmacy', resourceType: 'Location' },
+        { id: 'dispensary', name: 'Dispensary', resourceType: 'Location' },
       ],
     });
     mockOpenmrsFetch.mockImplementation(
@@ -107,7 +119,7 @@ describe('StockReportForm', () => {
     );
   });
 
-  it('asks for the stock of every place with only the options that the report takes', async () => {
+  it('asks for the stock of the only place of the person with only the options that the report takes', async () => {
     const user = userEvent.setup();
     const { props } = renderForm();
 
@@ -126,7 +138,7 @@ describe('StockReportForm', () => {
       parameters: {
         Date: { description: 'Date', display: expect.stringContaining('20'), value: expect.stringMatching(/Z$/) },
         InventoryGroupBy: { description: 'One row for', display: 'Item and place', value: 'LocationStockItem' },
-        Location: { description: 'Place', display: 'All the places', value: '' },
+        Location: { description: 'Place', display: 'Main Store', value: 'store' },
       },
     });
     expect(getRequests()[0].parameters).toMatch(/^param\.report=STOCK_STATUS_REPORT\r\n/);
@@ -134,8 +146,39 @@ describe('StockReportForm', () => {
     expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: 'Report requested' }));
   });
 
+  it('demands one of the places whose reports the person can see', async () => {
+    const user = userEvent.setup();
+    reportPlaces = ['store', 'pharmacy'];
+    renderForm();
+
+    await chooseReport(user, 'Stock on a date');
+    const place = screen.getByRole('combobox', { name: 'Place' });
+    expect(
+      within(place)
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Select an option', 'Main Pharmacy', 'Main Store']);
+    await generate(user);
+
+    // Without a place the server would make a report that nobody finds in the list.
+    expect(await screen.findByText('Required')).toBeInTheDocument();
+    await waitFor(() => expect(place).toHaveFocus());
+    expect(getRequests()).toEqual([]);
+  });
+
+  it('tells whoever has no place that there are no reports to see', async () => {
+    const user = userEvent.setup();
+    reportPlaces = [];
+    renderForm();
+
+    await chooseReport(user, 'Stock on a date');
+
+    expect(screen.getByText('You have no place assigned whose reports you can see.')).toBeInTheDocument();
+  });
+
   it('sends the category and the place that were chosen', async () => {
     const user = userEvent.setup();
+    reportPlaces = ['store', 'pharmacy'];
     renderForm();
 
     await chooseReport(user, 'Stock on a date');

@@ -100,6 +100,25 @@ existentes para actualizaciones de seguridad.
 
 ## Parches temporales de dependencias
 
+El app-shell 10.0.0 usa `html-webpack-plugin` 5.6.6. Para mostrar errores de
+plantilla, el plugin carga `pretty-error`, que instala `renderkid` y
+`domutils`. [Yarn resuelve las dependencias antes de aplicar parches](https://yarnpkg.com/features/patching).
+El parche y la resolución local se complementan al instalar el plugin.
+
+- Solo para `html-webpack-plugin`, la solicitud de `pretty-error` con rango
+  `^4.0.0` se resuelve al paquete privado `@sihsalus/webpack-error-renderer`.
+  Yarn copia su código al instalar. La entrada `pretty-error@file:` del archivo
+  de bloqueo corresponde a este paquete local, que solo implementa `render`.
+- El parche de 5.6.6 consume esa función, conserva la ubicación de la plantilla
+  en el diagnóstico y escapa el texto al generar HTML. La opción
+  `showErrors: false` sigue ocultando el detalle.
+
+Al actualizar el shell o el plugin, revisar ambas resoluciones y sus archivos
+como una unidad. Retirarlos cuando se adopte la [generación de HTML de OpenMRS](https://github.com/openmrs/openmrs-esm-core/pull/2042)
+o el plugin [prescinda de ese formateador](https://github.com/jantimon/html-webpack-plugin/issues/1905).
+Comprobar que `yarn why -R domutils` siga vacío y ejecutar `yarn test:tooling`,
+`yarn build`, `yarn assemble` y `yarn test:e2e:suite offline-local`.
+
 `braces` 3.0.3 conserva el parche local para
 [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm):
 limita a 100 la profundidad de patrones anidados. Al 5 de octubre de 2026,

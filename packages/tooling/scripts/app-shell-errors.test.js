@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, readFileSync, realpathSync, rmSync } = require('node:fs');
 const { createRequire } = require('node:module');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -10,6 +10,13 @@ const shellRequire = createRequire(require.resolve('@openmrs/esm-app-shell/packa
 const HtmlWebpackPlugin = shellRequire('html-webpack-plugin');
 const pluginRequire = createRequire(shellRequire.resolve('html-webpack-plugin'));
 const formatError = pluginRequire('./lib/errors.js');
+
+test('the installed plugin uses the renderer shipped with the assembly scripts', () => {
+  assert.equal(
+    realpathSync(pluginRequire.resolve('pretty-error')),
+    path.join(__dirname, 'webpack-error-renderer', 'index.js'),
+  );
+});
 
 test('template errors retain source locations and omit internal frames', () => {
   const stack = [

@@ -106,15 +106,17 @@ plantilla, el plugin carga `pretty-error`, que instala `renderkid` y
 El parche y la resolución local se complementan al instalar el plugin.
 
 - Solo para `html-webpack-plugin`, la solicitud de `pretty-error` con rango
-  `^4.0.0` se resuelve al paquete privado `@sihsalus/webpack-error-renderer`.
-  Yarn copia su código al instalar. La entrada `pretty-error@file:` del archivo
-  de bloqueo corresponde a este paquete local, que solo implementa `render`.
-- El parche de 5.6.6 consume esa función, conserva la ubicación de la plantilla
-  en el diagnóstico y escapa el texto al generar HTML. La opción
+  `^4.0.0` se resuelve al [formateador local](../../packages/tooling/scripts/webpack-error-renderer/index.js)
+  mediante [`portal:`](https://yarnpkg.com/protocol/portal). Así se evita que
+  los permisos de la copia local cambien el identificador de `file:` en
+  `yarn.lock`. El Dockerfile copia el paquete antes de instalar. Las imágenes
+  `init` y `secure-init` ya incluyen su ubicación junto a los scripts de ensamblado.
+- El parche de 5.6.6 usa la función `render`, conserva la ubicación cuando la
+  traza la incluye y escapa el texto al generar HTML. La opción
   `showErrors: false` sigue ocultando el detalle.
 
-Al actualizar el shell o el plugin, revisar ambas resoluciones y sus archivos
-como una unidad. Retirarlos cuando se adopte la [generación de HTML de OpenMRS](https://github.com/openmrs/openmrs-esm-core/pull/2042)
+Al actualizar el shell o el plugin, revisar ambas resoluciones, sus archivos
+y la copia en el Dockerfile. Retirarlos cuando se adopte la [generación de HTML de OpenMRS](https://github.com/openmrs/openmrs-esm-core/pull/2042)
 o el plugin [prescinda de ese formateador](https://github.com/jantimon/html-webpack-plugin/issues/1905).
 Comprobar que `yarn why -R domutils` siga vacío y ejecutar `yarn test:tooling`,
 `yarn build`, `yarn assemble` y `yarn test:e2e:suite offline-local`.

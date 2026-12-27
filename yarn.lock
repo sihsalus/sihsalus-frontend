@@ -18505,12 +18505,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pretty-error@file:./.yarn/patches/webpack-error-renderer::locator=%40sihsalus%2Fsihsalus-esm%40workspace%3A.":
-  version: 1.0.0
-  resolution: "pretty-error@file:./.yarn/patches/webpack-error-renderer#./.yarn/patches/webpack-error-renderer::hash=5f96c4&locator=%40sihsalus%2Fsihsalus-esm%40workspace%3A."
-  checksum: 10c0/2719c7fca36c739478f0bf2bbbd33691af24f5966518a5a6b2511e83d139228e33a53b94dfc42442a16c1ca2bbcc458a73e015c77c1080ff6915e93a9994b0bb
+"pretty-error@portal:./packages/tooling/scripts/webpack-error-renderer::locator=%40sihsalus%2Fsihsalus-esm%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "pretty-error@portal:./packages/tooling/scripts/webpack-error-renderer::locator=%40sihsalus%2Fsihsalus-esm%40workspace%3A."
   languageName: node
-  linkType: hard
+  linkType: soft
 
 "pretty-format@npm:30.3.0, pretty-format@npm:^30.0.0":
   version: 30.3.0

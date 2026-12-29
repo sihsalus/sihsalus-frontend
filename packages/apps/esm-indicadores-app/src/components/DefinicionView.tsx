@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DefinicionIndicadorForm, DiagnosticoOption, PoblacionForm, TipoDiagnostico } from '../api/types';
+import type { DefinicionIndicadorForm, DiagnosticoOption, TipoDiagnostico } from '../api/types';
 import {
   useResolvedDiagnosticos,
   useResolvedEncounterTypes,
@@ -33,7 +33,7 @@ interface DefinicionViewProps {
  * reached the maximum in years or months is left out, while a maximum in days
  * is included.
  */
-function describeAges(poblacion: PoblacionForm | undefined, t: TFunction): string | null {
+function describeAges(poblacion: DefinicionIndicadorForm['poblacion'], t: TFunction): string | null {
   const limits = [
     poblacion?.min_anios !== undefined && t('ageFromYears', 'desde {{count}} años', { count: poblacion.min_anios }),
     poblacion?.min_meses !== undefined && t('ageFromMonths', 'desde {{count}} meses', { count: poblacion.min_meses }),

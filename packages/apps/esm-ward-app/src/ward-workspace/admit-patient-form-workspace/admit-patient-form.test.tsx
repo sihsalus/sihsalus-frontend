@@ -1,272 +1,166 @@
-import {
-  showSnackbar,
-  useAppContext,
-  useFeatureFlag,
-  useSession,
-  type Workspace2DefinitionProps,
-} from '@openmrs/esm-framework';
+import { showSnackbar, useFeatureFlag } from '@openmrs/esm-framework';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { mockLocationInpatientWard, mockPatientAlice, renderWithSwr } from 'test-utils';
-import { mockWardPatientGroupDetails, mockWardViewContext } from '../../../test-utils/mock';
-import { mockInpatientRequestAlice } from '../../../test-utils/mocks';
-import { useAssignedBedByPatient } from '../../hooks/useAssignedBedByPatient';
-import useWardLocation from '../../hooks/useWardLocation';
-import type { WardPatient, WardPatientWorkspaceProps, WardViewContext } from '../../types';
 import {
-  assignPatientToBed,
-  getAssignedBedByPatient,
-  removePatientFromBed,
-  useAdmitPatient,
-} from '../../ward.resource';
-import AdmitPatientFormWorkspace from './admit-patient-form.workspace';
+  choose,
+  getCard,
+  getPanel,
+  openRequest,
+  press,
+  renderWard,
+  waitForPanelToClose,
+} from '../../../test-utils/render-ward';
+import { signIn, startWardServer } from '../../../test-utils/ward-server';
 
-vi.mock('../../hooks/useAdmissionLocation', () => ({
-  useAdmissionLocation: vi.fn(),
-}));
+const getSaveButton = () => getPanel().getByRole('button', { name: 'Admit to this ward' });
 
-vi.mock('../../hooks/useWardLocation', () => ({ default: vi.fn() }));
+describe('Admitting a patient who was requested for the ward', () => {
+  it('registers the admission in their visit and gives them the chosen bed', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
 
-vi.mock('../../hooks/useInpatientRequest', () => ({
-  useInpatientRequest: vi.fn(),
-}));
+    expect(getPanel().getByRole('heading', { name: 'Admit patient' })).toBeInTheDocument();
+    expect(getPanel().getByText('Elena Ríos')).toBeInTheDocument();
+    expect(getPanel().getByRole('radio', { name: 'M-01 · Juan Vega' })).toBeInTheDocument();
+    expect(getPanel().getByRole('radio', { name: 'M-03 · Empty · In cleaning' })).toBeEnabled();
+    await choose('M-10 · Empty');
+    await press('Admit to this ward');
+    await waitForPanelToClose();
 
-vi.mock('../../hooks/useWardPatientGrouping', () => ({
-  useWardPatientGrouping: vi.fn(),
-}));
-
-vi.mock('../../hooks/useInpatientAdmission', () => ({
-  useInpatientAdmission: vi.fn(),
-}));
-
-vi.mock('../../hooks/useAssignedBedByPatient', () => ({
-  useAssignedBedByPatient: vi.fn(),
-}));
-
-vi.mock('../../ward.resource', () => ({
-  useAdmitPatient: vi.fn(),
-  assignPatientToBed: vi.fn(),
-  removePatientFromBed: vi.fn(),
-  getAssignedBedByPatient: vi.fn(),
-}));
-
-const mockedUseWardLocation = vi.mocked(useWardLocation);
-const mockedUseFeatureFlag = vi.mocked(useFeatureFlag);
-const mockedShowSnackbar = vi.mocked(showSnackbar);
-const mockedUseSession = vi.mocked(useSession);
-const mockedUseAssignedBedByPatient = vi.mocked(useAssignedBedByPatient);
-const mockedAssignPatientToBed = vi.mocked(assignPatientToBed);
-const mockedRemovePatientFromBed = vi.mocked(removePatientFromBed);
-const mockedUseAdmitPatient = vi.mocked(useAdmitPatient);
-const mockedGetAssignedBedByPatient = vi.mocked(getAssignedBedByPatient);
-
-vi.mocked(useAppContext<WardViewContext>).mockReturnValue(mockWardViewContext);
-
-const mockedAdmitPatient = vi.fn();
-const mockUseAdmitPatientObj: ReturnType<typeof useAdmitPatient> = {
-  admitPatient: mockedAdmitPatient,
-  isLoadingEmrConfiguration: false,
-  errorFetchingEmrConfiguration: false,
-};
-vi.mocked(useAdmitPatient).mockReturnValue(mockUseAdmitPatientObj);
-
-const mockWardPatientAliceProps: WardPatient = {
-  visit: mockInpatientRequestAlice.visit,
-  patient: mockPatientAlice,
-  bed: null,
-  inpatientAdmission: null,
-  inpatientRequest: mockInpatientRequestAlice,
-};
-
-const mockWorkspaceProps: Workspace2DefinitionProps<WardPatientWorkspaceProps, {}, {}> = {
-  closeWorkspace: vi.fn(),
-  launchChildWorkspace: vi.fn(),
-  workspaceProps: {
-    wardPatient: mockWardPatientAliceProps,
-  },
-  windowProps: {},
-  groupProps: {},
-  workspaceName: '',
-  windowName: '',
-  isRootWorkspace: false,
-  showActionMenu: false,
-};
-
-function renderAdmissionForm() {
-  renderWithSwr(<AdmitPatientFormWorkspace {...mockWorkspaceProps} />);
-}
-
-describe('Testing AdmitPatientForm', () => {
-  beforeEach(() => {
-    mockedUseAdmitPatient.mockReturnValue(mockUseAdmitPatientObj);
-
-    mockedUseSession.mockReturnValue({
-      currentProvider: {
-        uuid: 'current-provider-uuid',
-        identifier: 'current-provider-identifier',
-      },
-      authenticated: true,
-      sessionId: 'session-id',
-    });
-
-    mockedUseFeatureFlag.mockReturnValue(true);
-
-    mockedUseWardLocation.mockReturnValue({
-      location: mockLocationInpatientWard,
-      invalidLocation: false,
-      isLoadingLocation: false,
-      isValidatingLocation: false,
-      mutateLocation: vi.fn(),
-      errorFetchingLocation: null,
-    });
-
-    // @ts-expect-error - we don't need to mock the entire object
-    mockedUseAssignedBedByPatient.mockReturnValue({
-      data: {
-        data: {
-          results: [
-            {
-              bedId: 1,
-              bedNumber: '1',
-              bedType: null,
-              patients: [mockPatientAlice],
-              physicalLocation: mockLocationInpatientWard,
-            },
-          ],
+    expect(sent).toEqual([
+      {
+        body: {
+          encounterProviders: [{ encounterRole: 'clinician-role', provider: 'provider' }],
+          encounterType: 'admission-type',
+          location: 'medicine',
+          obs: [],
+          patient: 'elena',
+          visit: 'visit-elena',
         },
+        request: 'POST encounter',
       },
-      isLoading: false,
-    });
+      { body: { encounterUuid: 'saved-1', patientUuid: 'elena' }, request: 'POST beds/10' },
+    ]);
+    expect(showSnackbar).toHaveBeenCalledExactlyOnceWith({ kind: 'success', title: 'Elena Ríos is now on Medicine' });
+    expect(await screen.findByText('1 admission request')).toBeInTheDocument();
+    expect(getCard('Elena Ríos')).toHaveTextContent('M-10');
+  });
 
-    mockedAdmitPatient.mockResolvedValue({
-      ok: true,
-      data: {
-        uuid: 'encounter-uuid',
+  it('is a transfer for whoever comes from another ward, where their bed is left free', async () => {
+    const { findPerson, sent } = startWardServer();
+    renderWard();
+    await openRequest('Pedro Luna', 'Receive patient');
+
+    await choose('No bed');
+    await press('Transfer to this ward');
+    await waitForPanelToClose();
+
+    expect(sent).toEqual([
+      {
+        body: expect.objectContaining({ encounterType: 'transfer-type', location: 'medicine', visit: 'visit-pedro' }),
+        request: 'POST encounter',
       },
-    });
-
-    // @ts-expect-error - we only need the ok key for now
-    mockedAssignPatientToBed.mockResolvedValue({
-      ok: true,
-    });
-
-    // @ts-expect-error - we only need the ok key for now
-    mockedRemovePatientFromBed.mockResolvedValue({
-      ok: true,
-    });
-
-    // @ts-expect-error - we only need the data key for now
-    mockedGetAssignedBedByPatient.mockResolvedValue({
-      data: {
-        results: [{ bedId: 1 }],
-      },
-    });
+      { request: 'DELETE beds/21' },
+    ]);
+    expect(findPerson('pedro').bed).toBeUndefined();
+    expect(await screen.findByRole('button', { name: 'Pedro Luna' })).toBeInTheDocument();
+    expect(getCard('Pedro Luna')).toHaveTextContent('No bed');
   });
 
-  it('should render admit patient form', async () => {
-    const user = userEvent.setup();
-    renderAdmissionForm();
-    const cancelButton = screen.getByRole('button', { name: 'Cancel' });
-    await user.click(cancelButton);
-    expect(mockWorkspaceProps.closeWorkspace).toHaveBeenCalledWith();
-    screen.getByText('Admit');
-    expect(screen.getByText('Select a bed')).toBeInTheDocument();
+  it('asks for the bed, or to say that there is none', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
 
-    expect(screen.getByRole('radio', { name: 'bed1 · Alice Johnson' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'bed2 · Empty' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'bed3 · Empty' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'bed4 · Empty' })).toBeInTheDocument();
+    await press('Admit to this ward');
+
+    expect(await getPanel().findByText('Choose a bed, or say that there is none yet')).toBeInTheDocument();
+    expect(sent).toEqual([]);
   });
 
-  it('should block the form if emr configuration is not fetched properly', () => {
-    mockedUseAdmitPatient.mockReturnValue({
-      admitPatient: mockedAdmitPatient,
-      isLoadingEmrConfiguration: false,
-      errorFetchingEmrConfiguration: true,
-    });
+  it.each([
+    { hasBedManagement: true, where: 'on a ward that has none' },
+    { hasBedManagement: false, where: 'where they are not registered' },
+  ])('does not ask for a bed $where', async ({ hasBedManagement }) => {
+    const { sent } = startWardServer({ beds: [] });
+    vi.mocked(useFeatureFlag).mockReturnValue(hasBedManagement);
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
 
-    renderAdmissionForm();
+    expect(getPanel().queryByRole('radio')).not.toBeInTheDocument();
+    await press('Admit to this ward');
+    await waitForPanelToClose();
 
-    const admitButton = screen.getByRole('button', { name: /admit/i });
-    expect(admitButton).toBeDisabled();
+    expect(sent.map(({ request }) => request)).toEqual(['POST encounter']);
+    expect(await screen.findByRole('button', { name: 'Elena Ríos' })).toBeInTheDocument();
   });
 
-  it('should render admit patient form if bed management module is present, but no beds are configured', () => {
-    mockedUseFeatureFlag.mockReturnValue(true);
-    const wardPatientGroupDetails = mockWardPatientGroupDetails();
-    const originalBedLayouts = wardPatientGroupDetails.bedLayouts;
-    wardPatientGroupDetails.bedLayouts = [];
-    try {
-      renderAdmissionForm();
-      expect(screen.getByText('Select a bed')).toBeInTheDocument();
-      expect(screen.queryAllByRole('radio', { name: /bed\d+ · Empty/i })).toHaveLength(0);
-    } finally {
-      wardPatientGroupDetails.bedLayouts = originalBedLayouts;
-    }
+  it('keeps the form with what was chosen when nothing could be saved', async () => {
+    const { refused } = startWardServer();
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
+    await choose('M-10 · Empty');
+
+    refused.add('encounter');
+    await press('Admit to this ward');
+    expect(await getPanel().findByText('Failed to admit Elena Ríos')).toBeInTheDocument();
+    expect(getPanel().getByText('Nothing was saved. Try again in a moment.')).toBeInTheDocument();
+    expect(getPanel().getByRole('radio', { name: 'M-10 · Empty' })).toBeChecked();
+    expect(showSnackbar).not.toHaveBeenCalled();
+
+    refused.clear();
+    await press('Admit to this ward');
+    await waitForPanelToClose();
+    expect(await screen.findByRole('button', { name: 'Elena Ríos' })).toBeInTheDocument();
   });
 
-  it('should submit the form, create encounter and submit bed', async () => {
-    const user = userEvent.setup();
-    renderAdmissionForm();
-    const bedOption = screen.getByRole('radio', { name: 'bed3 · Empty' });
-    await user.click(bedOption);
-    const admitButton = screen.getByRole('button', { name: 'Admit' });
-    expect(admitButton).toBeEnabled();
-    await user.click(admitButton);
-    expect(mockedAdmitPatient).toHaveBeenCalledWith(mockPatientAlice, 'ADMIT', mockInpatientRequestAlice.visit.uuid);
-    expect(mockedAssignPatientToBed).toHaveBeenCalledWith(3, mockPatientAlice.uuid, 'encounter-uuid');
-    expect(mockedShowSnackbar).toHaveBeenCalledWith({
-      kind: 'success',
-      subtitle: 'Alice Johnson has been successfully admitted and assigned to bed bed3',
-      title: 'Patient admitted successfully',
-    });
-  });
+  it('does not ask again for the admission when only the bed could not be saved', async () => {
+    const { refused } = startWardServer();
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
+    await choose('M-10 · Empty');
 
-  it('should show snackbar if there was an issue creating an encounter', async () => {
-    mockedAdmitPatient.mockRejectedValue(new Error('Failed to create encounter'));
-    const user = userEvent.setup();
-    renderAdmissionForm();
-    const bedOption = screen.getByRole('radio', { name: 'bed3 · Empty' });
-    await user.click(bedOption);
-    const admitButton = screen.getByRole('button', { name: 'Admit' });
-    expect(admitButton).toBeEnabled();
-    await user.click(admitButton);
-    expect(mockedShowSnackbar).toHaveBeenCalledWith({
-      kind: 'error',
-      title: 'Failed to admit Alice Johnson',
-      subtitle: 'No se pudo admitir al paciente. Intente nuevamente.',
-    });
-  });
+    refused.add('beds');
+    await press('Admit to this ward');
+    await waitForPanelToClose();
 
-  it('should show warning snackbar if encounter was created and bed assignment was not successful', async () => {
-    mockedAssignPatientToBed.mockRejectedValue(new Error('Failed to assign bed'));
-
-    const user = userEvent.setup();
-    renderAdmissionForm();
-    const bedOption = screen.getByRole('radio', { name: 'bed3 · Empty' });
-    await user.click(bedOption);
-    const admitButton = screen.getByRole('button', { name: 'Admit' });
-    expect(admitButton).toBeEnabled();
-    await user.click(admitButton);
-    expect(mockedShowSnackbar).toHaveBeenCalledWith({
+    expect(showSnackbar).toHaveBeenCalledWith({ kind: 'success', title: 'Elena Ríos is now on Medicine' });
+    expect(showSnackbar).toHaveBeenLastCalledWith({
       kind: 'warning',
-      title: 'Patient admitted successfully',
-      subtitle: 'Alice Johnson admitted successfully but failed to assign bed',
+      subtitle: 'Choose the bed again from the card of the patient.',
+      title: 'The patient is on the ward, but their bed could not be saved',
     });
+    expect(await screen.findByRole('button', { name: 'Elena Ríos' })).toBeInTheDocument();
+    expect(getCard('Elena Ríos')).toHaveTextContent('No bed');
   });
 
-  it('should admit patient if no bed is selected', async () => {
-    const user = userEvent.setup();
-    renderAdmissionForm();
-    const admitButton = screen.getByRole('button', { name: 'Admit' });
-    expect(admitButton).toBeEnabled();
-    await user.click(admitButton);
-    expect(mockedAdmitPatient).toHaveBeenCalledWith(mockPatientAlice, 'ADMIT', mockInpatientRequestAlice.visit.uuid);
-    expect(mockedRemovePatientFromBed).toHaveBeenCalledWith(1, mockPatientAlice.uuid);
-    expect(mockedShowSnackbar).toHaveBeenCalledWith({
-      kind: 'success',
-      subtitle: 'Alice Johnson admitted successfully to Inpatient Ward',
-      title: 'Patient admitted successfully',
-    });
+  it('says beforehand that it cannot be saved without the settings of the server', async () => {
+    startWardServer().broken.add('configuration');
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
+
+    expect(await getPanel().findByText('The form could not be loaded')).toBeInTheDocument();
+    expect(getSaveButton()).toBeDisabled();
+  });
+
+  it('says beforehand that whoever is signed in cannot attend patients', async () => {
+    startWardServer();
+    signIn({ isProvider: false });
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
+
+    expect(await getPanel().findByText('Your user is not registered as health personnel')).toBeInTheDocument();
+    expect(getSaveButton()).toBeDisabled();
+  });
+
+  it('goes back to the requests without saving anything', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    await openRequest('Elena Ríos', 'Admit patient');
+
+    await press('Cancel');
+
+    expect(getPanel().getByRole('heading', { name: 'Admission requests' })).toBeInTheDocument();
+    expect(sent).toEqual([]);
   });
 });

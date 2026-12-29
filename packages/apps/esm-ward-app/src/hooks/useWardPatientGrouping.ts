@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { createAndGetWardPatientGrouping } from '../ward-view/ward-view.resource';
 import { useAdmissionLocation } from './useAdmissionLocation';
 import { useInpatientAdmission } from './useInpatientAdmission';
@@ -6,93 +6,111 @@ import { useInpatientAdmissionByPatients } from './useInpatientAdmissionByPatien
 import { useInpatientRequest } from './useInpatientRequest';
 import useWardLocation from './useWardLocation';
 
+/**
+ * Who is in the ward, in which bed, and who is expected in it. When one of the lists cannot be read, its error comes
+ * together with what is known from the others.
+ */
 export function useWardPatientGrouping() {
-  const admissionLocationResponse = useAdmissionLocation();
-  const inpatientAdmissionAtCurrentLocationResponse = useInpatientAdmission();
-  const inpatientRequestResponse = useInpatientRequest();
-  const { location: currentLocation } = useWardLocation();
+  const { isLoadingLocation, location: currentLocation } = useWardLocation();
+  const {
+    admissionLocation,
+    error: bedsFailure,
+    isLoading: isLoadingBeds,
+    mutate: refreshBeds,
+  } = useAdmissionLocation();
+  const {
+    data: inpatientAdmissions,
+    error: admissionsFailure,
+    isLoading: isLoadingAdmissions,
+    mutate: refreshAdmissions,
+  } = useInpatientAdmission();
+  const {
+    inpatientRequests,
+    error: requestsFailure,
+    isLoading: isLoadingRequests,
+    mutate: refreshRequests,
+  } = useInpatientRequest();
+  const isLoading = isLoadingLocation || isLoadingBeds || isLoadingAdmissions || isLoadingRequests;
 
-  const { data: inpatientAdmissions } = inpatientAdmissionAtCurrentLocationResponse;
-  const { admissionLocation } = admissionLocationResponse;
-  const { inpatientRequests } = inpatientRequestResponse;
-
-  // set of patients that are not in current ward, that we still
-  // need to fetch info about their current location because they either:
+  // patients that are not admitted in the current ward, whose current location we still need to know because they:
   // - have a pending admission request to the current ward, or
   // - have a bed assignment in current ward but somehow not admitted (edge case)
   const patientsNotInCurrentWard = useMemo(() => {
-    if (admissionLocation && inpatientAdmissions && inpatientRequests) {
-      const _patientsNotInCurrentWard = new Set<string>();
-
-      for (const bedLayout of admissionLocation.bedLayouts ?? []) {
-        for (const bedPatient of bedLayout.patients ?? []) {
-          if (bedPatient?.uuid) {
-            _patientsNotInCurrentWard.add(bedPatient.uuid);
-          }
-        }
-      }
-      for (const inpatientRequest of inpatientRequests) {
-        if (inpatientRequest?.patient) {
-          _patientsNotInCurrentWard.add(inpatientRequest.patient.uuid);
-        }
-      }
-
-      for (const admission of inpatientAdmissions) {
-        if (admission?.patient) {
-          _patientsNotInCurrentWard.delete(admission.patient.uuid);
-        }
-      }
-
-      return _patientsNotInCurrentWard;
-    } else {
-      return null;
-    }
-  }, [admissionLocation, inpatientAdmissions, inpatientRequests]);
-
-  const inpatientAdmissionsAtOtherLocationsResponse = useInpatientAdmissionByPatients(
-    patientsNotInCurrentWard ? Array.from(patientsNotInCurrentWard) : null,
-  );
-  const { data: inpatientAdmissionsAtOtherLocations } = inpatientAdmissionsAtOtherLocationsResponse;
-
-  const groupings = useMemo(() => {
-    if (!currentLocation) {
-      return undefined;
+    if (isLoading || !inpatientAdmissions) {
+      return [];
     }
 
-    return {
-      ...createAndGetWardPatientGrouping(
+    const uuids = new Set<string>();
+    for (const { patients } of admissionLocation?.bedLayouts ?? []) {
+      for (const patient of patients ?? []) {
+        if (patient?.uuid) {
+          uuids.add(patient.uuid);
+        }
+      }
+    }
+    for (const { patient } of inpatientRequests ?? []) {
+      uuids.add(patient.uuid);
+    }
+    for (const { patient } of inpatientAdmissions) {
+      uuids.delete(patient.uuid);
+    }
+
+    return Array.from(uuids);
+  }, [admissionLocation, inpatientAdmissions, inpatientRequests, isLoading]);
+
+  const {
+    data: inpatientAdmissionsAtOtherLocations,
+    error: admissionsElsewhereFailure,
+    mutate: refreshAdmissionsElsewhere,
+  } = useInpatientAdmissionByPatients(patientsNotInCurrentWard);
+
+  // Without both lists nobody can say that a patient has no admission
+  const areAdmissionsKnown =
+    !isLoading &&
+    Boolean(inpatientAdmissions) &&
+    (!patientsNotInCurrentWard.length || Boolean(inpatientAdmissionsAtOtherLocations));
+
+  const grouping = useMemo(
+    () =>
+      createAndGetWardPatientGrouping(
         inpatientAdmissions,
         admissionLocation,
         inpatientRequests,
         inpatientAdmissionsAtOtherLocations,
         currentLocation,
       ),
-    };
-  }, [
-    admissionLocation,
-    inpatientAdmissions,
-    inpatientRequests,
-    inpatientAdmissionsAtOtherLocations,
-    currentLocation,
-  ]) as ReturnType<typeof createAndGetWardPatientGrouping>;
-  return {
-    ...(groupings ?? {}),
-    admissionLocationResponse,
-    inpatientAdmissionResponse: inpatientAdmissionAtCurrentLocationResponse,
-    inpatientRequestResponse,
-    isLoading:
-      admissionLocationResponse.isLoading ||
-      inpatientAdmissionAtCurrentLocationResponse.isLoading ||
-      inpatientRequestResponse.isLoading ||
-      inpatientAdmissionsAtOtherLocationsResponse.isLoading,
-    async mutate() {
-      // Run all mutations in parallel and wait for them to complete
-      await Promise.all([
-        admissionLocationResponse?.mutate?.(),
-        inpatientAdmissionAtCurrentLocationResponse?.mutate?.(),
-        inpatientRequestResponse?.mutate?.(),
-        inpatientAdmissionsAtOtherLocationsResponse?.mutate?.(),
-      ]);
-    },
-  };
+    [admissionLocation, inpatientAdmissions, inpatientRequests, inpatientAdmissionsAtOtherLocations, currentLocation],
+  );
+
+  const mutate = useCallback(async () => {
+    await Promise.all([refreshBeds(), refreshAdmissions(), refreshRequests(), refreshAdmissionsElsewhere()]);
+  }, [refreshAdmissions, refreshAdmissionsElsewhere, refreshBeds, refreshRequests]);
+
+  return useMemo(
+    () => ({
+      ...grouping,
+      admissionsFailure: admissionsFailure ?? admissionsElsewhereFailure,
+      areAdmissionsKnown,
+      areBedsKnown: Boolean(admissionLocation),
+      arePatientsKnown: Boolean(inpatientAdmissions),
+      bedsFailure,
+      inpatientRequests,
+      isLoading,
+      mutate,
+      requestsFailure,
+    }),
+    [
+      admissionLocation,
+      admissionsElsewhereFailure,
+      admissionsFailure,
+      areAdmissionsKnown,
+      bedsFailure,
+      grouping,
+      inpatientAdmissions,
+      inpatientRequests,
+      isLoading,
+      mutate,
+      requestsFailure,
+    ],
+  );
 }

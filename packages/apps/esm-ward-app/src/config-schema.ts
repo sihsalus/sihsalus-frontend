@@ -159,26 +159,6 @@ export const configSchema = {
         },
       },
     },
-    admissionRequestNote: {
-      _type: Type.Array,
-      _default: [
-        {
-          id: 'admission-request-note',
-          conceptUuid: '161011AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-        },
-      ],
-      _description: 'Configures admission request notes to display.',
-      _elements: {
-        id: {
-          _type: Type.String,
-          _description: 'The unique identifier for this patient card element',
-        },
-        conceptUuid: {
-          _type: Type.UUID,
-          _description: 'Required. Identifies the concept for the admission request note.',
-        },
-      },
-    },
     coloredObsTags: {
       _type: Type.Array,
       _default: [],
@@ -257,11 +237,24 @@ export const configSchema = {
     _default: false,
     _description: 'Configure whether to hide vital history and record vital links in the ward patient workspace.',
   },
+  hospitalizationVisitTypeUuid: {
+    _type: Type.UUID,
+    // Hospitalización
+    _default: 'e4c8b6d9-7f3a-4e7b-91a2-58b9f6c2d4b5',
+    _description: 'The type of the visits that are started from a ward.',
+  },
+  noteConceptUuid: {
+    _type: Type.UUID,
+    // Text of encounter note
+    _default: '162169AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    _description:
+      'The concept of every note that is written in the ward: about a patient, about a request and about a discharge.',
+  },
   additionalInpatientNotesConceptUuids: {
     _type: Type.Array,
     _default: [],
     _description:
-      'List of uuids of concepts that represent notes to display in the notes view in addition to the consultFreeTextCommentsConcept defined by EMR-API',
+      'List of uuids of concepts that represent notes to display in the notes view in addition to noteConceptUuid',
   },
 };
 
@@ -272,10 +265,11 @@ export interface WardConfigObject {
     patientIdentifier: Array<IdentifierElementConfig>;
     patientAddress: Array<PatientAddressElementConfig>;
     coloredObsTags: Array<ColoredObsTagsElementConfig>;
-    admissionRequestNote: Array<AdmissionRequestNoteElementConfig>;
   };
   wards: Array<WardDefinition>;
   hideWorkspaceVitalsLinks: boolean;
+  hospitalizationVisitTypeUuid: string;
+  noteConceptUuid: string;
   additionalInpatientNotesConceptUuids: Array<string>;
 }
 
@@ -307,11 +301,6 @@ export interface IdentifierElementConfig {
 export interface PatientAddressElementConfig {
   id: string;
   fields: Array<AddressField>;
-}
-
-export interface AdmissionRequestNoteElementConfig {
-  id: string;
-  conceptUuid: string;
 }
 
 export interface WardDefinition {

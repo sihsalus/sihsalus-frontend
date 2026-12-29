@@ -1,56 +1,24 @@
-import { ErrorState, useAppContext } from '@openmrs/esm-framework';
-import { useTranslation } from 'react-i18next';
-import { type InpatientRequest, type WardViewContext } from '../../types';
-import WardPatientSkeletonText from '../../ward-patient-card/row-elements/ward-patient-skeleton-text.component';
+import { useAppContext } from '@openmrs/esm-framework';
+import { type WardViewContext } from '../../types';
 import MaternalAdmissionRequestCard from '../../ward-workspace/admission-request-card/maternal-admission-request-card.component';
+import { getRequestedPatient } from '../ward-view.resource';
 
 function MaternalWardPendingPatients() {
   const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
-  const { t } = useTranslation();
-  const { inpatientRequestResponse } = wardPatientGroupDetails ?? {};
-  const {
-    inpatientRequests,
-    isLoading: isLoadingInpatientRequests,
-    error: errorFetchingInpatientRequests,
-  } = inpatientRequestResponse ?? {};
-
-  const inpatientRequestsOfWardByPatientUuid = inpatientRequests?.reduce(
-    (map, inpatientRequest) => {
-      if (!inpatientRequest?.patient) {
-        return map;
-      }
-      const patientUuid = inpatientRequest.patient.uuid;
-      map[patientUuid] = inpatientRequest;
-      return map;
-    },
-    {} as Record<string, InpatientRequest>,
+  const { inpatientAdmissionsByPatientUuid, inpatientRequests } = wardPatientGroupDetails ?? {};
+  const requestedPatients = inpatientRequests?.map((request) =>
+    getRequestedPatient(request, inpatientAdmissionsByPatientUuid.get(request.patient.uuid)),
   );
 
-  return isLoadingInpatientRequests ? (
-    <WardPatientSkeletonText />
-  ) : errorFetchingInpatientRequests ? (
-    <ErrorState headerTitle={t('admissionRequests', 'Admission requests')} error={errorFetchingInpatientRequests} />
-  ) : (
+  return (
     <>
-      {inpatientRequests
-        ?.filter((request) => request?.patient)
-        .map((request: InpatientRequest, i) => {
-          const wardPatient = {
-            patient: request.patient,
-            visit: request.visit,
-            bed: null,
-            inpatientRequest: request,
-            inpatientAdmission: null,
-          };
-
-          return (
-            <MaternalAdmissionRequestCard
-              key={`admission-request-card-${i}`}
-              wardPatient={wardPatient}
-              inpatientRequestsOfWardByPatientUuid={inpatientRequestsOfWardByPatientUuid}
-            ></MaternalAdmissionRequestCard>
-          );
-        })}
+      {requestedPatients?.map((wardPatient) => (
+        <MaternalAdmissionRequestCard
+          key={wardPatient.patient.uuid}
+          requestedPatients={requestedPatients}
+          wardPatient={wardPatient}
+        />
+      ))}
     </>
   );
 }

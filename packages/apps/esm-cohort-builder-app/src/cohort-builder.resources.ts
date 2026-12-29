@@ -1,6 +1,7 @@
-import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWRImmutable from 'swr/immutable';
-import type { DropdownValue, Patient, Response, SearchParams } from './types';
+import { type FetchResponse, fhirBaseUrl, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
+import type { Patient, SearchParams } from './types';
+import { useOptions } from './use-options';
 
 /**
  * @param searchParams query details
@@ -22,29 +23,7 @@ export const search = async (searchParams: SearchParams) => {
   return searchResults;
 };
 
-/**
- * @returns Locations
- */
-export const useLocations = () => {
-  const { data, error } = useSWRImmutable<{
-    data: { results: Response[] };
-  }>(`${restBaseUrl}/location`, openmrsFetch);
-
-  const locations: DropdownValue[] = [];
-  data?.data.results.forEach((location: Response, index: number) => {
-    locations.push({
-      id: index,
-      label: location.display,
-      value: location.uuid,
-    });
-  });
-
-  return {
-    isLoading: !data && !error,
-    locations,
-    locationsError: error,
-  };
-};
+export const useLocations = () => useOptions('location');
 
 export const getDataSet = async (queryID: string) => {
   const results: FetchResponse<SearchResults> = await openmrsFetch(`${restBaseUrl}/reportingrest/dataSet/${queryID}`, {
@@ -61,17 +40,40 @@ export const getDataSet = async (queryID: string) => {
   return dataset;
 };
 
-export const getCohortMembers = async (cohortId: string) => {
-  const results: FetchResponse<SearchResults> = await openmrsFetch(`${restBaseUrl}/cohort/${cohortId}/member?v=full`, {
-    method: 'GET',
+const membersPerPage = 100;
+// Their identifiers travel in the address, which has a limit.
+const patientsPerRequest = 50;
+
+/** The people of a saved cohort. It only keeps who they are; their names, ages and sexes come from their records. */
+export const getCohortMembers = async (cohortId: string): Promise<Array<Patient>> => {
+  const members: Array<{ patientId: number; patientUuid: string }> = [];
+  for (let isLast = false; !isLast; ) {
+    const { data } = await openmrsFetch<{ results: typeof members }>(
+      `${restBaseUrl}/cohort/${cohortId}/membership?v=custom:(patientId,patientUuid)&limit=${membersPerPage}&startIndex=${members.length}`,
+    );
+    members.push(...data.results);
+    isLast = data.results.length < membersPerPage;
+  }
+
+  const patients = new Map<string, fhir.Patient>();
+  for (let start = 0; start < members.length; start += patientsPerRequest) {
+    const uuids = members.slice(start, start + patientsPerRequest).map(({ patientUuid }) => patientUuid);
+    const { data } = await openmrsFetch<fhir.Bundle>(
+      `${fhirBaseUrl}/Patient?_id=${uuids.join(',')}&_count=${patientsPerRequest}`,
+    );
+    for (const { resource } of data.entry ?? []) {
+      patients.set(resource.id, resource as fhir.Patient);
+    }
+  }
+
+  return members.map(({ patientId, patientUuid }) => {
+    const { birthDate, gender, name } = patients.get(patientUuid) ?? {};
+    return {
+      id: String(patientId),
+      patientId,
+      name: [...(name?.[0]?.given ?? []), name?.[0]?.family].filter(Boolean).join(' '),
+      age: birthDate ? dayjs().diff(birthDate, 'year') : undefined,
+      gender: { female: 'F', male: 'M' }[gender as string] ?? '',
+    };
   });
-
-  const dataset = results.data.rows.map((patient: Patient) => {
-    patient.id = patient.patientId.toString();
-    patient.name = `${patient.firstname} ${patient.lastname}`;
-
-    return patient;
-  });
-
-  return dataset;
 };

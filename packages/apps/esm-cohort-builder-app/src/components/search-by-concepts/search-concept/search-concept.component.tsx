@@ -1,118 +1,96 @@
-import { Column, InlineLoading, Search, Tile } from '@carbon/react';
-import { debounce } from 'lodash-es';
-import React, { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
+import { InlineLoading, Search } from '@carbon/react';
+import { useDebounce } from '@openmrs/esm-framework';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Concept } from '../../../types';
 import { getConcepts } from './search-concept.resource';
 import styles from './search-concept.scss';
 
 interface SearchConceptProps {
-  concept: Concept;
+  concept: Concept | null;
   searchText: string;
-  setConcept: Dispatch<SetStateAction<Concept>>;
-  setSearchText: Dispatch<SetStateAction<String>>;
+  setConcept: (concept: Concept | null) => void;
+  setSearchText: (searchText: string) => void;
+}
+
+interface Found {
+  concepts?: Array<Concept>;
+  text: string;
 }
 
 export const SearchConcept: React.FC<SearchConceptProps> = ({ concept, searchText, setConcept, setSearchText }) => {
   const { t } = useTranslation();
-  const [searchResults, setSearchResults] = useState<Concept[]>([]);
-  const [searchError, setSearchError] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const [isSearchResultsEmpty, setIsSearchResultsEmpty] = useState(false);
-  const columnClassName = typeof styles.column === 'string' ? styles.column : undefined;
-
-  const onSearch = async (search: string) => {
-    setSearchResults([]);
-    setConcept(null);
-    setIsSearching(true);
-    setIsSearchResultsEmpty(false);
-    try {
-      const concepts = await getConcepts(search);
-      if (concepts.length) {
-        setSearchResults(concepts);
-      } else {
-        setIsSearchResultsEmpty(true);
-      }
-      setIsSearching(false);
-    } catch (error) {
-      setSearchError(error.toString());
-      setIsSearching(false);
-    }
-  };
-
-  const debouncedSearch = useRef(
-    debounce(async (searchText: string) => {
-      if (searchText) {
-        await onSearch(searchText);
-      }
-    }, 500),
-  ).current;
+  const [found, setFound] = useState<Found | null>(null);
+  const text = useDebounce(searchText.trim(), 500);
 
   useEffect(() => {
+    if (!text) {
+      return;
+    }
+    // The answer for an earlier text may arrive last.
+    let isCurrent = true;
+    getConcepts(text).then(
+      (concepts) => isCurrent && setFound({ concepts, text }),
+      () => isCurrent && setFound({ text }),
+    );
     return () => {
-      debouncedSearch.cancel();
+      isCurrent = false;
     };
-  }, [debouncedSearch]);
+  }, [text]);
 
-  const onSearchClear = () => {
-    setIsSearchResultsEmpty(false);
-    setSearchResults([]);
+  const choose = (chosen: Concept) => {
+    setConcept(chosen);
+    setSearchText(chosen.name);
   };
 
-  const handleConceptClick = (concept: Concept) => {
-    setConcept(concept);
-    setSearchResults([]);
-    setIsSearchResultsEmpty(false);
-  };
-
-  const handleWithDebounce = (event) => {
-    setSearchText(event.target.value);
-    debouncedSearch(event.target.value);
+  const showFound = () => {
+    if (found?.text !== searchText.trim()) {
+      return <InlineLoading className={styles.loader} description={t('searching', 'Searching') + '...'} />;
+    }
+    if (!found.concepts) {
+      return <p className={styles.concept}>{t('conceptsNotLoaded', 'The concepts could not be searched.')}</p>;
+    }
+    if (!found.concepts.length) {
+      return (
+        <p className={styles.concept}>
+          {t('noMatchingConcepts', 'No concepts were found that match')} <strong>{found.text}</strong>
+        </p>
+      );
+    }
+    return (
+      <ul className={styles.conceptList}>
+        {found.concepts.map((one) => (
+          <li key={one.uuid}>
+            <button className={styles.concept} onClick={() => choose(one)} type="button">
+              {one.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
   };
 
   return (
     <div>
-      <Column className={columnClassName}>
-        <div className={styles.searchContainer}>
-          <Search
-            closeButtonLabelText={t('clearSearch', 'Clear search')}
-            id="concept-search"
-            labelText={t('searchConcepts', 'Search Concepts')}
-            onChange={handleWithDebounce}
-            onClear={onSearchClear}
-            placeholder={t('searchConcepts', 'Search Concepts')}
-            value={searchText}
-          />
-          <div className={styles.search}>
-            {isSearching ? (
-              <InlineLoading className={styles.loader} description={t('searching', 'Searching') + '...'} />
-            ) : (
-              <ul className={styles.conceptList}>
-                {searchResults?.map((concept, index) => (
-                  <li className={styles.concept} key={index} onClick={() => handleConceptClick(concept)}>
-                    {concept.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-        {concept && (
-          <span className={styles.text}>
-            {t('patientsWithObservationsWhoseAnswerIs', 'Patients with observations whose answer is')}
-            <strong> "{concept.name}"</strong>.
-          </span>
-        )}
-        {searchText && isSearchResultsEmpty && (
-          <Tile>
-            <span>
-              {t('noMatchingConcepts', 'No concepts were found that match')}
-              <strong> "{searchText}"</strong>.
-            </span>
-          </Tile>
-        )}
-        {searchError && <span>{searchError}</span>}
-      </Column>
+      <div className={styles.searchContainer}>
+        <Search
+          closeButtonLabelText={t('clearSearch', 'Clear search')}
+          id="concept-search"
+          labelText={t('searchConcepts', 'Search Concepts')}
+          onChange={(event) => {
+            setSearchText(event.target.value);
+            setConcept(null);
+          }}
+          placeholder={t('searchConcepts', 'Search Concepts')}
+          value={searchText}
+        />
+        {searchText.trim() && !concept && <div className={styles.search}>{showFound()}</div>}
+      </div>
+      {concept && (
+        <p className={styles.text}>
+          {t('chosenConcept', 'Chosen concept')}: <strong>{concept.name}</strong>
+        </p>
+      )}
     </div>
   );
 };

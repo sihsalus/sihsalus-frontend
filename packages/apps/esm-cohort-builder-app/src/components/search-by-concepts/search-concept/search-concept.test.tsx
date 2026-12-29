@@ -1,22 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { type Concept } from '../../../types';
 import { SearchConcept } from './search-concept.component';
 import { getConcepts } from './search-concept.resource';
 
 const mockGetConcepts = vi.mocked(getConcepts);
 
-vi.mock('./search-concept.resource.ts', () => {
-  const mockGetConcepts = vi.fn().mockImplementation((searchTerm) => {
-    if (searchTerm === 'blood sugar') {
-      return Promise.resolve(concepts);
-    }
-    return Promise.resolve([]);
-  });
-  return {
-    getConcepts: mockGetConcepts,
-  };
-});
+vi.mock('./search-concept.resource.ts', () => ({ getConcepts: vi.fn() }));
 
 const concepts: Concept[] = [
   {
@@ -49,34 +40,65 @@ const concepts: Concept[] = [
   },
 ];
 
+const ConceptField = ({ onChoose }: { onChoose?: (concept: Concept | null) => void }) => {
+  const [concept, setConcept] = useState<Concept | null>(null);
+  const [searchText, setSearchText] = useState('');
+  return (
+    <SearchConcept
+      concept={concept}
+      searchText={searchText}
+      setConcept={(chosen) => {
+        setConcept(chosen);
+        onChoose?.(chosen);
+      }}
+      setSearchText={setSearchText}
+    />
+  );
+};
+
 describe('Test the concept search component', () => {
-  it('should be able to search for a concept', async () => {
-    const user = userEvent.setup();
+  beforeEach(() => {
     mockGetConcepts.mockResolvedValue(concepts);
+  });
 
-    let searchText = '';
-    const setSearchText = vi.fn().mockImplementation((search: string) => (searchText = search));
-    render(<SearchConcept concept={null} setConcept={vi.fn()} searchText={searchText} setSearchText={setSearchText} />);
-    const searchInput = screen.getByPlaceholderText('Search Concepts');
-    await waitFor(() => user.click(searchInput));
-    await waitFor(() => user.type(searchInput, 'blood s'));
+  it('should be able to search for a concept and choose it', async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    render(<ConceptField onChoose={onChoose} />);
 
-    await waitFor(() => expect(mockGetConcepts).toBeCalledWith(searchText));
-    expect(screen.getByText(concepts[0].name)).toBeInTheDocument();
-    expect(screen.getByText(concepts[1].name)).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox', { name: 'Search Concepts' }), 'blood s');
+    expect(await screen.findByRole('button', { name: concepts[0].name })).toBeInTheDocument();
+    expect(mockGetConcepts).toHaveBeenLastCalledWith('blood s');
+    await user.click(screen.getByRole('button', { name: concepts[1].name }));
+
+    expect(onChoose).toHaveBeenLastCalledWith(concepts[1]);
+    expect(screen.getByRole('searchbox', { name: 'Search Concepts' })).toHaveValue(concepts[1].name);
+    expect(screen.queryByRole('button', { name: concepts[0].name })).not.toBeInTheDocument();
   });
 
   it('should be able to clear the current search value', async () => {
     const user = userEvent.setup();
+    render(<ConceptField />);
 
-    render(<SearchConcept concept={null} setConcept={vi.fn()} searchText={''} setSearchText={vi.fn()} />);
-
-    const searchInput = screen.getByPlaceholderText('Search Concepts');
-    await user.click(searchInput);
+    const searchInput = screen.getByRole('searchbox', { name: 'Search Concepts' });
     await user.type(searchInput, 'blood');
+    await user.click(screen.getByLabelText('Clear search'));
 
-    const clearButton = screen.getByLabelText('Clear search');
-    await user.click(clearButton);
     expect(searchInput).toHaveValue('');
+    expect(screen.queryByRole('button', { name: concepts[0].name })).not.toBeInTheDocument();
+  });
+
+  it('says so when nothing matches and when the search fails', async () => {
+    const user = userEvent.setup();
+    render(<ConceptField />);
+    const searchInput = screen.getByRole('searchbox', { name: 'Search Concepts' });
+
+    mockGetConcepts.mockResolvedValue([]);
+    await user.type(searchInput, 'x');
+    expect(await screen.findByText(/No concepts were found that match/)).toBeInTheDocument();
+
+    mockGetConcepts.mockRejectedValue(new Error('500'));
+    await user.type(searchInput, 'y');
+    expect(await screen.findByText('The concepts could not be searched.')).toBeInTheDocument();
   });
 });

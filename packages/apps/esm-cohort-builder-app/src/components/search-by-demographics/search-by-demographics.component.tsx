@@ -1,72 +1,42 @@
-import { Column, ContentSwitcher, DatePicker, DatePickerInput, NumberInput, Switch } from '@carbon/react';
+import { Column, ContentSwitcher, Switch } from '@carbon/react';
 import classNames from 'classnames';
-import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
+import { DatesField, FieldPair, NumberField } from '../search-fields/search-fields.component';
 import styles from './search-by-demographics.style.scss';
-import { getDescription, getQueryDetails } from './search-by-demographics.utils';
+import { type Demographics, getDescription, getQueryDetails } from './search-by-demographics.utils';
+
+const nothingChosen: Demographics = {
+  bornFrom: null,
+  bornTo: null,
+  gender: 'all',
+  livingStatus: 'alive',
+  maxAge: '',
+  minAge: '',
+};
 
 const SearchByDemographics: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
-  const [livingStatus, setLivingStatus] = useState('alive');
-  const [gender, setGender] = useState('all');
-  const [birthDayStartDate, setBirthDayStartDate] = useState('');
-  const [birthDayEndDate, setBirthDayEndDate] = useState('');
-  const [minAge, setMinAge] = useState(0);
-  const [maxAge, setMaxAge] = useState(0);
+  const [demographics, setDemographics] = useState(nothingChosen);
   const [isLoading, setIsLoading] = useState(false);
+  const change = (changes: Partial<Demographics>) => setDemographics((current) => ({ ...current, ...changes }));
 
   const genders = [
-    {
-      id: 0,
-      label: t('all', 'All'),
-      value: 'all',
-    },
-    {
-      id: 1,
-      label: t('males', 'Male'),
-      value: 'males',
-    },
-    {
-      id: 3,
-      label: t('females', 'Female'),
-      value: 'females',
-    },
+    { label: t('all', 'All'), value: 'all' },
+    { label: t('males', 'Male'), value: 'males' },
+    { label: t('females', 'Female'), value: 'females' },
   ];
 
   const livingStatuses = [
-    {
-      id: 0,
-      label: t('alive', 'Alive'),
-      value: 'alive',
-    },
-    {
-      id: 1,
-      label: t('dead', 'Dead'),
-      value: 'dead',
-    },
+    { label: t('alive', 'Alive'), value: 'alive' },
+    { label: t('dead', 'Dead'), value: 'dead' },
   ];
-
-  const reset = () => {
-    setMaxAge(0);
-    setMinAge(0);
-    setBirthDayEndDate('');
-    setBirthDayStartDate('');
-  };
 
   const submit = async () => {
     setIsLoading(true);
-    const demographics = {
-      gender,
-      minAge,
-      maxAge,
-      birthDayStartDate,
-      birthDayEndDate,
-      livingStatus,
-    };
-    await onSubmit(getQueryDetails(demographics), getDescription(demographics));
+    await onSubmit(getQueryDetails(demographics), getDescription(demographics, t));
     setIsLoading(false);
   };
 
@@ -77,87 +47,63 @@ const SearchByDemographics: React.FC<SearchByProps> = ({ onSubmit }) => {
         <div className={styles.genderContainer}>
           <div className={styles.switch}>
             <ContentSwitcher
-              selectedIndex={genders[0].id}
+              selectedIndex={genders.findIndex(({ value }) => value === demographics.gender)}
               className={styles.contentSwitcher}
               size="lg"
-              onChange={({ index }) => setGender(genders[index].value)}
+              onChange={({ index }) => change({ gender: genders[index].value })}
             >
-              {genders.map((gender) => (
-                <Switch data-testid={gender.label} key={gender.id} name={gender.value} text={gender.label} />
+              {genders.map(({ label, value }) => (
+                <Switch data-testid={label} key={value} name={value} text={label} />
               ))}
             </ContentSwitcher>
           </div>
           <div className={styles.switch}>
             <ContentSwitcher
-              selectedIndex={livingStatuses[0].id}
+              selectedIndex={livingStatuses.findIndex(({ value }) => value === demographics.livingStatus)}
               className={styles.contentSwitcher}
               size="lg"
-              onChange={({ index }) => setLivingStatus(livingStatuses[index].value)}
+              onChange={({ index }) => change({ livingStatus: livingStatuses[index].value })}
             >
-              {livingStatuses.map((livingStatus) => (
-                <Switch key={livingStatus.id} name={livingStatus.value} text={livingStatus.label} />
+              {livingStatuses.map(({ label, value }) => (
+                <Switch key={value} name={value} text={label} />
               ))}
             </ContentSwitcher>
           </div>
         </div>
       </Column>
-      <div className={styles.column}>
-        <Column>
-          <NumberInput
-            data-testid="minAge"
-            hideSteppers
-            id="minAge"
-            invalidText={t('minAgeIsNotValid', 'The age must be greater than 0')}
-            label={t('ageBetween', 'Age between')}
-            min={0}
-            onChange={(_event, { value }) => setMinAge(Number(value))}
-            value={minAge}
-          />
-        </Column>
-        <Column>
-          <NumberInput
-            data-testid="maxAge"
-            hideSteppers
-            id="maxAge"
-            invalidText={t('maxAgeIsNotValid', 'The age must be less than 200')}
-            label={t('and', 'and')}
-            max={200}
-            min={0}
-            onChange={(_event, { value }) => setMaxAge(Number(value))}
-            value={maxAge}
-          />
-        </Column>
-      </div>
-      <div className={styles.column}>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setBirthDayStartDate(dayjs(date[0]).format())}
-            value={birthDayStartDate && dayjs(birthDayStartDate).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput
-              id="startDate"
-              labelText={t('birthDate', 'Birth date between')}
-              placeholder="DD-MM-YYYY"
-              size="md"
-            />
-          </DatePicker>
-        </Column>
-        <Column>
-          <DatePicker
-            locale="es"
-            allowInput={false}
-            datePickerType="single"
-            onChange={(date) => setBirthDayEndDate(dayjs(date[0]).format())}
-            value={birthDayEndDate && dayjs(birthDayEndDate).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput id="endDate" labelText={t('and', 'and')} placeholder="DD-MM-YYYY" size="md" />
-          </DatePicker>
-        </Column>
-      </div>
-      <SearchButtonSet isLoading={isLoading} onHandleSubmit={submit} onHandleReset={reset} />
+      <FieldPair>
+        <NumberField
+          id="minAge"
+          invalidText={t('minAgeIsNotValid', 'The age must be 0 or more')}
+          label={t('ageBetween', 'Age between')}
+          min={0}
+          onChange={(minAge) => change({ minAge })}
+          value={demographics.minAge}
+        />
+        <NumberField
+          id="maxAge"
+          invalidText={t('maxAgeIsNotValid', 'The age must be between 0 and 200')}
+          label={t('and', 'and')}
+          max={200}
+          min={0}
+          onChange={(maxAge) => change({ maxAge })}
+          value={demographics.maxAge}
+        />
+      </FieldPair>
+      <DatesField
+        from={demographics.bornFrom}
+        fromLabel={t('birthDate', 'Birth date between')}
+        id="birthdate"
+        onChangeFrom={(bornFrom) => change({ bornFrom })}
+        onChangeTo={(bornTo) => change({ bornTo })}
+        to={demographics.bornTo}
+        toLabel={t('and', 'and')}
+      />
+      <SearchButtonSet
+        isLoading={isLoading}
+        onHandleSubmit={submit}
+        onHandleReset={() => setDemographics(nothingChosen)}
+      />
     </>
   );
 };

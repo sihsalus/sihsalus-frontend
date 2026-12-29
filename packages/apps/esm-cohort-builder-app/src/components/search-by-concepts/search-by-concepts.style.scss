@@ -6,24 +6,11 @@
   padding-top: 1.5rem;
 }
 
-.dateRange,
-.multipleInputs,
 .whatValuesInputs {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.dateRange {
-  padding-top: 1.5rem;
-}
-
-.multipleInputs {
-  align-items: center;
-}
-
-.whatValuesInputs {
   align-items: end;
+  gap: 1rem;
 }
 
 .timeModifier {

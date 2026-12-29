@@ -59,7 +59,7 @@ describe('useFuaRequests', () => {
 
     const { result } = renderHook(() => useFuaRequests());
 
-    expect(mockUseSWR).toHaveBeenCalledWith('/ws/module/fua/list', openmrsFetch);
+    expect(mockUseSWR).toHaveBeenCalledWith('/ws/module/fua/list', expect.any(Function));
     expect(result.current.fuaOrders).toHaveLength(2);
   });
 

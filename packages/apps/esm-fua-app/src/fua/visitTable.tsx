@@ -3,8 +3,8 @@ import {
   DataTable,
   DataTableSkeleton,
   InlineNotification,
-  Layer,
   Pagination,
+  Search,
   Table,
   TableBody,
   TableCell,
@@ -14,9 +14,6 @@ import {
   TableRow,
   TableSelectAll,
   TableSelectRow,
-  TableToolbar,
-  TableToolbarContent,
-  TableToolbarSearch,
   Tag,
   Tile,
 } from '@carbon/react';
@@ -468,62 +465,59 @@ const VisitTable: React.FC = () => {
       ) : null}
       <DataTable key={dataTableKey} rows={rows} headers={headers} isSortable useZebraStyles size="sm">
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps, getSelectionProps, selectedRows }) => (
-          <TableContainer className={styles.tableContainer}>
-            <TableToolbar>
-              <TableToolbarContent className={`${styles.toolbarContent} ${styles.consultasToolbarContent}`}>
-                <Layer className={styles.toolbarItem}>
-                  <TableToolbarSearch
-                    expanded
-                    onChange={(e) => {
-                      setSearchString(typeof e === 'string' ? e : e.target.value);
-                    }}
-                    placeholder={t('searchThisList', 'Buscar en esta lista')}
-                    size="sm"
-                  />
-                </Layer>
+          <TableContainer>
+            <div className={styles.toolbar}>
+              <Search
+                className={styles.toolbarSearch}
+                id="fua-visit-search"
+                labelText={t('searchThisList', 'Buscar en esta lista')}
+                onChange={(event) => setSearchString(event.target.value)}
+                placeholder={t('searchThisList', 'Buscar en esta lista')}
+                size="md"
+                value={searchString}
+              />
+              <div className={styles.toolbarActions}>
                 <RequirePrivilege privilege={fuaManagePrivilege} hideUnauthorized>
-                  <div className={styles.toolbarActions}>
-                    {isBulkSelectionMode ? (
-                      <>
-                        <Button
-                          kind="primary"
-                          size="sm"
-                          renderIcon={Add}
-                          disabled={selectedRows.length === 0 || isBulkGenerating}
-                          onClick={() => handleBulkGenerateFuas(selectedRows.map((row) => row.id))}
-                        >
-                          {isBulkGenerating
-                            ? t('generatingFuas', 'Generando FUAs...')
-                            : t('generateSelectedFuas', 'Generar FUAs seleccionados')}
-                        </Button>
-                        <Button kind="ghost" size="sm" onClick={handleCancelBulkSelection} disabled={isBulkGenerating}>
-                          {t('cancel', 'Cancelar')}
-                        </Button>
-                      </>
-                    ) : (
+                  {isBulkSelectionMode ? (
+                    <>
                       <Button
-                        kind="secondary"
-                        size="sm"
+                        kind="primary"
+                        size="md"
                         renderIcon={Add}
-                        onClick={() => setIsBulkSelectionMode(true)}
-                        disabled={isBulkGenerating}
+                        disabled={selectedRows.length === 0 || isBulkGenerating}
+                        onClick={() => handleBulkGenerateFuas(selectedRows.map((row) => row.id))}
                       >
-                        {t('generateFuasInBulk', 'Generar FUAs en masa')}
+                        {isBulkGenerating
+                          ? t('generatingFuas', 'Generando FUAs...')
+                          : t('generateSelectedFuas', 'Generar FUAs seleccionados')}
                       </Button>
-                    )}
-                  </div>
+                      <Button kind="ghost" size="md" onClick={handleCancelBulkSelection} disabled={isBulkGenerating}>
+                        {t('cancel', 'Cancelar')}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      kind="tertiary"
+                      size="md"
+                      renderIcon={Add}
+                      onClick={() => setIsBulkSelectionMode(true)}
+                      disabled={isBulkGenerating}
+                    >
+                      {t('generateFuasInBulk', 'Generar FUAs en masa')}
+                    </Button>
+                  )}
                 </RequirePrivilege>
                 <Button
                   kind="ghost"
-                  size="sm"
+                  size="md"
                   renderIcon={Renew}
                   onClick={() => void handleVisitsRefresh()}
                   disabled={visitsAreRefreshing}
                 >
                   {visitsAreRefreshing ? t('refreshing', 'Actualizando...') : t('refresh', 'Actualizar')}
                 </Button>
-              </TableToolbarContent>
-            </TableToolbar>
+              </div>
+            </div>
             <Table {...getTableProps()} className={styles.table} aria-label={t('visits', 'Visitas')}>
               <TableHead>
                 <TableRow>
@@ -599,6 +593,8 @@ const VisitTable: React.FC = () => {
                             <Tag size="sm" type={rowInfo?.hasGeneratedFua ? 'green' : 'gray'}>
                               {cell.value}
                             </Tag>
+                          ) : cell.info.header === 'patient' ? (
+                            <div className={styles.patient}>{cell.value}</div>
                           ) : (
                             cell.value
                           )}

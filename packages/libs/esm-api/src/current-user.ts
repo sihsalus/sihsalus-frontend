@@ -24,8 +24,51 @@ export const sessionStore = createGlobalStore<SessionStore>('session', {
   loaded: false,
   session: null,
 });
+
+/** How old the session can be before it is asked for again. */
+const maximumAge = 60_000;
+const firstPause = 1_000;
+const longestPause = 30_000;
+
 let lastFetchTimeMillis = 0;
 let sessionRequestVersion = 0;
+let isRequestPending = false;
+let failuresInARow = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Each request makes the answers to the previous ones obsolete. If every caller that finds no session asked
+ * for it, none of the answers would count and the server would receive requests without end. So nobody asks
+ * while there is a request under way, or another attempt on its way.
+ */
+function refreshSessionIfNeeded() {
+  const isOld = lastFetchTimeMillis < Date.now() - maximumAge;
+  const isExpected = isRequestPending || retryTimer !== undefined;
+
+  if (isOld || (!sessionStore.getState().loaded && !isExpected)) {
+    // The failure has been reported already, and another attempt is on its way.
+    requestSession().catch(() => {});
+  }
+}
+
+function requestSession(headers: Record<string, string> = {}, isRetry = false) {
+  return handleSessionResponse(openmrsFetch(sessionEndpoint, { headers, cache: 'no-store' }), isRetry);
+}
+
+function cancelRetry() {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+}
+
+function retryLater() {
+  cancelRetry();
+  const pause = Math.min(firstPause * 2 ** failuresInARow, longestPause);
+  failuresInARow++;
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined;
+    requestSession({}, true).catch(() => {});
+  }, pause);
+}
 
 /**
  * The getCurrentUser function returns an observable that produces
@@ -81,9 +124,7 @@ function getCurrentUser(opts: { includeAuthStatus: true }): Observable<Session>;
  */
 function getCurrentUser(opts: { includeAuthStatus: false }): Observable<LoggedInUser>;
 function getCurrentUser(opts = { includeAuthStatus: true }): Observable<Session | LoggedInUser> {
-  if (lastFetchTimeMillis < Date.now() - 1000 * 60 || !sessionStore.getState().loaded) {
-    refetchCurrentUser();
-  }
+  refreshSessionIfNeeded();
 
   return new Observable((subscriber) => {
     const handler = (state: SessionStore) => {
@@ -126,9 +167,7 @@ export { getCurrentUser };
  * ```
  */
 export function getSessionStore() {
-  if (lastFetchTimeMillis < Date.now() - 1000 * 60 || !sessionStore.getState().loaded) {
-    refetchCurrentUser();
-  }
+  refreshSessionIfNeeded();
 
   return sessionStore;
 }
@@ -207,18 +246,12 @@ function isSuperUser(user: { roles: Array<Role> }) {
  * ```
  */
 export function refetchCurrentUser(username?: string, password?: string) {
-  lastFetchTimeMillis = Date.now();
   const headers: Record<string, string> = {};
   if (username && password) {
     headers['Authorization'] = `Basic ${window.btoa(`${username}:${password}`)}`;
   }
 
-  return handleSessionResponse(
-    openmrsFetch(sessionEndpoint, {
-      headers,
-      cache: 'no-store',
-    }),
-  );
+  return requestSession(headers);
 }
 
 /**
@@ -236,6 +269,9 @@ export function refetchCurrentUser(username?: string, password?: string) {
 export function clearCurrentUser() {
   // Responses started before logout must not restore the previous actor.
   sessionRequestVersion++;
+  isRequestPending = false;
+  failuresInARow = 0;
+  cancelRetry();
   sessionStore.setState({
     loaded: true,
     session: { authenticated: false, sessionId: '' },
@@ -422,18 +458,25 @@ export async function setUserProperties(
   return refetchCurrentUser();
 }
 
-function handleSessionResponse(result: Promise<FetchResponse<Session>>) {
+function handleSessionResponse(result: Promise<FetchResponse<Session>>, isRetry = false) {
   const requestVersion = ++sessionRequestVersion;
+  lastFetchTimeMillis = Date.now();
+  isRequestPending = true;
+  cancelRetry();
+
   return result.then(
     (res): SessionStore => {
       if (requestVersion !== sessionRequestVersion) return sessionStore.getState();
 
+      isRequestPending = false;
       if (!res?.data || Array.isArray(res.data) || typeof res.data.authenticated !== 'boolean') {
         const nextState: SessionStore = { loaded: false, session: null };
         sessionStore.setState(nextState);
+        retryLater();
         throw nextState;
       }
 
+      failuresInARow = 0;
       const nextState: SessionStore = { loaded: true, session: res.data };
       sessionStore.setState(nextState);
       return nextState;
@@ -441,16 +484,33 @@ function handleSessionResponse(result: Promise<FetchResponse<Session>>) {
     (err): SessionStore => {
       if (requestVersion !== sessionRequestVersion) return sessionStore.getState();
 
-      reportError(getSessionFetchErrorMessage(err));
+      isRequestPending = false;
+      if (!isRetry) {
+        reportError(getSessionFetchErrorMessage(err));
+      }
+
       const nextState: SessionStore = { loaded: false, session: null, error: err };
-      sessionStore.setState(nextState);
+      // A server that does not answer says nothing about the session, so the one that is known is kept.
+      if (isSessionRefused(err) || !sessionStore.getState().loaded) {
+        sessionStore.setState(nextState);
+      }
+      retryLater();
       throw nextState;
     },
   );
 }
 
+function getStatus(err: unknown) {
+  return (err as { response?: { status?: number } })?.response?.status;
+}
+
+function isSessionRefused(err: unknown) {
+  const status = getStatus(err);
+  return status === 401 || status === 403;
+}
+
 function getSessionFetchErrorMessage(err: unknown) {
-  const status = (err as { response?: { status?: number } })?.response?.status;
+  const status = getStatus(err);
 
   if (status === 404) {
     return 'Unable to reach the OpenMRS session endpoint. Check that the backend is published at /openmrs.';

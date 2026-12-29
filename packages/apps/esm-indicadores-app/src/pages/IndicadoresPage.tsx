@@ -66,10 +66,7 @@ const IndicadoresPage: React.FC = () => {
       <div className={styles.header}>
         <PageHeading
           title={t('indicators', 'Indicadores')}
-          subtitle={t(
-            'indicatorsPageSubtitle',
-            'Listado principal del módulo, con acceso a detalle, edición y versionado.',
-          )}
+          subtitle={t('indicatorsPageSubtitle', 'Elija un indicador para ver cómo se calcula y sus versiones.')}
         />
         <div className={styles.headerActions}>
           <Button onClick={() => navigate('/new')}>{t('newIndicator', 'Nuevo indicador')}</Button>
@@ -95,47 +92,47 @@ const IndicadoresPage: React.FC = () => {
                 <TableHead>
                   <TableRow>
                     <TableHeader>{t('name', 'Nombre')}</TableHeader>
-                    <TableHeader>{t('description', 'Descripción')}</TableHeader>
                     <TableHeader>{t('status', 'Estado')}</TableHeader>
-                    <TableHeader>{t('createdAt', 'Creado')}</TableHeader>
+                    <TableHeader className={styles.wideOnly}>{t('createdAt', 'Creado')}</TableHeader>
                     <TableHeader>{t('actions', 'Acciones')}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {data.items.map((indicador) => (
                     <TableRow key={indicador.id}>
-                      <TableCell>
+                      <TableCell className={styles.nameCell}>
                         <Link to={`/${indicador.id}`} className={styles.inlineLink}>
                           {indicador.nombre}
                         </Link>
+                        {indicador.descripcion ? (
+                          <p className={`${styles.rowNote} ${styles.wideOnly}`}>{indicador.descripcion}</p>
+                        ) : null}
                       </TableCell>
-                      <TableCell>{indicador.descripcion ?? t('noDescription', 'Sin descripción')}</TableCell>
                       <TableCell>
                         <Tag type={indicador.activo ? 'green' : 'gray'}>
                           {indicador.activo ? t('active', 'Activo') : t('inactive', 'Inactivo')}
                         </Tag>
                       </TableCell>
-                      <TableCell>{formatDate(parseDate(indicador.creado_en))}</TableCell>
+                      <TableCell className={styles.wideOnly}>{formatDate(parseDate(indicador.creado_en))}</TableCell>
                       <TableCell>
                         <div className={styles.tableActions}>
-                          <Button size="sm" kind="ghost" onClick={() => navigate(`/${indicador.id}`)}>
-                            {t('view', 'Ver')}
-                          </Button>
                           <Button size="sm" kind="ghost" onClick={() => navigate(`/${indicador.id}/edit`)}>
                             {t('edit', 'Editar')}
                           </Button>
-                          <Button
-                            size="sm"
-                            kind="danger--ghost"
-                            onClick={() => {
-                              if (!deletingIdsRef.current.has(indicador.id)) {
-                                setDeactivationTarget(indicador);
-                              }
-                            }}
-                            disabled={deletingIds.has(indicador.id)}
-                          >
-                            {t('deactivate', 'Desactivar')}
-                          </Button>
+                          {indicador.activo ? (
+                            <Button
+                              size="sm"
+                              kind="danger--ghost"
+                              onClick={() => {
+                                if (!deletingIdsRef.current.has(indicador.id)) {
+                                  setDeactivationTarget(indicador);
+                                }
+                              }}
+                              disabled={deletingIds.has(indicador.id)}
+                            >
+                              {t('deactivate', 'Desactivar')}
+                            </Button>
+                          ) : null}
                         </div>
                       </TableCell>
                     </TableRow>

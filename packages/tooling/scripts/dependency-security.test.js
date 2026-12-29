@@ -75,6 +75,13 @@ test('module assembly omits pacote and keeps any separately installed sigstore p
   }
 });
 
+test('app-shell template errors do not pull in the npm DOM renderer', () => {
+  for (const name of ['pretty-error', 'renderkid', 'domutils']) {
+    assert.deepEqual(getLockedVersions(name), [], `${name} must remain absent from npm resolutions`);
+  }
+  assert.throws(() => require.resolve('domutils'), { code: 'MODULE_NOT_FOUND' });
+});
+
 test('translation tooling does not reinstall the obsolete temporary-directory dependency chain', () => {
   for (const name of [
     'i18next-parser',

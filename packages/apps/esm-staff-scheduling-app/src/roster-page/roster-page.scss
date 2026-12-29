@@ -1,0 +1,84 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  padding: layout.$spacing-05;
+}
+
+.header,
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+}
+
+.header {
+  align-items: center;
+
+  h2 {
+    @include type.type-style('heading-03');
+
+    color: $ui-05;
+  }
+}
+
+.month {
+  align-items: center;
+  display: flex;
+  gap: layout.$spacing-03;
+}
+
+.toolbar {
+  align-items: flex-end;
+}
+
+.search {
+  flex: 1 1 16rem;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  margin-inline-start: auto;
+
+  :global(.cds--btn) {
+    align-items: center;
+    max-inline-size: 100%;
+  }
+}
+
+.days {
+  border: 1px solid $ui-03;
+  overflow-x: auto;
+  transition: opacity 0.15s 0.15s;
+
+  &[aria-busy='true'] {
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+  }
+}
+
+.empty {
+  align-items: center;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-03;
+  padding: layout.$spacing-07 layout.$spacing-05;
+  text-align: center;
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+  }
+}

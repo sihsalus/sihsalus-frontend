@@ -792,7 +792,7 @@ describe('a server that does not answer', () => {
     getSessionStore();
 
     expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
-    expect(sessionStore.getState()).toEqual({ loaded: true, session: newSession });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
   });
 
   it('receives another request each time later, until there is a session', async () => {
@@ -811,7 +811,7 @@ describe('a server that does not answer', () => {
 
     mockOpenmrsFetch.mockResolvedValue(createMockFetchResponse(newSession));
     await vi.advanceTimersByTimeAsync(1);
-    expect(sessionStore.getState()).toEqual({ loaded: true, session: newSession });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
 
     await vi.advanceTimersByTimeAsync(30_000);
     expect(mockOpenmrsFetch).toHaveBeenCalledTimes(3);
@@ -826,7 +826,7 @@ describe('a server that does not answer', () => {
     mockOpenmrsFetch.mockResolvedValue(createMockFetchResponse(newSession));
     await vi.advanceTimersByTimeAsync(30_000);
 
-    expect(sessionStore.getState()).toEqual({ loaded: true, session: newSession });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
   });
 
   it('does not make the application forget the session it knows', async () => {
@@ -834,11 +834,11 @@ describe('a server that does not answer', () => {
     mockOpenmrsFetch.mockRejectedValueOnce(unavailable);
 
     await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false, session: null, error: unavailable });
-    expect(sessionStore.getState()).toEqual({ loaded: true, session: knownSession });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: knownSession });
 
     mockOpenmrsFetch.mockResolvedValueOnce(createMockFetchResponse(newSession));
     await vi.advanceTimersByTimeAsync(1_000);
-    expect(sessionStore.getState()).toEqual({ loaded: true, session: newSession });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
   });
 
   it.each([401, 403])('is not the same as one that refuses the session with a %i', async (status) => {

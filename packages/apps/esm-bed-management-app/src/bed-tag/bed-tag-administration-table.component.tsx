@@ -1,202 +1,49 @@
-import {
-  Button,
-  DataTable,
-  DataTableSkeleton,
-  InlineLoading,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tile,
-} from '@carbon/react';
-import { Add, Edit } from '@carbon/react/icons';
-import { isDesktop as desktopLayout, ErrorState, TablePagination, useLayoutType } from '@openmrs/esm-framework';
-import React, { useMemo, useState } from 'react';
+import { Button } from '@carbon/react';
+import { launchWorkspace2 } from '@openmrs/esm-framework';
+import { ListPage, RowButton, useLocalPages } from '@openmrs/esm-patient-common-lib';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBedTags, useRefreshBeds, useWards } from '../beds.resource';
+import { type BedTagFormProps } from './bed-tag-form.workspace';
 
-import styles from '../bed-administration/bed-administration-table.scss';
-import CardHeader from '../card-header/card-header.component';
-import Header from '../header/header.component';
-import { useBedTags } from '../summary/summary.resource';
-import type { BedTagData } from '../types';
-
-import EditBedTagForm from './edit-tag-form.component';
-import BedTagForm from './new-tag-form.component';
-
-const renderCellValue = (value: React.ReactNode) => {
-  if (value && typeof value === 'object' && 'content' in value) {
-    return value.content as React.ReactNode;
-  }
-
-  return value;
-};
+const openBedTagForm = (props: BedTagFormProps) => launchWorkspace2('bed-tag-form-workspace', props);
 
 const BedTagAdministrationTable: React.FC = () => {
   const { t } = useTranslation();
-  const headerTitle = t('bedTags', 'Bed tags');
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-  const responsiveSize = isTablet ? 'lg' : 'sm';
-  const isDesktop = desktopLayout(layout);
-  const { bedTags, errorLoadingBedTags, isLoadingBedTags, isValidatingBedTags, mutateBedTags } = useBedTags();
-
-  const [isBedDataLoading] = useState(false);
-  const [showBedTagsModal, setAddBedTagsModal] = useState(false);
-  const [showEditBedModal, setShowEditBedModal] = useState(false);
-  const [editData, setEditData] = useState<BedTagData>();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-
-  const tableHeaders = [
-    {
-      header: t('ids', 'ID'),
-      key: 'ids',
-    },
-    {
-      header: t('name', 'Name'),
-      key: 'name',
-    },
-    {
-      header: t('actions', 'Actions'),
-      key: 'actions',
-    },
-  ];
-
-  const tableRows = useMemo(() => {
-    return bedTags?.map((entry) => ({
-      id: entry.uuid,
-      name: entry?.name,
-      actions: (
-        <>
-          <Button
-            renderIcon={Edit}
-            onClick={(e) => {
-              e.preventDefault();
-              setEditData(entry);
-              setShowEditBedModal(true);
-              setAddBedTagsModal(false);
-            }}
-            kind={'ghost'}
-            iconDescription={t('editBedTag', 'Edit Bed Tag')}
-            hasIconOnly
-            size={responsiveSize}
-            tooltipAlignment="start"
-          />
-        </>
-      ),
-    }));
-  }, [responsiveSize, bedTags, t]);
-
-  if (isBedDataLoading || isLoadingBedTags) {
-    return (
-      <>
-        <Header title={t('bedTags', 'Bed tags')} />
-        <div className={styles.widgetCard}>
-          <DataTableSkeleton role="progressbar" size={isDesktop ? 'sm' : 'lg'} zebra />
-        </div>
-      </>
-    );
-  }
-
-  if (errorLoadingBedTags) {
-    return (
-      <>
-        <Header title={t('bedTags', 'Bed tags')} />
-        <div className={styles.widgetCard}>
-          <ErrorState error={errorLoadingBedTags} headerTitle={headerTitle} />
-        </div>
-      </>
-    );
-  }
+  const { data: tags, error: tagsFailure, isLoading } = useBedTags();
+  const { data: wards, error: wardsFailure } = useWards();
+  const refresh = useRefreshBeds();
+  const pages = useLocalPages(tags, '');
+  const beds = wards?.flatMap((ward) => ward.beds);
 
   return (
-    <>
-      <Header title={t('bedTags', 'Bed tags')} />
-
-      <div className={styles.widgetCard}>
-        {showBedTagsModal ? (
-          <BedTagForm onModalChange={setAddBedTagsModal} showModal={showBedTagsModal} mutate={mutateBedTags} />
-        ) : null}
-        {showEditBedModal ? (
-          <EditBedTagForm
-            onModalChange={setShowEditBedModal}
-            showModal={showEditBedModal}
-            editData={editData}
-            mutate={mutateBedTags}
-          />
-        ) : null}
-        <CardHeader title={headerTitle}>
-          <span className={styles.backgroundDataFetchingIndicator}>
-            <span>{isValidatingBedTags ? <InlineLoading /> : null}</span>
-          </span>
-          {bedTags?.length ? (
-            <Button
-              kind="ghost"
-              renderIcon={(props) => <Add size={16} {...props} />}
-              onClick={() => setAddBedTagsModal(true)}
-            >
-              {t('addBedTag', 'Add bed tag')}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <DataTable rows={tableRows} headers={tableHeaders} isSortable size={isTablet ? 'lg' : 'sm'} useZebraStyles>
-          {({ rows, headers, getTableProps }) => (
-            <TableContainer>
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader key={header.key}>{header.header}</TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{renderCellValue(cell.value)}</TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {rows.length === 0 ? (
-                <div className={styles.tileContainer}>
-                  <Tile className={styles.tile}>
-                    <div className={styles.tileContent}>
-                      <p className={styles.content}>{t('No data', 'No data to display')}</p>
-                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
-                    </div>
-                    <p className={styles.separator}>{t('or', 'or')}</p>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      renderIcon={(props) => <Add size={16} {...props} />}
-                      onClick={() => setAddBedTagsModal(true)}
-                    >
-                      {t('addBedTag', 'Add bed tag')}
-                    </Button>
-                  </Tile>
-                </div>
-              ) : null}
-              <TablePagination
-                page={currentPage}
-                pageSize={pageSize}
-                pageSizes={[10, 20, 30, 40, 50]}
-                totalItems={bedTags.length}
-                onChange={({ page, pageSize }) => {
-                  setCurrentPage(page);
-                  setPageSize(pageSize);
-                }}
-              />
-            </TableContainer>
-          )}
-        </DataTable>
-      </div>
-    </>
+    <ListPage
+      {...pages}
+      actions={
+        <Button onClick={() => openBedTagForm({})} size="md">
+          {t('addBedTag', 'Add bed tag')}
+        </Button>
+      }
+      columns={[
+        {
+          header: t('tag', 'Tag'),
+          key: 'tag',
+          render: ({ name, uuid }) => <RowButton onClick={() => openBedTagForm({ tagUuid: uuid })}>{name}</RowButton>,
+        },
+        {
+          header: t('beds', 'Beds'),
+          key: 'beds',
+          render: (tag) => beds?.filter(({ tags: ofBed }) => ofBed.some(({ uuid }) => uuid === tag.uuid)).length,
+        },
+      ]}
+      description={t('bedTagsDescription', 'What sets a bed apart: with oxygen, next to the window.')}
+      emptyText={t('noBedTags', 'No bed tags have been added yet.')}
+      error={tagsFailure ?? wardsFailure}
+      isLoading={isLoading}
+      onRefresh={refresh}
+      title={t('bedTags', 'Bed tags')}
+    />
   );
 };
+
 export default BedTagAdministrationTable;

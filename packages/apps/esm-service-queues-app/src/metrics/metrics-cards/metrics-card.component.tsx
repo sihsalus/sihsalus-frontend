@@ -32,7 +32,7 @@ export const MetricsCardHeader: React.FC<MetricsCardHeaderProps> = ({ title, chi
   return (
     <div className={styles.tileHeader}>
       <div className={styles.headerLabelContainer}>
-        <label className={styles.headerLabel}>{title}</label>
+        <h3 className={styles.headerLabel}>{title}</h3>
         {children}
       </div>
       {link && (

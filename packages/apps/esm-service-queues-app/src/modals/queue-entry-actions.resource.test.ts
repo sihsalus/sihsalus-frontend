@@ -137,6 +137,64 @@ describe('transitionQueueEntry', () => {
     vi.clearAllMocks();
   });
 
+  const expectedSource = {
+    appointmentUuid: 'appointment-uuid',
+    appointmentAttributeTypeUuid: 'link-type-uuid',
+    priorityUuid: sourceEntry.priority.uuid,
+    patientUuid: 'patient-uuid',
+    visitUuid: 'visit-uuid',
+    queueUuid: 'source-queue',
+  };
+
+  const link = {
+    attributeType: { uuid: expectedSource.appointmentAttributeTypeUuid },
+    value: expectedSource.appointmentUuid,
+  };
+  const triageEntry = {
+    ...sourceEntry,
+    visit: { ...sourceEntry.visit, attributes: [link], stopDatetime: null },
+  } as unknown as QueueEntry;
+
+  it.each(['patient', 'visit', 'queue', 'priority'])(
+    'stops if the fresh %s no longer matches the source of triage',
+    async (key) => {
+      mockOpenmrsFetch.mockResolvedValueOnce(response({ ...triageEntry, [key]: { uuid: 'changed' } }));
+      await expect(transitionQueueEntry({ ...transitionParams, expectedSource })).rejects.toThrow();
+      expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    { attributes: [] },
+    { attributes: undefined },
+    { attributes: [{ ...link, voided: true }] },
+    { attributes: [{ ...link, value: 'another-appointment' }] },
+    { attributes: [{ ...link, attributeType: { uuid: 'another-attribute' } }] },
+    { stopDatetime: '2026-07-14T13:10:00.000Z' },
+  ])('stops when the linked active visit cannot be verified %j', async (changes) => {
+    const entry = { ...triageEntry, visit: { ...triageEntry.visit, ...changes } } as unknown as QueueEntry;
+    mockOpenmrsFetch.mockResolvedValueOnce(response(entry));
+    await expect(transitionQueueEntry({ ...transitionParams, expectedSource })).rejects.toThrow();
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the original appointment link when another appointment shares its visit', async () => {
+    const visit = { ...triageEntry.visit, attributes: [{ ...link, value: 'another-appointment' }, link] };
+    const entry = { ...triageEntry, visit } as unknown as QueueEntry;
+    mockOpenmrsFetch.mockResolvedValueOnce(response(entry)).mockResolvedValueOnce(response(transitionedEntry));
+    await transitionQueueEntry({ ...transitionParams, newPriority: entry.priority.uuid, expectedSource });
+    expect(mockOpenmrsFetch.mock.calls[1][1]?.method).toBe('POST');
+  });
+
+  it('checks the current visit link but keeps local preconditions out of the transition payload', async () => {
+    const params = { ...transitionParams, newPriority: triageEntry.priority.uuid };
+    mockOpenmrsFetch.mockResolvedValueOnce(response(triageEntry)).mockResolvedValueOnce(response(transitionedEntry));
+    await transitionQueueEntry({ ...params, expectedSource });
+    expect(decodeURIComponent(String(mockOpenmrsFetch.mock.calls[0][0]))).toContain('stopDatetime,attributes:');
+    expect(mockOpenmrsFetch.mock.calls[0][1]?.cache).toBe('no-store');
+    expect(mockOpenmrsFetch.mock.calls[1][1]?.body).toEqual(params);
+  });
+
   it('reconciles a transition from the server when an old cache still shows the source active', async () => {
     const ended = { ...sourceEntry, endedAt: transitionedEntry.startedAt };
     mockOpenmrsFetch.mockImplementation(async (url, init) => {

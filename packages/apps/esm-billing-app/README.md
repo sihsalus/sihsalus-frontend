@@ -6,7 +6,7 @@ A frontend module for O3 that manages healthcare billing workflows. It allows us
 
 - Generate and manage bills
 - Capture payments and insurance details
-- Configure billable services and categories
+- Configure billable services and their prices, cash points and payment methods
 - Integrate with visits and patient dashboards
 
 This frontend module depends on the backend [Billing Module](https://github.com/openmrs/openmrs-module-billing). It also uses core OpenMRS REST APIs for visit attributes (to track payment status on visits) and concept lookups (to resolve service types and patient categories).
@@ -35,6 +35,23 @@ yarn start
 Once the dev server launches, log in and select a location. You will get redirected to the home page. Once there:
 
 - Navigate to the Billing dashboard on the left panel to view the billing history. Additional billing functionality exists in the Patient Chart. You'll also find the Billable Services dashboard in the System Administration page.
+
+## Administration pages
+
+`/openmrs/spa/billable-services` opens with the privilege `app:serviciosFacturables`, and its menu has three pages:
+
+| Page | What it administers |
+| --- | --- |
+| Services | What can be charged, and its price with each payment method |
+| Cash points (`/cash-point-config`) | Where patients pay |
+| Payment methods (`/payment-modes-config`) | How patients pay |
+
+Adding, changing or removing also needs `app:home.facturacion.editar`. What the backend does behind these pages:
+
+- A service is disabled instead of removed, because bills name it. A disabled service cannot be added to a bill.
+- A service with an exam is charged by itself: each laboratory order for that exam adds the service to a pending bill, with its first price. The backend only charges the first enabled service with that exam, so the form does not let two of them have the same one.
+- Removing a cash point needs a reason, which the backend keeps.
+- Reading the cash points needs the backend privilege `Manage Cashier Metadata`.
 
 ## Running tests
 
@@ -108,8 +125,7 @@ You can customize billing behavior using OpenMRS frontend config overrides.
     },
     "serviceTypes": {
       "billableService": "<concept-set-uuid>"
-    },
-    "waiverPaymentModeUuid": "<payment-mode-uuid>"
+    }
   }
 }
 ```
@@ -128,6 +144,10 @@ The `patientCategory` config keys map to visit attribute types that store billin
 | `insuranceScheme` | Insurance scheme name | `3a988e33-a6c0-4b76-b924-01abb998944b` |
 | `patientCategory` | Patient category classification | `3b9dfac8-9e4d-11ee-8c90-0242ac120002` |
 | `formPayloadPending` | Whether a billing form submission is pending | `919b51c9-8e2e-468f-8354-181bf3e55786` |
+
+#### Service types
+
+`serviceTypes.billableService` is optional. When it has the UUID of a concept set, a service can have one of its members as its type. Without it, services have no type.
 
 #### Bill creation prerequisites
 
@@ -160,8 +180,6 @@ The following defaults are **not seeded** by the demo content and must be create
 | `patientCategory.patientCategory` | `3b9dfac8...` | A visit attribute type for patient category classification |
 | `patientCategory.formPayloadPending` | `919b51c9...` | A visit attribute type for pending form status |
 | `postBilledItems.cashier` | `f9badd80...` | A provider UUID for the default cashier |
-| `waiverPaymentModeUuid` | `eb6173cb...` | A payment mode for bill waivers |
-| `serviceTypes.billableService` | `21b8cf43...` | A concept set whose members define billable service types |
 
 ## Troubleshooting
 

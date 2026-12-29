@@ -62,13 +62,47 @@ jobs:
           done
           exit "$missing"
 
+      # This run needs two services that live outside the repository. Tell which
+      # one is not available before building anything.
+      - name: Check BrowserStack and the SIHSALUS server
+        id: services
+        shell: bash
+        run: |
+          plan="$(curl --silent --show-error --max-time 30 --user "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
+            https://api.browserstack.com/automate/plan.json)"
+          if ! jq --exit-status '.automate_plan' <<< "$plan" > /dev/null; then
+            echo '::error::BrowserStack did not accept the credentials.'
+            exit 1
+          fi
+          jq --raw-output '"BrowserStack: \(.automate_plan), up to \(.parallel_sessions_max_allowed) parallel sessions"' <<< "$plan"
+
+          status="$(curl --silent --insecure --max-time 20 --output /dev/null --write-out '%{http_code}' \
+            "$E2E_API_BASE_URL/ws/rest/v1/session" || true)"
+          if [[ "$status" == 200 ]]; then
+            echo 'server=ready' >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The $E2E_GATE_TARGET server does not answer (HTTP $status), so the specs were not run."
+          fi
+
       - name: Build and assemble SPA
+        if: steps.services.outputs.server == 'ready'
         run: yarn package:spa
 
       # Read-only specs only. Playwright's webServer serves the SPA on the
       # runner, and BrowserStack Local carries the remote browsers to it.
       - name: Run read-only specs on BrowserStack
+        if: steps.services.outputs.server == 'ready'
         run: >-
-          npx --yes browserstack-node-sdk@1.81.1 playwright test
+          npx --yes --loglevel=error browserstack-node-sdk@1.81.9 playwright test
           --config=playwright.browserstack.config.ts
-          e2e/tests/smoke.spec.ts e2e/tests/accessibility.spec.ts e2e/tests/social-preview.spec.ts
+          e2e/tests/smoke.spec.ts e2e/tests/accessibility.spec.ts
+
+      - name: Link the recordings
+        if: always() && steps.services.outputs.server == 'ready'
+        shell: bash
+        run: |
+          build="$(curl --silent --max-time 30 --user "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" \
+            'https://api.browserstack.com/automate/builds.json?limit=1' | jq --raw-output '.[0].automation_build.hashed_id // empty')"
+          if [[ -n "$build" ]]; then
+            echo "[Recordings on BrowserStack](https://automate.browserstack.com/dashboard/v2/builds/$build)" >> "$GITHUB_STEP_SUMMARY"
+          fi

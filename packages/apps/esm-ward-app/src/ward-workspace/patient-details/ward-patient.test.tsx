@@ -11,6 +11,16 @@ const readMenu = () =>
     .getAllByRole('button')
     .map(({ textContent }) => textContent);
 
+/** What the ward tells the summary of the vital signs, which belongs to another app. */
+const getVitalSignsState = () => {
+  const [header] = vi
+    .mocked(ExtensionSlot)
+    .mock.calls.map(([props]) => props)
+    .filter(({ name }) => name === 'ward-patient-workspace-header-slot');
+
+  return header.state as { hideLinks: boolean; launchCustomVitalsForm(): void };
+};
+
 describe('The panel of a patient of the ward', () => {
   it('says who they are and offers what can be done for them', async () => {
     startWardServer();
@@ -36,6 +46,7 @@ describe('The panel of a patient of the ward', () => {
       '/openmrs/spa/patient/juan/chart',
     );
     expect(readMenu()).toEqual(['Patient']);
+    expect(getVitalSignsState().hideLinks).toBe(true);
   });
 
   it('takes their vital signs on the ward where they are', async () => {
@@ -43,12 +54,9 @@ describe('The panel of a patient of the ward', () => {
     renderWard();
     await openPatient('Luis Soto');
 
-    const [header] = vi
-      .mocked(ExtensionSlot)
-      .mock.calls.map(([props]) => props)
-      .filter(({ name }) => name === 'ward-patient-workspace-header-slot');
+    expect(getVitalSignsState().hideLinks).toBe(false);
     act(() => {
-      (header.state as { launchCustomVitalsForm(): void }).launchCustomVitalsForm();
+      getVitalSignsState().launchCustomVitalsForm();
     });
 
     expect(getPanel().getByText('luis on medicine')).toBeInTheDocument();

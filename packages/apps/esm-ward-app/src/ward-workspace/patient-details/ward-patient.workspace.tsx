@@ -3,6 +3,7 @@ import { attach, ConfigurableLink, ExtensionSlot, useConfig, userHasAccess, useS
 import { useTranslation } from 'react-i18next';
 import { type WardConfigObject } from '../../config-schema';
 import { patientChartPrivilege } from '../../constant';
+import { useCanEditWards } from '../../hooks/useCanEditWards';
 import { type WardPatientWorkspaceDefinition } from '../../types';
 import { WardPanel } from '../ward-panel/ward-panel.component';
 import styles from './ward-patient.style.scss';
@@ -16,10 +17,12 @@ export default function WardPatientWorkspace({
 }: WardPatientWorkspaceDefinition) {
   const { t } = useTranslation();
   const session = useSession();
+  const canEdit = useCanEditWards();
   const { hideWorkspaceVitalsLinks } = useConfig<WardConfigObject>();
   const { inpatientAdmission, patient, visit } = wardPatient;
   const extensionSlotState = {
-    hideLinks: hideWorkspaceVitalsLinks,
+    // Whoever can only look at the ward would press a button that opens nothing.
+    hideLinks: hideWorkspaceVitalsLinks || !canEdit,
     launchCustomVitalsForm: () => {
       void launchChildWorkspace('ward-patient-vitals-workspace', {
         locationUuid: inpatientAdmission?.currentInpatientLocation?.uuid ?? visit?.location?.uuid,

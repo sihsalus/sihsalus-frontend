@@ -1,89 +1,61 @@
-import { Column, Dropdown, MultiSelect } from '@carbon/react';
-import { showSnackbar } from '@openmrs/esm-framework';
+import { Column, Dropdown } from '@carbon/react';
 import React, { useState } from 'react';
-
 import { useTranslation } from 'react-i18next';
 import { useLocations } from '../../cohort-builder.resources';
 import { type DropdownValue, type SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
-import styles from './search-by-location.style.scss';
+import { OptionsField } from '../search-fields/search-fields.component';
 import { getDescription, getQueryDetails } from './search-by-location.utils';
 
 const SearchByLocation: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
   const methods = [
-    {
-      id: 0,
-      label: t('anyEncounter', 'Any Encounter'),
-      value: 'ANY',
-    },
-    {
-      id: 1,
-      label: t('mostRecentEncounter', 'Most Recent Encounter'),
-      value: 'LAST',
-    },
-    {
-      id: 2,
-      label: t('earliestEncounter', 'Earliest Encounter'),
-      value: 'FIRST',
-    },
+    { label: t('anyEncounter', 'Any Encounter'), value: 'ANY' },
+    { label: t('mostRecentEncounter', 'Most Recent Encounter'), value: 'LAST' },
+    { label: t('earliestEncounter', 'Earliest Encounter'), value: 'FIRST' },
   ];
-  const { locations, locationsError } = useLocations();
-  const [selectedLocations, setSelectedLocations] = useState<DropdownValue[]>(null);
-  const [selectedMethod, setSelectedMethod] = useState<DropdownValue>(methods[0]);
+  const locations = useLocations();
+  const [selectedLocations, setSelectedLocations] = useState<Array<DropdownValue>>([]);
+  const [method, setMethod] = useState('ANY');
   const [isLoading, setIsLoading] = useState(false);
-
-  if (locationsError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: locationsError?.message,
-    });
-  }
+  const selectedMethod = methods.find(({ value }) => value === method);
 
   const handleResetInputs = () => {
-    setSelectedLocations(null);
-    setSelectedMethod(null);
+    setSelectedLocations([]);
+    setMethod('ANY');
   };
 
   const submit = async () => {
     setIsLoading(true);
     await onSubmit(
-      getQueryDetails(selectedMethod.value, selectedLocations),
-      getDescription(selectedMethod.label, selectedLocations),
+      getQueryDetails(method, selectedLocations),
+      getDescription(selectedMethod.label, selectedLocations, t),
     );
     setIsLoading(false);
   };
 
   return (
     <>
+      <OptionsField
+        id="locations"
+        label={t('location', 'Location')}
+        onChange={setSelectedLocations}
+        options={locations}
+        placeholder={t('selectLocations', 'Select locations')}
+        value={selectedLocations}
+      />
       <Column>
-        <div>
-          <MultiSelect
-            aria-label={t('selectLocations', 'Select locations')}
-            id="locations"
-            data-testid="locations"
-            onChange={(data) => setSelectedLocations(data.selectedItems)}
-            items={locations}
-            label={t('selectLocations', 'Select locations')}
-            placeholder={t('searchForALocation', 'Search for a location')}
-          />
-        </div>
+        <Dropdown
+          id="methods"
+          data-testid="methods"
+          items={methods}
+          itemToString={(item) => item?.label ?? ''}
+          label={t('selectMethod', 'Select a method')}
+          onChange={({ selectedItem }) => setMethod(selectedItem.value)}
+          selectedItem={selectedMethod}
+          titleText={t('encounters', 'Encounters')}
+        />
       </Column>
-      <div className={styles.column}>
-        <Column>
-          <Dropdown
-            id="methods"
-            data-testid="methods"
-            onChange={(data) => setSelectedMethod(data.selectedItem)}
-            initialSelectedItem={methods[0]}
-            items={methods}
-            label={t('selectMethod', 'Select a method')}
-            titleText=""
-          />
-        </Column>
-      </div>
       <SearchButtonSet onHandleReset={handleResetInputs} onHandleSubmit={submit} isLoading={isLoading} />
     </>
   );

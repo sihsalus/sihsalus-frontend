@@ -1,157 +1,89 @@
-import { Column, DatePicker, DatePickerInput, MultiSelect, NumberInput } from '@carbon/react';
-import { showSnackbar } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocations } from '../../cohort-builder.resources';
-import type { DropdownValue, SearchByProps } from '../../types';
+import type { EncounterDetails, SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
+import { DatesField, FieldPair, NumberField, OptionsField } from '../search-fields/search-fields.component';
 import { useEncounterTypes, useForms } from './search-by-encounters.resources';
-import styles from './search-by-encounters.style.scss';
 import { getDescription, getQueryDetails } from './search-by-encounters.utils';
+
+const nothingChosen: EncounterDetails = {
+  atLeastCount: '',
+  atMostCount: '',
+  encounterForms: [],
+  encounterLocations: [],
+  from: null,
+  selectedEncounterTypes: [],
+  to: null,
+};
 
 const SearchByEncounters: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
-  const [atLeastCount, setAtLeastCount] = useState(0);
-  const [atMostCount, setAtMostCount] = useState(0);
-  const { encounterTypes, encounterTypesError } = useEncounterTypes();
-  const [selectedEncounterTypes, setSelectedEncounterTypes] = useState<DropdownValue[]>([]);
-  const [encounterLocations, setEncounterLocations] = useState<DropdownValue[]>([]);
-  const [encounterForms, setEncounterForms] = useState<DropdownValue[]>([]);
-  const { locations, locationsError } = useLocations();
-  const { forms, formsError } = useForms();
-  const [onOrBefore, setOnOrBefore] = useState('');
-  const [onOrAfter, setOnOrAfter] = useState('');
+  const encounterTypes = useEncounterTypes();
+  const forms = useForms();
+  const locations = useLocations();
+  const [details, setDetails] = useState(nothingChosen);
   const [isLoading, setIsLoading] = useState(false);
-
-  if (locationsError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: locationsError?.message,
-    });
-  }
-
-  if (formsError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: formsError?.message,
-    });
-  }
-
-  if (encounterTypesError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: encounterTypesError?.message,
-    });
-  }
-
-  const reset = () => {
-    setAtLeastCount(0);
-    setAtMostCount(0);
-    setOnOrBefore('');
-    setOnOrAfter('');
-  };
+  const change = (changes: Partial<EncounterDetails>) => setDetails((current) => ({ ...current, ...changes }));
 
   const submit = async () => {
     setIsLoading(true);
-    const encounterDetails = {
-      onOrAfter,
-      atLeastCount,
-      atMostCount,
-      encounterForms,
-      encounterLocations,
-      onOrBefore,
-      selectedEncounterTypes,
-    };
-    await onSubmit(getQueryDetails(encounterDetails), getDescription(encounterDetails));
+    await onSubmit(getQueryDetails(details), getDescription(details, t));
     setIsLoading(false);
   };
 
   return (
     <>
-      <Column>
-        <div>
-          <MultiSelect
-            id="encounters"
-            onChange={(data) => setSelectedEncounterTypes(data.selectedItems)}
-            items={encounterTypes}
-            label={t('selectEncounterTypes', 'Select encounter types')}
-          />
-        </div>
-      </Column>
-      <MultiSelect
+      <OptionsField
+        id="encounters"
+        label={t('encounters', 'Encounters')}
+        onChange={(selectedEncounterTypes) => change({ selectedEncounterTypes })}
+        options={encounterTypes}
+        placeholder={t('selectEncounterTypes', 'Select encounter types')}
+        value={details.selectedEncounterTypes}
+      />
+      <OptionsField
         id="forms"
-        data-testid="forms"
-        onChange={(data) => setEncounterForms(data.selectedItems)}
-        items={forms}
-        label={t('selectForms', 'Select forms')}
+        label={t('forms', 'Forms')}
+        onChange={(encounterForms) => change({ encounterForms })}
+        options={forms}
+        placeholder={t('selectForms', 'Select forms')}
+        value={details.encounterForms}
       />
-
-      <MultiSelect
-        id="locations"
-        onChange={(data) => setEncounterLocations(data.selectedItems)}
-        items={locations}
-        label={t('selectLocations', 'Select locations')}
+      <OptionsField
+        id="encounter-locations"
+        label={t('location', 'Location')}
+        onChange={(encounterLocations) => change({ encounterLocations })}
+        options={locations}
+        placeholder={t('selectLocations', 'Select locations')}
+        value={details.encounterLocations}
       />
-      <div className={styles.column}>
-        <div className={styles.encounterRange}>
-          <div>
-            <NumberInput
-              hideSteppers
-              id="atLeastCount"
-              data-testid="atLeastCount"
-              label={t('atLeast', 'at least')}
-              min={0}
-              size="sm"
-              value={atLeastCount}
-              onChange={(_event, { value }) => setAtLeastCount(Number(value))}
-            />
-          </div>
-          <div>
-            <NumberInput
-              hideSteppers
-              id="atMostCount"
-              data-testid="atMostCount"
-              label={t('upto', 'upto this many')}
-              min={0}
-              size="sm"
-              value={atMostCount}
-              onChange={(_event, { value }) => setAtMostCount(Number(value))}
-            />
-          </div>
-        </div>
-      </div>
-      <div className={styles.column}>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setOnOrAfter(dayjs(date[0]).format())}
-            value={onOrAfter && dayjs(onOrAfter).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput id="onOrAfter" labelText={t('from', 'From')} placeholder="DD-MM-YYYY" size="md" />
-          </DatePicker>
-        </Column>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setOnOrBefore(dayjs(date[0]).format())}
-            value={onOrBefore && dayjs(onOrBefore).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput id="onOrBefore" labelText={t('to', 'to')} placeholder="DD-MM-YYYY" size="md" />
-          </DatePicker>
-        </Column>
-      </div>
-      <SearchButtonSet isLoading={isLoading} onHandleSubmit={submit} onHandleReset={reset} />
+      <FieldPair>
+        <NumberField
+          id="atLeastCount"
+          label={t('atLeast', 'at least')}
+          min={0}
+          onChange={(atLeastCount) => change({ atLeastCount })}
+          value={details.atLeastCount}
+        />
+        <NumberField
+          id="atMostCount"
+          label={t('upto', 'upto this many')}
+          min={0}
+          onChange={(atMostCount) => change({ atMostCount })}
+          value={details.atMostCount}
+        />
+      </FieldPair>
+      <DatesField
+        from={details.from}
+        fromLabel={t('from', 'From')}
+        id="encounter-dates"
+        onChangeFrom={(from) => change({ from })}
+        onChangeTo={(to) => change({ to })}
+        to={details.to}
+        toLabel={t('to', 'to')}
+      />
+      <SearchButtonSet isLoading={isLoading} onHandleSubmit={submit} onHandleReset={() => setDetails(nothingChosen)} />
     </>
   );
 };

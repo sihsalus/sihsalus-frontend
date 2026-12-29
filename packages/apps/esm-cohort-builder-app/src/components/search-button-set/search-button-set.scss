@@ -10,7 +10,11 @@
   padding-top: layout.$spacing-06;
 }
 
-.button {
+.buttonSet .button {
+  flex: 1 1 7rem;
+  max-inline-size: 12rem;
+  padding-inline: layout.$spacing-05;
+
   :global(.cds--inline-loading) {
     min-height: layout.$spacing-05 !important;
   }

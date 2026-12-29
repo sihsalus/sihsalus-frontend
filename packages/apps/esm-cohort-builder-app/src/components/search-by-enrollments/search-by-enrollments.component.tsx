@@ -1,150 +1,77 @@
-import { Column, DatePicker, DatePickerInput, MultiSelect } from '@carbon/react';
-import { showSnackbar } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocations } from '../../cohort-builder.resources';
-import { type DropdownValue, type SearchByProps } from '../../types';
+import { type SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
+import { DatesField, OptionsField } from '../search-fields/search-fields.component';
 import { usePrograms } from './search-by-enrollments.resources';
-import styles from './search-by-enrollments.style.scss';
-import { getDescription, getQueryDetails } from './search-by-enrollments.utils';
+import { type EnrollmentsSearchParams, getDescription, getQueryDetails } from './search-by-enrollments.utils';
+
+const nothingChosen: EnrollmentsSearchParams = {
+  completedFrom: null,
+  completedTo: null,
+  enrolledFrom: null,
+  enrolledTo: null,
+  selectedLocations: [],
+  selectedPrograms: [],
+};
 
 const SearchByEnrollments: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
-  const { programs, programsError } = usePrograms();
-  const { locations, locationsError } = useLocations();
-  const [enrolledOnOrAfter, setEnrolledOnOrAfter] = useState('');
-  const [enrolledOnOrBefore, setEnrolledOnOrBefore] = useState('');
-  const [completedOnOrAfter, setCompletedOnOrAfter] = useState('');
-  const [completedOnOrBefore, setCompletedOnOrBefore] = useState('');
-  const [selectedLocations, setSelectedLocations] = useState<DropdownValue[]>(null);
-  const [selectedPrograms, setSelectedPrograms] = useState<DropdownValue[]>(null);
+  const programs = usePrograms();
+  const locations = useLocations();
+  const [enrollments, setEnrollments] = useState(nothingChosen);
   const [isLoading, setIsLoading] = useState(false);
-
-  if (programsError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: programsError?.message,
-    });
-  }
-
-  if (locationsError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: locationsError?.message,
-    });
-  }
-
-  const handleResetInputs = () => {
-    setSelectedPrograms(null);
-    setEnrolledOnOrAfter('');
-    setEnrolledOnOrBefore('');
-    setCompletedOnOrAfter('');
-    setCompletedOnOrBefore('');
-  };
+  const change = (changes: Partial<EnrollmentsSearchParams>) =>
+    setEnrollments((current) => ({ ...current, ...changes }));
 
   const submit = async () => {
     setIsLoading(true);
-    const searchParams = {
-      enrolledOnOrAfter,
-      enrolledOnOrBefore,
-      completedOnOrAfter,
-      completedOnOrBefore,
-      selectedPrograms,
-      selectedLocations,
-    };
-    await onSubmit(getQueryDetails(searchParams), getDescription(searchParams));
+    await onSubmit(getQueryDetails(enrollments), getDescription(enrollments, t));
     setIsLoading(false);
   };
 
   return (
     <>
-      <Column>
-        <div>
-          <MultiSelect
-            id="programs"
-            data-testid="programs"
-            onChange={(data) => setSelectedPrograms(data.selectedItems)}
-            items={programs}
-            label={t('selectPrograms', 'Select programs')}
-          />
-        </div>
-      </Column>
-      <Column>
-        <div>
-          <MultiSelect
-            id="locations"
-            data-testid="locations"
-            onChange={(data) => setSelectedLocations(data.selectedItems)}
-            items={locations}
-            label={t('selectLocations', 'Select locations')}
-          />
-        </div>
-      </Column>
-      <div className={styles.column}>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setEnrolledOnOrAfter(dayjs(date[0]).format())}
-            value={enrolledOnOrAfter && dayjs(enrolledOnOrAfter).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput
-              id="enrolledOnOrAfter"
-              labelText={t('enrolledBetween', 'Enrolled between')}
-              placeholder="DD-MM-YYYY"
-              size="md"
-            />
-          </DatePicker>
-        </Column>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setEnrolledOnOrBefore(dayjs(date[0]).format())}
-            value={enrolledOnOrBefore && dayjs(enrolledOnOrBefore).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput id="enrolledOnOrBefore" labelText={t('and', 'and')} placeholder="DD-MM-YYYY" size="md" />
-          </DatePicker>
-        </Column>
-      </div>
-      <div className={styles.column}>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setCompletedOnOrAfter(dayjs(date[0]).format())}
-            value={completedOnOrAfter && dayjs(completedOnOrAfter).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput
-              id="completedOnOrAfter"
-              labelText={t('completedBetween', 'Completed between')}
-              placeholder="DD-MM-YYYY"
-              size="md"
-            />
-          </DatePicker>
-        </Column>
-        <Column>
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            allowInput={false}
-            onChange={(date) => setCompletedOnOrBefore(dayjs(date[0]).format())}
-            value={completedOnOrBefore && dayjs(completedOnOrBefore).format('DD-MM-YYYY')}
-          >
-            <DatePickerInput id="completedOnOrBefore" labelText={t('and', 'and')} placeholder="DD-MM-YYYY" size="md" />
-          </DatePicker>
-        </Column>
-      </div>
-      <SearchButtonSet onHandleReset={handleResetInputs} onHandleSubmit={submit} isLoading={isLoading} />
+      <OptionsField
+        id="programs"
+        label={t('programs', 'Programs')}
+        onChange={(selectedPrograms) => change({ selectedPrograms })}
+        options={programs}
+        placeholder={t('selectPrograms', 'Select programs')}
+        value={enrollments.selectedPrograms}
+      />
+      <OptionsField
+        id="program-locations"
+        label={t('location', 'Location')}
+        onChange={(selectedLocations) => change({ selectedLocations })}
+        options={locations}
+        placeholder={t('selectLocations', 'Select locations')}
+        value={enrollments.selectedLocations}
+      />
+      <DatesField
+        from={enrollments.enrolledFrom}
+        fromLabel={t('enrolledBetween', 'Enrolled between')}
+        id="enrolled"
+        onChangeFrom={(enrolledFrom) => change({ enrolledFrom })}
+        onChangeTo={(enrolledTo) => change({ enrolledTo })}
+        to={enrollments.enrolledTo}
+        toLabel={t('and', 'and')}
+      />
+      <DatesField
+        from={enrollments.completedFrom}
+        fromLabel={t('completedBetween', 'Completed between')}
+        id="completed"
+        onChangeFrom={(completedFrom) => change({ completedFrom })}
+        onChangeTo={(completedTo) => change({ completedTo })}
+        to={enrollments.completedTo}
+        toLabel={t('and', 'and')}
+      />
+      <SearchButtonSet
+        onHandleReset={() => setEnrollments(nothingChosen)}
+        onHandleSubmit={submit}
+        isLoading={isLoading}
+      />
     </>
   );
 };

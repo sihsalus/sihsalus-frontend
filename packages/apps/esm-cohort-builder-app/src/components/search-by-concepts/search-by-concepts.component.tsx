@@ -1,296 +1,143 @@
-import { Column, ContentSwitcher, DatePicker, DatePickerInput, Dropdown, NumberInput, Switch } from '@carbon/react';
-import dayjs from 'dayjs';
+import { Column, ContentSwitcher, Dropdown, Switch } from '@carbon/react';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { composeJson, queryDescriptionBuilder } from '../../cohort-builder.utils';
-import type { Concept, SearchByProps } from '../../types';
+import type { SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
+import { DatesField, FieldPair, NumberField } from '../search-fields/search-fields.component';
 import styles from './search-by-concepts.style.scss';
+import { type ConceptSearch, getDescription, getQueryDetails, operators } from './search-by-concepts.utils';
 import { SearchConcept } from './search-concept/search-concept.component';
 
-const operators = [
-  {
-    id: 0,
-    label: '<',
-    value: 'LESS_THAN',
-  },
-  {
-    id: 1,
-    label: '<=',
-    value: 'LESS_EQUAL',
-  },
-  {
-    id: 2,
-    label: '=',
-    value: 'EQUAL',
-  },
-  {
-    id: 3,
-    label: '>=',
-    value: 'GREATER_EQUAL',
-  },
-  {
-    id: 4,
-    label: '>',
-    value: 'GREATER_THAN',
-  },
-];
-
-interface Observation {
-  timeModifier: string;
-  question: string;
-  operator1: string;
-  modifier: string;
-  onOrBefore: string;
-  onOrAfter: string;
-  value1: string;
-}
-
-const types = {
-  CWE: 'codedObsSearchAdvanced',
-  NM: 'numericObsSearchAdvanced',
-  DT: 'dateObsSearchAdvanced',
-  ST: 'dateObsSearchAdvanced',
-  TS: 'textObsSearchAdvanced',
-  ZZ: 'codedObsSearchAdvanced',
-  BIT: 'codedObsSearchAdvanced',
+const nothingChosen: ConceptSearch = {
+  concept: null,
+  from: null,
+  lastDays: '',
+  lastMonths: '',
+  operator: 'LESS_THAN',
+  timeModifier: 'ANY',
+  to: null,
+  value: '',
 };
 
 const SearchByConcepts: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
-  const [concept, setConcept] = useState<Concept | null>(null);
-  const [lastDays, setLastDays] = useState(0);
-  const [lastMonths, setLastMonths] = useState(0);
-  const [operatorValue, setOperatorValue] = useState(0);
-  const [operator, setOperator] = useState('LESS_THAN');
-  const [timeModifier, setTimeModifier] = useState('ANY');
-  const [onOrAfter, setOnOrAfter] = useState('');
-  const [onOrBefore, setOnOrBefore] = useState('');
+  const [search, setSearch] = useState(nothingChosen);
   const [searchText, setSearchText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const change = (changes: Partial<ConceptSearch>) => setSearch((current) => ({ ...current, ...changes }));
+  const { concept } = search;
+  const isNumeric = concept?.hl7Abbrev === 'NM';
 
-  const observationOptions = [
-    {
-      id: 'option-0',
-      label: t('haveObservations', 'Patients who have these observations'),
-      value: 'ANY',
-    },
-    {
-      id: 'option-1',
-      label: t('haveNoObservations', 'Patients who do not have these observations'),
-      value: 'NO',
-    },
-  ];
-
-  const whichObservation = [
-    {
-      id: 'option-0',
-      label: t('any', 'Any'),
-      value: 'ANY',
-    },
-    {
-      id: 'option-1',
-      label: t('none', 'None'),
-      value: 'NO',
-    },
-    {
-      id: 'option-2',
-      label: t('earliest', 'Earliest'),
-      value: 'FIRST',
-    },
-    {
-      id: 'option-3',
-      label: t('recent', 'Most Recent'),
-      value: 'LAST',
-    },
-    {
-      id: 'option-4',
-      label: t('lowest', 'Lowest'),
-      value: 'MIN',
-    },
-    {
-      id: 'option-5',
-      label: t('highest', 'Highest'),
-      value: 'MAX',
-    },
-    {
-      id: 'option-6',
-      label: t('average', 'Average'),
-      value: 'AVG',
-    },
-  ];
+  const modifiers = isNumeric
+    ? [
+        { label: t('any', 'Any'), value: 'ANY' },
+        { label: t('none', 'None'), value: 'NO' },
+        { label: t('earliest', 'Earliest'), value: 'FIRST' },
+        { label: t('recent', 'Most Recent'), value: 'LAST' },
+        { label: t('lowest', 'Lowest'), value: 'MIN' },
+        { label: t('highest', 'Highest'), value: 'MAX' },
+        { label: t('average', 'Average'), value: 'AVG' },
+      ]
+    : [
+        { label: t('haveObservations', 'Patients who have these observations'), value: 'ANY' },
+        { label: t('haveNoObservations', 'Patients who do not have these observations'), value: 'NO' },
+      ];
+  const modifier = modifiers.find(({ value }) => value === search.timeModifier);
 
   const handleReset = () => {
-    setConcept(null);
-    setLastDays(0);
+    setSearch(nothingChosen);
     setSearchText('');
-    setOnOrAfter('');
-    setOnOrBefore('');
-    setLastMonths(0);
-    setOperatorValue(0);
-    setOperator('LESS_THAN');
-    setTimeModifier('ANY');
-  };
-
-  const getOnOrBefore = () => {
-    if (lastDays > 0 || lastMonths > 0) {
-      return dayjs().subtract(lastDays, 'days').subtract(lastMonths, 'months').format();
-    }
   };
 
   const handleSubmit = async () => {
-    if (!concept) {
-      return;
-    }
     setIsLoading(true);
-    const observations: Observation = {
-      modifier: '',
-      operator1: operator,
-      value1: operatorValue > 0 ? operatorValue.toString() : '',
-      question: concept.uuid,
-      onOrBefore: getOnOrBefore() || onOrBefore,
-      onOrAfter,
-      timeModifier,
-    };
-    const dataType = types[concept.hl7Abbrev];
-    const params = { [dataType]: [] };
-    Object.keys(observations).forEach((key) => {
-      if (observations[key] !== '') {
-        params[dataType].push({
-          name: key === 'modifier' ? (['CWE', 'TS'].includes(concept.hl7Abbrev) ? 'values' : 'value1') : key,
-          value:
-            key === 'modifier' && ['CWE', 'TS'].includes(concept.hl7Abbrev) ? [observations[key]] : observations[key],
-        });
-      }
-    });
-    await onSubmit(composeJson(params), queryDescriptionBuilder(observations, concept.name));
+    await onSubmit(getQueryDetails(search), getDescription(search, modifier.label, t));
     setIsLoading(false);
   };
 
   return (
     <>
-      <div>
-        <SearchConcept
-          setConcept={setConcept}
-          concept={concept}
-          searchText={searchText}
-          setSearchText={setSearchText}
+      <SearchConcept
+        concept={concept}
+        searchText={searchText}
+        // What is asked about a number does not suit the other concepts.
+        setConcept={(chosen) =>
+          change({ concept: chosen, operator: nothingChosen.operator, timeModifier: 'ANY', value: '' })
+        }
+        setSearchText={setSearchText}
+      />
+      <Column className={styles.column}>
+        <Dropdown
+          id="timeModifier"
+          data-testid="timeModifier"
+          className={isNumeric ? styles.timeModifier : undefined}
+          items={modifiers}
+          itemToString={(item) => item?.label ?? ''}
+          label={t('whatObservations', 'What observations')}
+          onChange={({ selectedItem }) => change({ timeModifier: selectedItem.value })}
+          selectedItem={modifier}
+          titleText={t('whatObservations', 'What observations')}
         />
-        {concept?.hl7Abbrev === 'NM' ? (
-          <>
-            <Column className={styles.column}>
-              <div className={styles.multipleInputs}>
-                <p>{t('whatObservations', 'What observations')}</p>
-                <Dropdown
-                  id="timeModifier"
-                  onChange={(data) => setTimeModifier(data.selectedItem.value)}
-                  initialSelectedItem={whichObservation[0]}
-                  items={whichObservation}
-                  className={styles.timeModifier}
-                  label=""
-                  titleText=""
-                />
-              </div>
-            </Column>
-            <Column className={styles.column}>
-              <p className={styles.value}>{t('whatValues', 'What values')}</p>
-              <div className={styles.whatValuesInputs}>
-                <div className={styles.operators}>
-                  <ContentSwitcher
-                    selectedIndex={operators[0].id}
-                    className={styles.contentSwitcher}
-                    size="lg"
-                    onChange={({ index }) => setOperator(operators[index].value)}
-                  >
-                    {operators.map((operator) => (
-                      <Switch key={operator.id} name={operator.value} text={operator.label} />
-                    ))}
-                  </ContentSwitcher>
-                </div>
-                <div className={styles.multipleInputs}>
-                  <NumberInput
-                    hideSteppers
-                    id="operator-value"
-                    invalidText={t('numberIsNotValid', 'Number is not valid')}
-                    label={t('valueIn', 'Enter a value in ') + (concept.units ?? '')}
-                    min={0}
-                    size="sm"
-                    value={operatorValue}
-                    onChange={(_event, { value }) => setOperatorValue(Number(value))}
-                  />
-                </div>
-              </div>
-            </Column>
-          </>
-        ) : (
-          <Column className={styles.column}>
-            <Dropdown
-              id="timeModifier"
-              data-testid="timeModifier"
-              onChange={(data) => setTimeModifier(data.selectedItem.value)}
-              initialSelectedItem={observationOptions[0]}
-              items={observationOptions}
-              label=""
-              titleText=""
+      </Column>
+      {isNumeric && (
+        <Column className={styles.column}>
+          <p className={styles.value}>{t('whatValues', 'What values')}</p>
+          <div className={styles.whatValuesInputs}>
+            <div className={styles.operators}>
+              <ContentSwitcher
+                selectedIndex={operators.findIndex(({ value }) => value === search.operator)}
+                className={styles.contentSwitcher}
+                size="lg"
+                onChange={({ index }) => change({ operator: operators[index].value })}
+              >
+                {operators.map(({ label, value }) => (
+                  <Switch key={value} name={value} text={label} />
+                ))}
+              </ContentSwitcher>
+            </div>
+            <NumberField
+              id="operator-value"
+              label={
+                concept.units
+                  ? t('valueInUnits', 'Value ({{units}})', {
+                      units: concept.units,
+                      interpolation: { escapeValue: false },
+                    })
+                  : t('value', 'Value')
+              }
+              onChange={(value) => change({ value })}
+              value={search.value}
             />
-          </Column>
-        )}
-        <div className={styles.dateRange}>
-          <Column>
-            <NumberInput
-              hideSteppers
-              id="last-months"
-              data-testid="last-months"
-              label={t('withinTheLast', 'Within the last months')}
-              invalidText={t('numberIsNotValid', 'Number is not valid')}
-              min={0}
-              value={lastMonths}
-              onChange={(_event, { value }) => setLastMonths(Number(value))}
-            />
-          </Column>
-          <Column>
-            <NumberInput
-              hideSteppers
-              label={t('lastDays', 'and / or days')}
-              id="last-days"
-              data-testid="last-days"
-              invalidText={t('numberIsNotValid', 'Number is not valid')}
-              min={0}
-              value={lastDays}
-              onChange={(_event, { value }) => setLastDays(Number(value))}
-            />
-          </Column>
-        </div>
-        <div className={styles.dateRange}>
-          <Column>
-            <DatePicker
-              locale="es"
-              datePickerType="single"
-              allowInput={false}
-              onChange={(date) => setOnOrAfter(dayjs(date[0]).format())}
-              value={onOrAfter && dayjs(onOrAfter).format('DD-MM-YYYY')}
-            >
-              <DatePickerInput
-                id="startDate"
-                labelText={t('dateRange', 'Date range start date')}
-                placeholder="DD-MM-YYYY"
-                size="md"
-              />
-            </DatePicker>
-          </Column>
-          <Column>
-            <DatePicker
-              locale="es"
-              datePickerType="single"
-              allowInput={false}
-              onChange={(date) => setOnOrBefore(dayjs(date[0]).format())}
-              value={onOrBefore && dayjs(onOrBefore).format('DD-MM-YYYY')}
-            >
-              <DatePickerInput id="endDate" labelText={t('endDate', 'End date')} placeholder="DD-MM-YYYY" size="md" />
-            </DatePicker>
-          </Column>
-        </div>
-      </div>
+          </div>
+        </Column>
+      )}
+      <FieldPair>
+        <NumberField
+          id="last-months"
+          invalidText={t('numberIsNotValid', 'Number is not valid')}
+          label={t('withinTheLast', 'Within the last months')}
+          min={0}
+          onChange={(lastMonths) => change({ lastMonths })}
+          value={search.lastMonths}
+        />
+        <NumberField
+          id="last-days"
+          invalidText={t('numberIsNotValid', 'Number is not valid')}
+          label={t('lastDays', 'and / or days')}
+          min={0}
+          onChange={(lastDays) => change({ lastDays })}
+          value={search.lastDays}
+        />
+      </FieldPair>
+      <DatesField
+        from={search.from}
+        fromLabel={t('dateRange', 'Date range start date')}
+        id="observed"
+        onChangeFrom={(from) => change({ from })}
+        onChangeTo={(to) => change({ to })}
+        to={search.to}
+        toLabel={t('endDate', 'End date')}
+      />
       <SearchButtonSet isLoading={isLoading} onHandleSubmit={handleSubmit} onHandleReset={handleReset} />
     </>
   );

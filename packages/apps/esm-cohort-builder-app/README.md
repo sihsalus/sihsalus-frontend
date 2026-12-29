@@ -17,6 +17,29 @@ Once it is running, a browser window
 should open with the OpenMRS 3 application. Log in and then navigate to
 `/openmrs/spa/cohort-builder`.
 
+## Search criteria
+
+Only what was filled in takes part in a search, and its text in the history says
+the same, built from the labels of the fields. Zero is an answer: it finds
+newborns. A search without any criterion is not sent, because it would bring
+every patient.
+
+- Dates of birth travel as days, without time. The other dates travel as the first
+  and the last instant of the day in this browser, because the server may run in
+  another time zone. Either end of a range may be left empty.
+- The last months and days count from today and take the place of the first date.
+- The Reporting module ignores without an error a parameter whose name it does not
+  know. The names are those of its built-in library: an enrollment has
+  `locations`, while an encounter has `locationList`.
+- The lists bring every page of their catalogue and are searched by writing.
+- There is no search by medication: the built-in library does not have one.
+
+Viewing a saved cohort reads its members in pages, and their names, ages and sexes
+from the FHIR `Patient` resource in groups.
+
+Before clinical acceptance, search synthetic patients in coordinated DEV/QLTY whose
+dates fall on the first and last day of a range, and compare the lists.
+
 ## Composition queries
 
 Composition refers to the numbered entries currently shown in search history.

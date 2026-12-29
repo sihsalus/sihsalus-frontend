@@ -6,13 +6,6 @@
   block-size: layout.$spacing-08;
 }
 
-.column {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-top: 1.5rem;
-}
-
 .text {
   @include type.type-style('label-01');
   color: $text-02;

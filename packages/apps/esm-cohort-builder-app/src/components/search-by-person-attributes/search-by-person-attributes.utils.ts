@@ -1,30 +1,26 @@
+import type { TFunction } from 'i18next';
 import { composeJson } from '../../cohort-builder.utils';
+import { describeSearch } from '../../search-criteria';
+import { type DropdownValue } from '../../types';
 
-export const getQueryDetails = (attributeId: string, attributeValues: string[]) => {
-  const searchParameters = {
-    personWithAttribute: [
-      {
-        name: 'attributeType',
-        value: attributeId,
-      },
-      {
-        name: 'values',
-        value: attributeValues,
-      },
-    ],
-  };
-  const queryDetails = composeJson(searchParameters);
+/** The values of a text with commas. Without any, the attribute is found with whatever it has. */
+export const splitValues = (text: string) =>
+  text
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 
-  return queryDetails;
-};
+export const getQueryDetails = (attribute: DropdownValue | null, values: Array<string>) =>
+  composeJson(
+    attribute
+      ? {
+          personWithAttribute: [
+            { name: 'attributeType', value: attribute.value },
+            { name: 'values', value: values },
+          ],
+        }
+      : {},
+  );
 
-export const getSearchByAttributesDescription = (attributeId: string, selectedAttributeValues: string[]) => {
-  let description = 'Patients';
-  const attributeValues =
-    selectedAttributeValues.length > 0 ? selectedAttributeValues.join(', ').replace(/,(?=[^,]*$)/, ' or') : '';
-
-  description += attributeId ? ` with${attributeValues ? '' : ' any'} ${attributeId}` : attributeId;
-
-  description += attributeValues ? ` equal to ${attributeValues.length > 1 && 'either'} ${attributeValues}` : '';
-  return description;
-};
+export const getDescription = (attribute: DropdownValue | null, values: Array<string>, t: TFunction) =>
+  attribute ? describeSearch([[attribute.label, values.join(', ') || t('any', 'Any')]]) : '';

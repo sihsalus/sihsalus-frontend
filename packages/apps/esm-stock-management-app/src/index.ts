@@ -4,7 +4,6 @@ import { configSchema } from './config-schema';
 import { createDashboardLink } from './createDashboardLink';
 import SideMenu from './side-menu/side-menu.component';
 import appMenu from './stock-app-menu-item/item.component';
-import deletePackagingUnitModalButtonComponent from './stock-items/add-stock-item/packaging-units/delete-packaging-unit-action-button.component';
 import stockManagementComponent from './stock-management.component';
 import stockManagementAdminCardLinkComponent from './stock-management-admin-card-link.component';
 import StockManagementAppMenuLinkComponent from './stock-management-app-menu-link.component';
@@ -31,32 +30,6 @@ export const deleteUserScopeModal = getAsyncLifecycle(
   },
 );
 
-export const deletePackagingUnitModal = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/packaging-units/packaging-units-delete.modal'),
-  {
-    featureName: 'delete-packaging-unit-modal',
-    moduleName,
-  },
-);
-
-export const deleteStockRuleModal = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/stock-item-rules/delete-stock-rule.modal'),
-  {
-    featureName: 'delete-stock-rule-modal',
-    moduleName,
-  },
-);
-
-export const deletePackagingUnitButton = getSyncLifecycle(deletePackagingUnitModalButtonComponent, {
-  featureName: 'delete-packaging-unit-button',
-  moduleName,
-});
-
-export const expiredStockModal = getAsyncLifecycle(() => import('./stock-home/expired-stock.modal'), {
-  featureName: 'expired-stock-modal',
-  moduleName,
-});
-
 export const importBulkStockItemsModal = getAsyncLifecycle(
   () => import('./stock-items/add-bulk-stock-item/stock-items-bulk-import.modal'),
   {
@@ -65,15 +38,10 @@ export const importBulkStockItemsModal = getAsyncLifecycle(
   },
 );
 
-export const issuingStockModal = getAsyncLifecycle(() => import('./stock-home/issuing-stock.modal'), {
-  featureName: 'issuing-stock-modal',
-  moduleName,
-});
-
 export const root = getAsyncLifecycle(() => import('./root.component'), options);
 
-export const receivingStockModal = getAsyncLifecycle(() => import('./stock-home/receiving-stock.modal'), {
-  featureName: 'receiving-stock-modal',
+export const stockListModal = getAsyncLifecycle(() => import('./stock-home/stock-list.modal'), {
+  featureName: 'stock-list-modal',
   moduleName,
 });
 
@@ -82,7 +50,7 @@ export const stockManagementAdminCardLink = getSyncLifecycle(stockManagementAdmi
 export const stockNavMenu = getSyncLifecycle(SideMenu, options);
 
 // t("overview","Overview")
-export const stockOverview = getAsyncLifecycle(() => import('./stock-home/stock-home-landing-page-component'), options);
+export const stockOverview = getAsyncLifecycle(() => import('./stock-home/stock-summary.component'), options);
 export const stockOverviewLink = getSyncLifecycle(
   createDashboardLink({ icon: Home, title: 'Overview', name: 'stock-management' }),
   options,
@@ -166,11 +134,7 @@ export const stockOperationFormWorkspace = getAsyncLifecycle(
   options,
 );
 export const stockItemFormWorkspace = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/add-stock-item.component'),
-  options,
-);
-export const stockItemRulesFormWorkspace = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/stock-item-rules/add-stock-rules.component'),
+  () => import('./stock-items/add-stock-item/stock-item-form.workspace'),
   options,
 );
 
@@ -194,15 +158,7 @@ export const stockUserScopesFormWorkspace = getAsyncLifecycle(
   options,
 );
 
-export const transactionBincardPrintPreviewModal = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/transactions/printout/transactions-print-bincard-preview.modal'),
-  options,
-);
-
-export const transactionStockcardPrintPreviewModal = getAsyncLifecycle(
-  () => import('./stock-items/add-stock-item/transactions/printout/transactions-print-stockcard-preview.modal'),
-  options,
-);
+export const stockCardModal = getAsyncLifecycle(() => import('./stock-items/add-stock-item/stock-card.modal'), options);
 
 export function startupApp() {
   defineConfigSchema(moduleName, configSchema);

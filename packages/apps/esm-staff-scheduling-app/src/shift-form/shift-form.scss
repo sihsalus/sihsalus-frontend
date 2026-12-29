@@ -1,0 +1,23 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.professional {
+  @include type.type-style('heading-02');
+
+  color: $ui-05;
+}
+
+.summary {
+  background-color: $ui-01;
+  display: grid;
+  gap: layout.$spacing-02;
+  padding: layout.$spacing-05;
+
+  > p {
+    @include type.type-style('body-01');
+
+    color: $ui-05;
+    font-variant-numeric: tabular-nums;
+  }
+}

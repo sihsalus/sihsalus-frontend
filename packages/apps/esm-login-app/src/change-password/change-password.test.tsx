@@ -123,6 +123,22 @@ describe('ChangePasswordModal', () => {
     await waitFor(() => expect(newPasswordInput).not.toHaveAttribute('aria-invalid', 'true'));
   });
 
+  it.each(['&', '<', '>'])(
+    'refuses a new password with %s, which the server would save as another one',
+    async (character) => {
+      const user = userEvent.setup();
+
+      render(<ChangePasswordModal close={mockClose} />);
+
+      const newPasswordInput = screen.getByLabelText('Nueva contraseña');
+      await user.type(newPasswordInput, `N3wPassword${character}`);
+
+      expect(await screen.findByText('The password cannot contain &, < or >')).toBeInTheDocument();
+      await user.type(newPasswordInput, '{Backspace}');
+      await waitFor(() => expect(newPasswordInput).not.toHaveAttribute('aria-invalid', 'true'));
+    },
+  );
+
   it('checks password confirmation before submitting a valid form', async () => {
     const user = userEvent.setup();
 

@@ -1,34 +1,33 @@
-import { useConfig, userHasAccess, useSession } from '@openmrs/esm-framework';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { type FetchResponse, openmrsFetch, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { renderWithSwr } from 'test-utils';
 
 import CaseEncounterTable from './case-encounter-table.component';
 
-const encounters = [
-  { uuid: 'synthetic-encounter-a', encounterDatetime: '2030-01-01T10:00:00Z', obs: [] },
-  { uuid: 'synthetic-encounter-b', encounterDatetime: '2030-01-02T10:00:00Z', obs: [] },
-];
-const rows = [
-  { id: 'synthetic-encounter-a', formName: 'First follow-up' },
-  { id: 'synthetic-encounter-b', formName: 'Second follow-up' },
-];
-const headers = [{ key: 'formName', header: 'Form name' }];
+const rows = ['First follow-up', 'Second follow-up'].map((title, index) => ({
+  id: `synthetic-encounter-${index + 1}`,
+  date: `0${index + 1} ene 2030`,
+  title,
+  professional: 'Synthetic professional',
+  visitType: 'Synthetic visit',
+}));
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(useConfig).mockReturnValue({});
+  vi.mocked(openmrsFetch)
+    .mockReset()
+    .mockResolvedValue({ data: { obs: [] } } as FetchResponse);
   vi.mocked(useSession).mockReturnValue({ user: { uuid: 'synthetic-reader', privileges: [] } } as ReturnType<
     typeof useSession
   >);
   vi.mocked(userHasAccess).mockReturnValue(false);
 });
 
-it('allows reading and expanding encounters without exposing edit or delete commands', () => {
+it('allows reading and expanding encounters without exposing edit or delete commands', async () => {
   const edit = vi.fn();
   const remove = vi.fn();
-  render(<CaseEncounterTable encounters={encounters} rows={rows} headers={headers} onEdit={edit} onDelete={remove} />);
-  const row = screen.getByRole('row', { name: /First follow-up/ });
-  fireEvent.click(within(row).getByRole('button'));
-  expect(screen.getByRole('cell', { name: 'First follow-up' })).toBeInTheDocument();
+  renderWithSwr(<CaseEncounterTable rows={rows} onEdit={edit} onDelete={remove} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Details of First follow-up, 01 ene 2030' }));
+  expect(await screen.findByText('No observations found')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   expect(userHasAccess).toHaveBeenCalledWith('app:home.seguimientoCasos.editar', expect.anything());
@@ -40,18 +39,22 @@ it('targets the expanded encounter for both mutations with the current shared ed
   vi.mocked(userHasAccess).mockImplementation((privilege) => privilege === 'app:home.seguimientoCasos.editar');
   const edit = vi.fn();
   const remove = vi.fn();
-  render(<CaseEncounterTable encounters={encounters} rows={rows} headers={headers} onEdit={edit} onDelete={remove} />);
-  const row = screen.getByRole('row', { name: /Second follow-up/ });
-  const toggle = within(row).getByRole('button');
+  renderWithSwr(<CaseEncounterTable rows={rows} onEdit={edit} onDelete={remove} />);
+  const toggle = screen.getByRole('button', { name: 'Details of Second follow-up, 02 ene 2030' });
   fireEvent.click(toggle);
   expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const detailsId = toggle.getAttribute('aria-controls');
-  if (!detailsId) throw new Error('The encounter toggle must identify its expanded row');
-  const details = document.getElementById(detailsId);
-  expect(details).toBeInTheDocument();
+  const details = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
   if (!details) throw new Error('The selected encounter details must exist');
   fireEvent.click(within(details).getByRole('button', { name: 'Edit' }));
   fireEvent.click(within(details).getByRole('button', { name: 'Delete' }));
-  expect(edit).toHaveBeenCalledExactlyOnceWith('synthetic-encounter-b');
-  expect(remove).toHaveBeenCalledExactlyOnceWith('synthetic-encounter-b');
+  expect(edit).toHaveBeenCalledExactlyOnceWith('synthetic-encounter-2');
+  expect(remove).toHaveBeenCalledExactlyOnceWith('synthetic-encounter-2');
+});
+
+it('says when the details of an encounter could not be read', async () => {
+  vi.mocked(openmrsFetch).mockRejectedValue(new Error('Synthetic private detail'));
+  renderWithSwr(<CaseEncounterTable rows={rows} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: /^Details of First follow-up/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('The details of this encounter could not be loaded.');
+  expect(screen.queryByText('No observations found')).not.toBeInTheDocument();
 });

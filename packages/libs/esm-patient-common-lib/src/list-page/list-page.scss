@@ -209,6 +209,14 @@
 
   // There is only room for the number of rows and the arrows that change the page.
   .pagination:global(.cds--pagination) {
+    :global(.cds--pagination__left) {
+      padding-inline: 0;
+    }
+
+    :global(.cds--pagination__right) {
+      border-inline: 0;
+    }
+
     :global(.cds--pagination__left) > *,
     :global(.cds--pagination__right) > * {
       display: none;
@@ -227,8 +235,9 @@
   .table:global(.cds--data-table) {
     min-inline-size: max-content;
 
+    // A long name takes more lines, so the next column is in sight too.
     td {
-      max-inline-size: 16rem;
+      max-inline-size: min(16rem, 60cqi);
     }
 
     .details:global(.cds--expandable-row[data-child-row]) > td {

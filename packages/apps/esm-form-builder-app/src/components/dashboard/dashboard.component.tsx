@@ -339,7 +339,18 @@ function FormsList({ forms, isValidating, mutate, t }: FormsListProps) {
     actions: <ActionButtons form={form} mutate={mutate} responsiveSize={responsiveSize} t={t} />,
   }));
 
-  const handleFilter = ({ selectedItem }: { selectedItem: string }) => setFilter(selectedItem);
+  const filterNames: Record<string, string> = {
+    Active: t('activeForms', 'Active'),
+    All: t('all', 'All'),
+    Published: t('publishedForms', 'Published'),
+    Unpublished: t('unpublishedForms', 'Unpublished'),
+    Retired: t('retiredForms', 'Retired'),
+  };
+
+  const handleFilter = ({ selectedItem }: { selectedItem: string }) => {
+    goTo(1);
+    setFilter(selectedItem);
+  };
 
   const handleSearch = useCallback(
     (event: React.ChangeEvent<HTMLInputElement> | '', value?: string) => {
@@ -361,7 +372,8 @@ function FormsList({ forms, isValidating, mutate, t }: FormsListProps) {
             titleText={t('filterBy', 'Filter by') + ':'}
             size={responsiveSize}
             type="inline"
-            items={['Active', 'All', 'Published', 'Unpublished', 'Retired']}
+            items={Object.keys(filterNames)}
+            itemToString={(item: string) => filterNames[item] ?? ''}
             onChange={handleFilter}
           />
         </div>
@@ -373,31 +385,29 @@ function FormsList({ forms, isValidating, mutate, t }: FormsListProps) {
         {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
           <>
             <TableContainer className={styles.tableContainer} data-testid="forms-table">
-              <div className={styles.toolbarWrapper}>
-                <TableToolbar className={styles.tableToolbar} size={responsiveSize}>
-                  <TableToolbarContent className={styles.headerContainer}>
-                    <TableToolbarSearch
-                      expanded
-                      className={styles.searchbox}
-                      onChange={handleSearch}
-                      placeholder={t('searchThisList', 'Search this list')}
-                    />
-                    <Button
-                      kind="primary"
-                      iconDescription={t('createNewForm', 'Create a new form')}
-                      renderIcon={() => <Add size={16} />}
-                      size={responsiveSize}
-                      onClick={() =>
-                        navigate({
-                          to: `${globalThis.spaBase}/form-builder/new`,
-                        })
-                      }
-                    >
-                      {t('createNewForm', 'Create a new form')}
-                    </Button>
-                  </TableToolbarContent>
-                </TableToolbar>
-              </div>
+              <TableToolbar size={responsiveSize}>
+                <TableToolbarContent className={styles.headerContainer}>
+                  <TableToolbarSearch
+                    expanded
+                    labelText={t('searchThisList', 'Search this list')}
+                    onChange={handleSearch}
+                    placeholder={t('searchThisList', 'Search this list')}
+                  />
+                  <Button
+                    kind="primary"
+                    iconDescription={t('createNewForm', 'Create a new form')}
+                    renderIcon={() => <Add size={16} />}
+                    size={responsiveSize}
+                    onClick={() =>
+                      navigate({
+                        to: `${globalThis.spaBase}/form-builder/new`,
+                      })
+                    }
+                  >
+                    {t('createNewForm', 'Create a new form')}
+                  </Button>
+                </TableToolbarContent>
+              </TableToolbar>
               <Table {...getTableProps()} className={styles.table}>
                 <TableHead>
                   <TableRow>
@@ -476,10 +486,11 @@ const Dashboard: React.FC = () => {
                   className={styles.warningMessage}
                   kind="info"
                   lowContrast
-                  title={t(
+                  subtitle={t(
                     'schemaSaveWarningMessage',
-                    "The dev3 server is ephemeral at best and can't be relied upon to save your schemas permanently. To avoid losing your work, please save your schemas to your local machine. Alternatively, upload your schema to the distro repo to have it persisted across server resets.",
+                    'The forms of the hospital come with each update of the system, which can replace what is changed here. Download the schema of the form and ask for the change to be included in the next update.',
                   )}
+                  title={t('schemaSaveWarningTitle', 'Changes can be lost')}
                 />
               )}
               <FormsList forms={forms} isValidating={isValidating} mutate={mutate} t={t} />

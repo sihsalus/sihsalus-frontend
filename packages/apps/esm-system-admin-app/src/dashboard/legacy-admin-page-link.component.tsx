@@ -1,14 +1,22 @@
+import { ClickableTile, Layer } from '@carbon/react';
+import { ArrowRightIcon } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
-
-import { LinkCard } from './card.component';
 
 function LegacyAdminPageLink() {
   const { t } = useTranslation();
 
   return (
-    <LinkCard header={t('config', 'Configurations')} viewLink="/openmrs/admin/index.htm">
-      {t('legacyAdmin', 'Legacy Admin')}
-    </LinkCard>
+    <Layer>
+      <ClickableTile href="/openmrs/admin/index.htm" rel="noreferrer" target="_blank">
+        <div>
+          <div className="heading">{t('config', 'Configurations')}</div>
+          <div className="content">{t('legacyAdmin', 'Legacy Admin')}</div>
+        </div>
+        <div className="iconWrapper">
+          <ArrowRightIcon size={16} />
+        </div>
+      </ClickableTile>
+    </Layer>
   );
 }
 

@@ -214,7 +214,7 @@ const BillingForm: React.FC<Workspace2DefinitionProps<BillingFormProps>> = ({
               id="searchItems"
               onChange={({ selectedItem: item }: { selectedItem: BillableItem }) => selectBillableItem(item)}
               itemToString={(item: BillableItem) => item?.name || ''}
-              items={data ?? []}
+              items={(data ?? []).filter(({ serviceStatus }) => serviceStatus !== 'DISABLED')}
               titleText={t('searchItems', 'Search items and services')}
             />
           )}

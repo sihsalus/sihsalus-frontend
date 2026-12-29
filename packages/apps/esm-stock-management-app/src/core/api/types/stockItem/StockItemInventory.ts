@@ -1,6 +1,7 @@
 export interface StockItemInventory {
   partyUuid: string;
   partyName: string;
+  locationUuid?: string;
   stockItemUuid: string;
   stockBatchUuid: string;
   batchNumber: string;

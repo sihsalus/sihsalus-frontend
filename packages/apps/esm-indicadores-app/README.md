@@ -29,6 +29,11 @@ yarn --cwd packages/apps/esm-indicadores-app start
   una banda de color de umbrales fijos: rojo por debajo de 20%, amarillo hasta 60%
   y verde desde 60%). Reutiliza el endpoint de series por indicador; no requiere un
   endpoint agregado.
+- Las edades se muestran como las cuenta reportes-sql: el máximo en años o meses
+  (`max_anios_excl`, `max_meses_excl`) deja fuera a quien ya cumplió esa edad
+  (menos de 5 años) y el máximo en días (`max_dias`) la incluye (hasta 28 días).
+- Los valores trimestrales, semestrales y anuales suman los meses; la página lo
+  avisa porque un paciente atendido en varios meses se cuenta en cada uno.
 - Consume datos agregados para monitoreo y toma de decisiones.
 - No captura ni modifica registros clínicos fuente de OpenMRS.
 - Crea y versiona definiciones, configura metas y solicita cálculos persistidos en la base de indicadores mediante el backend autorizado.

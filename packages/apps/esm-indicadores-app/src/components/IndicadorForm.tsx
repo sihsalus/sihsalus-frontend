@@ -93,6 +93,28 @@ function ageToDays(anios: string, meses: string, dias: string): number | undefin
   return undefined;
 }
 
+function ageToMonths(anios: string, meses: string): number | undefined {
+  const years = parseNumber(anios);
+  return years !== undefined ? years * 12 : parseNumber(meses);
+}
+
+/**
+ * Whether no patient can fall between both ages. A maximum in years or months
+ * leaves out whoever has already reached it, so "from 5 years, under 5 years"
+ * counts nobody; a maximum in days is included.
+ */
+function isEmptyAgeRange(values: IndicadorFormValues): boolean {
+  const minMonths = ageToMonths(values.minAnios, values.minMeses);
+  const maxMonths = ageToMonths(values.maxAnios, values.maxMeses);
+  if (minMonths !== undefined && maxMonths !== undefined) {
+    return minMonths >= maxMonths;
+  }
+
+  const minDays = ageToDays(values.minAnios, values.minMeses, values.minDias);
+  const maxDays = ageToDays(values.maxAnios, values.maxMeses, values.maxDias);
+  return minDays !== undefined && maxDays !== undefined && minDays > maxDays;
+}
+
 function buildDefinicion(values: IndicadorFormValues): DefinicionIndicadorForm {
   const locationUuids = values.selectedLocations.map((item) => item.uuid);
   const diagnosticoUuids = values.selectedDiagnosticos.map((item) => item.uuid);
@@ -173,14 +195,11 @@ const IndicadorForm: React.FC<IndicadorFormProps> = ({
     if (isEditMode) {
       return t(
         'editModeHelperText',
-        'En edición solo se modifica nombre y descripción. Para cambiar la definición, crea una nueva versión.',
+        'Aquí solo se cambian el nombre y la descripción. Para cambiar el cálculo, cree una nueva versión.',
       );
     }
 
-    return t(
-      'createModeHelperText',
-      'Use los buscadores para agregar servicios, diagnósticos y órdenes sin escribir UUIDs manualmente.',
-    );
+    return t('createModeHelperText', 'Busque por nombre los servicios, diagnósticos y órdenes que se van a contar.');
   }, [isEditMode, t]);
 
   const updateField = <K extends keyof IndicadorFormValues>(field: K, nextValue: IndicadorFormValues[K]) => {
@@ -235,10 +254,10 @@ const IndicadorForm: React.FC<IndicadorFormProps> = ({
       return;
     }
 
-    const minDays = ageToDays(values.minAnios, values.minMeses, values.minDias);
-    const maxDays = ageToDays(values.maxAnios, values.maxMeses, values.maxDias);
-    if (minDays !== undefined && maxDays !== undefined && minDays > maxDays) {
-      setValidationError(t('minAgeExceedsMax', 'La edad mínima no puede ser mayor que la edad máxima.'));
+    if (isEmptyAgeRange(values)) {
+      setValidationError(
+        t('ageRangeEmpty', 'Con esas edades no se contaría a nadie. Revise la edad mínima y la máxima.'),
+      );
       return;
     }
 
@@ -439,26 +458,26 @@ const IndicadorForm: React.FC<IndicadorFormProps> = ({
                     <div className={styles.ageBlock}>
                       <div className={styles.ageBlockHeader}>
                         <span className={styles.sectionMiniTitle}>{t('minAge', 'Edad mínima')}</span>
-                        <span className={styles.mutedText}>{t('minAgeHint', 'Complete solo lo necesario.')}</span>
+                        <span className={styles.mutedText}>{t('minAgeHint', 'Use una sola unidad.')}</span>
                       </div>
                       <div className={styles.ageGrid}>
                         <TextInput
                           id="min-anios"
-                          labelText={t('minAgeYears', 'Edad mínima años')}
+                          labelText={t('minAgeYears', 'Desde (años)')}
                           type="number"
                           value={values.minAnios}
                           onChange={(event) => updateField('minAnios', event.target.value)}
                         />
                         <TextInput
                           id="min-meses"
-                          labelText={t('minAgeMonths', 'Edad mínima meses')}
+                          labelText={t('minAgeMonths', 'Desde (meses)')}
                           type="number"
                           value={values.minMeses}
                           onChange={(event) => updateField('minMeses', event.target.value)}
                         />
                         <TextInput
                           id="min-dias"
-                          labelText={t('minAgeDays', 'Edad mínima días')}
+                          labelText={t('minAgeDays', 'Desde (días)')}
                           type="number"
                           value={values.minDias}
                           onChange={(event) => updateField('minDias', event.target.value)}
@@ -469,27 +488,30 @@ const IndicadorForm: React.FC<IndicadorFormProps> = ({
                       <div className={styles.ageBlockHeader}>
                         <span className={styles.sectionMiniTitle}>{t('maxAge', 'Edad máxima')}</span>
                         <span className={styles.mutedText}>
-                          {t('maxAgeHint', 'Se interpreta como límite superior del rango.')}
+                          {t(
+                            'maxAgeHint',
+                            'Use una sola unidad. En años y meses no se cuenta a quien ya cumplió esa edad.',
+                          )}
                         </span>
                       </div>
                       <div className={styles.ageGrid}>
                         <TextInput
                           id="max-anios"
-                          labelText={t('maxAgeYears', 'Edad máxima años')}
+                          labelText={t('maxAgeYears', 'Menos de (años)')}
                           type="number"
                           value={values.maxAnios}
                           onChange={(event) => updateField('maxAnios', event.target.value)}
                         />
                         <TextInput
                           id="max-meses"
-                          labelText={t('maxAgeMonths', 'Edad máxima meses')}
+                          labelText={t('maxAgeMonths', 'Menos de (meses)')}
                           type="number"
                           value={values.maxMeses}
                           onChange={(event) => updateField('maxMeses', event.target.value)}
                         />
                         <TextInput
                           id="max-dias"
-                          labelText={t('maxAgeDays', 'Edad máxima días')}
+                          labelText={t('maxAgeDays', 'Hasta (días)')}
                           type="number"
                           value={values.maxDias}
                           onChange={(event) => updateField('maxDias', event.target.value)}

@@ -2,6 +2,7 @@ import { type Location, type Patient, showNotification, useConfig } from '@openm
 import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isFreeBed } from '../beds/bed-status';
 import {
   type AdmissionRequestNoteElementConfig,
   type ColoredObsTagsElementConfig,
@@ -59,10 +60,10 @@ export function getWardMetrics(wardPatientGroup: WardPatientGroupDetails): WardM
   const newborns = filterNewborns(allPatients)?.length ?? 0;
   const femalesOfReproductiveAge = filterReproductiveAge(filterFemale(allPatients))?.length ?? 0;
   const totalBeds = wardPatientGroup.bedLayouts?.length ?? 0;
-  const occupiedBeds = wardPatientGroup.bedLayouts?.filter((bed) => bed.patients?.length > 0).length ?? 0;
+  const freeBeds = wardPatientGroup.bedLayouts?.filter(isFreeBed).length ?? 0;
   return {
     patients: patientCount.toString(),
-    freeBeds: (totalBeds - occupiedBeds).toString(),
+    freeBeds: freeBeds.toString(),
     totalBeds: totalBeds.toString(),
     newborns: newborns.toString(), // used by maternal ward only
     femalesOfReproductiveAge: femalesOfReproductiveAge.toString(), // used by maternal ward only

@@ -1,17 +1,17 @@
-import { getConfig, openmrsFetch, restBaseUrl, type FetchResponse } from '@openmrs/esm-framework';
+import { type FetchResponse, getConfig, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import {
   copyFinanciadorToVisit,
+  FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
   fetchPersonInsurance,
   fetchVisitInsurance,
-  FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
+  getCodedValueUuid,
   getPersonSisFinancingState,
   getSisFinancingState,
+  getTextValue,
   INSURANCE_NUMBER_VISIT_ATTRIBUTE_TYPE_UUID,
+  type PersonInsurance,
   SIS_ACCREDITATION_CHECKED_AT_VISIT_ATTRIBUTE_TYPE_UUID,
   SIS_ACCREDITATION_STATUS_VISIT_ATTRIBUTE_TYPE_UUID,
-  getCodedValueUuid,
-  getTextValue,
-  type PersonInsurance,
 } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import { useEffect } from 'react';
@@ -50,6 +50,7 @@ interface ServiceQueuesRoutingConfig {
 
 interface AppointmentSummary {
   uuid: string;
+  voided?: boolean;
   startDateTime?: Date | number | string;
   location?: { uuid?: string; name?: string };
   patient?: { uuid?: string };
@@ -103,11 +104,20 @@ function toAppointmentDate(value: AppointmentSummary['startDateTime']): Date | n
   return Number.isNaN(date.valueOf()) ? null : date;
 }
 
+function normalizeAppointmentStatus(status?: string) {
+  return typeof status === 'string' ? status.replace(/[\s_-]/g, '').toLowerCase() : '';
+}
+
+function hasCheckedIn(status?: string): boolean {
+  const normalized = normalizeAppointmentStatus(status);
+  return normalized === 'checkedin' || normalized === 'arrived';
+}
+
 function getAppointmentStatusRank(status: string | undefined): number {
-  const normalizedStatus = status?.replace(/[\s_-]/g, '').toLocaleLowerCase();
-  if (normalizedStatus === 'checkedin' || normalizedStatus === 'arrived') {
+  if (hasCheckedIn(status)) {
     return 0;
   }
+  const normalizedStatus = normalizeAppointmentStatus(status);
   if (normalizedStatus === 'scheduled' || normalizedStatus === 'requested' || normalizedStatus === 'waitlist') {
     return 1;
   }
@@ -266,8 +276,11 @@ export async function getAppointmentTriageConfig(): Promise<AppointmentTriageCon
   return config.appointmentTriage;
 }
 
-async function fetchAppointment(appointmentUuid: string): Promise<AppointmentSummary> {
-  const response = await openmrsFetch<AppointmentSummary>(`${restBaseUrl}/appointments/${appointmentUuid}`);
+async function fetchAppointment(appointmentUuid: string, options?: { cache: 'no-store' }): Promise<AppointmentSummary> {
+  const response = await openmrsFetch<AppointmentSummary>(
+    `${restBaseUrl}/appointments/${encodeURIComponent(appointmentUuid)}`,
+    options,
+  );
   return response.data;
 }
 
@@ -412,7 +425,30 @@ export async function transitionTriagedPatient(queueEntry: QueueEntry): Promise<
   if (!appointmentUuid) {
     throw new Error('La consulta no conserva el vínculo con la cita que originó el triaje.');
   }
-  const appointment = await fetchAppointment(appointmentUuid);
+  const patientUuid = queueEntry.patient?.uuid;
+  const visitUuid = queueEntry.visit?.uuid;
+  const queueUuid = config.triageRouting.queueUuid;
+  if (
+    !config.triageRouting.enabled ||
+    !queueUuid ||
+    queueEntry.queue?.uuid !== queueUuid ||
+    !patientUuid ||
+    !visitUuid ||
+    !queueEntry.uuid
+  ) {
+    throw new Error('No se pudo confirmar el origen de la derivación de triaje.');
+  }
+  const appointment = await fetchAppointment(appointmentUuid, {
+    cache: 'no-store',
+  });
+  if (
+    appointment?.uuid !== appointmentUuid ||
+    appointment.voided ||
+    appointment.patient?.uuid !== patientUuid ||
+    !hasCheckedIn(appointment.status)
+  ) {
+    throw new Error('No se pudo verificar la llegada del paciente a la cita de triaje.');
+  }
   const destinationQueueUuid = getDestinationQueueUuid(appointment, config);
   if (!destinationQueueUuid || destinationQueueUuid === config.triageRouting.queueUuid) {
     throw new Error('No existe una cola clínica de destino única para el servicio de esta cita.');
@@ -421,6 +457,14 @@ export async function transitionTriagedPatient(queueEntry: QueueEntry): Promise<
 
   return transitionQueueEntry({
     queueEntryToTransition: queueEntry.uuid,
+    expectedSource: {
+      patientUuid,
+      visitUuid,
+      queueUuid,
+      priorityUuid: queueEntry.priority?.uuid,
+      appointmentUuid,
+      appointmentAttributeTypeUuid: config.appointmentVisitAttributeTypeUuid,
+    },
     newQueue: destinationQueueUuid,
     newPriority: queueEntry.priority?.uuid,
     newStatus: serviceQueuesConfig.concepts.defaultStatusConceptUuid,

@@ -5,13 +5,13 @@ import { useVisits } from '../hooks/useVisit';
 
 const InProgressFuaRequestsTile = () => {
   const { t } = useTranslation();
-  const { visits } = useVisits();
+  const { visits, isError, isLoading } = useVisits();
 
   return (
     <FuaSummaryTile
-      label={t('activeFuas', 'Visitas')}
-      value={visits?.length}
-      headerLabel={t('inProcessHeader', 'Visitas')}
+      label={t('inProcessHeader', 'Visitas')}
+      isLoading={isLoading}
+      value={isError ? null : visits.length}
     />
   );
 };

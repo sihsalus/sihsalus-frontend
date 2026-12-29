@@ -1,0 +1,20 @@
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.months {
+  align-items: center;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  display: inline-flex;
+  min-inline-size: 0;
+}
+
+// The buttons stay in their place while the name of the month changes.
+.month {
+  @include type.type-style('heading-compact-01');
+
+  color: $ui-05;
+  inline-size: 9.5rem;
+  min-inline-size: 0;
+  text-align: center;
+}

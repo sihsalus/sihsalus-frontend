@@ -7,7 +7,7 @@ const OpenConceptLabCardLink: React.FC = () => {
   const { t } = useTranslation();
   return (
     <Layer>
-      <ClickableTile href={`${globalThis.spaBase}/ocl`} rel="noreferrer" target="_blank">
+      <ClickableTile href={`${globalThis.spaBase}/ocl`}>
         <div>
           <div className="heading">{t('manageConcepts', 'Manage Concepts')}</div>
           <div className="content">{t('openConceptLab', 'Open Concept Lab')}</div>

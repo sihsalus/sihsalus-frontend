@@ -7,7 +7,7 @@ function LegacyAdminPageLink() {
 
   return (
     <Layer>
-      <ClickableTile href="/openmrs/admin/index.htm" rel="noreferrer" target="_blank">
+      <ClickableTile href="/openmrs/admin/index.htm">
         <div>
           <div className="heading">{t('config', 'Configurations')}</div>
           <div className="content">{t('legacyAdmin', 'Legacy Admin')}</div>

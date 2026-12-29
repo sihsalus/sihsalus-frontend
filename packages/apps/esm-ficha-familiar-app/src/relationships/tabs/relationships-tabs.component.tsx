@@ -17,14 +17,10 @@ export const RelationshipsTab: React.FC<RelationshipsTabProps> = ({ patientUuid 
   return (
     <div className={styles.relationshipTabs}>
       <Tabs>
-        <TabList
-          className={styles.relationshipTablist}
-          aria-label={t('familyAndContacts', 'Familia y contactos')}
-          contained
-        >
-          <Tab className={styles.relationshipTab}>{t('family', 'Familia')}</Tab>
-          <Tab className={styles.relationshipTab}>{t('sexualContacts', 'Contactos Sexuales')}</Tab>
-          <Tab className={styles.relationshipTab}>{t('otherRelationships', 'Relaciones No Familiares')}</Tab>
+        <TabList className={styles.relationshipTablist} aria-label={t('familyRecord', 'Family record')} contained>
+          <Tab className={styles.relationshipTab}>{t('family', 'Family')}</Tab>
+          <Tab className={styles.relationshipTab}>{t('sexualContacts', 'Sexual contacts')}</Tab>
+          <Tab className={styles.relationshipTab}>{t('otherRelationships', 'Other relationships')}</Tab>
         </TabList>
         <TabPanels>
           <TabPanel>

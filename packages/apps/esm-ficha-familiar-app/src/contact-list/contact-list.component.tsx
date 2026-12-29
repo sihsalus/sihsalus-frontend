@@ -1,30 +1,21 @@
+import { Tag } from '@carbon/react';
+import { formatDate, parseDate } from '@openmrs/esm-framework';
 import {
-  Button,
-  DataTable,
-  DataTableSkeleton,
-  InlineNotification,
-  Pagination,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tag,
-} from '@carbon/react';
-import { Add, Edit, TrashCan } from '@carbon/react/icons';
-import { ErrorState, usePagination } from '@openmrs/esm-framework';
-import { CardHeader, EmptyState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
-import React, { useState } from 'react';
+  InlineNotice,
+  type ListColumn,
+  ListPage,
+  RowFact,
+  RowFacts,
+  RowNote,
+  useLocalPages,
+} from '@openmrs/esm-patient-common-lib';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AddRelationshipButton, RelationshipActions } from '../components/relationship-actions.component';
 import RelativeNameCell from '../components/relative-name-cell.component';
 import useContacts from '../hooks/useContacts';
-import { deleteRelationship } from '../relationships/relationship.resources';
-import { launchFichaFamiliarWorkspace } from '../workspace-utils';
-
-import styles from './contact-list.scss';
+import type { Contact } from '../types';
 import HIVStatus from './hiv-status.component';
 import SensitiveDataReveal from './sensitive-data-reveal.component';
 
@@ -32,282 +23,145 @@ interface ContactListProps {
   patientUuid: string;
 }
 
+const formatDay = (date: string) => formatDate(parseDate(date), { noToday: true, time: false });
+
+const ConsentTag: React.FC<{ consent: boolean | null }> = ({ consent }) => {
+  const { t } = useTranslation();
+
+  if (consent === null) {
+    return <Tag type="gray">{t('consentUnknown', 'Not recorded')}</Tag>;
+  }
+  return consent ? (
+    <Tag type="green">{t('consentGiven', 'Authorized')}</Tag>
+  ) : (
+    <Tag type="red">{t('consentDenied', 'Not authorized')}</Tag>
+  );
+};
+
+/** What is known about a contact. What is private is shown one piece at a time. */
+const ContactDetails: React.FC<{ contact: Contact }> = ({ contact }) => {
+  const { t } = useTranslation();
+  const facts = [
+    { name: t('phoneNumber', 'Telephone'), value: contact.contact },
+    { name: t('livingWithClient', 'Lives with the patient'), value: contact.livingWithClient },
+    { name: t('pnsAproach', 'How they are notified'), value: contact.pnsAproach },
+    { isPrivate: true, name: t('baselineHivStatus', 'HIV status when registered'), value: contact.baselineHIVStatus },
+    { isPrivate: true, name: t('ipvOutcome', 'Partner violence'), value: contact.ipvOutcome },
+  ].filter(({ value }) => value);
+  const hivStatus = t('hivStatus', 'HIV status');
+
+  if (!facts.length && !contact.patientUuid) {
+    return <p>{t('noContactDetails', 'Nothing else was written about this person.')}</p>;
+  }
+
+  return (
+    <RowFacts>
+      {contact.patientUuid ? (
+        <RowFact name={hivStatus}>
+          <SensitiveDataReveal name={hivStatus}>
+            <HIVStatus relativeUuid={contact.patientUuid} />
+          </SensitiveDataReveal>
+        </RowFact>
+      ) : null}
+      {facts.map(({ isPrivate, name, value }) => (
+        <RowFact key={name} name={name}>
+          {isPrivate ? <SensitiveDataReveal name={name}>{value}</SensitiveDataReveal> : value}
+        </RowFact>
+      ))}
+    </RowFacts>
+  );
+};
+
+/** The sexual contacts of a patient, who may need care because of them. */
 const ContactList: React.FC<ContactListProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
-  const [pageSize, setPageSize] = useState(10);
-  const headerTitle = t('contactList', 'Contact list');
-  const workspaceTitle = t('sexualContactForm', 'Formulario de Contactos Sexuales');
+  const { contacts, error, isLoading, refresh } = useContacts(patientUuid);
+  const pages = useLocalPages(contacts, '');
 
-  const { contacts, error, isLoading } = useContacts(patientUuid);
-  const { results, totalPages, currentPage, goTo } = usePagination(contacts, pageSize);
-  const { pageSizes } = usePaginationInfo(pageSize, totalPages, currentPage, results.length);
+  const getSex = (gender: string) =>
+    ({ F: t('female', 'Female'), M: t('male', 'Male') })[gender?.toUpperCase()] ?? t('sexUnknown', 'Sex not recorded');
 
-  const headers = [
-    {
-      header: t('listingDate', 'Listing date'),
-      key: 'startDate',
-    },
+  const columns: Array<ListColumn<Contact>> = [
     {
       header: t('name', 'Name'),
       key: 'name',
+      render: (contact) => <RelativeNameCell {...contact} />,
+      text: 'long',
     },
     {
-      header: t('relationToPatient', 'Relation with Patient'),
-      key: 'relation',
+      header: t('relationToPatient', 'Relationship with the patient'),
+      key: 'relationship',
+      render: ({ endDate, relationshipType, startDate }) => (
+        <>
+          {relationshipType}
+          {startDate ? (
+            <RowNote>
+              {t('since', 'Since {{date}}', { date: formatDay(startDate), interpolation: { escapeValue: false } })}
+            </RowNote>
+          ) : null}
+          {endDate ? (
+            <RowNote>
+              {t('endedOn', 'Until {{date}}', { date: formatDay(endDate), interpolation: { escapeValue: false } })}
+            </RowNote>
+          ) : null}
+        </>
+      ),
     },
     {
       header: t('age', 'Age'),
       key: 'age',
+      render: ({ age, dead, gender }) => (
+        <>
+          {age === null ? '—' : t('years', '{{count}} years', { count: age })}
+          <RowNote>
+            {getSex(gender)}
+            {dead ? ` · ${t('dead', 'Dead')}` : null}
+          </RowNote>
+        </>
+      ),
     },
     {
-      header: t('sex', 'Sex'),
-      key: 'sex',
+      header: t('dataConsent', 'Use of their data'),
+      key: 'consent',
+      render: ({ dataConsent }) => <ConsentTag consent={dataConsent} />,
     },
-    {
-      header: t('contact', 'Contact'),
-      key: 'contact',
-    },
-    {
-      header: t('contactCreated', 'Contact created'),
-      key: 'contactCreated',
-    },
-    {
-      header: t('hivStatus', 'HIV Status'),
-      key: 'hivStatus',
-    },
-    {
-      header: t('baselineHivStatus', 'Baseline HIV Status'),
-      key: 'baseLineivStatus',
-    },
-    {
-      header: t('livingWithClient', 'Living with client'),
-      key: 'livingWithClient',
-    },
-    {
-      header: t('pnsAproach', 'PNS Aproach'),
-      key: 'pnsAproach',
-    },
-    {
-      header: t('ipvOutcome', 'IPV Outcome'),
-      key: 'ipvOutcome',
-    },
-    {
-      header: t('dataConsent', 'Consentimiento Ley 29733'),
-      key: 'dataConsent',
-    },
-    { header: t('actions', 'Actions'), key: 'actions' },
   ];
 
-  const translateGender = (gender?: string | null) => {
-    switch (gender?.toUpperCase()) {
-      case 'M':
-      case 'MALE':
-        return t('male', 'Masculino');
-      case 'F':
-      case 'FEMALE':
-        return t('female', 'Femenino');
-      default:
-        return gender ?? '--';
-    }
-  };
-
-  const translateContactValue = (value?: string | null) => {
-    switch (value?.toLowerCase()) {
-      case 'unknown':
-        return t('hivStatusUnknown', 'Desconocido');
-      case 'positive':
-        return t('hivStatusPositive', 'Positivo');
-      case 'negative':
-        return t('hivStatusNegative', 'Negativo');
-      case 'yes':
-        return t('yes', 'Sí');
-      case 'no':
-        return t('no', 'No');
-      case 'dual referral':
-        return t('pnsDualNotification', 'Notificación dual');
-      case 'provider referral':
-        return t('pnsProviderNotification', 'Notificación por el proveedor');
-      case 'contract referral':
-        return t('pnsContractReferral', 'Referencia por contrato');
-      case 'passive referral':
-        return t('pnsPatientNotification', 'Notificación por el paciente');
-      case 'declined to answer':
-        return t('declinedToAnswer', 'Prefiere no responder');
-      default:
-        return value ?? '--';
-    }
-  };
-
-  const handleAddContact = () => {
-    launchFichaFamiliarWorkspace('contact-list-form', {
-      workspaceTitle,
-      patientUuid,
-    });
-  };
-
-  const handleEditRelationship = (relationShipUuid: string) => {
-    launchFichaFamiliarWorkspace('relationship-update-form', {
-      relationShipUuid,
-      patientUuid,
-    });
-  };
-
-  const tableRows =
-    results?.map((relation) => {
-      return {
-        id: `${relation.uuid}`,
-        startDate: relation.startDate ?? '--',
-        name: (
-          <RelativeNameCell
-            name={relation.name}
-            isPatient={relation.isPatient}
-            patientUuid={relation.patientUuid}
-            relativeUuid={relation.relativeUuid}
-            dead={relation.dead}
-          />
-        ),
-        contactCreated: translateContactValue(relation.personContactCreated ?? 'No'),
-        relation: relation?.relationshipType,
-        age: relation?.relativeAge ?? '--',
-        sex: translateGender(relation.gender),
-        alive: relation?.dead ? t('dead', 'Dead') : t('alive', 'Alive'),
-        contact: relation.contact ?? '--',
-        hivStatus: relation.isPatient ? (
-          <SensitiveDataReveal>
-            <HIVStatus relativeUuid={relation.relativeUuid} />
-          </SensitiveDataReveal>
-        ) : (
-          '--'
-        ),
-        baseLineivStatus: relation.baselineHIVStatus ? (
-          <SensitiveDataReveal>{translateContactValue(relation.baselineHIVStatus)}</SensitiveDataReveal>
-        ) : (
-          '--'
-        ),
-        livingWithClient: translateContactValue(relation.livingWithClient),
-        pnsAproach: translateContactValue(relation.pnsAproach),
-        ipvOutcome: relation.ipvOutcome ? (
-          <SensitiveDataReveal>{translateContactValue(relation.ipvOutcome)}</SensitiveDataReveal>
-        ) : (
-          '--'
-        ),
-        dataConsent:
-          relation.dataConsent === null ? (
-            <Tag type="gray" size="sm">
-              {t('consentUnknown', 'No registrado')}
-            </Tag>
-          ) : relation.dataConsent ? (
-            <Tag type="green" size="sm">
-              {t('consentGiven', 'Autorizado')}
-            </Tag>
-          ) : (
-            <Tag type="red" size="sm">
-              {t('consentDenied', 'No autorizado')}
-            </Tag>
-          ),
-        actions: (
-          <>
-            <Button
-              renderIcon={Edit}
-              hasIconOnly
-              kind="ghost"
-              iconDescription={t('edit', 'Edit')}
-              onClick={() => handleEditRelationship(relation.uuid)}
-            />
-            <Button
-              renderIcon={TrashCan}
-              hasIconOnly
-              kind="ghost"
-              iconDescription={t('delete', 'Delete')}
-              onClick={() => deleteRelationship(relation.uuid)}
-            />
-          </>
-        ),
-      };
-    }) ?? [];
-
-  if (isLoading) {
-    return <DataTableSkeleton rowCount={5} />;
-  }
-  if (error) {
-    return <ErrorState headerTitle={headerTitle} error={error} />;
-  }
-
-  if (contacts.length === 0) {
-    return (
-      <EmptyState displayText={t('contacts', 'Contacts')} headerTitle={headerTitle} launchForm={handleAddContact} />
-    );
-  }
   return (
-    <div className={styles.widgetContainer}>
-      <InlineNotification
-        kind="warning"
-        lowContrast
-        hideCloseButton
-        title={t('sensitiveDataWarning', 'Datos sensibles — Ley 29733')}
-        subtitle={t(
-          'sensitiveDataWarningSubtitle',
-          'Esta sección contiene información de salud protegida. El acceso queda registrado. Use los botones Ver para revelar datos individuales.',
-        )}
-      />
-      <CardHeader title={headerTitle}>
-        <Button onClick={handleAddContact} renderIcon={Add} kind="ghost">
-          {t('add', 'Add')}
-        </Button>
-      </CardHeader>
-      <DataTable
-        rows={tableRows ?? []}
-        headers={headers}
-        render={({ rows, headers, getHeaderProps, getTableProps, getTableContainerProps }) => (
-          <TableContainer {...getTableContainerProps()}>
-            <Table {...getTableProps()} aria-label={t('contactList', 'Contact list')}>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => (
-                    <TableHeader
-                      key={header.key}
-                      {...getHeaderProps({
-                        header,
-                        isSortable: header.isSortable,
-                      })}
-                    >
-                      {header.header}
-                    </TableHeader>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.cells.map((cell) => (
-                      <TableCell key={cell.id}>{cell.value}</TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      />
-      <Pagination
-        page={currentPage}
-        pageSize={pageSize}
-        pageSizes={pageSizes}
-        totalItems={contacts.length}
-        onChange={({ page, pageSize }) => {
-          goTo(page);
-          setPageSize(pageSize);
-        }}
-        backwardText={t('previousPage', 'Página anterior')}
-        forwardText={t('nextPage', 'Página siguiente')}
-        itemRangeText={(min, max, total) =>
-          t('itemRangeText', '{{min}}-{{max}} de {{total}} elementos', { min, max, total })
-        }
-        itemsPerPageText={t('itemsPerPage', 'Elementos por página:')}
-        pageNumberText={t('pageNumber', 'Página')}
-        pageRangeText={(_, total) => t('paginationPageText', 'de {{count}} páginas', { count: total })}
-      />
-    </div>
+    <ListPage
+      {...pages}
+      actions={
+        <AddRelationshipButton form="contact-list-form" patientUuid={patientUuid}>
+          {t('addPNSContact', 'Add contact')}
+        </AddRelationshipButton>
+      }
+      columns={columns}
+      details={{ getName: ({ name }) => name, render: (contact) => <ContactDetails contact={contact} /> }}
+      emptyText={t('noContactToDisplay', 'This patient has no registered sexual contacts.')}
+      error={contacts ? undefined : error}
+      isLoading={isLoading}
+      notice={
+        contacts?.length ? (
+          <InlineNotice
+            subtitle={t(
+              'sensitiveDataWarningSubtitle',
+              'Open each row and show only what you need for the care of the patient.',
+            )}
+            title={t('sensitiveDataWarning', 'Sensitive data (Ley N.° 29733)')}
+          />
+        ) : null
+      }
+      onRefresh={() => refresh()}
+      renderActions={({ name, relationshipType, uuid }) => (
+        <RelationshipActions
+          name={name}
+          patientUuid={patientUuid}
+          relationshipType={relationshipType}
+          relationshipUuid={uuid}
+        />
+      )}
+      title={t('sexualContacts', 'Sexual contacts')}
+    />
   );
 };
 

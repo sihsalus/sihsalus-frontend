@@ -1,50 +1,35 @@
+import { Button } from '@carbon/react';
 import { View, ViewOff } from '@carbon/react/icons';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import styles from './sensitive-data-reveal.scss';
+
 interface SensitiveDataRevealProps {
   children: React.ReactNode;
+  /** What is hidden. */
+  name: string;
 }
 
-const SensitiveDataReveal: React.FC<SensitiveDataRevealProps> = ({ children }) => {
+/** Keeps something private out of sight, and does not even ask the server for it, until somebody needs it. */
+const SensitiveDataReveal: React.FC<SensitiveDataRevealProps> = ({ children, name }) => {
   const { t } = useTranslation();
-  const [revealed, setRevealed] = useState(false);
-
-  if (!revealed) {
-    return (
-      <button
-        type="button"
-        onClick={() => setRevealed(true)}
-        style={{
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.25rem',
-          color: '#0f62fe',
-          padding: 0,
-          fontSize: '0.75rem',
-        }}
-        aria-label={t('revealSensitiveData', 'Ver dato protegido')}
-      >
-        <View size={14} />
-        {t('sensitiveData', 'Dato sensible')}
-      </button>
-    );
-  }
+  const [isRevealed, setIsRevealed] = useState(false);
+  const action = isRevealed ? t('hideSensitiveData', 'Hide') : t('revealSensitiveData', 'Show');
 
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-      {children}
-      <button
-        type="button"
-        onClick={() => setRevealed(false)}
-        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
-        aria-label={t('hideSensitiveData', 'Ocultar dato')}
+    <span className={styles.data}>
+      {isRevealed ? <span>{children}</span> : null}
+      <Button
+        aria-label={`${action}: ${name}`}
+        className={styles.button}
+        kind="ghost"
+        onClick={() => setIsRevealed(!isRevealed)}
+        renderIcon={isRevealed ? ViewOff : View}
+        size="sm"
       >
-        <ViewOff size={14} />
-      </button>
+        {action}
+      </Button>
     </span>
   );
 };

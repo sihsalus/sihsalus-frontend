@@ -1,5 +1,5 @@
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
-import { showSnackbar, useLayoutType } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
 import { modulePrivileges, RequireModulePrivilege } from '@sihsalus/esm-rbac';
 import classNames from 'classnames';
 import React, { useState } from 'react';
@@ -30,7 +30,6 @@ const CohortBuilderContent: React.FC = () => {
   const { t } = useTranslation();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [isHistoryUpdated, setIsHistoryUpdated] = useState(true);
-  const isLayoutTablet = useLayoutType() === 'tablet';
 
   const runSearch = (searchParams: SearchParams, queryDescription: string): Promise<boolean> => {
     return new Promise((resolve) => {
@@ -59,7 +58,7 @@ const CohortBuilderContent: React.FC = () => {
             title: t('error', 'Error'),
             kind: 'error',
             isLowContrast: false,
-            subtitle: error?.message,
+            subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
           });
           resolve(true);
         });
@@ -83,7 +82,7 @@ const CohortBuilderContent: React.FC = () => {
         title: t('error', 'Error'),
         kind: 'error',
         isLowContrast: false,
-        subtitle: error?.message,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
       });
     }
   };
@@ -105,7 +104,7 @@ const CohortBuilderContent: React.FC = () => {
         title: t('error', 'Error'),
         kind: 'error',
         isLowContrast: false,
-        subtitle: error?.message,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
       });
     }
   };
@@ -144,28 +143,26 @@ const CohortBuilderContent: React.FC = () => {
       component: <Composition onSubmit={runSearch} />,
     },
     {
-      name: t('savedDefinitions', 'Saved Cohorts'),
+      name: t('savedCohorts', 'Saved Cohorts'),
       component: <SavedCohorts onViewCohort={getCohortResults} />,
     },
     {
-      name: t('savedDefinitions', 'Saved Queries'),
+      name: t('savedQueries', 'Saved Queries'),
       component: <SavedQueries onViewQuery={getQueryResults} />,
     },
   ];
 
   return (
     <div className={classNames(styles.mainContainer, styles.cohortBuilder)}>
-      <div className={classNames(isLayoutTablet ? styles.tabletContainer : styles.desktopContainer)}>
-        <p className={styles.title}>{t('cohortBuilder', 'Cohort Builder')}</p>
+      <div className={styles.content}>
+        <h1 className={styles.title}>{t('cohortBuilder', 'Cohort Builder')}</h1>
         <div className={styles.tabContainer}>
-          <p className={styles.heading}>{t('searchCriteria', 'Search Criteria')}</p>
-          <div className={styles.tab}>
+          <h2 className={styles.heading}>{t('searchCriteria', 'Search Criteria')}</h2>
+          <div className={styles.tabs}>
             <Tabs>
-              <TabList aria-label="navigation">
+              <TabList aria-label={t('searchCriteria', 'Search Criteria')}>
                 {tabs.map((tab: TabItem, index: number) => (
-                  <Tab className={styles.tab} key={index}>
-                    {tab.name}
-                  </Tab>
+                  <Tab key={index}>{tab.name}</Tab>
                 ))}
               </TabList>
               <TabPanels>

@@ -83,10 +83,10 @@ export const configSchema = {
   serviceTypes: {
     _type: Type.Object,
     _description:
-      'Service Type Concept Set UUID - This is an OpenMRS Concept Set UUID. The set members of this concept represent the different types of services that can be billed (e.g., Consultation, Lab Test, Procedure).',
+      'Service Type Concept Set UUID - This is an OpenMRS Concept Set UUID. The set members of this concept represent the different types of services that can be billed (e.g., Consultation, Lab Test, Procedure). Without it, services have no type.',
     _default: {
       // Concept Set UUID - The concept set whose members represent the different service types that can be billed
-      billableService: '21b8cf43-9f9f-4d02-9f4a-d710ece54261',
+      billableService: '',
     },
   },
   defaultCurrency: {
@@ -98,12 +98,6 @@ export const configSchema = {
     _type: Type.Number,
     _description: 'The default page size',
     _default: 10,
-  },
-  waiverPaymentModeUuid: {
-    _type: Type.String,
-    _description:
-      'Payment Mode UUID used for bill waivers. This UUID identifies the payment mode (e.g. waiver) used when posting a waiver payment to a bill.',
-    _default: 'eb6173cb-9678-4614-bbe1-0ccf7ed9d1d4',
   },
 };
 
@@ -145,5 +139,4 @@ export interface BillingConfig {
   };
   defaultCurrency: string;
   pageSize: number;
-  waiverPaymentModeUuid: string;
 }

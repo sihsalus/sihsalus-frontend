@@ -53,6 +53,7 @@
   },
   "peerDependencies": {
     "@openmrs/esm-framework": "*",
+    "@openmrs/esm-patient-common-lib": "*",
     "dayjs": "1.x",
     "react": "18.x",
     "react-i18next": "17.x",
@@ -62,6 +63,7 @@
   },
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
+    "@openmrs/esm-patient-common-lib": "workspace:*",
     "@openmrs/esm-styleguide": "workspace:*",
     "@rspack/cli": "2.3.4",
     "@swc/cli": "0.8.1",

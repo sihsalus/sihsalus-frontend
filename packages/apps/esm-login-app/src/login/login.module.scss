@@ -141,7 +141,7 @@
   overflow: hidden;
   background-color: var(--login-bg-color, var(--brand-02));
   background-image: var(--login-bg-image, none);
-  background-position: center;
+  background-position: 86% center;
   background-size: cover;
 
   @supports (background-image: image-set(url("data:,") type("image/avif"))) {

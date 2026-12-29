@@ -17,7 +17,6 @@ import {
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { dispensingEditPrivilege, PRIVILEGE_ADD_ORDERS, PRIVILEGE_CREATE_DISPENSE } from '../constants';
-import styles from './fill-prescription-button.scss';
 
 const FillPrescriptionButton: React.FC<{}> = () => {
   const isTablet = useLayoutType() === 'tablet';
@@ -78,6 +77,11 @@ const FillPrescriptionButton: React.FC<{}> = () => {
       },
       {
         startVisitWorkspaceName: 'dispensing-start-visit-workspace',
+        // The visit of a minor needs a companion, and only the panels of this same window can be opened from it.
+        startVisitWorkspaceProps: {
+          companionPersonRegistrationWorkspaceName: 'dispensing-visit-companion-registration-workspace',
+          companionPersonSearchWorkspaceName: 'dispensing-visit-companion-search-workspace',
+        },
       },
     );
   };
@@ -87,16 +91,14 @@ const FillPrescriptionButton: React.FC<{}> = () => {
   }
 
   return (
-    <div className={styles.buttonContainer}>
-      <Button
-        kind="tertiary"
-        renderIcon={(props) => <AddIcon size={16} {...props} />}
-        size={responsiveSize}
-        onClick={launchSearchWorkspace}
-      >
-        {t('fillPrescription', 'Register prescription manually')}
-      </Button>
-    </div>
+    <Button
+      kind="tertiary"
+      renderIcon={(props) => <AddIcon size={16} {...props} />}
+      size={responsiveSize}
+      onClick={launchSearchWorkspace}
+    >
+      {t('fillPrescription', 'Register prescription manually')}
+    </Button>
   );
 };
 

@@ -1,6 +1,11 @@
 import { formatDatetime } from '@openmrs/esm-framework';
+import type { i18n } from 'i18next';
 
 import { getObservationAnswer, getObservationQuestion } from './observation-answer';
+
+beforeAll(() => {
+  window.i18next = { language: 'en' } as i18n;
+});
 
 describe('getObservationQuestion', () => {
   it.each([

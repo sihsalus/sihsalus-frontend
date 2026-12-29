@@ -8,7 +8,14 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { ExtensionSlot, isDesktop, TablePagination, useLayoutType, usePagination } from '@openmrs/esm-framework';
+import {
+  ErrorState,
+  ExtensionSlot,
+  isDesktop,
+  TablePagination,
+  useLayoutType,
+  usePagination,
+} from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +62,7 @@ const ScheduledOverviewComponent: React.FC = () => {
   const { t } = useTranslation();
   const layout = useLayoutType();
 
-  const { scheduledReports, mutateScheduledReports } = useScheduledReports('name');
+  const { error, isLoading, scheduledReports, mutateScheduledReports } = useScheduledReports('name');
   const scheduledReportRows: ScheduledReportTableRow[] = scheduledReports
     ? scheduledReports.map(toScheduledReportRow)
     : [];
@@ -78,10 +85,9 @@ const ScheduledOverviewComponent: React.FC = () => {
     <div>
       <ExtensionSlot name="breadcrumbs-slot" className={styles.breadcrumb} />
       <div className={styles.mainPanelDiv}>
-        <div className={styles.reportsLabelDiv}>
-          <h3>{t('scheduledReports', 'Scheduld Reports')}</h3>
+        <div className={styles.pageHeader}>
+          <h1 className={styles.pageTitle}>{t('scheduledReports', 'Scheduled reports')}</h1>
         </div>
-        <div className={styles.mainActionButtonsDiv}></div>
         <DataTable<ScheduledReportTableRow, ScheduledReportTableColumnValues>
           rows={results}
           headers={tableHeaders}
@@ -115,9 +121,15 @@ const ScheduledOverviewComponent: React.FC = () => {
                   ))}
                 </TableBody>
               </Table>
+              {!isLoading && !error && scheduledReportRows.length === 0 && (
+                <p className={styles.emptyTableMessage}>
+                  {t('noReportDefinitions', 'The system has no reports to schedule.')}
+                </p>
+              )}
             </TableContainer>
           )}
         </DataTable>
+        {error && <ErrorState error={error} headerTitle={t('scheduledReports', 'Scheduled reports')} />}
         <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}

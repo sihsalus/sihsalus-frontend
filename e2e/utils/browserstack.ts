@@ -21,14 +21,16 @@ type Cookies = Parameters<BrowserContext['addCookies']>[0];
 /**
  * BrowserStack's real devices open the context without the cookies of the
  * saved session: there `storageState` restores localStorage only, and the SPA
- * goes back to the login. This adds the cookies of the SPA once one of its
- * pages is open. Elsewhere the context already has them and nothing is done.
+ * goes back to the login. This adds the cookies of the SPA with one of its
+ * files open, not one of its pages, so that nothing of the SPA is still loading
+ * when the spec goes on. Elsewhere the context already has them and nothing is
+ * done.
  */
 export async function restoreSession(page: Page, project: string) {
   if (!onRealDevice(project)) return;
   const { cookies } = JSON.parse(await readFile(SAVED_SESSION, 'utf8')) as { cookies: Cookies };
   const host = new URL(getSpaBaseUrl()).hostname;
-  await page.goto(getSpaUrl('login'));
+  await page.goto(getSpaUrl('importmap.json'));
   await page.context().addCookies(cookies.filter((cookie) => cookie.domain?.replace(/^\./, '') === host));
 }
 

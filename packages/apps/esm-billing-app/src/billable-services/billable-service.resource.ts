@@ -33,7 +33,7 @@ const cashPointsUrl = `${apiBasePath}cashPoint?v=custom:(uuid,name,description,l
 const paymentMethodsUrl = `${apiBasePath}paymentMode?v=custom:(uuid,name,description)`;
 const placesUrl = `${restBaseUrl}/location?v=custom:(uuid,display)`;
 
-const sortByName = <Item>(items: Array<Item>, getName: (item: Item) => string) =>
+export const sortByName = <Item>(items: Array<Item>, getName: (item: Item) => string) =>
   [...items].sort((first, second) =>
     getName(first).localeCompare(getName(second), undefined, { numeric: true, sensitivity: 'base' }),
   );

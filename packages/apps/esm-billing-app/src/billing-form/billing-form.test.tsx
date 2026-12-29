@@ -104,11 +104,13 @@ describe('BillingForm', () => {
 
     await addService(user, 'dres');
     expect(screen.getByRole('combobox', { name: 'Cash point' })).toHaveValue('night');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Price' }), 'card-6');
+    // The server sends the prices in any order; the first method by name is always the one that is proposed.
+    expect(screen.getByRole('combobox', { name: 'Price' })).toHaveValue('card-6');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Price' }), 'cash-5');
     await addService(user, 'inj');
     expect(
       screen.getAllByRole('combobox', { name: 'Price' }).map((field) => (field as HTMLSelectElement).value),
-    ).toEqual(['card-6', 'card-4']);
+    ).toEqual(['cash-5', 'cash-3']);
   });
 
   it('charges a service once more when it is chosen again, and lets it be taken out', async () => {

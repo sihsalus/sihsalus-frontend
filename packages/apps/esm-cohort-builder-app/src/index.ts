@@ -1,4 +1,4 @@
-import { getSyncLifecycle } from '@openmrs/esm-framework';
+import { defineConfigSchema, getSyncLifecycle } from '@openmrs/esm-framework';
 import cohortBuilderComponent from './cohort-builder.component';
 import cohortBuilderAdminPageCardLinkComponent from './cohort-builder-admin-link.component';
 import cohortBuilderAppMenuItemComponent from './cohort-builder-app-menu-item.component';
@@ -8,6 +8,7 @@ import clearItemFromSearchHistoryModalComponent from './components/search-histor
 import clearSearchHistoryModalComponent from './components/search-history/search-history-options/clear-search-history.modal';
 import saveCohortModalComponent from './components/search-history/search-history-options/save-cohort.modal';
 import saveQueryModalComponent from './components/search-history/search-history-options/save-query.modal';
+import { configSchema } from './config-schema';
 
 const moduleName = '@sihsalus/esm-cohort-builder-app';
 
@@ -18,7 +19,9 @@ const options = {
 
 export const importTranslation = require.context('../translations', false, /.json$/, 'lazy');
 
-export function startupApp() {}
+export function startupApp() {
+  defineConfigSchema(moduleName, configSchema);
+}
 
 export const cohortBuilder = getSyncLifecycle(cohortBuilderComponent, options);
 

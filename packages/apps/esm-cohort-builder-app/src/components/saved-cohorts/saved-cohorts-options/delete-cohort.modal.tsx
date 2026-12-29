@@ -26,8 +26,12 @@ const DeleteCohortModal: React.FC<DeleteCohortModalProps> = ({ closeModal, cohor
       <ModalHeader closeModal={closeModal} title={t('deleteCohort', 'Delete cohort')} />
       <ModalBody>
         <p>
-          {t('deleteCohortModalText', 'Are you sure you want to delete the cohort')} <strong>"{cohortName}"</strong>?
+          {t('deleteCohortQuestion', 'Delete the cohort "{{cohortName}}"?', {
+            cohortName,
+            interpolation: { escapeValue: false },
+          })}
         </p>
+        <p>{t('deleteCohortHelp', 'It will also leave the patient lists. The patients are not changed.')}</p>
       </ModalBody>
       <ModalFooter>
         <Button kind="secondary" onClick={closeModal}>

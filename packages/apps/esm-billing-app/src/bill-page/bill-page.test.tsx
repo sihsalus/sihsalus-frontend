@@ -324,5 +324,16 @@ describe('BillPage', () => {
 
       expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(['Print']);
     });
+
+    it('does not offer to remove a bill to whoever the server would refuse it', async () => {
+      vi.mocked(UserHasAccess).mockImplementation(({ children, fallback, privilege }) => (
+        <>{privilege.includes('Delete Cashier Bills') ? fallback : children}</>
+      ));
+      startBillingServer();
+      await openBill('rosa/unpaid', 'Bill 0002');
+
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove bill' })).not.toBeInTheDocument();
+    });
   });
 });

@@ -46,7 +46,7 @@ Once the dev server launches, log in and select a location. You will get redirec
 | Seeing the bills of a patient in the chart | `app:hoja.clinica.facturacion` |
 | Making a bill in the chart | `app:hoja.clinica.facturacion.editar` too |
 
-The backend asks for its own privileges besides these: `View Cashier Bills`, `Manage Cashier Bills`, `Delete Cashier Bills` and, to choose a cash point, `Manage Cashier Metadata`. Whoever makes or charges a bill also has to be registered as a provider.
+The backend asks for its own privileges besides these: `View Cashier Bills`, `Manage Cashier Bills`, `Delete Cashier Bills` and, to choose a cash point, `Manage Cashier Metadata`. Whoever makes or charges a bill also has to be registered as a provider. Version 2.5.0 of the backend module asks for `Delete Cashier Bills` but never creates it, so the content package has to define it before anybody can remove a bill; until then the button is not offered.
 
 What the backend does with a bill, and the pages take into account:
 

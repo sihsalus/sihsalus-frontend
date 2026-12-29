@@ -155,6 +155,18 @@ describe('The notes of the visit of a patient', () => {
     await waitFor(() => expect(asksBeforeClosing()).toBe(false));
   });
 
+  it('stay as they were when nothing was corrected', async () => {
+    const { sent } = startServerWithNotes();
+    renderWard();
+    await openPatient('Juan Vega', 'Patient Note');
+    await chooseFor(await findNote('No fever'), 'Edit');
+
+    await rewrite('No fever ');
+    await waitFor(() => expect(getPanel().queryByRole('textbox', { name: 'Edit note' })).not.toBeInTheDocument());
+    expect(await findNote('No fever')).not.toHaveTextContent('Edited by');
+    expect(sent).toEqual([]);
+  });
+
   it('cannot be left blank, and keep what was corrected when it could not be saved', async () => {
     const { refused, sent } = startServerWithNotes();
     renderWard();

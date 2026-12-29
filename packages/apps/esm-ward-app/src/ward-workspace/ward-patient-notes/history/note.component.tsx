@@ -124,10 +124,11 @@ const NoteEditor: React.FC<Pick<InPatientNoteProps, 'mutatePatientNotes' | 'note
   const { control, formState, handleSubmit } = useForm({ defaultValues: { text: note.encounterNote } });
 
   const save = handleSubmit(async ({ text }) => {
+    const correctedText = text.trim();
     setRefusal(null);
     try {
-      if (formState.isDirty) {
-        await editPatientNote(note.obsUuid, text.trim());
+      if (correctedText !== note.encounterNote.trim()) {
+        await editPatientNote(note.obsUuid, correctedText);
         showSnackbar({ kind: 'success', title: t('visitNoteSaved', 'Patient note saved') });
         mutatePatientNotes();
       }

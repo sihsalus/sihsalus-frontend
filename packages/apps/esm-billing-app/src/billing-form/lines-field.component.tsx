@@ -11,6 +11,7 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { sortByName } from '../billable-services/billable-service.resource';
 import { roundToCents } from '../billing.resource';
 import { useAmountFormat } from '../helpers';
 import { type BillableService } from '../types';
@@ -39,18 +40,24 @@ export interface BillFormValues {
   lines: Array<LineValues>;
 }
 
-/** What a service can be charged at. A disabled service, or one without a price, cannot be charged. */
+/**
+ * What a service can be charged at, in the order of the methods: the server mixes them each time, and the first one is
+ * the price that is proposed. A disabled service, or one without a price, cannot be charged.
+ */
 export function getPrices({ servicePrices, serviceStatus }: BillableService): Array<LinePrice> {
   if (serviceStatus !== 'ENABLED') {
     return [];
   }
-  const prices = servicePrices
-    .map(({ name, paymentMode, price, uuid }) => ({
-      amount: Number(price),
-      method: paymentMode?.name ?? name ?? '',
-      uuid,
-    }))
-    .filter(({ amount }) => amount > 0);
+  const prices = sortByName(
+    servicePrices
+      .map(({ name, paymentMode, price, uuid }) => ({
+        amount: Number(price),
+        method: paymentMode?.name ?? name ?? '',
+        uuid,
+      }))
+      .filter(({ amount }) => amount > 0),
+    ({ method }) => method,
+  );
   const costsTheSame = prices.every(({ amount }) => amount === prices[0].amount);
   return costsTheSame ? prices.slice(0, 1).map((price) => ({ ...price, method: '' })) : prices;
 }

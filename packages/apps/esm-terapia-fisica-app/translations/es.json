@@ -1,13 +1,5 @@
 {
-  "add": "Agregar",
-  "delete": "Eliminar",
-  "edit": "Editar",
-  "encounterDeleted": "Atención eliminada",
-  "encounterDeleteFailed": "No se pudo eliminar la atención",
-  "encounterSuccessfullyDeleted": "La atención fue eliminada correctamente",
-  "error": "Error",
-  "expandRow": "Expandir fila",
-  "noObservationsFound": "No se encontraron observaciones",
+  "noPhysicalTherapyEncounters": "No hay atenciones de terapia física para este paciente.",
   "physicalTherapyEncounters": "Atenciones de terapia física",
   "terapiaFisica": "Terapia Física"
 }

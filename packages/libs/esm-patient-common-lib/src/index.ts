@@ -62,6 +62,7 @@ export * from './expression-evaluator';
 export * from './financiador/financiador.resource';
 export * from './financiador/financiador-access';
 export * from './form-entry/form-entry';
+export * from './form-encounters';
 export * from './form-entry-interop';
 export * from './form-fields';
 export * from './form-layout';

@@ -28,7 +28,7 @@ export const psicologiaDashboardLink = getSyncLifecycle(
   },
 );
 
-export const psicologiaDashboard = getAsyncLifecycle(() => import('./dashboard/psychology-dashboard.component'), {
+export const psicologiaDashboard = getAsyncLifecycle(() => import('./psychology-encounters.component'), {
   featureName: 'psicologia-dashboard',
   moduleName,
 });

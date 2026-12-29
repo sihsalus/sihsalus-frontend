@@ -21,8 +21,8 @@ import useEncountersCRED, {
   findCREDFormEncounterForControl,
 } from '../../hooks/useEncountersCRED';
 import { type DefaultPatientWorkspaceProps, formEntryWorkspace } from '../../types';
-import CaregiverScreening from '../components/caregiver-screening.component';
 import { buildCREDFormWorkspaceProps } from '../../utils/cred-form-launch-utils';
+import CaregiverScreening from '../components/caregiver-screening.component';
 
 interface CREDFormsSelectorWorkspaceProps extends DefaultPatientWorkspaceProps {
   availableForms?: Array<CompletedFormInfo>;
@@ -150,7 +150,8 @@ const CREDFormsSelectorWorkspace: React.FC<CREDFormsSelectorWorkspaceProps> = (p
         launchWorkspace2(
           formEntryWorkspace,
           buildCREDFormWorkspaceProps(
-            resolvedForm,
+            // Title the panel as the list does; the stored name carries an internal code.
+            { ...resolvedForm, display: form.display ?? resolvedForm.display },
             currentControlEncounterUuid,
             consultationDatetime,
             handleFormSubmitted,

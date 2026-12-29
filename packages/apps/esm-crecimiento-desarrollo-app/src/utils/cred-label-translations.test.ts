@@ -26,7 +26,7 @@ describe('cred-label-translations', () => {
   });
 
   it('translates CRED age group sublabels to Spanish', () => {
-    expect(translateCredAgeGroupSublabel(t, 'CONTROL 1 (3 A 6 DÍAS)')).toBe('Control 1 (3 a 6 días)');
+    expect(translateCredAgeGroupSublabel(t, 'CONTROL 1')).toBe('Control 1');
     expect(translateCredAgeGroupSublabel(t, '1 A 11 MESES')).toBe('1 a 11 meses');
     expect(translateCredAgeGroupSublabel(t, undefined)).toBeUndefined();
   });

@@ -1,0 +1,107 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.days {
+  min-inline-size: 0;
+}
+
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02;
+  margin-block-end: layout.$spacing-03;
+
+  :global(.cds--btn) {
+    padding-inline: layout.$spacing-03;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+}
+
+.calendar {
+  border: 1px solid $ui-03;
+  border-block-end-width: 0;
+  border-inline-end-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.invalid {
+  outline: 2px solid $danger;
+}
+
+.weekday,
+.day {
+  border: 1px solid $ui-03;
+  border-block-start-width: 0;
+  border-inline-start-width: 0;
+  text-align: center;
+}
+
+.weekday {
+  @include type.type-style('label-01');
+
+  background-color: $ui-01;
+  color: $text-02;
+  padding-block: layout.$spacing-02;
+}
+
+.day {
+  @include type.type-style('body-compact-01');
+
+  align-content: center;
+  color: $ui-05;
+  cursor: pointer;
+  display: grid;
+  gap: layout.$spacing-01;
+  // The hidden box of each day stays inside of it.
+  position: relative;
+  min-block-size: 3rem;
+
+  &:hover {
+    background-color: $ui-01;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid $interactive-01;
+    outline-offset: -4px;
+  }
+}
+
+.taken {
+  @include type.type-style('label-01');
+
+  color: $text-02;
+  min-block-size: 1rem;
+}
+
+.chosen,
+.chosen:hover {
+  background-color: $interactive-01;
+  color: $ui-02;
+
+  .taken {
+    color: $ui-02;
+  }
+
+  &:has(input:focus-visible) {
+    outline-color: $ui-02;
+  }
+}
+
+.disabled,
+.disabled:hover {
+  background-color: $ui-01;
+  color: $color-gray-70;
+  cursor: not-allowed;
+}
+
+.message {
+  @include type.type-style('label-01');
+
+  color: $danger;
+  margin-block-start: layout.$spacing-02;
+}

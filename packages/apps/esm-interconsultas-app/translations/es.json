@@ -82,6 +82,7 @@
   "respondInterconsulta": "Responder",
   "respondInterconsultaHelper": "Registre la respuesta y las recomendaciones. La respuesta quedará ligada a la orden y visible en la historia del paciente; la interconsulta pasará al estado \"Respondida\".",
   "respondInterconsultaTitle": "Responder interconsulta",
+  "responseNotLoaded": "No se pudo cargar la respuesta. Vuelva a intentarlo",
   "responseText": "Respuesta / informe",
   "retry": "Reintentar",
   "scheduledDate": "Fecha programada",

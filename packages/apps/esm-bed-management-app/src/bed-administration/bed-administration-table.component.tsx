@@ -1,273 +1,167 @@
+import { Button } from '@carbon/react';
+import { launchWorkspace2 } from '@openmrs/esm-framework';
 import {
-  Button,
-  DataTable,
-  DataTableSkeleton,
-  Dropdown,
-  InlineLoading,
-  Pagination,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tag,
-  Tile,
-} from '@carbon/react';
-import { Add, Edit } from '@carbon/react/icons';
-import { isDesktop as desktopLayout, ErrorState, useLayoutType, usePagination } from '@openmrs/esm-framework';
-import React, { useMemo, useState } from 'react';
+  ListFilter,
+  ListPage,
+  matchesSearch,
+  RowButton,
+  RowNote,
+  useLocalPages,
+} from '@openmrs/esm-patient-common-lib';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
+import { type Bed, useRefreshBeds, useWards } from '../beds.resource';
+import { type BedFormProps } from './bed-form.workspace';
+import { availableStatus, BedStatusTag, useBedStatuses } from './bed-status.component';
 
-import CardHeader from '../card-header/card-header.component';
-import Header from '../header/header.component';
-import { useBedsGroupedByLocation } from '../summary/summary.resource';
-import type { BedWithLocation } from '../types';
+const openBedForm = (props: BedFormProps) => launchWorkspace2('bed-form-workspace', props);
 
-import styles from './bed-administration-table.scss';
-import EditBedForm from './edit-bed-form.component';
-import NewBedForm from './new-bed-form.component';
-
-const renderCellValue = (value: React.ReactNode) => {
-  if (value && typeof value === 'object' && 'content' in value) {
-    return value.content as React.ReactNode;
-  }
-
-  return value;
-};
-
-function CustomTag({ condition }: { condition: boolean }) {
-  const { t } = useTranslation();
-
-  if (condition) {
-    return (
-      <Tag type="green" size="md">
-        {t('yes', 'Yes')}
-      </Tag>
-    );
-  }
-
-  return (
-    <Tag type="red" size="md">
-      {t('no', 'No')}
-    </Tag>
+/** What the beds have, without repeating it and in the order of its names. */
+const toOptions = (items: Array<{ name: string; uuid: string }>) =>
+  [...new Map(items.map(({ name, uuid }) => [uuid, { label: name, value: uuid }])).values()].sort((first, second) =>
+    first.label.localeCompare(second.label),
   );
-}
 
 const BedAdministrationTable: React.FC = () => {
   const { t } = useTranslation();
-  const headerTitle = t('wardAllocation', 'Ward allocation');
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-  const responsiveSize = isTablet ? 'lg' : 'sm';
-  const isDesktop = desktopLayout(layout);
+  const statuses = useBedStatuses();
+  const { data: wards = [], error, isLoading } = useWards();
+  const refresh = useRefreshBeds();
+  const [search, setSearch] = useState('');
+  // The filters are in the address, so the summary can open the list with one of them.
+  const [params, setParams] = useSearchParams();
+  const beds = wards.flatMap((ward) => ward.beds);
 
-  const {
-    bedsGroupedByLocation,
-    isLoadingBedsGroupedByLocation,
-    isValidatingBedsGroupedByLocation,
-    mutateBedsGroupedByLocation,
-    errorFetchingBedsGroupedByLocation,
-  } = useBedsGroupedByLocation();
-  const [showAddBedModal, setShowAddBedModal] = useState(false);
-  const [showEditBedModal, setShowEditBedModal] = useState(false);
-  const [editData, setEditData] = useState<BedWithLocation>();
-  const [filterOption, setFilterOption] = useState('ALL');
+  const filters = [
+    {
+      getValues: ({ ward }: Bed) => [ward.uuid],
+      label: t('ward', 'Ward'),
+      name: 'ward',
+      options: wards.map(({ name, uuid }) => ({ label: name, value: uuid })),
+    },
+    {
+      getValues: ({ status }: Bed) => [status],
+      label: t('status', 'Status'),
+      name: 'status',
+      options: statuses,
+    },
+    {
+      getValues: ({ type }: Bed) => [type?.uuid],
+      label: t('type', 'Type'),
+      name: 'type',
+      options: toOptions(beds.flatMap(({ type }) => type ?? [])),
+    },
+    {
+      getValues: ({ tags }: Bed) => tags.map(({ uuid }) => uuid),
+      label: t('tag', 'Tag'),
+      name: 'tag',
+      options: toOptions(beds.flatMap(({ tags }) => tags)),
+    },
+  ].map((filter) => {
+    const value = params.get(filter.name) ?? '';
+    return { ...filter, value: filter.options.some((option) => option.value === value) ? value : '' };
+  });
+  const chosenWard = wards.find(({ uuid }) => uuid === filters[0].value);
+  const bedsOfWard = chosenWard?.beds ?? beds;
 
-  const handleBedStatusChange = ({ selectedItem }: { selectedItem: string }) =>
-    setFilterOption(selectedItem.trim().toUpperCase());
-  const filteredData = useMemo(() => {
-    const flattenedData = Array.isArray(bedsGroupedByLocation) ? bedsGroupedByLocation.flat() : [];
-    return filterOption === 'ALL' ? flattenedData : flattenedData.filter((bed) => bed.status === filterOption);
-  }, [bedsGroupedByLocation, filterOption]);
-  const [pageSize, setPageSize] = useState(10);
-  const { results: paginatedData, currentPage, goTo } = usePagination(filteredData, pageSize);
-
-  const tableHeaders = [
-    {
-      key: 'bedNumber',
-      header: t('bedId', 'Bed ID'),
-    },
-    {
-      key: 'location',
-      header: t('location', 'Location'),
-    },
-    {
-      key: 'occupancyStatus',
-      header: t('occupancyStatus', 'Occupancy status'),
-    },
-    {
-      key: 'allocationStatus',
-      header: t('allocationStatus', 'Allocated'),
-    },
-    {
-      key: 'actions',
-      header: t('actions', 'Actions'),
-    },
-  ];
-
-  const tableRows = useMemo(() => {
-    return paginatedData.flat().map((bed) => ({
-      id: bed.uuid,
-      bedNumber: bed.bedNumber,
-      location: bed.location.display,
-      occupancyStatus: <CustomTag condition={bed?.status === 'OCCUPIED'} />,
-      allocationStatus: <CustomTag condition={Boolean(bed.location?.uuid)} />,
-      actions: (
-        <>
-          <Button
-            renderIcon={Edit}
-            onClick={(e) => {
-              e.preventDefault();
-              setEditData(bed);
-              setShowEditBedModal(true);
-              setShowAddBedModal(false);
-            }}
-            kind={'ghost'}
-            iconDescription={t('editBed', 'Edit bed')}
-            hasIconOnly
-            size={responsiveSize}
-            tooltipPosition="right"
-          />
-        </>
+  const chosenBeds = beds.filter(
+    (bed) =>
+      filters.every(({ getValues, value }) => !value || getValues(bed).includes(value)) &&
+      matchesSearch(
+        [bed.number, bed.ward.name, bed.place, bed.type?.name, ...bed.tags.map(({ name }) => name)].join(' '),
+        search,
       ),
-    }));
-  }, [responsiveSize, paginatedData, t]);
+  );
+  const pages = useLocalPages(chosenBeds, JSON.stringify([search, ...filters.map(({ value }) => value)]));
 
-  if (isLoadingBedsGroupedByLocation && !bedsGroupedByLocation.length) {
-    return (
-      <>
-        <Header title={t('wardAllocation', 'Ward allocation')} />
-        <div className={styles.widgetCard}>
-          <DataTableSkeleton role="progressbar" size={isDesktop ? 'sm' : 'lg'} zebra />
-        </div>
-      </>
+  const setFilter = (name: string, value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) {
+          next.set(name, value);
+        } else {
+          next.delete(name);
+        }
+        return next;
+      },
+      { replace: true },
     );
-  }
-
-  if (errorFetchingBedsGroupedByLocation) {
-    return (
-      <>
-        <Header title={t('wardAllocation', 'Ward allocation')} />
-        <div className={styles.widgetCard}>
-          <ErrorState error={errorFetchingBedsGroupedByLocation} headerTitle={headerTitle} />
-        </div>
-      </>
-    );
-  }
 
   return (
-    <>
-      <Header title={t('wardAllocation', 'Ward allocation')} />
-      <div className={styles.flexContainer}>
-        {paginatedData?.length ? (
-          <div className={styles.filterContainer}>
-            <Dropdown
-              id="occupancyStatus"
-              initialSelectedItem={'All'}
-              label=""
-              titleText={t('filterByOccupancyStatus', 'Filter by occupancy status') + ':'}
-              type="inline"
-              items={['All', 'Available', 'Occupied']}
-              onChange={handleBedStatusChange}
-            />
-          </div>
-        ) : null}
-      </div>
-      <div className={styles.widgetCard}>
-        {showAddBedModal ? (
-          <NewBedForm
-            mutate={mutateBedsGroupedByLocation}
-            onModalChange={setShowAddBedModal}
-            showModal={showAddBedModal}
+    <ListPage
+      {...pages}
+      actions={
+        <Button disabled={!wards.length} onClick={() => openBedForm({ wardUuid: chosenWard?.uuid })} size="md">
+          {t('addBed', 'Add bed')}
+        </Button>
+      }
+      columns={[
+        {
+          header: t('bed', 'Bed'),
+          key: 'bed',
+          render: ({ number, uuid }) => <RowButton onClick={() => openBedForm({ bedUuid: uuid })}>{number}</RowButton>,
+          text: 'short',
+        },
+        { header: t('status', 'Status'), key: 'status', render: ({ status }) => <BedStatusTag status={status} /> },
+        {
+          header: t('ward', 'Ward'),
+          key: 'ward',
+          render: ({ place, ward }) => (
+            <>
+              <p>{ward.name}</p>
+              {place === ward.name ? null : <RowNote>{place}</RowNote>}
+            </>
+          ),
+        },
+        {
+          header: t('type', 'Type'),
+          key: 'type',
+          render: ({ tags, type }) => (
+            <>
+              <p>{type?.displayName}</p>
+              {tags.length ? <RowNote>{tags.map(({ name }) => name).join(' · ')}</RowNote> : null}
+            </>
+          ),
+        },
+      ]}
+      description={
+        bedsOfWard.length
+          ? t('bedsAvailable', '{{available}} of {{count}} beds available', {
+              available: bedsOfWard.filter(({ status }) => status === availableStatus).length,
+              count: bedsOfWard.length,
+            })
+          : undefined
+      }
+      emptyText={
+        wards.length
+          ? t('noBeds', 'No beds have been added yet.')
+          : t('noWards', 'There are no wards for inpatients. Ask the system administrator to set them up.')
+      }
+      error={error}
+      filters={filters
+        .filter(({ options }) => options.length)
+        .map(({ label, name, options, value }) => (
+          <ListFilter
+            key={name}
+            label={label}
+            onChange={(next) => setFilter(name, next)}
+            options={options}
+            value={value}
           />
-        ) : null}
-        {showEditBedModal ? (
-          <EditBedForm
-            editData={editData}
-            mutate={mutateBedsGroupedByLocation}
-            onModalChange={setShowEditBedModal}
-            showModal={showEditBedModal}
-          />
-        ) : null}
-        <CardHeader title={headerTitle}>
-          <span className={styles.backgroundDataFetchingIndicator}>
-            <span>{isValidatingBedsGroupedByLocation ? <InlineLoading /> : null}</span>
-          </span>
-          {paginatedData?.length ? (
-            <Button
-              kind="ghost"
-              renderIcon={(props) => <Add size={16} {...props} />}
-              onClick={() => setShowAddBedModal(true)}
-            >
-              {t('addBed', 'Add bed')}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <DataTable rows={tableRows} headers={tableHeaders} isSortable size={isTablet ? 'lg' : 'sm'} useZebraStyles>
-          {({ rows, headers, getTableProps }) => (
-            <TableContainer>
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader key={header.key}>{header.header}</TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{renderCellValue(cell.value)}</TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {rows.length === 0 ? (
-                <div className={styles.tileContainer}>
-                  <Tile className={styles.tile}>
-                    <div className={styles.tileContent}>
-                      <p className={styles.content}>{t('No data', 'No data to display')}</p>
-                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
-                    </div>
-                    <p className={styles.separator}>{t('or', 'or')}</p>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      renderIcon={(props) => <Add size={16} {...props} />}
-                      onClick={() => setShowAddBedModal(true)}
-                    >
-                      {t('addBed', 'Add bed')}
-                    </Button>
-                  </Tile>
-                </div>
-              ) : null}
-              <Pagination
-                backwardText="Previous page"
-                forwardText="Next page"
-                page={currentPage}
-                pageNumberText="Page Number"
-                pageSize={pageSize}
-                pageSizes={[10, 20, 30, 40, 50]}
-                totalItems={filteredData.length}
-                onChange={({ pageSize: newPageSize, page }) => {
-                  if (newPageSize !== pageSize) {
-                    setPageSize(newPageSize);
-                    goTo(1);
-                  }
-                  if (page !== currentPage) {
-                    goTo(page);
-                  }
-                }}
-              />
-            </TableContainer>
-          )}
-        </DataTable>
-      </div>
-    </>
+        ))}
+      // A ward that has no beds is not a search without results.
+      isFiltered={bedsOfWard.length > 0}
+      isLoading={isLoading}
+      onClear={() => {
+        setSearch('');
+        setParams({}, { replace: true });
+      }}
+      onRefresh={refresh}
+      search={{ label: t('searchBeds', 'Search beds'), onChange: setSearch, value: search }}
+      title={t('beds', 'Beds')}
+    />
   );
 };
 

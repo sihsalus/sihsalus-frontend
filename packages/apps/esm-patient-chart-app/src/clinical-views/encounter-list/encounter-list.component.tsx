@@ -1,6 +1,6 @@
-import { Button, DataTableSkeleton, Link, OverflowMenu, OverflowMenuItem, Pagination } from '@carbon/react';
-import { AddIcon, navigate, showModal, showSnackbar, type Visit } from '@openmrs/esm-framework';
-import { EmptyState } from '@openmrs/esm-patient-common-lib';
+import { Button, DataTableSkeleton, Link, OverflowMenu, OverflowMenuItem } from '@carbon/react';
+import { AddIcon, navigate, showModal, showSnackbar, TablePagination, type Visit } from '@openmrs/esm-framework';
+import { EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -92,7 +92,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
   const [pageSize, setPageSize] = useState(10);
 
   const { formsJson, isLoading: isLoadingFormsJson } = useFormsJson(formList?.[0]?.uuid);
-  const { encounters, total, isLoading, onFormSave, mutate } = useEncounterRows(
+  const { encounters, total, isLoading, error, onFormSave, mutate } = useEncounterRows(
     patientUuid,
     encounterType,
     filter,
@@ -323,6 +323,10 @@ export const EncounterList: React.FC<EncounterListProps> = ({
     return <DataTableSkeleton rowCount={10} />;
   }
 
+  if (error && !encounters.length) {
+    return <ErrorState error={error} headerTitle={t(headerTitle)} />;
+  }
+
   return (
     <>
       {tableRows?.length > 0 || encounters.length > 0 ? (
@@ -333,7 +337,7 @@ export const EncounterList: React.FC<EncounterListProps> = ({
               {!(hideFormLauncher ?? deathStatus) && <div className={styles.toggleButtons}>{formLauncher}</div>}
             </div>
             <EncounterListDataTable tableHeaders={headers} tableRows={tableRows} />
-            <Pagination
+            <TablePagination
               page={currentPage}
               pageSizes={[10, 20, 30, 40, 50]}
               onChange={({ page, pageSize }) => {

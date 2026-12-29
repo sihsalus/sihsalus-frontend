@@ -58,6 +58,7 @@ const testWorkspace2Props: PatientWorkspace2DefinitionProps<
   {
     encounterTypeUuid?: string;
     encounterRoleUuid?: string;
+    expectedVisitUuid?: string;
     expectedVisitTypeUuid?: string;
     locationUuid?: string;
     onVitalsSaved?: (payload: { formData: Record<string, number>; patientUuid: string; visitUuid: string }) => void;
@@ -425,14 +426,19 @@ describe('VitalsBiometricsForm', () => {
     await user.click(saveButton);
 
     expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(screen.getByText(/values outside the expected range/i)).toBeInTheDocument();
+    expect(screen.getByText(/values outside the allowed limits/i)).toBeInTheDocument();
 
-    // confirming with a second save records the pathological value
+    // pressing save again never records it; a corrected value does
     mockSavePatientVitals.mockResolvedValue({
       statusText: 'created',
       status: 201,
       data: [],
     } as FetchResponse<unknown>);
+    await user.click(saveButton);
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+
+    await user.clear(temperatureInput);
+    await user.type(temperatureInput, '37');
     await user.click(saveButton);
     await waitFor(() => expect(mockSavePatientVitals).toHaveBeenCalledTimes(1));
   });
@@ -645,6 +651,37 @@ describe('VitalsBiometricsForm', () => {
     expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
   });
 
+  it('leaves the confirmation to the workflow when it already reported the outcome', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn().mockResolvedValue({ feedbackHandled: true });
+    render(<VitalsAndBiometricsForm {...testProps} onVitalsSaved={onVitalsSaved} />);
+
+    await user.type(screen.getByRole('spinbutton', { name: /pulse/i }), pulseValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() => expect(testProps.closeWorkspaceWithSavedChanges).toHaveBeenCalledOnce());
+    expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
+    expect(onVitalsSaved).toHaveBeenCalledOnce();
+    expect(mockShowSnackbar).not.toHaveBeenCalled();
+  });
+
+  it('still warns about a failed close after the workflow reported the outcome', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn().mockResolvedValue({ feedbackHandled: true });
+    const close = vi.fn().mockRejectedValue(new Error('Synthetic close failure'));
+    render(
+      <VitalsAndBiometricsForm {...testProps} onVitalsSaved={onVitalsSaved} closeWorkspaceWithSavedChanges={close} />,
+    );
+
+    await user.type(screen.getByRole('spinbutton', { name: /pulse/i }), pulseValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() => expect(mockShowSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' })));
+    expect(mockShowSnackbar).toHaveBeenCalledOnce();
+    expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('keeps a confirmed write terminal when a post-save workflow action fails', async () => {
     const user = userEvent.setup();
     const onVitalsSaved = vi.fn().mockRejectedValue(new Error('Synthetic routing failure'));
@@ -693,6 +730,37 @@ describe('VitalsBiometricsForm', () => {
     expect(screen.getByText('Reference ranges could not be loaded')).toBeInTheDocument();
   });
 
+  it('retains measurements without queueing or posting them against a different visit', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn();
+    render(
+      <VitalsAndBiometricsForm
+        {...testWorkspace2Props}
+        workspaceProps={{
+          expectedVisitUuid: 'visit-from-another-queue-entry',
+          onVitalsSaved,
+        }}
+      />,
+    );
+
+    const weight = screen.getByRole('spinbutton', { name: /weight/i });
+    await user.type(weight, weightValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          subtitle: expect.stringMatching(/active visit.*queue/i),
+        }),
+      ),
+    );
+    expect(weight).toHaveValue(weightValue);
+    expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+    expect(onVitalsSaved).not.toHaveBeenCalled();
+  });
+
   it('uses explicit workspace encounter type and provider role overrides when saving from Workspace 2', async () => {
     const user = userEvent.setup();
     const triageEncounterTypeUuid = 'triage-encounter-type-uuid';
@@ -711,6 +779,7 @@ describe('VitalsBiometricsForm', () => {
         workspaceProps={{
           encounterTypeUuid: triageEncounterTypeUuid,
           encounterRoleUuid: triageEncounterRoleUuid,
+          expectedVisitUuid: 'test-visit-uuid',
           locationUuid: triageLocationUuid,
         }}
       />,
@@ -907,36 +976,39 @@ describe('VitalsBiometricsForm', () => {
       visitLocationUuid: undefined,
       context: emergencyTriageContext,
     },
-  ])('does not persist or queue emergency triage with $reason', async ({ visitTypeUuid, visitLocationUuid, context }) => {
-    const user = userEvent.setup();
-    mockUseVisitOrOfflineVisit.mockReturnValue({
-      currentVisit: {
-        ...activeVisitMock.currentVisit,
-        visitType: visitTypeUuid ? { uuid: visitTypeUuid } : undefined,
-        location: visitLocationUuid ? { uuid: visitLocationUuid } : undefined,
-      },
-    } as ReturnType<typeof useVisitOrOfflineVisit>);
+  ])(
+    'does not persist or queue emergency triage with $reason',
+    async ({ visitTypeUuid, visitLocationUuid, context }) => {
+      const user = userEvent.setup();
+      mockUseVisitOrOfflineVisit.mockReturnValue({
+        currentVisit: {
+          ...activeVisitMock.currentVisit,
+          visitType: visitTypeUuid ? { uuid: visitTypeUuid } : undefined,
+          location: visitLocationUuid ? { uuid: visitLocationUuid } : undefined,
+        },
+      } as ReturnType<typeof useVisitOrOfflineVisit>);
 
-    render(
-      <VitalsAndBiometricsForm
-        {...testWorkspace2Props}
-        workspaceProps={{ ...context, profile: 'emergency-triage' }}
-      />,
-    );
-    await user.type(screen.getByRole('spinbutton', { name: /weight/i }), weightValue.toString());
-    await user.click(screen.getByRole('button', { name: /save and close/i }));
+      render(
+        <VitalsAndBiometricsForm
+          {...testWorkspace2Props}
+          workspaceProps={{ ...context, profile: 'emergency-triage' }}
+        />,
+      );
+      await user.type(screen.getByRole('spinbutton', { name: /weight/i }), weightValue.toString());
+      await user.click(screen.getByRole('button', { name: /save and close/i }));
 
-    expect(mockBuildVitalsEncounter).not.toHaveBeenCalled();
-    expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
-    expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(mockShowSnackbar).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: 'error',
-        subtitle:
-          'Open the active emergency visit in the emergency UPSS before recording triage. Check the emergency workspace configuration if the problem persists.',
-      }),
-    );
-  });
+      expect(mockBuildVitalsEncounter).not.toHaveBeenCalled();
+      expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
+      expect(mockSavePatientVitals).not.toHaveBeenCalled();
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          subtitle:
+            'Open the active emergency visit in the emergency UPSS before recording triage. Check the emergency workspace configuration if the problem persists.',
+        }),
+      );
+    },
+  );
 
   it('renders an error snackbar if there was a problem saving vitals and biometrics', async () => {
     const user = userEvent.setup();
@@ -1057,7 +1129,7 @@ describe('VitalsBiometricsForm', () => {
     });
   });
 
-  it('warns on out-of-range values and only saves them after explicit confirmation', async () => {
+  it('never saves values outside the absolute limits', async () => {
     const user = userEvent.setup();
 
     mockSavePatientVitals.mockResolvedValue({
@@ -1087,17 +1159,12 @@ describe('VitalsBiometricsForm', () => {
     const saveButton = screen.getByRole('button', { name: /save and close/i });
     await user.click(saveButton);
 
-    // the first submit warns instead of saving or discarding the values
     expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(screen.getByText(/values outside the expected range/i)).toBeInTheDocument();
+    expect(screen.getByText(/values outside the allowed limits/i)).toBeInTheDocument();
 
-    // a second submit with unchanged values records the pathological measurements
     await user.click(saveButton);
-    await waitFor(() => expect(mockSavePatientVitals).toHaveBeenCalledTimes(1));
-    expect(mockSavePatientVitals.mock.calls[0][3]).toMatchObject({
-      systolicBloodPressure: 1000,
-      oxygenSaturation: 200,
-    });
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+    expect(systolic).toHaveValue(1000);
   });
 
   it('requires both systolic and diastolic blood pressure values', async () => {

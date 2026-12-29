@@ -22,8 +22,8 @@ import {
 } from '@openmrs/esm-framework';
 import {
   type DefaultPatientWorkspaceProps,
-  fetchFreshPatientVitalStatus,
   type FormRendererProps,
+  fetchFreshPatientVitalStatus,
   type PatientWorkspace2DefinitionProps,
   useReferenceRanges,
   useVisitOrOfflineVisit,
@@ -49,16 +49,16 @@ import {
   type ConditionalFieldOverrides,
   calculateBodyMassIndex,
   calculateGlasgowComaScaleTotal,
-  getAgeInDays,
   getAgeInCompletedMonths,
+  getAgeInDays,
   getMuacColorCode,
   isConditionalFieldVisible,
   isMuacApplicableAge,
   isPediatricWeightAboveWhoReference,
   isValueWithinReferenceRange,
-  mergeReferenceRanges,
   MUAC_MAX_CM,
   MUAC_MIN_CM,
+  mergeReferenceRanges,
   type VitalsBiometricsWorkspaceProfile,
 } from './vitals-biometrics-form.utils';
 import VitalsAndBiometricsInput from './vitals-biometrics-input.component';
@@ -182,10 +182,11 @@ export interface VitalsBiometricsSavedPayload {
 interface VitalsBiometricsWorkspaceOverrides extends ConditionalFieldOverrides {
   encounterTypeUuid?: string;
   encounterRoleUuid?: string;
+  expectedVisitUuid?: string;
   expectedVisitTypeUuid?: string;
   locationUuid?: string;
   patientUuid?: string;
-  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | void;
+  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | Promise<{ feedbackHandled: true }> | void;
   profile?: VitalsBiometricsWorkspaceProfile;
 }
 
@@ -268,7 +269,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
     Boolean(conceptMetadataError || referenceRangesError || isLoading || isLoadingReferenceRanges) ||
     (!isLoading && !conceptMetadata?.length);
   const [outOfRangeFieldKeys, setOutOfRangeFieldKeys] = useState<Array<string>>([]);
-  const confirmedOutOfRangeTokenRef = useRef<string | null>(null);
   const saveAttemptInFlightRef = useRef(false);
   const persistedVitalsRef = useRef<VitalsPersistenceResult | null>(null);
   const [hasPersistedVitals, setHasPersistedVitals] = useState(false);
@@ -620,17 +620,14 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           );
         });
 
-      // Pathological values must remain recordable: values outside the absolute range
-      // warn and require pressing save a second time instead of being rejected.
-      const outOfRangeToken = JSON.stringify(outOfRangeEntries);
-      if (outOfRangeEntries.length > 0 && confirmedOutOfRangeTokenRef.current !== outOfRangeToken) {
-        confirmedOutOfRangeTokenRef.current = outOfRangeToken;
+      // Unusual values inside the absolute limits stay recordable. OpenMRS rejects any
+      // observation outside them, so confirming the value could never save it.
+      if (outOfRangeEntries.length > 0) {
         setOutOfRangeFieldKeys(outOfRangeEntries.map(([key]) => key));
         setShowErrorMessage(true);
         return;
       }
 
-      confirmedOutOfRangeTokenRef.current = null;
       setOutOfRangeFieldKeys([]);
       setShowErrorMessage(false);
 
@@ -640,6 +637,19 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           kind: 'error',
           isLowContrast: false,
           subtitle: t('noActiveVisit', 'An active visit is required to record vitals and biometrics.'),
+        });
+        return;
+      }
+
+      if (
+        workspaceOverrides.expectedVisitUuid !== undefined &&
+        currentVisit.uuid !== workspaceOverrides.expectedVisitUuid
+      ) {
+        showSnackbar({
+          title: t('vitalsAndBiometricsSaveError', 'Error saving vitals and biometrics'),
+          kind: 'error',
+          isLowContrast: false,
+          subtitle: t('triageVisitChanged', 'The active visit differs from the queue entry. Check before saving.'),
         });
         return;
       }
@@ -735,13 +745,15 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
 
       if (persistenceResult.status === 'confirmed') {
         let postSaveActionFailed = false;
+        let feedbackHandled = false;
         try {
-          await workspaceOverrides.onVitalsSaved?.({
+          const result = await workspaceOverrides.onVitalsSaved?.({
             encounterTypeUuid,
             formData,
             patientUuid,
             visitUuid: currentVisit.uuid,
           });
+          feedbackHandled = !!result && result.feedbackHandled === true;
         } catch {
           postSaveActionFailed = true;
         }
@@ -770,6 +782,9 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           });
           return;
         }
+
+        // The workflow may already have reported a partial success, such as a pending triage handoff.
+        if (feedbackHandled) return;
 
         showSnackbar({
           isLowContrast: true,
@@ -1586,17 +1601,19 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
         <Column className={styles.errorContainer}>
           <InlineNotification
             className={styles.errorNotification}
-            kind="warning"
+            kind="error"
             lowContrast={false}
             onClose={() => setOutOfRangeFieldKeys([])}
-            title={t('valuesOutOfRangeTitle', 'Values outside the expected range')}
-            subtitle={t(
-              'valuesOutOfRangeConfirm',
-              'Review the following values: {{fields}}. If they are correct, press "Save and close" again to record them.',
-              {
-                fields: outOfRangeFieldKeys.map((key) => vitalsFieldLabels[key] ?? key).join(', '),
-              },
-            )}
+            title={t('valuesOutsideAllowedTitle', 'Values outside the allowed limits')}
+            subtitle={t('valuesOutsideAllowed', 'These values cannot be saved. Correct them: {{fields}}.', {
+              fields: outOfRangeFieldKeys
+                .map((key) => {
+                  const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
+                  const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
+                  return `${vitalsFieldLabels[key] ?? key} (${limits})`;
+                })
+                .join(', '),
+            })}
           />
         </Column>
       )}

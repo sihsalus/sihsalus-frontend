@@ -1,4 +1,5 @@
 import { Type } from '@openmrs/esm-framework';
+import { labResultGroupUuids } from '@openmrs/esm-patient-common-lib';
 
 export const configSchema = {
   resultsViewerConcepts: {
@@ -14,36 +15,7 @@ export const configSchema = {
           'Each concept set displays the test results it contains in an accordion. Should the accordion be open by default?',
       },
     },
-    _default: [
-      {
-        conceptUuid: '228ced89-758e-4e0b-982e-155c01ed50f7', // Hematología
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '20df74e8-192d-4c30-8e5c-d9989c8a33d8', // Bioquímica
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '8ed15668-238d-4f19-947f-2237cb5d793f', // Inmunología
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '48ea717c-cc7c-4dc1-a018-9c0d439ee178', // Microbiología
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '0a84d7d3-2d86-4415-a12f-dc2a307ddba1', // Coproanálisis
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '7e750f3a-8d5c-45b1-8e94-ebf850208e35', // Examen completo de orina (laboratorio:4148).
-        defaultOpen: false,
-      },
-      {
-        conceptUuid: '968c8a41-ab1b-426c-86ee-761b88c26e40', // Tinción con colorante de Wright
-        defaultOpen: false,
-      },
-    ],
+    _default: labResultGroupUuids.map((conceptUuid) => ({ conceptUuid, defaultOpen: false })),
   },
   orders: {
     careSettingUuid: {

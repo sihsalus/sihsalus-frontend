@@ -2,7 +2,6 @@ import enTranslations from '../../translations/en.json';
 import esTranslations from '../../translations/es.json';
 
 const dashboardTranslationKeys = [
-  'credDashboardDescription',
   'credIntegratedTabs',
   'credOverviewTab',
   'credAntecedentsTab',

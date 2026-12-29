@@ -1,210 +1,55 @@
-import {
-  Button,
-  DataTable,
-  DataTableSkeleton,
-  IconButton,
-  InlineLoading,
-  Pagination,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tile,
-} from '@carbon/react';
-import { Add, Edit } from '@carbon/react/icons';
-import { isDesktop as desktopLayout, ErrorState, useLayoutType } from '@openmrs/esm-framework';
-import React, { useMemo, useState } from 'react';
+import { Button } from '@carbon/react';
+import { launchWorkspace2 } from '@openmrs/esm-framework';
+import { ListPage, RowButton, RowNote, useLocalPages } from '@openmrs/esm-patient-common-lib';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBedTypes, useRefreshBeds, useWards } from '../beds.resource';
+import { type BedTypeFormProps } from './bed-type-form.workspace';
 
-import styles from '../bed-administration/bed-administration-table.scss';
-import CardHeader from '../card-header/card-header.component';
-import Header from '../header/header.component';
-import { useBedTypes } from '../summary/summary.resource';
-import type { BedTypeData } from '../types';
-
-import EditBedTypeForm from './edit-bed-type.component';
-import BedTypeForm from './new-bed-type-form.component';
-
-const renderCellValue = (value: React.ReactNode) => {
-  if (value && typeof value === 'object' && 'content' in value) {
-    return value.content as React.ReactNode;
-  }
-
-  return value;
-};
+const openBedTypeForm = (props: BedTypeFormProps) => launchWorkspace2('bed-type-form-workspace', props);
 
 const BedTypeAdministrationTable: React.FC = () => {
   const { t } = useTranslation();
-  const headerTitle = t('bedTypes', 'Bed types');
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-  const responsiveSize = isTablet ? 'lg' : 'sm';
-  const isDesktop = desktopLayout(layout);
-  const { bedTypes, errorLoadingBedTypes, isLoadingBedTypes, isValidatingBedTypes, mutateBedTypes } = useBedTypes();
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const [, setPageSize] = useState(10);
-  const [editData, setEditData] = useState<BedTypeData>();
-  const [pageSize] = useState(10);
-  const [showBedTypeModal, setAddBedTypeModal] = useState(false);
-  const [showEditBedModal, setShowEditBedModal] = useState(false);
-
-  const tableHeaders = [
-    {
-      header: t('name', 'Name'),
-      key: 'name',
-    },
-    {
-      header: t('displayName', 'Display name'),
-      key: 'displayName',
-    },
-    {
-      header: t('description', 'Description'),
-      key: 'description',
-    },
-    {
-      key: 'actions',
-      header: t('actions', 'Actions'),
-    },
-  ];
-
-  const tableRows = useMemo(
-    () =>
-      bedTypes?.map((entry) => ({
-        id: entry.uuid,
-        name: entry?.name,
-        displayName: entry?.displayName,
-        description: entry?.description,
-        actions: (
-          <IconButton
-            align="top-start"
-            kind="ghost"
-            label={t('editBedType', 'Edit bed type')}
-            onClick={(e) => {
-              e.preventDefault();
-              setEditData(entry);
-              setShowEditBedModal(true);
-              setAddBedTypeModal(false);
-            }}
-            size={responsiveSize}
-          >
-            <Edit />
-          </IconButton>
-        ),
-      })),
-    [responsiveSize, bedTypes, t],
-  );
-
-  if (isLoadingBedTypes) {
-    return (
-      <>
-        <Header title={t('bedTypes', 'Bed types')} />
-        <div className={styles.widgetCard}>
-          <DataTableSkeleton role="progressbar" size={isDesktop ? 'sm' : 'lg'} zebra />
-        </div>
-      </>
-    );
-  }
-
-  if (errorLoadingBedTypes) {
-    return (
-      <>
-        <Header title={t('bedTypes', 'Bed types')} />
-        <div className={styles.widgetCard}>
-          <ErrorState error={errorLoadingBedTypes} headerTitle={headerTitle} />
-        </div>
-      </>
-    );
-  }
+  const { data: types, error: typesFailure, isLoading } = useBedTypes();
+  const { data: wards, error: wardsFailure } = useWards();
+  const refresh = useRefreshBeds();
+  const pages = useLocalPages(types, '');
+  const beds = wards?.flatMap((ward) => ward.beds);
 
   return (
-    <>
-      <Header title={t('bedTypes', 'Bed types')} />
-
-      <div className={styles.widgetCard}>
-        {showBedTypeModal ? (
-          <BedTypeForm onModalChange={setAddBedTypeModal} showModal={showBedTypeModal} mutate={mutateBedTypes} />
-        ) : null}
-        {showEditBedModal ? (
-          <EditBedTypeForm
-            editData={editData}
-            mutate={mutateBedTypes}
-            onModalChange={setShowEditBedModal}
-            showModal={showEditBedModal}
-          />
-        ) : null}
-        <CardHeader title={headerTitle}>
-          <span className={styles.backgroundDataFetchingIndicator}>
-            <span>{isValidatingBedTypes ? <InlineLoading /> : null}</span>
-          </span>
-          {bedTypes?.length ? (
-            <Button
-              kind="ghost"
-              renderIcon={(props) => <Add size={16} {...props} />}
-              onClick={() => setAddBedTypeModal(true)}
-            >
-              {t('addBedType', 'Add bed type')}
-            </Button>
-          ) : null}
-        </CardHeader>
-        <DataTable rows={tableRows} headers={tableHeaders} isSortable size={isTablet ? 'lg' : 'sm'} useZebraStyles>
-          {({ rows, headers, getTableProps }) => (
-            <TableContainer>
-              <Table {...getTableProps()}>
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => (
-                      <TableHeader key={header.key}>{header.header}</TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{renderCellValue(cell.value)}</TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {rows.length === 0 ? (
-                <div className={styles.tileContainer}>
-                  <Tile className={styles.tile}>
-                    <div className={styles.tileContent}>
-                      <p className={styles.content}>{t('noDataToDisplay', 'No data to display')}</p>
-                      <p className={styles.helper}>{t('checkFilters', 'Check the filters above')}</p>
-                    </div>
-                    <p className={styles.separator}>{t('or', 'or')}</p>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      renderIcon={(props) => <Add size={16} {...props} />}
-                      onClick={() => setAddBedTypeModal(true)}
-                    >
-                      {t('addBedType', 'Add bed type')}
-                    </Button>
-                  </Tile>
-                </div>
-              ) : null}
-              <Pagination
-                page={currentPage}
-                pageSize={pageSize}
-                pageSizes={[10, 20, 30, 40, 50]}
-                totalItems={bedTypes.length}
-                onChange={({ page, pageSize }) => {
-                  setCurrentPage(page);
-                  setPageSize(pageSize);
-                }}
-              />
-            </TableContainer>
-          )}
-        </DataTable>
-      </div>
-    </>
+    <ListPage
+      {...pages}
+      actions={
+        <Button onClick={() => openBedTypeForm({})} size="md">
+          {t('addBedType', 'Add bed type')}
+        </Button>
+      }
+      columns={[
+        {
+          header: t('type', 'Type'),
+          key: 'type',
+          render: ({ description, name, uuid }) => (
+            <>
+              <RowButton onClick={() => openBedTypeForm({ typeUuid: uuid })}>{name}</RowButton>
+              {description ? <RowNote>{description}</RowNote> : null}
+            </>
+          ),
+        },
+        {
+          header: t('beds', 'Beds'),
+          key: 'beds',
+          render: ({ uuid }) => beds?.filter(({ type }) => type?.uuid === uuid).length,
+        },
+        { header: t('shortName', 'Short name'), key: 'shortName', render: ({ displayName }) => displayName },
+      ]}
+      description={t('bedTypesDescription', 'What a bed is: a standard bed, a crib, a stretcher.')}
+      emptyText={t('noBedTypes', 'No bed types have been added yet.')}
+      error={typesFailure ?? wardsFailure}
+      isLoading={isLoading}
+      onRefresh={refresh}
+      title={t('bedTypes', 'Bed types')}
+    />
   );
 };
+
 export default BedTypeAdministrationTable;

@@ -2,6 +2,7 @@ import type { OBSERVATION_INTERPRETATION } from '@openmrs/esm-patient-common-lib
 import type { ObsRecord } from '../../apps/esm-patient-tests-app/src/types';
 
 export const mockPanelData = {
+  error: undefined,
   isLoading: false,
   conceptData: {},
   panels: [

@@ -1,15 +1,5 @@
-import {
-  Button,
-  DataTable,
-  Pagination,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
-import { showModal, usePagination } from '@openmrs/esm-framework';
+import { Button, DataTable, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
+import { showModal, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mainStyles from '../../cohort-builder.scss';
@@ -91,7 +81,7 @@ const SearchHistory: React.FC<SearchHistoryProps> = ({ isHistoryUpdated, setIsHi
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <p className={mainStyles.heading}>{t('searchHistory', 'Search History')}</p>
+        <h2 className={mainStyles.heading}>{t('searchHistory', 'Search History')}</h2>
         {searchResults.length > 0 && (
           <Button kind="danger--tertiary" onClick={launchClearSearchHistoryModal}>
             {t('clearSearchHistory', 'Clear search history')}
@@ -136,7 +126,7 @@ const SearchHistory: React.FC<SearchHistoryProps> = ({ isHistoryUpdated, setIsHi
         )}
       </DataTable>
       {searchResults.length > 10 && (
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           itemsPerPageText={t('itemsPerPage', 'Items per page:')}

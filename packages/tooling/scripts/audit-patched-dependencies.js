@@ -23,36 +23,7 @@ const patched = {
 // time: the package, its exact advisories, the one version in the tree, why,
 // and the day the acceptance ends. Any other advisory, version or package, and
 // any finding after that day, fails as before.
-const acceptedRisks = {
-  tar: {
-    version: "7.5.24",
-    until: "2027-02-01",
-    reason:
-      "Fixed only in tar 8, a new API that node-gyp and pacote do not use yet. " +
-      "tar reads only packages pinned by yarn.lock integrity hashes, at install " +
-      "and build time; it never reads user files or runs on a clinical server.",
-    advisories: [
-      "GHSA-25mm-r35j-6hgm",
-      "GHSA-mhqm-9wj8-w7r4",
-      "GHSA-jmj2-9c5q-vw73",
-      "GHSA-hqgx-p3r3-2cfg",
-      "GHSA-gvrf-jx37-rjv5",
-      "GHSA-6wwr-g865-f46r",
-      "GHSA-4pf9-5fpx-xmr6",
-      "GHSA-3wwj-8j6r-q339",
-      "GHSA-98v3-7xjr-fg83",
-      "GHSA-wpwg-r92p-fjjh",
-      "GHSA-rgjp-p5j7-w36x",
-      "GHSA-qv2w-fc3h-pm27",
-      "GHSA-mpg7-vg3p-wc3m",
-      "GHSA-ffhw-4r4q-5cwv",
-      "GHSA-7c32-79xj-j3jp",
-      "GHSA-72fp-85cc-g945",
-      "GHSA-xm6h-2993-3ch9",
-      "GHSA-9hmx-4f52-v64x",
-    ],
-  },
-};
+const acceptedRisks = {};
 
 function validatePatchInstallation() {
   const manifest = JSON.parse(
@@ -126,7 +97,13 @@ function validatePatchInstallation() {
   assert.equal(reusable({ "cache-control": "max-age=120" }), true);
 }
 
-function evaluateAuditReport(stdout, status, stderr = "", today = new Date()) {
+function evaluateAuditReport(
+  stdout,
+  status,
+  stderr = "",
+  today = new Date(),
+  risks = acceptedRisks,
+) {
   assert.ok(status === 0 || status === 1, `Audit exited with status ${status}`);
   assert.equal(stderr.trim(), "", `Audit produced stderr: ${stderr.trim()}`);
   const lines = stdout.trim().split(/\r?\n/).filter(Boolean);
@@ -144,7 +121,7 @@ function evaluateAuditReport(stdout, status, stderr = "", today = new Date()) {
 
   for (const finding of findings) {
     if (!(Object.hasOwn(patched, finding.value) && patched[finding.value].advisory !== undefined)) {
-      evaluateAcceptedRisk(finding, today);
+      evaluateAcceptedRisk(finding, today, risks);
       continue;
     }
     const policy = patched[finding.value];
@@ -161,12 +138,12 @@ function evaluateAuditReport(stdout, status, stderr = "", today = new Date()) {
   return [...new Set(findings.map((finding) => finding.value))];
 }
 
-function evaluateAcceptedRisk(finding, today) {
+function evaluateAcceptedRisk(finding, today, risks) {
   assert.ok(
-    Object.hasOwn(acceptedRisks, finding.value),
+    Object.hasOwn(risks, finding.value),
     `Unreviewed audit finding: ${finding.value}`,
   );
-  const risk = acceptedRisks[finding.value];
+  const risk = risks[finding.value];
   const details = finding.children;
   const prefix = "https://github.com/advisories/";
   const url = String(details?.URL ?? "");
@@ -219,4 +196,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { acceptedRisks, evaluateAuditReport, validatePatchInstallation };
+module.exports = { evaluateAuditReport, validatePatchInstallation };

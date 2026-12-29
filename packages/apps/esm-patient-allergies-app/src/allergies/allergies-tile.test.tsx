@@ -37,4 +37,12 @@ describe('AllergiesTile', () => {
     expect(screen.getByText(/allergies/i)).toBeInTheDocument();
     expect(screen.getByText(/ACE inhibitors, Fish, Penicillins, Morphine, Aspirin/i)).toBeInTheDocument();
   });
+
+  it('does not report a failed request as an unknown allergy status', async () => {
+    mockOpenmrsFetch.mockRejectedValueOnce(new Error('Synthetic failure'));
+    renderWithSwr(React.createElement(AllergiesTile, { patientUuid: mockFhirPatient.id }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect(screen.queryByText(/unknown/i)).not.toBeInTheDocument();
+  });
 });

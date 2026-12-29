@@ -185,7 +185,8 @@ export function getCREDConsultationChronologyError(
   if (
     visitStartDatetime &&
     dayjs(visitStartDatetime).isValid() &&
-    dayjs(consultationDatetime).isBefore(dayjs(visitStartDatetime))
+    // The form only captures minutes, so a control may start in the same minute as its visit.
+    dayjs(consultationDatetime).isBefore(dayjs(visitStartDatetime), 'minute')
   ) {
     return 'beforeVisit';
   }
@@ -361,7 +362,10 @@ const CREDControlsWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
         setShowErrorNotification(true);
         return;
       }
-      const consultationDatetime = getConsultationDatetime(consultationData);
+      const selectedDatetime = getConsultationDatetime(consultationData);
+      const visitStart = visit.startDatetime ? new Date(visit.startDatetime) : null;
+      // Never send an encounter earlier than its visit, not even by seconds.
+      const consultationDatetime = visitStart && selectedDatetime < visitStart ? visitStart : selectedDatetime;
       setShowErrorNotification(false);
 
       launchWorkspace2('forms-selector-workspace', {

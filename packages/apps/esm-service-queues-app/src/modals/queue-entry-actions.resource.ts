@@ -1,5 +1,5 @@
 import { type FetchResponse, type Location, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import { assertFreshPatientIsAlive } from '@openmrs/esm-patient-common-lib';
+import { assertFreshPatientIsAlive, getCodedValueUuid } from '@openmrs/esm-patient-common-lib';
 import { queueEntryCustomRepresentation } from '../constants';
 import { type Concept, type Provider, type QueueEntry } from '../types';
 
@@ -10,6 +10,18 @@ export interface TransitionQueueEntryParams {
   newStatus?: string;
   newPriority?: string;
   newPriorityComment?: string;
+}
+
+interface TransitionRequest extends TransitionQueueEntryParams {
+  /** Local preconditions for a triage handoff, never part of the REST payload. */
+  expectedSource?: {
+    appointmentUuid: string;
+    appointmentAttributeTypeUuid: string;
+    priorityUuid?: string;
+    patientUuid: string;
+    visitUuid: string;
+    queueUuid: string;
+  };
 }
 
 export interface QueueEntryTransitionSelection {
@@ -47,6 +59,9 @@ interface QueueEntrySearchResponse {
   results?: Array<QueueEntry>;
 }
 
+const triageSourceRepresentation =
+  'custom:(uuid,endedAt,startedAt,queue:(uuid),status:(uuid),priority:(uuid),priorityComment,patient:(uuid),visit:(uuid,stopDatetime,attributes:(voided,value,attributeType:(uuid))))';
+
 const transitionReconciliationRepresentation =
   'custom:(uuid,endedAt,startedAt,queue:(uuid),status:(uuid),priority:(uuid),priorityComment,patient:(uuid),visit:(uuid),queueComingFrom:(uuid))';
 
@@ -78,8 +93,9 @@ class QueueEntryVerificationError extends Error {
 export function fetchQueueEntry(
   queueEntryUuid: string,
   abortController?: AbortController,
+  requestedRepresentation = queueEntryCustomRepresentation,
 ): Promise<FetchResponse<QueueEntry>> {
-  const representation = encodeURIComponent(queueEntryCustomRepresentation);
+  const representation = encodeURIComponent(requestedRepresentation);
   return openmrsFetch(`${restBaseUrl}/queue-entry/${queueEntryUuid}?v=${representation}`, {
     cache: 'no-store',
     signal: abortController?.signal,
@@ -254,6 +270,30 @@ async function reconcileTransition(
   }
 }
 
+function verifyTransitionSource(entry: QueueEntry, uuid: string, expected: TransitionRequest['expectedSource']) {
+  if (!expected) return;
+  if (
+    entry.uuid !== uuid ||
+    entry.patient?.uuid !== expected.patientUuid ||
+    entry.visit?.uuid !== expected.visitUuid ||
+    entry.queue?.uuid !== expected.queueUuid
+  ) {
+    throw new QueueEntryVerificationError('The queue entry no longer matches the source of triage.');
+  }
+
+  // An ended source can only be reconciled with its successor, never written again.
+  if (entry.endedAt) return;
+  const linked = entry.visit.attributes?.some(
+    (attribute) =>
+      !attribute.voided &&
+      attribute.attributeType?.uuid === expected.appointmentAttributeTypeUuid &&
+      getCodedValueUuid(attribute.value) === expected.appointmentUuid,
+  );
+  if (!linked || entry.visit.stopDatetime || entry.priority?.uuid !== expected.priorityUuid) {
+    throw new QueueEntryVerificationError('The appointment link, active visit or triage priority changed.');
+  }
+}
+
 /**
  * A transition is defined as an action that ends a current queue entry and immediately starts a new one
  * with (slightly) different values. For now, this could be used to transition the queue entry's status,
@@ -264,11 +304,13 @@ async function reconcileTransition(
  * @returns
  */
 export async function transitionQueueEntry(
-  params: TransitionQueueEntryParams,
+  { expectedSource, ...params }: TransitionRequest,
   abortController?: AbortController,
 ): Promise<FetchResponse<QueueEntry>> {
-  const freshResponse = await fetchQueueEntry(params.queueEntryToTransition, abortController);
+  const representation = expectedSource ? triageSourceRepresentation : queueEntryCustomRepresentation;
+  const freshResponse = await fetchQueueEntry(params.queueEntryToTransition, abortController, representation);
   const freshEntry = freshResponse.data;
+  verifyTransitionSource(freshEntry, params.queueEntryToTransition, expectedSource);
 
   if (!freshEntry.patient?.uuid) {
     throw new QueueEntryVerificationError('The queue entry patient could not be verified.');
@@ -294,7 +336,8 @@ export async function transitionQueueEntry(
     });
   } catch (error) {
     try {
-      const latestResponse = await fetchQueueEntry(params.queueEntryToTransition, abortController);
+      const latestResponse = await fetchQueueEntry(params.queueEntryToTransition, abortController, representation);
+      verifyTransitionSource(latestResponse.data, params.queueEntryToTransition, expectedSource);
       const reconciledResponse = await reconcileTransition(latestResponse.data, params, abortController);
       if (reconciledResponse) {
         if (!latestResponse.data.patient?.uuid) {

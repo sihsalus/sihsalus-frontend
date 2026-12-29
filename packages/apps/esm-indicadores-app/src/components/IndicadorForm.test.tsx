@@ -135,8 +135,8 @@ describe('IndicadorForm reportes-sql contract', () => {
   });
 
   it.each([
-    ['mínima', 'Edad mínima años', 'Edad mínima meses'],
-    ['máxima', 'Edad máxima años', 'Edad máxima días'],
+    ['mínima', 'Desde (años)', 'Desde (meses)'],
+    ['máxima', 'Menos de (años)', 'Hasta (días)'],
   ])('rejects more than one unit for the %s age bound', async (_bound, firstLabel, secondLabel) => {
     const onSubmit = vi.fn();
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Edad inválida' }} onSubmit={onSubmit} />);
@@ -145,7 +145,7 @@ describe('IndicadorForm reportes-sql contract', () => {
     fireEvent.change(screen.getByLabelText(secondLabel), { target: { value: '2' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
-    expect(screen.getByText(/una sola unidad/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Ingrese la edad .* en una sola unidad/)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -153,7 +153,7 @@ describe('IndicadorForm reportes-sql contract', () => {
     const onSubmit = vi.fn();
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Edad inválida' }} onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText('Edad mínima días'), { target: { value: '-1' } });
+    fireEvent.change(screen.getByLabelText('Desde (días)'), { target: { value: '-1' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
     expect(screen.getByText(/enteros mayores o iguales a 0/i)).toBeInTheDocument();
@@ -164,11 +164,11 @@ describe('IndicadorForm reportes-sql contract', () => {
     const onSubmit = vi.fn();
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Rango invertido' }} onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText('Edad mínima años'), { target: { value: '10' } });
-    fireEvent.change(screen.getByLabelText('Edad máxima años'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Desde (años)'), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Menos de (años)'), { target: { value: '5' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
-    expect(screen.getByText(/la edad mínima no puede ser mayor que la edad máxima/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se contaría a nadie/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -177,12 +177,38 @@ describe('IndicadorForm reportes-sql contract', () => {
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Rango invertido mixto' }} onSubmit={onSubmit} />);
 
     // 72 months (≈2160 days) > 1 year (365 days) → inverted range
-    fireEvent.change(screen.getByLabelText('Edad mínima meses'), { target: { value: '72' } });
-    fireEvent.change(screen.getByLabelText('Edad máxima años'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Desde (meses)'), { target: { value: '72' } });
+    fireEvent.change(screen.getByLabelText('Menos de (años)'), { target: { value: '1' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
-    expect(screen.getByText(/la edad mínima no puede ser mayor que la edad máxima/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se contaría a nadie/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['5 años y menos de 5 años', 'Desde (años)', '5', 'Menos de (años)', '5'],
+    ['12 meses y menos de 1 año', 'Desde (meses)', '12', 'Menos de (años)', '1'],
+  ])('rejects a range that counts nobody: %s', async (_range, minLabel, min, maxLabel, max) => {
+    const onSubmit = vi.fn();
+    render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Rango vacío' }} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText(minLabel), { target: { value: min } });
+    fireEvent.change(screen.getByLabelText(maxLabel), { target: { value: max } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
+
+    expect(screen.getByText(/no se contaría a nadie/i)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('accepts a single day, because the maximum in days is included', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Un solo día' }} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText('Desde (días)'), { target: { value: '28' } });
+    fireEvent.change(screen.getByLabelText('Hasta (días)'), { target: { value: '28' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('accepts min age less than max age across different units (months vs years)', async () => {
@@ -190,12 +216,12 @@ describe('IndicadorForm reportes-sql contract', () => {
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Rango válido mixto' }} onSubmit={onSubmit} />);
 
     // 6 months (≈180 days) < 6 years (2190 days) → valid
-    fireEvent.change(screen.getByLabelText('Edad mínima meses'), { target: { value: '6' } });
-    fireEvent.change(screen.getByLabelText('Edad máxima años'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Desde (meses)'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Menos de (años)'), { target: { value: '6' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/la edad mínima no puede ser mayor que la edad máxima/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no se contaría a nadie/i)).not.toBeInTheDocument();
   });
 });
 
@@ -215,7 +241,7 @@ describe('IndicadorForm encounter types contract', () => {
     );
 
     fireEvent.change(screen.getByLabelText('Mínimo de ocurrencias'), { target: { value: '4' } });
-    fireEvent.change(screen.getByLabelText('Edad máxima días'), { target: { value: '28' } });
+    fireEvent.change(screen.getByLabelText('Hasta (días)'), { target: { value: '28' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -240,7 +266,7 @@ describe('IndicadorForm encounter types contract', () => {
   it('does not render an encounter-type picker', () => {
     render(<IndicadorForm mode="create" defaultValues={{ nombre: 'Window' }} onSubmit={vi.fn()} />);
 
-    expect(screen.queryByRole('searchbox', { name: 'Tipos de encuentro' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox', { name: 'Tipos de atención' })).not.toBeInTheDocument();
   });
 });
 

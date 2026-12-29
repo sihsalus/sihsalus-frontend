@@ -33,7 +33,7 @@
   "noEligiblePrograms": "No hay programas elegibles",
   "noProgramsConfigured": "No hay programas configurados",
   "programEnrollmentDeleted": "Inscripción al programa eliminada",
-  "programEnrollmentLocationRequired": "A current session location is required to enroll a patient in a program",
+  "programEnrollmentLocationRequired": "Seleccione la ubicación de su sesión para inscribir al paciente en un programa",
   "programEnrollmentSaveError": "Error al guardar la inscripción al programa",
   "programEnrollmentUnavailable": "No se pudo cargar la inscripción al programa",
   "programEnrollmentUnavailableExplanation": "Recarga la historia del paciente para comprobar esta inscripción.",

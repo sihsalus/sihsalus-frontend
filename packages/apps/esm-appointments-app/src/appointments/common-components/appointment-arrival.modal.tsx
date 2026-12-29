@@ -1,6 +1,6 @@
 import {
-  Checkbox,
   Button,
+  Checkbox,
   InlineLoading,
   InlineNotification,
   ModalBody,
@@ -20,8 +20,8 @@ import {
   type Visit,
 } from '@openmrs/esm-framework';
 import {
-  fetchPersonInsurance,
   fetchFreshPatientVitalStatus,
+  fetchPersonInsurance,
   fetchVisitInsurance,
   getPersonSisFinancingState,
   getSisFinancingState,
@@ -51,13 +51,15 @@ import {
 import { type Appointment, AppointmentStatus } from '../../types';
 import styles from './appointment-arrival.scss';
 import {
+  ARRIVAL_PAYMENT_CONFIGURATION_MISSING,
+  ARRIVAL_PAYMENT_NOT_SAVED,
   type ArrivalPaymentConfirmation,
   assertArrivalPaymentAttributeConfigured,
   ensureArrivalPaymentSaved,
-  ARRIVAL_PAYMENT_CONFIGURATION_MISSING,
-  ARRIVAL_PAYMENT_NOT_SAVED,
 } from './arrival-payment.resource';
+
 const ARRIVAL_PAYMENT_REQUIRED = 'ARRIVAL_PAYMENT_REQUIRED';
+
 import {
   canCreateAppointmentQueueEntry,
   canCreateAppointmentVisit,
@@ -107,7 +109,7 @@ interface AppointmentArrivalModalProps {
 
 /**
  * Modal de registro de llegada de una cita. Las políticas con cola muestran
- * únicamente la acción «Enviar a cola de espera». La atención directa se
+ * el destino configurado, triaje o cola de espera. La atención directa se
  * conserva para servicios configurados explícitamente con la política `direct`.
  */
 const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
@@ -183,15 +185,12 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         ),
         [COMPANION_CAPABILITY_MISSING]: t(
           'companionCapabilityMissing',
-          'El paciente es menor de edad y requiere un acompañante, pero su usuario no tiene permisos para buscar ni registrar personas. Solicite el registro de la llegada a un usuario con alguno de esos accesos.',
+          'El menor necesita un acompañante. Pida al personal autorizado que registre la llegada.',
         ),
-        [PATIENT_AGE_LOADING]: t(
-          'patientAgeLoading',
-          'Espere mientras se verifica la edad del paciente antes de registrar la llegada.',
-        ),
+        [PATIENT_AGE_LOADING]: t('patientAgeLoading', 'Espere mientras se verifica la edad.'),
         [PATIENT_AGE_UNAVAILABLE]: t(
           'patientAgeUnavailable',
-          'No se pudo verificar la edad del paciente. Vuelva a intentar y, si el problema continúa, revise que tenga una fecha de nacimiento válida.',
+          'No se pudo verificar la edad del paciente. Revise la fecha de nacimiento.',
         ),
         [MULTIPLE_ACTIVE_VISITS]: t(
           'multipleActiveVisits',
@@ -199,51 +198,51 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         ),
         [CLINICAL_CHART_CAPABILITY_MISSING]: t(
           'clinicalChartCapabilityMissing',
-          'La atención directa requiere acceso a la historia clínica del paciente. Solicite ese acceso o use la cola, si está habilitada.',
+          'La atención directa requiere acceso a la historia clínica.',
         ),
         [QUEUE_ENTRY_CAPABILITY_MISSING]: t(
           'queueEntryCapabilityMissing',
-          'Su usuario no puede registrar entradas en cola. Solicite permisos para consultar pacientes, consultas y colas, y para gestionar entradas de cola.',
+          'Solicite a soporte permiso para registrar entradas en cola.',
         ),
         [VISIT_CREATION_CAPABILITY_MISSING]: t(
           'visitCreationCapabilityMissing',
-          'Su usuario no puede crear la consulta requerida. Solicite a un administrador permisos para iniciar consultas.',
+          'Solicite permiso para iniciar consultas.',
         ),
         [VISIT_INSPECTION_CAPABILITY_MISSING]: t(
           'visitInspectionCapabilityMissing',
-          'Su usuario no puede verificar las consultas activas del paciente. Solicite permisos para consultar visitas antes de registrar la llegada.',
+          'Solicite permiso para ver las consultas activas.',
         ),
         [VISIT_REUSE_CAPABILITY_MISSING]: t(
           'visitReuseCapabilityMissing',
-          'Existe una consulta activa, pero su usuario no puede vincularla con la cita. Solicite permisos para consultar y editar visitas y sus atributos.',
+          'Solicite permiso para vincular la cita con la consulta activa.',
         ),
         [ACTIVE_VISIT_CHANGED]: t(
           'activeVisitChanged',
-          'La consulta activa del paciente cambió. Cierre este formulario y vuelva a registrar la llegada.',
+          'La consulta cambió. Cierre el formulario y registre la llegada otra vez.',
         ),
         [ACTIVE_VISIT_LOCATION_MISMATCH]: t(
           'activeVisitLocationMismatch',
-          'La consulta activa pertenece a otra UPSS o servicio. Finalícela o regularícela antes de registrar la llegada.',
+          'La consulta activa es de otra UPSS o servicio. Revísela antes de continuar.',
         ),
         [ACTIVE_VISIT_TYPE_MISMATCH]: t(
           'activeVisitTypeMismatch',
-          'El tipo de la consulta activa no corresponde al servicio de la cita. Regularice la consulta antes de continuar.',
+          'Revise el tipo de consulta. No corresponde al servicio de la cita.',
         ),
         [APPOINTMENT_LOCATION_MISSING]: t(
           'appointmentLocationMissing',
-          'La cita no tiene una UPSS válida. Regularice la cita antes de iniciar la atención.',
+          'Corrija la UPSS de la cita antes de continuar.',
         ),
         [APPOINTMENT_ARRIVAL_RULE_AMBIGUOUS]: t(
           'appointmentArrivalRuleAmbiguous',
-          'Existe más de una regla de llegada para este servicio y UPSS. Corrija la configuración antes de registrar la llegada.',
+          'Hay varias rutas para este servicio y UPSS. Avise a soporte.',
         ),
         [APPOINTMENT_ARRIVAL_RULE_MISSING]: t(
           'appointmentArrivalRuleMissing',
-          'No existe una regla de llegada configurada para el servicio y la UPSS de esta cita. Contacte al administrador antes de continuar.',
+          'Falta la ruta de llegada para este servicio y UPSS. Avise a soporte.',
         ),
         [APPOINTMENT_ARRIVAL_RULE_INVALID]: t(
           'appointmentArrivalRuleInvalid',
-          'La regla de llegada de este servicio está incompleta. Corrija la configuración antes de registrar la llegada.',
+          'La ruta de llegada está incompleta. Avise a soporte.',
         ),
         [APPOINTMENT_ARRIVAL_ACTION_NOT_ALLOWED]: t(
           'appointmentArrivalActionNotAllowed',
@@ -251,11 +250,11 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         ),
         [APPOINTMENT_VISIT_LINK_CONFIGURATION_MISSING]: t(
           'appointmentVisitLinkNotConfigured',
-          'No está configurado el vínculo entre cita y consulta. Contacte al administrador antes de continuar.',
+          'Falta configurar el vínculo entre cita y consulta. Avise a soporte.',
         ),
         [TRIAGE_SIS_FINANCING_REQUIRED]: t(
           'triageSisFinancingRequired',
-          'El paciente no tiene una acreditación SIS vigente. Revise el financiamiento en Admisión o derive al paciente a Caja para regularizar el pago o la cobertura antes del triaje.',
+          'No se confirmó el SIS. Revise la cobertura en Admisión o el pago en Caja.',
         ),
         [ARRIVAL_PAYMENT_REQUIRED]: t(
           'arrivalPaymentRequired',
@@ -271,7 +270,7 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         ),
         [TRIAGE_FINANCING_UNDEFINED]: t(
           'triageFinancingUndefined',
-          'El paciente no tiene un financiador definido. Admisión debe registrar su financiamiento antes de enviarlo a triaje.',
+          'Registre el financiamiento en Admisión antes del triaje.',
         ),
         [DECEASED_PATIENT_ARRIVAL_BLOCKED]: t(
           'deceasedPatientArrivalBlocked',
@@ -761,8 +760,8 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
                   ? 'appointmentCheckedInToTriageWithExistingVisit'
                   : 'appointmentCheckedInWithExistingVisit',
                 rule.requiresTriage
-                  ? 'Se registró la llegada usando la consulta activa y el paciente fue agregado a la cola de triaje.'
-                  : 'Se registró la llegada usando la consulta activa y el paciente fue agregado a la cola.',
+                  ? 'Paciente en la cola de triaje con su consulta activa.'
+                  : 'Paciente en cola con su consulta activa.',
               ),
             ),
         });
@@ -802,13 +801,13 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         showPatientHeader: true,
         openedFrom: 'appointments-check-in',
         workspaceTitle: rule.requiresTriage
-          ? t('startAppointmentTriageTitle', 'Registrar llegada y enviar a triaje')
+          ? t('startAppointmentTriageTitle', 'Confirmar llegada')
           : t('startAppointmentCareTitle', 'Iniciar atención de la cita'),
         workspaceDescription: t(
           rule.requiresTriage ? 'startAppointmentTriageDescription' : 'startAppointmentCareWithQueueDescription',
           rule.requiresTriage
-            ? 'Revise los datos de la atención. Al confirmar, se registrará la llegada y el paciente pasará primero a la cola de triaje.'
-            : 'Revise los datos de la atención. Al confirmar, se registrará la llegada y el paciente será agregado a la cola seleccionada.',
+            ? 'El paciente pasará a la cola de triaje.'
+            : 'Al confirmar, el paciente pasará a la cola seleccionada.',
         ),
         onBeforeVisitSave: (visit?: Visit) => validateBeforePersistence(visit),
         onVisitStarted: async (visit: Visit) => {
@@ -819,9 +818,7 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
               rule.requiresTriage
                 ? 'appointmentCheckedInAfterTriageVisitStarted'
                 : 'appointmentCheckedInAfterVisitStarted',
-              rule.requiresTriage
-                ? 'La llegada fue registrada y el paciente fue agregado a la cola de triaje.'
-                : 'La consulta fue iniciada, el paciente fue agregado a la cola y se registró la llegada a la cita.',
+              rule.requiresTriage ? 'Paciente en la cola de triaje.' : 'Consulta iniciada. Paciente en cola.',
             ),
           );
         },
@@ -865,14 +862,8 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         await ensureAppointmentVisitLink(activeVisits[0].uuid, appointment.uuid, appointmentVisitAttributeTypeUuid);
         await checkIn(
           canOpenPatientChart
-            ? t(
-                'appointmentCheckedInDirectly',
-                'Se registró la llegada usando la consulta activa. Puede continuar la atención en la historia del paciente.',
-              )
-            : t(
-                'appointmentCheckedInDirectlyStay',
-                'Se registró la llegada usando la consulta activa. La atención continuará desde la historia clínica.',
-              ),
+            ? t('appointmentCheckedInDirectly', 'Continúe en la historia clínica con la consulta activa.')
+            : t('appointmentCheckedInDirectlyStay', 'La atención continúa en la historia clínica.'),
         );
         mutateVisits?.();
         closeModal();
@@ -910,7 +901,7 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
         workspaceTitle: t('startAppointmentCareTitle', 'Iniciar atención de la cita'),
         workspaceDescription: t(
           'startAppointmentCareDirectDescription',
-          'Revise los datos de la atención. Al confirmar, se iniciará la consulta y se registrará la llegada sin enviar al paciente a una cola.',
+          'Al confirmar, se iniciará la consulta sin pasar por la cola.',
         ),
         onBeforeVisitSave: (visit?: Visit) => validateBeforePersistence(visit),
         onVisitStarted: async (visit: Visit) => {
@@ -936,6 +927,7 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
   };
 
   const routingConfigurationError = getRoutingConfigurationError();
+  const sendsToTriage = queueAllowedByRule && arrivalRule?.requiresTriage === true && !routingConfigurationError;
   const deceasedPatientError = isDeceasedPatient
     ? Object.assign(new Error('Arrival cannot be registered for a deceased patient.'), {
         code: DECEASED_PATIENT_ARRIVAL_BLOCKED,
@@ -988,7 +980,11 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
 
   return (
     <>
-      <ModalHeader closeModal={closeModal} title={t('arrivalModalTitle', 'Registrar llegada')} />
+      <ModalHeader
+        closeModal={closeModal}
+        iconDescription={t('closeArrivalModal', 'Cerrar')}
+        title={t('arrivalModalTitle', 'Registrar llegada')}
+      />
       <ModalBody>
         <div className={styles.appointmentSummary}>
           <p className={styles.patientName}>{formatPersonName(appointment.patient.name)}</p>
@@ -1002,19 +998,16 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
             {formatDatetime(new Date(appointment.startDateTime))}
           </p>
         </div>
-        <p>{t('arrivalModalDescription', 'Seleccione cómo desea registrar la llegada del paciente.')}</p>
+        {sendsToTriage && !displayedError && !queueAccessError && !paymentFinancingUuid ? (
+          <p>{t('arrivalTriageDescription', 'Tras el triaje, pasa a la cola de atención.')}</p>
+        ) : null}
         {isPatientLoading ? (
           <InlineLoading description={t('verifyingPatientAge', 'Verificando la edad del paciente...')} />
         ) : null}
         {isVisitBranchLoading ? <InlineLoading description={t('verifyingVisit', 'Verificando consulta…')} /> : null}
         {paymentFinancingUuid ? (
           <div>
-            <p>
-              {t(
-                'arrivalPaymentInstructions',
-                'El paciente tiene un seguro distinto de SIS. Verifique el comprobante de Caja antes de continuar.',
-              )}
-            </p>
+            <p>{t('arrivalPaymentInstructions', 'Seguro distinto del SIS. Verifique el pago en Caja.')}</p>
             <Checkbox
               id="arrival-payment-confirmed"
               labelText={t(
@@ -1120,7 +1113,15 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
             onClick={handleSendToQueue}
           >
             {pendingAction === 'queue' ? (
-              <InlineLoading description={t('sendingToQueue', 'Enviando a cola de espera') + '...'} />
+              <InlineLoading
+                description={
+                  sendsToTriage
+                    ? t('preparingTriage', 'Preparando triaje…')
+                    : t('sendingToQueue', 'Enviando a cola de espera') + '...'
+                }
+              />
+            ) : sendsToTriage ? (
+              t('sendToTriage', 'Enviar a triaje')
             ) : (
               t('sendToWaitingQueue', 'Enviar a cola de espera')
             )}

@@ -1,6 +1,6 @@
 import { Button, DataTableSkeleton, Form, Search } from '@carbon/react';
 import { CloseIcon, navigate, SearchIcon, useLayoutType } from '@openmrs/esm-framework';
-import { EmptyState } from '@openmrs/esm-patient-common-lib';
+import { EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
 import classNames from 'classnames';
 import React, { type ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +35,7 @@ const PanelView: React.FC<PanelViewProps> = ({ expanded, testUuid, basePath, typ
   const layout = useLayoutType();
   const isTablet = layout === 'tablet';
   const trendlineView = testUuid && type === 'trendline';
-  const { panels, isLoading, groupedObservations } = usePanelData();
+  const { panels, error, isLoading, groupedObservations } = usePanelData();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [activePanel, setActivePanel] = useState<ObsRecord>(null);
@@ -74,6 +74,7 @@ const PanelView: React.FC<PanelViewProps> = ({ expanded, testUuid, basePath, typ
             searchTerm={searchTerm}
             totalSearchResults={filteredPanels?.length ?? 0}
           />
+          {error ? <ErrorState error={error} headerTitle={t('panel', 'Panel')} /> : null}
           {!isLoading ? (
             panels?.length > 0 ? (
               filteredPanels?.length ? (
@@ -89,7 +90,7 @@ const PanelView: React.FC<PanelViewProps> = ({ expanded, testUuid, basePath, typ
               ) : (
                 <FilterEmptyState clearFilter={() => setSearchTerm('')} />
               )
-            ) : (
+            ) : error ? null : (
               <EmptyState displayText={t('panels', 'panels')} headerTitle={t('noPanelsFound', 'No panels found')} />
             )
           ) : (
@@ -121,6 +122,7 @@ const PanelView: React.FC<PanelViewProps> = ({ expanded, testUuid, basePath, typ
               searchTerm={searchTerm}
               totalSearchResults={filteredPanels?.length ?? 0}
             />
+            {error ? <ErrorState error={error} headerTitle={t('panel', 'Panel')} /> : null}
             {!isLoading ? (
               panels?.length > 0 ? (
                 filteredPanels?.length ? (
@@ -136,7 +138,7 @@ const PanelView: React.FC<PanelViewProps> = ({ expanded, testUuid, basePath, typ
                 ) : (
                   <FilterEmptyState clearFilter={() => setSearchTerm('')} />
                 )
-              ) : (
+              ) : error ? null : (
                 <EmptyState displayText={t('panels', 'panels')} headerTitle={t('noPanelsFound', 'No panels found')} />
               )
             ) : (

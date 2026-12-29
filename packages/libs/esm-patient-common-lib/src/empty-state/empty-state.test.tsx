@@ -21,6 +21,13 @@ describe('EmptyState', () => {
     expect(screen.queryByText(/&#x2F;/i)).not.toBeInTheDocument();
   });
 
+  it('lowercases the title inside the sentence but keeps acronyms', () => {
+    render(<EmptyState headerTitle="Tamizaje" displayText="Tamizaje de VIH (HTS)" launchForm={vi.fn()} />);
+
+    expect(screen.getByText('There are no tamizaje de VIH (HTS) to display for this patient')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Record tamizaje de VIH (HTS)' })).toBeInTheDocument();
+  });
+
   it('renders a link that launches a form in the workspace when the launchForm prop is provided', async () => {
     const user = userEvent.setup();
     const launchForm = vi.fn();

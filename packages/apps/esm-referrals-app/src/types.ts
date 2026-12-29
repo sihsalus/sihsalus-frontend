@@ -1,22 +1,14 @@
-export interface CommunityReferral {
-  id: number;
+export interface Referral {
   uuid: string;
-  nupi?: string;
-  dateReferred?: string;
-  referredFrom?: string;
-  givenName?: string;
-  middleName?: string;
-  familyName?: string;
-  birthdate?: string;
-  gender?: string;
-  referralReasons?: ReferralReasons;
-  status?: string;
-}
-
-export interface ReferralReasons {
-  category?: string;
-  clinicalNote?: string;
-  reasonCode?: string;
-  messageId: number;
-  referralDate?: string;
+  patientUuid: string | null;
+  patientName: string | null;
+  patientIdentifier: string | null;
+  date: string | null;
+  type: string | null;
+  reason: string | null;
+  destination: string | null;
+  destinationCode: string | null;
+  specialty: string | null;
+  counterReferralResponse: string | null;
+  counterReferralCondition: string | null;
 }

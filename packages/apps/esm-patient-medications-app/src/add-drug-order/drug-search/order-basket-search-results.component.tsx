@@ -197,7 +197,11 @@ export const DrugSearchResultItem: React.FC<DrugSearchResultItemProps> = ({
     prepareMedicationOrderPostData as PostDataPrepFunction,
   );
   const patientUuid = patient.id;
-  const { data: activeOrders, isLoading: isLoadingActiveOrders } = useActivePatientOrders(patientUuid);
+  const {
+    data: activeOrders,
+    error: activeOrdersError,
+    isLoading: isLoadingActiveOrders,
+  } = useActivePatientOrders(patientUuid);
   const drugAlreadyInBasket = useMemo(
     () => orders?.some((order) => ordersEqual(order, getTemplateOrderBasketItem(drug, visit))),
     [orders, drug, visit],
@@ -275,6 +279,17 @@ export const DrugSearchResultItem: React.FC<DrugSearchResultItemProps> = ({
               )}
             </UserHasAccess>
           </div>
+          {activeOrdersError ? (
+            <InlineNotification
+              kind="warning"
+              lowContrast
+              hideCloseButton
+              title={t(
+                'activeOrdersNotLoaded',
+                'Active medications could not be loaded. Check whether the patient already takes this one',
+              )}
+            />
+          ) : null}
           {!isLoadingActiveOrders ? (
             drugAlreadyPrescribed ? (
               <div className={styles.drugAlreadyPrescribed}>{t('drugAlreadyPrescribed', 'Already prescribed')}</div>

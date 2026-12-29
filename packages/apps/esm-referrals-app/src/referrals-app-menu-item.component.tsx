@@ -11,7 +11,7 @@ export default function ReferralsAppMenuItem() {
   return (
     <ClickableTile className={styles.tile} href={`${openmrsSpaBase}referrals`}>
       <ConnectionSend size={32} className={styles.icon} />
-      <span className={styles.label}>{t('referrals', 'Referencias')}</span>
+      <span className={styles.label}>{t('referrals', 'Referrals')}</span>
     </ClickableTile>
   );
 }

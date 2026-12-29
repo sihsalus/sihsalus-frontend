@@ -5,7 +5,6 @@ import {
   InlineLoading,
   Layer,
   Modal,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -17,7 +16,14 @@ import {
   Tile,
 } from '@carbon/react';
 import { ArrowLeft, TrashCan } from '@carbon/react/icons';
-import { ConfigurableLink, isDesktop, showSnackbar, useDebounce, useLayoutType } from '@openmrs/esm-framework';
+import {
+  ConfigurableLink,
+  isDesktop,
+  showSnackbar,
+  TablePagination,
+  useDebounce,
+  useLayoutType,
+} from '@openmrs/esm-framework';
 import fuzzy from 'fuzzy';
 import React, { type CSSProperties, useCallback, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -228,7 +234,7 @@ const ListDetailsTable: React.FC<ListDetailsTableProps> = ({
                 <Search
                   className={searchClassName}
                   id={`${id}-search`}
-                  labelText=""
+                  labelText={t('searchThisList', 'Search this list')}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
                   placeholder={t('searchThisList', 'Search this list')}
                   size={responsiveSize}
@@ -310,7 +316,7 @@ const ListDetailsTable: React.FC<ListDetailsTableProps> = ({
             </div>
           )}
           {pagination.usePagination && (
-            <Pagination
+            <TablePagination
               backwardText={t('previousPage', 'Previous page')}
               className={styles.paginationOverride}
               forwardText={t('nextPage', 'Next page')}

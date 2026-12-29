@@ -147,8 +147,8 @@ const CloseDispenseForm: React.FC<Workspace2DefinitionProps<CloseDispenseFormPro
           {isLoading && (
             <InlineLoading
               className={styles.bannerLoading}
-              iconDescription="Loading"
-              description="Loading banner"
+              iconDescription={getCoreTranslation('loading')}
+              description={getCoreTranslation('loading')}
               status="active"
             />
           )}

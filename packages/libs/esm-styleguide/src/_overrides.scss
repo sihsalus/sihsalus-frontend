@@ -345,6 +345,23 @@
   container: unset;
 }
 
+// Carbon asks that container whether there is room for everything. Without it, the arrows of every table were left
+// out of the screen of a phone, so this repeats what Carbon does: it only leaves the number of elements and the arrows.
+@media (max-width: $breakpoint-phone-max) {
+  .cds--pagination .cds--pagination__left > *,
+  .cds--pagination .cds--pagination__right > * {
+    display: none;
+  }
+
+  .cds--pagination .cds--pagination__items-count {
+    display: initial;
+  }
+
+  .cds--pagination .cds--pagination__control-buttons {
+    display: flex;
+  }
+}
+
 .cds--pagination-nav__page:not(.cds--pagination-nav__page--direction) {
   &::after {
     @include brand-03(background-color);

@@ -1,8 +1,8 @@
+import { RowFact } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
-import { RowFact } from '../core/components/list-page/list-page.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../core/utils/translationUtils';
 import styles from './stock-operation-details.scss';
 import StockOperationNumber from './stock-operation-number.component';

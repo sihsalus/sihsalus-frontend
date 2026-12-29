@@ -7,13 +7,11 @@ import {
   getUserFacingErrorMessage,
   useSession,
 } from '@openmrs/esm-framework';
+import { type FieldOption, InlineNotice, RowFact, RowFacts } from '@openmrs/esm-patient-common-lib';
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReactToPrint } from 'react-to-print';
 import useSWR from 'swr';
-import { type FieldOption } from '../../core/components/form-fields/form-fields.component';
-import { RowFact, RowFacts } from '../../core/components/list-page/list-page.component';
-import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { formatDay } from '../../core/utils/calendar-day';
 import { formatExpiration } from '../../core/utils/expiration';
 import { formatQuantity } from '../../core/utils/format-quantity';
@@ -80,7 +78,7 @@ const StockCardModal: React.FC<StockCardModalProps> = ({
           </Select>
         ) : null}
         {loadFailure ? (
-          <StockNotice
+          <InlineNotice
             kind="error"
             subtitle={getUserFacingErrorMessage(loadFailure, t('tryAgain', 'Try again in a moment.'))}
             title={t('stockCardNotLoaded', 'The stock card could not be loaded')}

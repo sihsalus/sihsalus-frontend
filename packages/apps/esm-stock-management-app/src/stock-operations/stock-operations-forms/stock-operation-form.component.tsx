@@ -1,4 +1,5 @@
 import { type DefaultWorkspaceProps, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
+import { FormButton, FormLoader, type FormNotice, FormSection, InlineNotice } from '@openmrs/esm-patient-common-lib';
 import React, { useEffect, useRef, useState } from 'react';
 import { FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -6,15 +7,10 @@ import { type ConfigObject } from '../../config-schema';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import {
-  FormButton,
-  FormLoader,
-  type FormNotice,
-  FormSection,
   StockForm,
   type StockFormProps,
   usePromptBeforeClosing,
 } from '../../core/components/stock-form/stock-form.component';
-import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { inOneLine } from '../../core/utils/one-line';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
@@ -179,7 +175,7 @@ const OperationEditor: React.FC<OperationEditorProps> = ({
         notice={notice}
       >
         {operation?.status === 'RETURNED' ? (
-          <StockNotice
+          <InlineNotice
             subtitle={operation.returnReason ?? undefined}
             title={t('operationReturned', 'This operation was returned to be corrected')}
           />

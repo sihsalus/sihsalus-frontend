@@ -1,11 +1,12 @@
 import { Button, SkeletonText, Tag } from '@carbon/react';
 import { ArrowRight, WarningAltFilled } from '@carbon/react/icons';
 import { ConfigurableLink, ErrorState, formatDate, parseDate, showModal } from '@openmrs/esm-framework';
+import { InlineNotice } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stockManagementOperationsPrivilege } from '../constants';
-import { StockNotice, StockScopeNotice } from '../core/components/stock-notice/stock-notice.component';
+import { StockScopeNotice } from '../core/components/stock-notice/stock-notice.component';
 import { formatExpiration } from '../core/utils/expiration';
 import {
   translateStockLocation,
@@ -278,7 +279,7 @@ const StockSummaryPage: React.FC = () => {
   return (
     <div className={styles.page}>
       {hasNoPlaces ? (
-        <StockNotice
+        <InlineNotice
           subtitle={t(
             'noStockPlacesHelp',
             'Tag a location as Main Store, Main Pharmacy or Dispensary to keep stock in it.',

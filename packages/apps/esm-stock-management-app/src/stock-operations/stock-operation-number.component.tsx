@@ -1,9 +1,9 @@
 import { getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
+import { RowButton } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { stockManagementOperationsEditPrivilege } from '../constants';
-import { RowButton } from '../core/components/list-page/list-page.component';
 import { useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
 import { launchStockoperationAddOrEditWorkSpace } from './stock-operation.utils';
 import { getStockOperation } from './stock-operations.resource';

@@ -10,6 +10,7 @@ interface ListDateFilterProps {
   onChange: (days: [Date, Date] | null) => void;
 }
 
+/** Leaves in the list only the rows between two days. */
 export const ListDateFilter: React.FC<ListDateFilterProps> = ({ label, onChange }) => {
   const [typedDays, setTypedDays] = useState<ComponentProps<typeof OpenmrsDateRangePicker>['value']>([null, null]);
 

@@ -1,10 +1,10 @@
 import { Button, Form, InlineLoading, ModalBody, ModalFooter, ModalHeader, TextArea } from '@carbon/react';
 import { getCoreTranslation, showSnackbar } from '@openmrs/esm-framework';
+import { InlineNotice } from '@openmrs/esm-patient-common-lib';
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StopOperationActionType } from '../../core/api/types/stockOperation/StockOperationAction';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
-import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../../core/utils/translationUtils';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import { refreshStock } from '../../utils';
@@ -75,7 +75,7 @@ const StockOperationsModal: React.FC<StockOperationsModalProps> = ({ action, clo
       />
       <ModalBody>
         {refusal ? (
-          <StockNotice
+          <InlineNotice
             kind="error"
             subtitle={refusal}
             title={t('operationNotUpdated', 'The operation could not be updated')}

@@ -9,17 +9,14 @@ import {
   useConfig,
   useLayoutType,
 } from '@openmrs/esm-framework';
+import { type FieldOption, ListDateFilter, ListFilter, ListPage, RowNote } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
 import { ResourceRepresentation } from '../../core/api/api';
+import { useServerList } from '../../core/api/server-list';
 import { type StockItemTransactionDTO } from '../../core/api/types/stockItem/StockItemTransaction';
-import { type FieldOption } from '../../core/components/form-fields/form-fields.component';
-import { ListDateFilter } from '../../core/components/list-page/list-date-filter.component';
-import { ListFilter } from '../../core/components/list-page/list-filter.component';
-import { ListPage, RowNote } from '../../core/components/list-page/list-page.component';
-import { useServerList } from '../../core/components/list-page/list-page.resource';
 import { StockScopeNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { formatExpiration, isExpired } from '../../core/utils/expiration';
 import { formatQuantity } from '../../core/utils/format-quantity';

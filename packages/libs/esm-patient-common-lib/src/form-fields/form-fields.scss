@@ -69,15 +69,11 @@
   padding-inline-start: 1.625rem;
 }
 
-.checkbox:global(.cds--form-item) {
-  margin-block-end: 0;
+.checkbox :global(.cds--checkbox-label) {
+  padding-block-start: layout.$spacing-01;
 
-  :global(.cds--checkbox-label) {
-    padding-block-start: layout.$spacing-01;
-
-    @media (pointer: coarse) {
-      min-block-size: 2.75rem;
-    }
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
   }
 }
 

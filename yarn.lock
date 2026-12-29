@@ -6428,6 +6428,7 @@ __metadata:
     "@carbon/react": "npm:^1.121.0"
     "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
+    "@openmrs/esm-patient-common-lib": "workspace:*"
     "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -6440,6 +6441,7 @@ __metadata:
     zod: "npm:^4.6.7"
   peerDependencies:
     "@openmrs/esm-framework": "*"
+    "@openmrs/esm-patient-common-lib": "*"
     dayjs: 1.x
     react: 18.x
     react-i18next: 17.x
@@ -8285,6 +8287,7 @@ __metadata:
     "@carbon/react": "npm:^1.121.0"
     "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
+    "@openmrs/esm-patient-common-lib": "workspace:*"
     "@openmrs/esm-styleguide": "workspace:*"
     "@rspack/cli": "npm:2.3.4"
     "@sihsalus/esm-rbac": "workspace:*"
@@ -8317,6 +8320,7 @@ __metadata:
     zod: "npm:^4.6.7"
   peerDependencies:
     "@openmrs/esm-framework": "*"
+    "@openmrs/esm-patient-common-lib": "*"
     dayjs: 1.x
     react: 18.x
     react-i18next: 17.x

@@ -1,8 +1,8 @@
 import { formatDatetime, parseDate } from '@openmrs/esm-framework';
+import { RowFact, RowFacts } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BatchJob, BatchJobStatusCancelled, parseParametersToMap } from '../../core/api/types/BatchJob';
-import { RowFact, RowFacts } from '../../core/components/list-page/list-page.component';
 
 /** What a report was asked with, or how far its generation went: one line for each value. */
 export const ReportValues: React.FC<{ ignoredLines?: Array<string>; text?: string | null }> = ({

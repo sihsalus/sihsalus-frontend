@@ -1,18 +1,18 @@
 import { getUserFacingErrorMessage, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import {
+  FieldGrid,
+  type FormNotice,
+  SaveButtons,
+  SelectField,
+  TextField,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
 import { type StockSource } from '../../core/api/types/stockOperation/StockSource';
 import {
-  FieldGrid,
-  SelectField,
-  TextField,
-  withCurrent,
-} from '../../core/components/form-fields/form-fields.component';
-import {
-  type FormNotice,
-  SaveButtons,
   StockForm,
   type StockFormProps,
   usePromptBeforeClosing,

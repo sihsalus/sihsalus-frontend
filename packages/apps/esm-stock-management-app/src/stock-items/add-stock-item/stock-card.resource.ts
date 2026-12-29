@@ -1,10 +1,10 @@
 import { openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import { ResourceRepresentation, toQueryParams } from '../../core/api/api';
+import { fetchEveryPage } from '../../core/api/server-list';
 import { type PageableResult } from '../../core/api/types/PageableResult';
 import { type StockItemInventory } from '../../core/api/types/stockItem/StockItemInventory';
 import { type StockItemTransactionDTO } from '../../core/api/types/stockItem/StockItemTransaction';
-import { fetchEveryPage } from '../../core/components/list-page/list-page.resource';
 import { inventoryByBatch } from '../stock-items.resource';
 
 /** The server keeps two decimals, and what it divides by the size of a package comes back with a few less. */

@@ -1,6 +1,7 @@
 import { Link, Tag, type TagProps } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
 import { formatDatetime, parseDate } from '@openmrs/esm-framework';
+import { ListFilter, ListPage, RowNote } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +12,7 @@ import {
   URL_BATCH_JOB_ARTIFACT,
 } from '../../constants';
 import { type ResourceFilterCriteria, ResourceRepresentation } from '../../core/api/api';
+import { useServerList } from '../../core/api/server-list';
 import {
   type BatchJob,
   type BatchJobStatus,
@@ -18,9 +20,6 @@ import {
   BatchJobTypeReport,
   isBatchJobStillActive,
 } from '../../core/api/types/BatchJob';
-import { ListFilter } from '../../core/components/list-page/list-filter.component';
-import { ListPage, RowNote } from '../../core/components/list-page/list-page.component';
-import { useServerList } from '../../core/components/list-page/list-page.resource';
 import { StockScopeNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { getReportTexts, readReportSystemName } from '../ReportType';
 import NewReportActionButton from './new-report-button.component';

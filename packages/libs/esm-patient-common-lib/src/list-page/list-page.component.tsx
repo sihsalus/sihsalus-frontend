@@ -15,9 +15,8 @@ import {
   TableRow,
 } from '@carbon/react';
 import { Renew } from '@carbon/react/icons';
-import { ErrorState, isDesktop, TablePagination, useLayoutType } from '@openmrs/esm-framework';
+import { ErrorState, getCoreTranslation, isDesktop, TablePagination, useLayoutType } from '@openmrs/esm-framework';
 import React, { Fragment, useEffect, useId, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { type ListData } from './list-page.resource';
 import styles from './list-page.scss';
 
@@ -74,7 +73,7 @@ export const RowFact: React.FC<{ children: React.ReactNode; name: string }> = ({
   </div>
 );
 
-/** A page of the module that is a list: its search, filters and actions stay in place while the rows change. */
+/** A page that is a list: its search, filters and actions stay in place while the rows change. */
 export function ListPage<Row extends { uuid?: string }>({
   actions,
   columns,
@@ -94,7 +93,6 @@ export function ListPage<Row extends { uuid?: string }>({
   search,
   title,
 }: ListPageProps<Row>) {
-  const { t } = useTranslation();
   const baseId = useId();
   const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
   const searchRef = useRef<HTMLInputElement>(null);
@@ -145,7 +143,7 @@ export function ListPage<Row extends { uuid?: string }>({
       <Fragment key={uuid}>
         <TableExpandRow
           aria-controls={isOpen ? `${baseId}-${uuid}` : undefined}
-          aria-label={t('detailsOf', 'Details of {{name}}', {
+          aria-label={getCoreTranslation('detailsOf', undefined, {
             name: details.getName(row),
             interpolation: { escapeValue: false },
           })}
@@ -177,7 +175,7 @@ export function ListPage<Row extends { uuid?: string }>({
     list = (
       <div className={styles.loading}>
         <DataTableSkeleton
-          aria-label={t('loading', 'Loading')}
+          aria-label={getCoreTranslation('loading')}
           columnCount={columns.length}
           role="progressbar"
           rowCount={5}
@@ -189,10 +187,10 @@ export function ListPage<Row extends { uuid?: string }>({
   } else if (isEmpty) {
     list = (
       <div className={styles.empty}>
-        <p>{isFiltered ? t('nothingMatches', 'Nothing matches the search or the filters.') : emptyText}</p>
+        <p>{isFiltered ? getCoreTranslation('nothingMatches') : emptyText}</p>
         {isFiltered && onClear ? (
           <Button kind="ghost" onClick={clear} size={size}>
-            {t('clearFilters', 'Clear filters')}
+            {getCoreTranslation('clearFilters')}
           </Button>
         ) : null}
       </div>
@@ -206,7 +204,7 @@ export function ListPage<Row extends { uuid?: string }>({
               <TableRow>
                 {details ? (
                   <TableExpandHeader id={`${baseId}-details`}>
-                    <span className="cds--visually-hidden">{t('details', 'Details')}</span>
+                    <span className="cds--visually-hidden">{getCoreTranslation('details')}</span>
                   </TableExpandHeader>
                 ) : null}
                 {columns.map(({ header, key }) => (
@@ -214,7 +212,7 @@ export function ListPage<Row extends { uuid?: string }>({
                 ))}
                 {renderActions ? (
                   <TableHeader>
-                    <span className="cds--visually-hidden">{t('actions', 'Actions')}</span>
+                    <span className="cds--visually-hidden">{getCoreTranslation('actions')}</span>
                   </TableHeader>
                 ) : null}
               </TableRow>
@@ -248,7 +246,7 @@ export function ListPage<Row extends { uuid?: string }>({
             <h2 id={`${baseId}-title`}>{title}</h2>
             {description ? <p>{description}</p> : null}
           </div>
-          <IconButton kind="ghost" label={t('refresh', 'Refresh')} onClick={onRefresh} size={size}>
+          <IconButton kind="ghost" label={getCoreTranslation('refresh')} onClick={onRefresh} size={size}>
             <Renew />
           </IconButton>
           <div className={styles.actions}>{actions}</div>
@@ -258,7 +256,7 @@ export function ListPage<Row extends { uuid?: string }>({
             {search ? (
               <Search
                 className={styles.search}
-                closeButtonLabelText={t('clearSearch', 'Clear search input')}
+                closeButtonLabelText={getCoreTranslation('clearSearch')}
                 labelText={search.label}
                 onChange={(event) => search.onChange(event.target.value)}
                 placeholder={search.label}

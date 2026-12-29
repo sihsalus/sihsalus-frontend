@@ -122,8 +122,8 @@ synthetic positive balance in a clinical environment.
 - What a person may register comes from `/stockmanagement/session`. The list of scopes is only for the roles that
   manage them.
 - In the lists of the backend module `startIndex` is the number of the page, starting at 0, and not the position of its
-  first row; its `next` links do not take that into account. Build new lists with `useServerList` and `ListPage` of
-  `src/core/components/list-page`.
+  first row; its `next` links do not take that into account. Build new lists with `useServerList` of
+  `src/core/api/server-list.ts` and the shared `ListPage`.
 
 ### Display & Behavior Options
 
@@ -203,11 +203,11 @@ is not valid until the following day.
 
 ### Forms
 
-The forms of an item, an operation, a source, a user role scope and a report share the
-shell of `src/core/components/stock-form` (sections, buttons, the reason why the
-server refused, and the warning before losing what was typed) and the fields of
-`src/core/components/form-fields`. Build new forms with them, and choose one of
-many options with `SearchPicker`, which looks for them in the server.
+The forms of an item, an operation, a source, a user role scope and a report are built
+with the fields, sections and buttons that `@openmrs/esm-patient-common-lib` shares, inside
+the `StockForm` of `src/core/components/stock-form`, which also asks before losing what was
+typed. Build new forms with them, and choose one of many options with `SearchPicker`, which
+looks for them in the server.
 
 ### Stock items
 

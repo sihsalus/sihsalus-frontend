@@ -1,11 +1,10 @@
 import { InlineLoading, Search, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
 import { formatDatetime, parseDate, TablePagination, usePagination } from '@openmrs/esm-framework';
+import { matchesSearch, RowFact, RowFacts, RowNote } from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemDTO } from '../core/api/types/stockOperation/StockOperationItemDTO';
-import { RowFact, RowFacts, RowNote } from '../core/components/list-page/list-page.component';
-import { matchesSearch } from '../core/components/list-page/list-page.resource';
 import { formatExpiration, isExpired } from '../core/utils/expiration';
 import { formatQuantity } from '../core/utils/format-quantity';
 import { translateStockOperationStatus } from '../core/utils/translationUtils';
@@ -100,7 +99,7 @@ const StockOperationItems: React.FC<{ items: Array<StockOperationItemDTO> }> = (
   const getOptionName = useOptionNames();
   const [search, setSearch] = useState('');
   const found = items.filter(({ batchNo, stockItemName, commonName }) =>
-    matchesSearch([stockItemName, commonName, batchNo], search),
+    matchesSearch([stockItemName, commonName, batchNo].join(' '), search),
   );
   const { currentPage, goTo, results } = usePagination(found, itemsPerPage);
 

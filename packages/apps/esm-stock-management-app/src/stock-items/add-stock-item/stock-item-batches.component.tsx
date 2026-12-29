@@ -1,10 +1,8 @@
 import { Tag } from '@carbon/react';
+import { InlineNotice, ListFilter, ListPage, RowNote, useLocalPages } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListFilter } from '../../core/components/list-page/list-filter.component';
-import { ListPage, RowNote } from '../../core/components/list-page/list-page.component';
-import { useLocalPages } from '../../core/components/list-page/list-page.resource';
-import { StockNotice, StockScopeNotice } from '../../core/components/stock-notice/stock-notice.component';
+import { StockScopeNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { formatExpiration, isExpired, parseExpiration } from '../../core/utils/expiration';
 import { formatQuantity } from '../../core/utils/format-quantity';
 import { translateStockLocation } from '../../core/utils/translationUtils';
@@ -132,7 +130,7 @@ export const StockItemBatches: React.FC<{ saved: SavedItem }> = ({ saved: { item
           <StockScopeNotice />
           {stock
             ? shortages.map(({ left, minimum, place, uuid }) => (
-                <StockNotice
+                <InlineNotice
                   key={uuid}
                   subtitle={t('leftAndMinimum', 'Left: {{left}}. Minimum: {{minimum}}.', {
                     ...texts,

@@ -1,12 +1,11 @@
 import { type FetchResponse, openmrsFetch } from '@openmrs/esm-framework';
+import { ListFilter, ListPage, matchesSearch, useLocalPages } from '@openmrs/esm-patient-common-lib';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 import { renderWithSwr } from 'test-utils';
-import { type ResourceFilterCriteria } from '../../api/api';
-import { ListFilter } from './list-filter.component';
-import { ListPage } from './list-page.component';
-import { matchesSearch, useLocalPages, useServerList } from './list-page.resource';
+import { type ResourceFilterCriteria } from './api';
+import { useServerList } from './server-list';
 
 interface Person {
   name: string;
@@ -59,7 +58,7 @@ const PeoplePage: React.FC = () => {
 const findPerson = (name: string) => screen.findByRole('cell', { name });
 const queryPerson = (name: string) => screen.queryByRole('cell', { name });
 
-describe('ListPage', () => {
+describe('a list of the inventory module', () => {
   beforeEach(() => {
     mockOpenmrsFetch.mockImplementation(async (url: string) => answerWith(makePeople(25), url));
   });
@@ -197,7 +196,7 @@ describe('ListPage', () => {
 describe('useLocalPages', () => {
   const LocalPage: React.FC = () => {
     const [search, setSearch] = useState('');
-    const rows = makePeople(25).filter(({ name }) => matchesSearch([name], search));
+    const rows = makePeople(25).filter(({ name }) => matchesSearch(name, search));
     const pages = useLocalPages<Person>(rows, search);
 
     return (
@@ -223,13 +222,5 @@ describe('useLocalPages', () => {
 
     expect(queryPerson('Person 24')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /next page/i })).not.toBeInTheDocument();
-  });
-});
-
-describe('matchesSearch', () => {
-  it('ignores accents, capitals and the order of the words', () => {
-    expect(matchesSearch(['Almacén Central', null, 'DIRIS'], 'diris almacen')).toBe(true);
-    expect(matchesSearch(['Almacén Central'], 'almacen norte')).toBe(false);
-    expect(matchesSearch([undefined], '  ')).toBe(true);
   });
 });

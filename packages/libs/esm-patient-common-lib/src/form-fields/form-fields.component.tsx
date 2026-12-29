@@ -10,7 +10,7 @@ import {
   TextInput,
   type TextInputProps,
 } from '@carbon/react';
-import { isDesktop, OpenmrsDatePicker, useLayoutType } from '@openmrs/esm-framework';
+import { getCoreTranslation, isDesktop, OpenmrsDatePicker, useLayoutType } from '@openmrs/esm-framework';
 import React, { useCallback, useId } from 'react';
 import {
   type Control,
@@ -19,7 +19,6 @@ import {
   type UseControllerProps,
   useController,
 } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 import styles from './form-fields.scss';
 
 /** As many fields in each row as fit, all of the same width. */
@@ -130,7 +129,6 @@ export function SelectField<T extends FieldValues>({
   options,
   rules,
 }: SelectFieldProps<T>) {
-  const { t } = useTranslation();
   const { field, id, message, size } = useField({ control, name, rules });
 
   return (
@@ -150,7 +148,7 @@ export function SelectField<T extends FieldValues>({
       size={size}
       value={field.value ?? ''}
     >
-      {emptyText === null ? null : <SelectItem text={emptyText ?? t('selectOption', 'Select an option')} value="" />}
+      {emptyText === null ? null : <SelectItem text={emptyText ?? getCoreTranslation('selectOption')} value="" />}
       {options.map((option) => (
         <SelectItem key={option.value} text={option.label} value={option.value} />
       ))}

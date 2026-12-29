@@ -29,7 +29,7 @@ vi.mock('../billing.resource', () => ({
 
 vi.mock('../billable-services/billable-service.resource', () => ({
   useBillableServices: vi.fn(() => ({
-    billableServices: mockBillableServices,
+    data: mockBillableServices,
   })),
 }));
 

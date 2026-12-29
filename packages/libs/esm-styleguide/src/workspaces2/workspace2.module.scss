@@ -96,6 +96,11 @@ $extraWideWorkspaceWidth: 48.25rem;
   display: none;
 }
 
+// A panel with more content than fits must scroll, not squeeze its own title bar.
+.header {
+  flex-shrink: 0;
+}
+
 /* Desktop */
 :global(.omrs-breakpoint-gt-tablet) {
   .header {

@@ -5,13 +5,13 @@ import { useFuaRequests } from '../hooks/useFuaRequests';
 
 const EnviadoFuaRequestsTile = () => {
   const { t } = useTranslation();
-  const { fuaOrders } = useFuaRequests({ status: 'ENVIADO' });
+  const { fuaOrders, isError, isLoading } = useFuaRequests({ status: 'ENVIADO' });
 
   return (
     <FuaSummaryTile
-      label={t('sentFuas', 'FUAs enviados')}
-      value={fuaOrders?.length}
-      headerLabel={t('sentHeader', 'Enviados a SETI-SIS')}
+      label={t('sentHeader', 'Enviados a SETI-SIS')}
+      isLoading={isLoading}
+      value={isError ? null : fuaOrders.length}
     />
   );
 };

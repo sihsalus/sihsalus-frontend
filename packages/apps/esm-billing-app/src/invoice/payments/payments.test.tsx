@@ -7,7 +7,6 @@ import {
 } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useBillableServices } from '../../billable-services/billable-service.resource';
 import { type BillingConfig, configSchema } from '../../config-schema';
 import { type MappedBill } from '../../types';
 import { usePaymentModes } from './payment.resource';
@@ -15,7 +14,6 @@ import Payments from './payments.component';
 
 const mockUseVisit = vi.mocked(useVisit);
 const mockUseConfig = vi.mocked(useConfig<BillingConfig>);
-const mockUseBillableServices = vi.mocked(useBillableServices);
 const mockUsePaymentModes = vi.mocked(usePaymentModes);
 const mockFormatToParts = vi.fn().mockReturnValue([{ type: 'integer', value: '1000' }]);
 const mockFormat = vi.fn().mockReturnValue('$1000.00');
@@ -46,10 +44,6 @@ vi.mock('../../billing.resource', () => ({
 vi.mock('./payment.resource', () => ({
   updateBillVisitAttribute: vi.fn(),
   usePaymentModes: vi.fn(),
-}));
-
-vi.mock('../../billable-services/billable-service.resource', () => ({
-  useBillableServices: vi.fn(),
 }));
 
 describe('Payments', () => {
@@ -121,13 +115,6 @@ describe('Payments', () => {
     mockUseConfig.mockReturnValue({
       ...getDefaultsFromConfigSchema(configSchema),
       defaultCurrency: 'USD',
-    });
-    mockUseBillableServices.mockReturnValue({
-      billableServices: [],
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
     });
     mockUsePaymentModes.mockReturnValue({
       paymentModes: [

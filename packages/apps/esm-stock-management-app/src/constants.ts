@@ -1,5 +1,4 @@
 import dayjs from 'dayjs';
-import { formatDisplayDate } from './core/utils/datetimeUtils';
 
 export const moduleName = '@sihsalus/esm-stock-management-app';
 export const spaRoot = `${window['getOpenmrsSpaBase']}`;
@@ -7,23 +6,10 @@ export const omrsDateFormat = 'YYYY-MM-DDTHH:mm:ss.SSSZZ';
 export const startOfDay = dayjs(new Date().setUTCHours(0, 0, 0, 0)).format(omrsDateFormat);
 export const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-export const DATE_PICKER_FORMAT = 'DD/MM/YYYY';
-export const DATE_PICKER_CONTROL_FORMAT = 'd/m/Y';
-
-export const formatForDatePicker = (date: Date | null | undefined) => {
-  return formatDisplayDate(date, DATE_PICKER_FORMAT);
-};
-
 export const today = () => {
   const date = new Date();
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 };
-
-export const StockFilters = Object.freeze({
-  SOURCES: 'Sources',
-  OPERATION: 'Operation',
-  STATUS: 'Status',
-});
 
 // SIHSALUS Stock Management UI privileges
 export const stockManagementOverviewPrivilege = 'app:gestionInventario.resumen';
@@ -103,14 +89,6 @@ export const APP_STOCKMANAGEMENT_REPORTS_VIEW = 'App: stockmanagement.reports';
 /** @type {string}: Task: stockmanagement.reports.mutate, Able to create stock reports*/
 export const TASK_STOCKMANAGEMENT_REPORTS_MUTATE = 'Task: stockmanagement.reports.mutate';
 
-/** @type {string}: Task: stockmanagement.reports.mutate, Able to create stock reports*/
-
-export const INVENTORY_CLERK_ROLE_UUID = 'd210eb66-2188-11ed-9dff-507b9dea1806';
-export const INVENTORY_MANAGER_ROLE_UUID = 'cca4be4b-2188-11ed-9dff-507b9dea1806';
-export const INVENTORY_DISPENSING_ROLE_UUID = '84bdd876-4694-11ed-8109-00155dcc3fc0';
-export const INVENTORY_REPORTING_ROLE_UUID = 'a49be648-6b0a-11ed-93a2-806d973f13a9';
-export const INVENTORY_ADMINISTRATOR_ROLE_UUID = '2083fd40-3391-11ed-a667-507b9dea1806';
-
 export const STOCK_OPERATION_PRINT_DISABLE_BALANCE_ON_HAND = true;
 export const STOCK_OPERATION_PRINT_DISABLE_COSTS = true;
 export const HEALTH_CENTER_NAME = 'Health Center';
@@ -150,14 +128,11 @@ export const URL_USER_ROLE_SCOPES = ROUTING_BASE_URL + 'user-role-scopes';
 export const URL_USER_ROLE_SCOPES_ROUTES = URL_USER_ROLE_SCOPES + '/*';
 export const URL_USER_ROLE_SCOPES_NEW = URL_USER_ROLE_SCOPES + '/new';
 export const URL_USER_ROLE_SCOPES_EDIT = URL_USER_ROLE_SCOPES + '/:id';
-export const URL_USER_ROLE_SCOPE = (uuid: string): string => `${URL_USER_ROLE_SCOPES}/${uuid}`;
 
 export const URL_STOCK_ITEMS = ROUTING_BASE_URL + 'stock-items';
 export const URL_STOCK_ITEMS_ROUTES = ROUTING_BASE_URL + 'stock-items/*';
 export const URL_STOCK_ITEMS_NEW = URL_STOCK_ITEMS + '/new';
 export const URL_STOCK_ITEMS_EDIT = URL_STOCK_ITEMS + '/:id';
-export const URL_STOCK_ITEM = (uuid: string, tab?: string): string =>
-  `${URL_STOCK_ITEMS}/${uuid}${tab ? `?tab=${tab}` : ''}`;
 export const URL_STOCK_ITEMS_REDIRECT = (uuid: string, tab?: string): string =>
   `${URL_STOCK_ITEMS}/redirect/${uuid}${tab ? `?tab=${tab}` : ''}`;
 export const URL_IMPORT_ERROR_FILE = (importSessionId: string) =>

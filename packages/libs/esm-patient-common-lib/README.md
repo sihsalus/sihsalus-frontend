@@ -13,6 +13,34 @@ singleton: an internal self-import can make its provider recursively load itself
 on a cold first login. The tooling regression checks this boundary; validate the
 assembled SPA with a fresh browser context when changing shared imports.
 
+## Lists and forms of the administration pages
+
+Build a page that is a list, or a form that is saved at once, with these pieces instead of
+writing its table, filters, fields and buttons again:
+
+- `ListPage` shows a list with its search, filters, actions, pages and opened rows, and says
+  that it is loading, empty, without matches or not available. `useLocalPages` pages a list
+  that is already whole; when the server pages it, use `useListPagination`.
+- `ListFilter` and `ListDateFilter` are its filters, and `matchesSearch` finds a text without
+  minding accents, capitals or the order of its words.
+- `FormLayout` keeps the buttons of a form and the reason why it was refused in sight.
+  `FormSection`, `FieldGrid` and the fields (`TextField`, `SelectField`, `DateField`…) work
+  with React Hook Form: the first invalid field gets the focus and says what is missing.
+- `InlineNotice` is a notice that stays in the page and never takes the focus.
+- `FormPanel` is the workspace around a form: it waits for its data, says that somebody else
+  deleted the record, and asks before losing what was typed.
+- `RemovalSection` is the button at the end of a form that deletes its record. Each application
+  registers `RemovalModal` in its own routes and gives its name in `modal`; with `asksReason`
+  the dialog demands the reason that the server keeps.
+- `SearchPicker` with `usePickerSearch` finds one record on the server by typing part of its
+  name, and `parseDecimal` reads an amount typed with a comma or a point.
+
+The texts that are the same everywhere (Cualquiera, Limpiar filtros, Seleccione una opción…)
+are core translations of `@openmrs/esm-translations`; each application only brings its own.
+
+`FormLayout` does not bring a `Layer`: the workspaces and dialogs of the current version are
+white. Add one in the former workspaces, which are gray on tablets and phones.
+
 ## Antecedents
 
 `useLatestValidEncounter` requests one descending encounter when no form filter

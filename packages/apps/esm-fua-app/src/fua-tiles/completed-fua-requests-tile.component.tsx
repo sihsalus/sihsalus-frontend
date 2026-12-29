@@ -5,13 +5,13 @@ import useFuaFormats from '../hooks/useFuaFormats';
 
 const CompletedFuaRequestsTile = () => {
   const { t } = useTranslation();
-  const { fuaFormats } = useFuaFormats();
+  const { fuaFormats, isError, isLoading } = useFuaFormats();
 
   return (
     <FuaSummaryTile
-      label={t('completed', 'Lista de Formatos FUA')}
-      value={fuaFormats?.length}
-      headerLabel={t('completedHeader', 'Lista de Formatos FUA')}
+      label={t('completedHeader', 'Lista de Formatos FUA')}
+      isLoading={isLoading}
+      value={isError ? null : fuaFormats.length}
     />
   );
 };

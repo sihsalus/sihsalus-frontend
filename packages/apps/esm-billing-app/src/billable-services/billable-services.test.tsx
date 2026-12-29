@@ -83,8 +83,12 @@ describe('BillableServices', () => {
   });
 
   describe('for whoever only consults them', () => {
-    beforeEach(() => vi.mocked(UserHasAccess).mockImplementation(({ fallback }) => <>{fallback}</>));
-    afterEach(() => vi.mocked(UserHasAccess).mockImplementation(({ children }) => <>{children}</>));
+    beforeEach(() => {
+      vi.mocked(UserHasAccess).mockImplementation(({ fallback }) => <>{fallback}</>);
+    });
+    afterEach(() => {
+      vi.mocked(UserHasAccess).mockImplementation(({ children }) => <>{children}</>);
+    });
 
     it('shows the services without the way to change them', async () => {
       startBillingServer();

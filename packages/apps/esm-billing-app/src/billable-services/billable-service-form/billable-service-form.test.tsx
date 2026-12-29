@@ -22,7 +22,9 @@ const chooseExam = async (user: UserEvent, typed: string, name: string) => {
 };
 
 describe('BillableServiceForm', () => {
-  beforeEach(() => vi.mocked(useLayoutType).mockReturnValue('small-desktop'));
+  beforeEach(() => {
+    vi.mocked(useLayoutType).mockReturnValue('small-desktop');
+  });
 
   it('adds a service with the same price for every payment method', async () => {
     const user = userEvent.setup();

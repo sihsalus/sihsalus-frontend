@@ -27,6 +27,13 @@ writing its table, filters, fields and buttons again:
   `FormSection`, `FieldGrid` and the fields (`TextField`, `SelectField`, `DateField`…) work
   with React Hook Form: the first invalid field gets the focus and says what is missing.
 - `InlineNotice` is a notice that stays in the page and never takes the focus.
+- `FormPanel` is the workspace around a form: it waits for its data, says that somebody else
+  deleted the record, and asks before losing what was typed.
+- `RemovalSection` is the button at the end of a form that deletes its record. Each application
+  registers `RemovalModal` in its own routes and gives its name in `modal`; with `asksReason`
+  the dialog demands the reason that the server keeps.
+- `SearchPicker` with `usePickerSearch` finds one record on the server by typing part of its
+  name, and `parseDecimal` reads an amount typed with a comma or a point.
 
 The texts that are the same everywhere (Cualquiera, Limpiar filtros, Seleccione una opción…)
 are core translations of `@openmrs/esm-translations`; each application only brings its own.

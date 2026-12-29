@@ -1,4 +1,5 @@
 import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { type PickerOption, parseDecimal } from '@openmrs/esm-patient-common-lib';
 import useSWRImmutable from 'swr/immutable';
 import { ResourceRepresentation, toQueryParams } from '../../core/api/api';
 import { type PageableResult } from '../../core/api/types/PageableResult';
@@ -6,8 +7,6 @@ import { type StockItemDTO } from '../../core/api/types/stockItem/StockItem';
 import { type StockItemPackagingUOMDTO } from '../../core/api/types/stockItem/StockItemPackagingUOM';
 import { type StockItemReferenceDTO } from '../../core/api/types/stockItem/StockItemReference';
 import { type StockRule } from '../../core/api/types/stockItem/StockRule';
-import { type PickerOption } from '../../core/components/search-picker/search-picker.component';
-import { parseDecimal } from '../../core/utils/parse-decimal';
 import { getItemName } from '../stock-item.utils';
 
 const stockUrl = `${restBaseUrl}/stockmanagement`;

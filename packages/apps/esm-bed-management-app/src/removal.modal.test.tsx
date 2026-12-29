@@ -24,7 +24,7 @@ describe('RemovalModal', () => {
 
     expect(screen.getByRole('heading', { name: 'Remove the type Crib?' })).toBeInTheDocument();
     expect(onRemove).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(close).toHaveBeenCalled());
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
@@ -33,10 +33,10 @@ describe('RemovalModal', () => {
     const user = userEvent.setup();
     const close = renderModal(vi.fn().mockRejectedValue(new Error('[could not execute statement]')));
 
-    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('Another bed uses it.')).toBeInTheDocument();
     expect(screen.queryByText(/could not execute statement/)).not.toBeInTheDocument();
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
   });
 });

@@ -4,13 +4,21 @@ import {
   showSnackbar,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
-import { FieldGrid, FormLayout, type FormNotice, SaveButtons, TextField } from '@openmrs/esm-patient-common-lib';
+import {
+  FieldGrid,
+  FormLayout,
+  type FormNotice,
+  FormPanel,
+  isNameTaken,
+  RemovalSection,
+  SaveButtons,
+  TextField,
+} from '@openmrs/esm-patient-common-lib';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   type BedType,
-  isNameTaken,
   nameLength,
   removeBedType,
   saveBedType,
@@ -19,8 +27,6 @@ import {
   useRefreshBeds,
   useWards,
 } from '../beds.resource';
-import { FormPanel } from '../form-panel/form-panel.component';
-import { RemovalSection } from '../removal/removal-section.component';
 
 export interface BedTypeFormProps {
   /** Receives what was saved, when another form asked for a new type. */
@@ -133,6 +139,7 @@ const BedTypeEditor: React.FC<BedTypeEditorProps> = ({
       {type ? (
         <RemovalSection
           explanation={t('removeBedTypeExplanation', 'It can no longer be chosen for a bed.')}
+          modal="bed-management-removal-modal"
           obstacle={
             bedCount
               ? t('bedTypeInUse', 'It cannot be removed while {{count}} beds use it.', { count: bedCount })

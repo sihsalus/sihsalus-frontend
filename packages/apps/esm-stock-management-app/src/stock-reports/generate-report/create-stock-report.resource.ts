@@ -1,8 +1,8 @@
 import { getLocale } from '@openmrs/esm-framework';
+import { type PickerOption } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { APP_STOCKMANAGEMENT_REPORTS_VIEW } from '../../constants';
-import { type PickerOption } from '../../core/components/search-picker/search-picker.component';
 import { toServerDay } from '../../core/utils/calendar-day';
 import { inOneLine } from '../../core/utils/one-line';
 import { translateStockLocation } from '../../core/utils/translationUtils';

@@ -22,6 +22,11 @@
   @include type.type-style('body-01');
 }
 
-.notice {
+.notice,
+.reason {
   margin-block-start: layout.$spacing-05;
+}
+
+.reason textarea {
+  inline-size: 100%;
 }

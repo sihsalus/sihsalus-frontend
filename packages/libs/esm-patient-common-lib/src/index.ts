@@ -65,6 +65,7 @@ export * from './form-entry/form-entry';
 export * from './form-entry-interop';
 export * from './form-fields';
 export * from './form-layout';
+export * from './form-panel';
 export { default as FormsList } from './forms-selector/forms-list.component';
 export type {
   FormLaunchHandler,
@@ -89,10 +90,13 @@ export * from './offline/visit';
 export * from './operational-queue/active-queue-entries.resource';
 export * from './orders';
 export * from './pagination';
+export * from './parse-decimal';
 export * from './patient-summary/patient-summary-extension-order';
 export * from './patient-vital-status/patient-vital-status.resource';
 export * from './programs/usePatientProgramEnrollment';
+export * from './removal';
 export * from './results';
+export * from './search-picker';
 export * from './search-text';
 export * from './store/patient-chart-store';
 export { default as TabbedDashboard, type TabConfig } from './tabbed-dashboard/tabbed-dashboard.component';

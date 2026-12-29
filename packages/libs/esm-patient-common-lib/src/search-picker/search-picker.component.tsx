@@ -1,7 +1,6 @@
 import { ComboBox } from '@carbon/react';
-import { isDesktop, useDebounce, useLayoutType } from '@openmrs/esm-framework';
+import { getCoreTranslation, isDesktop, useDebounce, useLayoutType } from '@openmrs/esm-framework';
 import React, { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import styles from './search-picker.scss';
 
 export interface PickerOption {
@@ -57,11 +56,10 @@ export const SearchPicker = React.forwardRef(function SearchPicker<Option extend
   }: SearchPickerProps<Option>,
   ref: React.ForwardedRef<HTMLInputElement>,
 ) {
-  const { t } = useTranslation();
   const carbonTexts: Record<string, string> = {
-    'clear.selection': t('clearSelection', 'Clear the selection'),
-    'close.menu': t('closeList', 'Close the list'),
-    'open.menu': t('openList', 'Open the list'),
+    'clear.selection': getCoreTranslation('clearSelection'),
+    'close.menu': getCoreTranslation('closeList'),
+    'open.menu': getCoreTranslation('openList'),
   };
 
   return (
@@ -77,7 +75,7 @@ export const SearchPicker = React.forwardRef(function SearchPicker<Option extend
       itemToString={(option) => option?.name ?? ''}
       onChange={({ selectedItem }) => onChange(selectedItem ?? null)}
       onInputChange={onSearch}
-      placeholder={placeholder ?? t('searchByName', 'Search by name')}
+      placeholder={placeholder ?? getCoreTranslation('searchByName')}
       ref={ref}
       selectedItem={value}
       size={isDesktop(useLayoutType()) ? 'md' : 'lg'}

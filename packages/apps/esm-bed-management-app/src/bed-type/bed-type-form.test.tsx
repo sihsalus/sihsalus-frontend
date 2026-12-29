@@ -1,9 +1,9 @@
 import { showModal, showSnackbar } from '@openmrs/esm-framework';
+import { type RemovalModalProps } from '@openmrs/esm-patient-common-lib';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithSwr } from 'test-utils';
 import { getPanelProps, readRows, startBedServer } from '../../test-utils/bed-server';
-import { type RemovalModalProps } from '../removal/removal.modal';
 import BedTypeAdministrationTable from './bed-type-administration-table.component';
 import BedTypeForm, { type BedTypeFormProps } from './bed-type-form.workspace';
 
@@ -96,7 +96,7 @@ describe('BedTypeForm', () => {
     await user.click(await screen.findByRole('button', { name: 'Remove type' }));
     const { onRemove } = vi.mocked(showModal).mock.lastCall[1] as unknown as RemovalModalProps;
     await act(async () => {
-      await onRemove();
+      await onRemove('');
     });
     expect(hospital.types.map(({ uuid }) => uuid)).toEqual(['standard', 'electric']);
     expect(closeWorkspace).toHaveBeenCalled();

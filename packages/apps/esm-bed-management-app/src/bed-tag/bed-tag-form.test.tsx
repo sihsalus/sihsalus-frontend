@@ -1,9 +1,9 @@
 import { showModal } from '@openmrs/esm-framework';
+import { type RemovalModalProps } from '@openmrs/esm-patient-common-lib';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithSwr } from 'test-utils';
 import { getPanelProps, readRows, startBedServer } from '../../test-utils/bed-server';
-import { type RemovalModalProps } from '../removal/removal.modal';
 import BedTagAdministrationTable from './bed-tag-administration-table.component';
 import BedTagForm, { type BedTagFormProps } from './bed-tag-form.workspace';
 
@@ -66,7 +66,7 @@ describe('BedTagForm', () => {
     // Another bed got it while the window was open.
     hospital.beds[2].tags.push({ uuid: 'late-link', tag: 'oxygen' });
     await act(async () => {
-      await onRemove();
+      await onRemove('');
     });
     expect(sent.map(({ request }) => request)).toEqual([
       'DELETE bedTagMap/link',

@@ -8,6 +8,7 @@ import {
   FormLoader,
   type FormNotice,
   FormSection,
+  parseDecimal,
   SaveButtons,
   SelectField,
   TextField,
@@ -26,7 +27,6 @@ import {
   type StockFormProps,
   usePromptBeforeClosing,
 } from '../../core/components/stock-form/stock-form.component';
-import { parseDecimal } from '../../core/utils/parse-decimal';
 import { translateStockLocation } from '../../core/utils/translationUtils';
 import { monthsAhead } from '../../stock-home/stock-summary.resource';
 import {

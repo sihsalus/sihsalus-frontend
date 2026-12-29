@@ -13,7 +13,9 @@ import {
   FieldGrid,
   FormLayout,
   type FormNotice,
+  FormPanel,
   InlineNotice,
+  RemovalSection,
   SaveButtons,
   SelectField,
   TextField,
@@ -41,8 +43,6 @@ import {
   useWards,
   type Ward,
 } from '../beds.resource';
-import { FormPanel } from '../form-panel/form-panel.component';
-import { RemovalSection } from '../removal/removal-section.component';
 import { availableStatus, occupiedStatus, useBedStatuses } from './bed-status.component';
 
 export interface BedFormProps {
@@ -311,6 +311,7 @@ const BedEditor: React.FC<BedEditorProps> = ({
       {bed ? (
         <RemovalSection
           explanation={t('removeBedExplanation', 'It will no longer appear in Hospitalization.')}
+          modal="bed-management-removal-modal"
           obstacle={
             bed.status === occupiedStatus ? t('bedCannotBeRemoved', 'An occupied bed cannot be removed.') : undefined
           }

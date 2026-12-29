@@ -1,6 +1,6 @@
 import { Button } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
-import { DateField, FieldGrid, SelectField, TextField } from '@openmrs/esm-patient-common-lib';
+import { DateField, FieldGrid, parseDecimal, SelectField, TextField } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React, { useEffect, useId, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -9,7 +9,6 @@ import { today } from '../../constants';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
 import { formatExpiration, isExpired } from '../../core/utils/expiration';
 import { formatQuantity, formatUnit } from '../../core/utils/format-quantity';
-import { parseDecimal } from '../../core/utils/parse-decimal';
 import { useOptionNames } from '../../stock-lookups/stock-lookups.resource';
 import {
   type BatchInPlace,

@@ -1,545 +1,213 @@
+import { useConfig, type Workspace2DefinitionProps } from '@openmrs/esm-framework';
 import {
-  Button,
-  ButtonSet,
-  ComboBox,
-  Dropdown,
-  Form,
-  FormLabel,
-  InlineLoading,
-  Layer,
-  NumberInput,
-  Search,
-  Stack,
-  TextInput,
-  Tile,
-} from '@carbon/react';
-import { Add, TrashCan } from '@carbon/react/icons';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  getCoreTranslation,
-  getUserFacingErrorMessage,
-  ResponsiveWrapper,
-  showSnackbar,
-  useDebounce,
-  useLayoutType,
-  Workspace2,
-  type Workspace2DefinitionProps,
-} from '@openmrs/esm-framework';
-import { type TFunction } from 'i18next';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+  CheckboxField,
+  FieldGrid,
+  FormLayout,
+  FormPanel,
+  FormSection,
+  type PickerOption,
+  parseDecimal,
+  SaveButtons,
+  SelectField,
+  TextField,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
+import { type BillingConfig } from '../../config-schema';
+import { getCurrencySymbol } from '../../helpers';
+import { type BillableService } from '../../types';
 import {
-  getValidatedBillingNumber,
-  nonNegativeAmountConstraints,
-  preventInvalidBillingNumberKey,
-  preventInvalidBillingNumberPaste,
-} from '../../billing-number-input.utils';
-import type { BillableService, ServicePrice } from '../../types';
-import {
-  createBillableService,
-  updateBillableService,
-  useConceptsSearch,
-  usePaymentModes,
+  nameLength,
+  type PaymentMethod,
+  saveBillableService,
+  useBillableServices,
+  usePaymentMethods,
   useServiceTypes,
 } from '../billable-service.resource';
-import styles from './billable-service-form.scss';
+import { useRecordForm } from '../use-record-form';
+import { ExamField } from './exam-field.component';
+import { getPriceFields, PriceFields } from './price-fields.component';
 
-export interface BillableServiceFormWorkspaceProps {
-  serviceToEdit?: BillableService;
-  closeWorkspace: () => void;
-  closeWorkspaceWithSavedChanges?: () => void;
-  promptBeforeClosing?: (testFcn: () => boolean) => void;
-  onWorkspaceClose?: () => void;
+export interface BillableServiceFormProps {
+  /** The service to change. Without it, the form adds a new one. */
+  serviceUuid?: string;
 }
 
-type BillableServiceFormData = z.infer<ReturnType<typeof createBillableServiceSchema>>;
-
-interface PaymentModeForm {
-  paymentMode: string;
-  price?: string | number;
+export interface ServiceFormValues {
+  exam: PickerOption | null;
+  isEnabled: boolean;
+  name: string;
+  /** What was typed for each price, in the order of their fields. */
+  prices: Array<string>;
+  shortName: string;
+  type: string;
 }
 
-interface ServiceType {
-  uuid: string;
-  display: string;
+interface ServiceEditorProps extends Pick<Workspace2DefinitionProps, 'closeWorkspace'> {
+  methods: Array<PaymentMethod>;
+  onDirtyChange: (isDirty: boolean) => void;
+  refresh: () => void;
+  service?: BillableService;
+  services: Array<BillableService>;
+  types: ReturnType<typeof useServiceTypes>['data'];
 }
 
-const DEFAULT_PAYMENT_OPTION: PaymentModeForm = { paymentMode: '', price: '' };
-const MAX_NAME_LENGTH = 255;
-
-/**
- * Transforms a BillableService into form data structure
- * Centralizes the mapping logic to avoid duplication between defaultValues and reset()
- * Exported for testing
- */
-export const transformServiceToFormData = (service?: BillableService): BillableServiceFormData => {
-  if (!service) {
-    return {
-      name: '',
-      shortName: '',
-      serviceType: null,
-      concept: null,
-      payment: [DEFAULT_PAYMENT_OPTION],
-    };
-  }
-
-  return {
-    name: service.name || '',
-    shortName: service.shortName || '',
-    serviceType: service.serviceType || null,
-    concept: service.concept ? { uuid: service.concept.uuid, display: service.concept.display } : null,
-    payment: service.servicePrices?.map((servicePrice: ServicePrice) => ({
-      paymentMode: servicePrice.paymentMode?.uuid || '',
-      price: servicePrice.price ?? '',
-    })) || [DEFAULT_PAYMENT_OPTION],
-  };
-};
-
-/**
- * Normalizes price value from form (string | number | undefined) to number
- * Handles Carbon NumberInput which can return either type
- * Exported for testing
- */
-export const normalizePrice = (price: string | number | undefined): number => {
-  if (typeof price === 'number') {
-    return price;
-  }
-  return parseFloat(String(price));
-};
-
-export const getAvailablePaymentModes = <T extends { uuid: string }>(
-  allModes: T[],
-  allFields: PaymentModeForm[],
-  currentIndex: number,
-  currentValue: string,
-): T[] => {
-  const selectedUUIDs = allFields.map((f, i) => (i !== currentIndex ? f.paymentMode : null)).filter(Boolean);
-
-  return allModes.filter((mode) => !selectedUUIDs.includes(mode.uuid) || mode.uuid === currentValue);
-};
-
-const createBillableServiceSchema = (t: TFunction) => {
-  const servicePriceSchema = z.object({
-    paymentMode: z
-      .string({
-        error: (issue) =>
-          issue.input === undefined ? t('paymentModeRequired', 'Payment mode is required') : undefined,
-      })
-      .trim()
-      .min(1, t('paymentModeRequired', 'Payment mode is required')),
-    price: z.union([z.number(), z.string(), z.undefined()]).superRefine((val, ctx) => {
-      if (val === undefined || val === null || val === '') {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('priceIsRequired', 'Price is required'),
-        });
-        return;
-      }
-
-      const numValue = typeof val === 'number' ? val : parseFloat(val);
-      if (Number.isNaN(numValue) || numValue <= 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('priceMustBePositive', 'Price must be greater than 0'),
-        });
-      }
-    }),
-  });
-
-  return z.object({
-    name: z
-      .string({
-        error: (issue) =>
-          issue.input === undefined ? t('serviceNameRequired', 'Service name is required') : undefined,
-      })
-      .trim()
-      .min(1, t('serviceNameRequired', 'Service name is required'))
-      .max(
-        MAX_NAME_LENGTH,
-        t('serviceNameExceedsLimit', 'Service name cannot exceed {{MAX_NAME_LENGTH}} characters', {
-          MAX_NAME_LENGTH,
-        }),
-      ),
-    shortName: z
-      .string()
-      .trim()
-      .max(
-        MAX_NAME_LENGTH,
-        t('shortNameExceedsLimit', 'Short name cannot exceed {{MAX_NAME_LENGTH}} characters', { MAX_NAME_LENGTH }),
-      )
-      .optional(),
-    serviceType: z
-      .object({
-        uuid: z.string(),
-        display: z.string(),
-      })
-      .nullable()
-      .refine((val) => val !== null, t('serviceTypeRequired', 'Service type is required')),
-    concept: z
-      .object({
-        uuid: z.string(),
-        display: z.string(),
-      })
-      .nullable()
-      .optional(),
-    payment: z.array(servicePriceSchema).min(1, t('paymentOptionRequired', 'At least one payment option is required')),
-  });
-};
-const BillableServiceFormWorkspace: React.FC<Workspace2DefinitionProps<BillableServiceFormWorkspaceProps>> = ({
-  workspaceProps: { serviceToEdit, closeWorkspaceWithSavedChanges, onWorkspaceClose },
+const ServiceEditor: React.FC<ServiceEditorProps> = ({
   closeWorkspace,
+  methods,
+  onDirtyChange,
+  refresh,
+  service,
+  services,
+  types,
 }) => {
   const { t } = useTranslation();
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-  const { paymentModes, isLoadingPaymentModes } = usePaymentModes();
-  const { serviceTypes, isLoadingServiceTypes } = useServiceTypes();
-
-  const billableServiceSchema = useMemo(() => createBillableServiceSchema(t), [t]);
-
+  const { defaultCurrency } = useConfig<BillingConfig>();
+  const { checkName, notice, send } = useRecordForm({
+    closeWorkspace,
+    records: services,
+    refresh,
+    uuid: service?.uuid,
+  });
+  // The fields stay the same while somebody types in them, even if the list of payment methods changes.
+  const [priceFields] = useState(() => getPriceFields(methods, service?.servicePrices));
+  const { concept, serviceType } = service ?? {};
+  const form = useForm<ServiceFormValues>({
+    defaultValues: {
+      exam: concept ? { name: concept.display, uuid: concept.uuid } : null,
+      isEnabled: service?.serviceStatus !== 'DISABLED',
+      name: service?.name ?? '',
+      prices: priceFields.map(({ amount }) => amount),
+      shortName: service?.shortName ?? '',
+      type: serviceType?.uuid ?? '',
+    },
+  });
   const {
     control,
+    formState: { isDirty, isSubmitting },
     handleSubmit,
-    formState: { errors, isDirty },
-    setValue,
-    reset,
-  } = useForm<BillableServiceFormData>({
-    mode: 'all',
-    defaultValues: transformServiceToFormData(serviceToEdit),
-    resolver: zodResolver(billableServiceSchema),
-  });
-  const { fields, remove, append } = useFieldArray({ name: 'payment', control });
+  } = form;
 
-  const handleAppendPaymentMode = () => append(DEFAULT_PAYMENT_OPTION);
-  const handleRemovePaymentMode = (index: number) => remove(index);
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
 
-  const searchInputRef = useRef(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const findServiceName = (examUuid: string) =>
+    services.find(
+      (other) => other.uuid !== service?.uuid && other.serviceStatus === 'ENABLED' && other.concept?.uuid === examUuid,
+    )?.name;
 
-  const selectedConcept = useWatch({ control, name: 'concept' });
-  const [searchTerm, setSearchTerm] = useState('');
-  const debouncedSearchTerm = useDebounce(searchTerm.trim());
-  const { searchResults, isSearching } = useConceptsSearch(debouncedSearchTerm);
-
-  // Re-initialize form when editing and dependencies load
-  // Needed because serviceTypes/paymentModes may not be available during initial render
-  useEffect(() => {
-    if (serviceToEdit && !isLoadingPaymentModes && !isLoadingServiceTypes) {
-      reset(transformServiceToFormData(serviceToEdit));
-    }
-  }, [serviceToEdit, isLoadingPaymentModes, isLoadingServiceTypes, reset]);
-
-  const onSubmit = async (data: BillableServiceFormData) => {
-    setIsSubmitting(true);
-
-    const payload = {
-      name: data.name,
-      shortName: data.shortName ?? '',
-      serviceType: data.serviceType?.uuid ?? '',
-      servicePrices: data.payment.map((payment) => {
-        const mode = paymentModes.find((m) => m.uuid === payment.paymentMode);
-        return {
-          paymentMode: payment.paymentMode,
-          name: mode?.name || 'Unknown',
-          price: normalizePrice(payment.price),
-        };
-      }),
-      serviceStatus: 'ENABLED',
-      concept: data.concept?.uuid,
-    };
-
-    try {
-      if (serviceToEdit) {
-        await updateBillableService(serviceToEdit.uuid, payload);
-      } else {
-        await createBillableService(payload);
-      }
-
-      showSnackbar({
-        title: serviceToEdit
-          ? t('billableServiceUpdated', 'Billable service updated')
-          : t('billableServiceCreated', 'Billable service created'),
-        subtitle: serviceToEdit
-          ? t('billableServiceUpdatedSuccessfully', 'Billable service updated successfully')
-          : t('billableServiceCreatedSuccessfully', 'Billable service created successfully'),
-        kind: 'success',
-      });
-
-      // Call onWorkspaceClose callback to refresh data in parent component
-      if (onWorkspaceClose) {
-        onWorkspaceClose();
-      }
-
-      // Close the workspace
-      if (closeWorkspaceWithSavedChanges) {
-        closeWorkspaceWithSavedChanges();
-      } else {
-        closeWorkspace({ discardUnsavedChanges: true });
-      }
-    } catch (error) {
-      showSnackbar({
-        title: t('billableServiceSaveError', 'No se pudo guardar el servicio facturable'),
-        kind: 'error',
-        subtitle: getUserFacingErrorMessage(
-          error,
-          t('billableServiceSaveErrorMessage', 'Revise los datos e intente nuevamente.'),
-          { logContext: 'Save billable service' },
-        ),
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const getPaymentErrorMessage = () => {
-    const paymentError = errors.payment;
-    if (paymentError && typeof paymentError.message === 'string') {
-      return paymentError.message;
-    }
-    return null;
-  };
-
-  const title = serviceToEdit
-    ? t('editBillableService', 'Edit billable service')
-    : t('addBillableService', 'Add billable service');
-
-  if (isLoadingPaymentModes || isLoadingServiceTypes) {
-    return (
-      <Workspace2 title={title} hasUnsavedChanges={isDirty}>
-        <InlineLoading
-          status="active"
-          iconDescription={t('loadingDescription', 'Loading')}
-          description={t('loading', 'Loading data') + '...'}
-        />
-      </Workspace2>
+  const save = ({ exam, isEnabled, prices, type, ...values }: ServiceFormValues) => {
+    const name = values.name.trim();
+    const change = saveBillableService(
+      {
+        concept: exam?.uuid ?? null,
+        name,
+        servicePrices: priceFields.flatMap(({ methodName, methodUuid, priceUuid }, index) => {
+          const price = parseDecimal(prices[index]);
+          return price ? [{ name: methodName, paymentMode: methodUuid, price, uuid: priceUuid }] : [];
+        }),
+        serviceStatus: isEnabled ? 'ENABLED' : 'DISABLED',
+        // A type that cannot be chosen here stays as it is.
+        ...(types.length ? { serviceType: type || null } : {}),
+        shortName: values.shortName.trim(),
+      },
+      service?.uuid,
     );
-  }
+    return send(change, name, {
+      accepted: t('serviceSaved', 'Service saved'),
+      refused: t('serviceNotSaved', 'The service could not be saved'),
+    });
+  };
 
   return (
-    <Workspace2 title={title} hasUnsavedChanges={isDirty}>
-      <Form
-        aria-label={t('billableServiceForm', 'Billable service form')}
-        className={styles.form}
-        id="billable-service-form"
-        onSubmit={handleSubmit(onSubmit)}
-      >
-        <Stack className={styles.stack} gap={5}>
-          <div className={styles.formGroup}>
-            {serviceToEdit ? (
-              <FormLabel className={styles.serviceNameLabel}>{serviceToEdit.name}</FormLabel>
-            ) : (
-              <Controller
-                name="name"
-                control={control}
-                render={({ field }) => (
-                  <Layer>
-                    <TextInput
-                      {...field}
-                      enableCounter
-                      id="serviceName"
-                      invalid={!!errors.name}
-                      invalidText={errors.name?.message}
-                      labelText={t('serviceName', 'Service name')}
-                      maxCount={MAX_NAME_LENGTH}
-                      placeholder={t('enterServiceName', 'Enter service name')}
-                      type="text"
-                    />
-                  </Layer>
-                )}
-              />
+    <FormLayout
+      buttons={<SaveButtons isSaving={isSubmitting} onCancel={() => closeWorkspace()} />}
+      notice={notice}
+      onSubmit={handleSubmit(save)}
+    >
+      <FieldGrid>
+        <TextField
+          control={control}
+          label={t('name', 'Name')}
+          maxLength={nameLength}
+          name="name"
+          rules={{ validate: checkName }}
+        />
+        <TextField
+          control={control}
+          label={t('shortNameOptional', 'Short name (optional)')}
+          maxLength={nameLength}
+          name="shortName"
+        />
+        {types.length ? (
+          <SelectField
+            control={control}
+            label={t('typeOptional', 'Type (optional)')}
+            name="type"
+            options={withCurrent(
+              types.map(({ display, uuid }) => ({ label: display, value: uuid })),
+              serviceType?.display,
+              serviceType?.uuid,
             )}
-          </div>
-          <div>
-            <Controller
-              name="shortName"
-              control={control}
-              render={({ field }) => (
-                <Layer>
-                  <TextInput
-                    {...field}
-                    enableCounter
-                    id="serviceShortName"
-                    invalid={!!errors.shortName}
-                    invalidText={errors.shortName?.message}
-                    labelText={t('shortName', 'Short name')}
-                    maxCount={MAX_NAME_LENGTH}
-                    placeholder={t('enterServiceShortName', 'Enter service short name')}
-                    type="text"
-                    value={field.value || ''}
-                  />
-                </Layer>
-              )}
-            />
-          </div>
-          <div>
-            <FormLabel className={styles.conceptLabel}>{t('associatedConcept', 'Associated concept')}</FormLabel>
-            <ResponsiveWrapper>
-              <Search
-                id="conceptsSearch"
-                labelText={t('associatedConcept', 'Associated concept')}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
-                onClear={() => {
-                  setSearchTerm('');
-                  setValue('concept', null);
-                }}
-                placeholder={t('searchConcepts', 'Search associated concept')}
-                ref={searchInputRef}
-                value={selectedConcept?.display || searchTerm}
-              />
-            </ResponsiveWrapper>
-
-            {(() => {
-              if (!debouncedSearchTerm || selectedConcept) {
-                return null;
-              }
-              if (isSearching) {
-                return <InlineLoading className={styles.loader} description={t('searching', 'Searching') + '...'} />;
-              }
-              if (searchResults && searchResults.length) {
-                return (
-                  <ul className={styles.conceptsList}>
-                    {searchResults?.map((searchResult) => {
-                      const setConcept = () => {
-                        setValue('concept', {
-                          uuid: searchResult.concept.uuid,
-                          display: searchResult.display,
-                        });
-                        setSearchTerm('');
-                      };
-
-                      return (
-                        <li key={searchResult.concept.uuid}>
-                          <button className={styles.service} type="button" onClick={setConcept}>
-                            {searchResult.display}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                );
-              }
-              return (
-                <Layer>
-                  <Tile className={styles.emptyResults}>
-                    <span>
-                      {t('noResultsFor', 'No results for {{searchTerm}}', { searchTerm: debouncedSearchTerm })}
-                    </span>
-                  </Tile>
-                </Layer>
-              );
-            })()}
-          </div>
-          <div>
-            <Controller
-              name="serviceType"
-              control={control}
-              render={({ field }) => (
-                <Layer>
-                  <ComboBox
-                    id="serviceType"
-                    items={serviceTypes ?? []}
-                    titleText={t('serviceType', 'Service type')}
-                    itemToString={(item: ServiceType) => item?.display || ''}
-                    selectedItem={field.value}
-                    onChange={({ selectedItem }: { selectedItem: ServiceType | null }) => {
-                      field.onChange(selectedItem);
-                    }}
-                    placeholder={t('selectServiceType', 'Select service type')}
-                    invalid={!!errors.serviceType}
-                    invalidText={errors.serviceType?.message}
-                  />
-                </Layer>
-              )}
-            />
-          </div>
-          <section>
-            <div>
-              {fields.map((field, index) => (
-                <div key={field.id} className={styles.paymentMethodContainer}>
-                  <Controller
-                    control={control}
-                    name={`payment.${index}.paymentMode`}
-                    render={({ field }) => (
-                      <Layer>
-                        <Dropdown
-                          id={`paymentMode-${index}`}
-                          invalid={!!errors?.payment?.[index]?.paymentMode}
-                          invalidText={errors?.payment?.[index]?.paymentMode?.message}
-                          items={getAvailablePaymentModes(paymentModes, fields, index, field.value)}
-                          itemToString={(item) => (item ? item.name : '')}
-                          label={t('selectPaymentMode', 'Select payment mode')}
-                          onChange={({ selectedItem }) => field.onChange(selectedItem.uuid)}
-                          selectedItem={paymentModes.find((mode) => mode.uuid === field.value) ?? null}
-                          titleText={t('paymentMode', 'Payment mode')}
-                        />
-                      </Layer>
-                    )}
-                  />
-                  <Controller
-                    control={control}
-                    name={`payment.${index}.price`}
-                    render={({ field }) => (
-                      <Layer>
-                        <NumberInput
-                          allowEmpty
-                          disableWheel
-                          id={`price-${index}`}
-                          invalid={!!errors?.payment?.[index]?.price}
-                          invalidText={errors?.payment?.[index]?.price?.message}
-                          label={t('sellingPrice', 'Selling price')}
-                          min={0}
-                          onChange={(_, { value }) => {
-                            field.onChange(
-                              value === '' || value === undefined
-                                ? ''
-                                : (getValidatedBillingNumber(value, nonNegativeAmountConstraints) ?? field.value ?? ''),
-                            );
-                          }}
-                          onKeyDown={(event) => preventInvalidBillingNumberKey(event, nonNegativeAmountConstraints)}
-                          onPaste={(event) => preventInvalidBillingNumberPaste(event, nonNegativeAmountConstraints)}
-                          placeholder={t('enterSellingPrice', 'Enter selling price')}
-                          step={0.01}
-                          value={field.value === undefined || field.value === null ? '' : field.value}
-                        />
-                      </Layer>
-                    )}
-                  />
-                  <div className={styles.removeButtonContainer}>
-                    <TrashCan
-                      onClick={() => handleRemovePaymentMode(index)}
-                      className={styles.removeButton}
-                      size={20}
-                    />
-                  </div>
-                </div>
-              ))}
-              <Button
-                className={styles.paymentButtons}
-                iconDescription={t('add', 'Add')}
-                kind="tertiary"
-                onClick={handleAppendPaymentMode}
-                renderIcon={(props) => <Add size={24} {...props} />}
-                type="button"
-              >
-                {t('addPaymentOption', 'Add payment option')}
-              </Button>
-              {getPaymentErrorMessage() && <div className={styles.errorMessage}>{getPaymentErrorMessage()}</div>}
-            </div>
-          </section>
-        </Stack>
-        <ButtonSet className={isTablet ? styles.tablet : styles.desktop}>
-          <Button className={styles.button} kind="secondary" disabled={isSubmitting} onClick={() => closeWorkspace()}>
-            {getCoreTranslation('cancel')}
-          </Button>
-          <Button className={styles.button} kind="primary" disabled={isSubmitting} type="submit">
-            {isSubmitting ? <InlineLoading description={t('saving', 'Saving') + '...'} /> : getCoreTranslation('save')}
-          </Button>
-        </ButtonSet>
-      </Form>
-    </Workspace2>
+          />
+        ) : null}
+        {service ? (
+          <CheckboxField
+            control={control}
+            helperText={t('enabledServiceHelp', 'A disabled service can no longer be added to a bill.')}
+            label={t('enabled', 'Enabled')}
+            name="isEnabled"
+          />
+        ) : null}
+      </FieldGrid>
+      <PriceFields currency={getCurrencySymbol(defaultCurrency)} fields={priceFields} form={form} />
+      <FormSection
+        description={t(
+          'automaticChargeHelp',
+          'Each time this exam is ordered, the service is added to a pending bill of the patient.',
+        )}
+        title={t('automaticCharge', 'Automatic charge')}
+      >
+        <ExamField control={control} findServiceName={findServiceName} />
+      </FormSection>
+    </FormLayout>
   );
 };
 
-export default BillableServiceFormWorkspace;
+/** Adds a service that can be charged, or changes it. Services are disabled instead of removed: the bills name them. */
+const BillableServiceForm: React.FC<Workspace2DefinitionProps<BillableServiceFormProps>> = ({
+  closeWorkspace,
+  workspaceProps,
+}) => {
+  const { t } = useTranslation();
+  const { serviceUuid } = workspaceProps ?? {};
+  const { data: services, error: servicesFailure, refresh } = useBillableServices();
+  const { data: methods, error: methodsFailure } = usePaymentMethods();
+  const { data: types, isLoading: areTypesLoading } = useServiceTypes();
+  const service = services?.find(({ uuid }) => uuid === serviceUuid);
+
+  return (
+    <FormPanel
+      closeWorkspace={closeWorkspace}
+      error={servicesFailure ?? methodsFailure}
+      isGone={Boolean(serviceUuid && services && !service)}
+      isLoading={!services || !methods || areTypesLoading}
+      title={serviceUuid ? t('editService', 'Edit service') : t('addService', 'Add service')}
+    >
+      {(onDirtyChange) => (
+        <ServiceEditor
+          closeWorkspace={closeWorkspace}
+          methods={methods}
+          onDirtyChange={onDirtyChange}
+          refresh={refresh}
+          service={service}
+          services={services}
+          types={types}
+        />
+      )}
+    </FormPanel>
+  );
+};
+
+export default BillableServiceForm;

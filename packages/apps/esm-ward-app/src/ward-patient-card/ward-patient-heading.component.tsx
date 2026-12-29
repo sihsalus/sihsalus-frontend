@@ -22,10 +22,8 @@ const WardPatientHeading: React.FC<WardPatientHeadingProps> = ({ children, detai
       <WardPatientBedNumber wardPatient={wardPatient} />
       <WardPatientName onOpen={onOpen} patient={wardPatient.patient} />
     </div>
-    <div className={styles.dotSeparatedChildren}>
-      <WardPatientIdentifier id="patient-identifier" patient={wardPatient.patient} />
-      {details}
-    </div>
+    <WardPatientIdentifier id="patient-identifier" patient={wardPatient.patient} />
+    <div className={styles.dotSeparatedChildren}>{details}</div>
     {children}
     <WardPatientTimes inpatientAdmission={wardPatient.inpatientAdmission} />
   </div>

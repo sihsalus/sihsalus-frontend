@@ -46,7 +46,7 @@ La consulta de un menor pide a su acompañante. Los paneles que lo buscan y lo r
 - Los tipos de encuentro que publica `/ws/rest/v1/emrapi/configuration`: ingreso, traslado, egreso, nota, solicitud de traslado, asignación de cama y anulación. Ninguno de los tres primeros debe servir para otra cosa: EMRAPI cuenta como ingreso cualquier encuentro del tipo de ingreso, también el de un formulario.
 - Los destinos (`dispositions`) y sus conceptos. Sin ellos EMRAPI no puede leer las solicitudes ni la lista de ingresados, y responde 200 con el error en vez de la lista. Aquí una respuesta sin su lista cuenta como fallo de lectura.
 - Si falta algo para guardar, el formulario lo dice antes de llenarlo. El ingreso y la cama solo necesitan los tipos de encuentro.
-- `app:home.hospitalizacion` permite ver; `app:home.hospitalizacion.editar`, registrar. Además hacen falta los permisos del servidor y que el usuario esté registrado como personal de salud.
+- `app:home.hospitalizacion` permite ver; `app:home.hospitalizacion.editar`, registrar. El servidor pide además `Get Admission Locations`, `Get Beds` y `View Metadata Via Mapping` para leer la sala, y `Assign Beds` con `Edit Admission Locations` para dar o liberar una cama. Sin `View Metadata Via Mapping`, EMRAPI no reconoce los tipos de encuentro y ninguna lista se puede leer. Quien registra debe figurar como personal de salud.
 
 ## Integraciones
 

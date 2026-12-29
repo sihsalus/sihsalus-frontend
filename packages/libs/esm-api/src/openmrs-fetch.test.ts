@@ -142,6 +142,35 @@ describe('openmrsFetch', () => {
     expect(response.data).toEqual({ value: 'hi' });
   });
 
+  describe('texts that the server escaped when they were saved', () => {
+    const answerWith = (body: unknown) =>
+      vi.mocked(window.fetch).mockImplementation(async () => new Response(JSON.stringify(body)));
+
+    it('gives them back as they were written, however deep they are', async () => {
+      answerWith({ results: [{ obs: [{ value: 'SatO2 &lt; 90 % &amp; FC &gt; 120' }], voided: false, weight: 3.2 }] });
+
+      const { data } = await openmrsFetch('/ws/rest/v1/encounter');
+
+      expect(data).toEqual({ results: [{ obs: [{ value: 'SatO2 < 90 % & FC > 120' }], voided: false, weight: 3.2 }] });
+    });
+
+    it('reads them in the next pages too, whose address is complete', async () => {
+      answerWith({ value: 'Mam&amp;aacute; &amp;lt;' });
+
+      const { data } = await openmrsFetch('http://localhost/openmrs/ws/fhir2/R4/Observation?_getpages=1');
+
+      expect(data).toEqual({ value: 'Mam&aacute; &lt;' });
+    });
+
+    it('does not touch what another server answers', async () => {
+      answerWith({ value: 'a &lt; b' });
+
+      const { data } = await openmrsFetch('https://example.org/fhir/Patient');
+
+      expect(data).toEqual({ value: 'a &lt; b' });
+    });
+  });
+
   it('returns a promise that resolves with null when the request succeeds with HTTP 204', async () => {
     // @ts-expect-error
     window.fetch.mockReturnValue(

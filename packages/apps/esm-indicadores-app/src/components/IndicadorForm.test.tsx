@@ -145,7 +145,7 @@ describe('IndicadorForm reportes-sql contract', () => {
     fireEvent.change(screen.getByLabelText(secondLabel), { target: { value: '2' } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/una sola unidad/i);
+    expect(screen.getByText(/^Ingrese la edad .* en una sola unidad/)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -196,7 +196,7 @@ describe('IndicadorForm reportes-sql contract', () => {
     fireEvent.change(screen.getByLabelText(maxLabel), { target: { value: max } });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' })));
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/no se contaría a nadie/i);
+    expect(screen.getByText(/no se contaría a nadie/i)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

@@ -65,6 +65,8 @@ export * from './financiador/financiador.resource';
 export * from './financiador/financiador-access';
 export * from './form-entry/form-entry';
 export * from './form-entry-interop';
+export * from './form-fields';
+export * from './form-layout';
 export { default as FormsList } from './forms-selector/forms-list.component';
 export type {
   FormLaunchHandler,
@@ -75,8 +77,10 @@ export { default as FormsSelectorWorkspace } from './forms-selector/forms-select
 export { default as FormsTable } from './forms-selector/forms-table.component';
 export type { CompletedFormInfo, Form } from './forms-selector/types';
 export * from './get-patient-uuid-from-url';
+export * from './inline-notice';
 export * from './laboratory';
 export * from './launchStartVisitPrompt';
+export * from './list-page';
 export * from './mother-child-relationships/mother-child-relationships.component';
 export * from './mother-child-relationships/mother-child-relationships.resource';
 export * from './nav-group/createDashboardGroup';

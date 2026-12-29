@@ -1,13 +1,13 @@
 import { Tag } from '@carbon/react';
 import { useDebounce, useSession } from '@openmrs/esm-framework';
+import { ListPage, RowButton, RowNote } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stockManagementRoleScopesEditPrivilege } from '../constants';
 import { ResourceRepresentation } from '../core/api/api';
+import { useServerList } from '../core/api/server-list';
 import { type UserRoleScope } from '../core/api/types/identity/UserRoleScope';
-import { ListPage, RowButton, RowNote } from '../core/components/list-page/list-page.component';
-import { useServerList } from '../core/components/list-page/list-page.resource';
 import { formatDay } from '../core/utils/calendar-day';
 import { openStockForm } from '../core/utils/open-form';
 import { translateStockLocation, translateStockOperationType } from '../core/utils/translationUtils';

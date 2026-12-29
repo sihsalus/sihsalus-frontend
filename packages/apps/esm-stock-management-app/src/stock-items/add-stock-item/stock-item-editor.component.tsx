@@ -1,5 +1,19 @@
 import { TextInput } from '@carbon/react';
 import { getUserFacingErrorMessage, isDesktop, showSnackbar, useConfig, useLayoutType } from '@openmrs/esm-framework';
+import {
+  CheckboxField,
+  ChoiceField,
+  FieldGrid,
+  type FieldOption,
+  FormLoader,
+  type FormNotice,
+  FormSection,
+  SaveButtons,
+  SelectField,
+  TextField,
+  WholeRow,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
 import React, { useId, useRef, useState } from 'react';
 import { FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -8,20 +22,6 @@ import { extractErrorMessagesFromResponse, TASK_STOCKMANAGEMENT_STOCKITEMS_MUTAT
 import { ResourceRepresentation } from '../../core/api/api';
 import { type Concept } from '../../core/api/types/concept/Concept';
 import {
-  CheckboxField,
-  ChoiceField,
-  FieldGrid,
-  type FieldOption,
-  SelectField,
-  TextField,
-  WholeRow,
-  withCurrent,
-} from '../../core/components/form-fields/form-fields.component';
-import {
-  FormLoader,
-  type FormNotice,
-  FormSection,
-  SaveButtons,
   StockForm,
   type StockFormProps,
   usePromptBeforeClosing,

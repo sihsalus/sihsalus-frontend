@@ -1,12 +1,12 @@
 import { Button } from '@carbon/react';
 import { TrashCan } from '@carbon/react/icons';
+import { DateField, FieldGrid, SelectField, TextField } from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React, { useEffect, useId, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { today } from '../../constants';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { DateField, FieldGrid, SelectField, TextField } from '../../core/components/form-fields/form-fields.component';
 import { formatExpiration, isExpired } from '../../core/utils/expiration';
 import { formatQuantity, formatUnit } from '../../core/utils/format-quantity';
 import { parseDecimal } from '../../core/utils/parse-decimal';

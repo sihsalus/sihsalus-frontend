@@ -1,4 +1,5 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { matchesSearch } from '@openmrs/esm-patient-common-lib';
 import useSWR from 'swr';
 import { type ResourceFilterCriteria, ResourceRepresentation, toQueryParams } from '../core/api/api';
 import { type PageableResult } from '../core/api/types/PageableResult';
@@ -8,7 +9,6 @@ import {
   type StockItemDTO,
 } from '../core/api/types/stockItem/StockItem';
 import { type StockItemInventory } from '../core/api/types/stockItem/StockItemInventory';
-import { matchesSearch } from '../core/components/list-page/list-page.resource';
 
 export interface StockItemFilter extends ResourceFilterCriteria {
   isDrug?: string | null | undefined;
@@ -70,7 +70,7 @@ export async function fetchStockItems(url: string): Promise<FetchResponse<Pageab
     !search ||
     !results.length ||
     results.some(({ acronym, commonName, conceptName, drugName }) =>
-      matchesSearch([drugName, conceptName, commonName, acronym], search),
+      matchesSearch([drugName, conceptName, commonName, acronym].join(' '), search),
     )
   ) {
     return answer;

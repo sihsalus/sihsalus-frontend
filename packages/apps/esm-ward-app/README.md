@@ -18,6 +18,7 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - Las vistas y workspaces montados como parcels independientes resuelven la misma sala desde la ruta canónica, incluso fuera del Router de React. La sede de inicio de sesión no sustituye una selección de sala.
 - Una ubicación inexistente o sin la etiqueta de admisión muestra un estado inválido. Los fallos de consulta permiten reintentar; una respuesta ausente, malformada o de otra sala no habilita el contenido clínico.
 - El nombre de la sala, las métricas y las solicitudes de ingreso se distribuyen en varias filas cuando falta espacio. Un fallo al leer solicitudes se muestra aunque todavía no existan datos.
+- Una cama vacía en limpieza, mantenimiento o aislamiento lo indica en su tarjeta y en el selector de cama, y no cuenta como libre. No impide asignarla. El estado se cambia en Administración de camas.
 - No gestiona urgencias, consulta externa ni facturación.
 - No sustituye el módulo de admisión completa ni el alta hospitalaria global.
 

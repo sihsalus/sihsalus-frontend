@@ -1,238 +1,190 @@
 // Adapted from OpenMRS patient-management df9d1478f6786ca65541f1a6b6ffdb91f8223fb2 (MPL-2.0).
 
+import { launchWorkspace2, openmrsFetch } from '@openmrs/esm-framework';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { renderWithSwr } from 'test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useBedsGroupedByLocation } from '../summary/summary.resource';
-import type { BedWithLocation } from '../types';
+import { readRows, startBedServer } from '../../test-utils/bed-server';
 import BedAdministrationTable from './bed-administration-table.component';
-import EditBedForm from './edit-bed-form.component';
-import NewBedForm from './new-bed-form.component';
 
-vi.mock('../summary/summary.resource', () => ({
-  useBedsGroupedByLocation: vi.fn(),
-}));
+const renderPage = (address = '/') =>
+  renderWithSwr(
+    <MemoryRouter initialEntries={[address]}>
+      <BedAdministrationTable />
+    </MemoryRouter>,
+  );
 
-const mockUseBedsGroupedByLocation = vi.mocked(useBedsGroupedByLocation);
-// The local app opens modals, while upstream opens Workspace v2. Keep the
-// real table and Carbon controls; isolate only the form/persistence boundary.
-vi.mock('./new-bed-form.component', () => ({
-  default: vi.fn(() => <div role="dialog" aria-label="New bed" />),
-}));
-vi.mock('./edit-bed-form.component', () => ({
-  default: vi.fn(() => <div role="dialog" aria-label="Edit bed" />),
-}));
-const mockNewBedForm = vi.mocked(NewBedForm);
-const mockEditBedForm = vi.mocked(EditBedForm);
-
-const mockMutateBeds = vi.fn();
-
-const mockBeds: BedWithLocation[][] = [
-  [
-    {
-      id: 1,
-      uuid: 'bed-uuid-1',
-      bedNumber: 'BED-001',
-      status: 'AVAILABLE' as const,
-      row: 1,
-      column: 1,
-      location: { uuid: 'location-uuid-1', display: 'Ward A' },
-    },
-    {
-      id: 2,
-      uuid: 'bed-uuid-2',
-      bedNumber: 'BED-002',
-      status: 'OCCUPIED' as const,
-      row: 1,
-      column: 2,
-      location: { uuid: 'location-uuid-1', display: 'Ward A' },
-    },
-  ],
-  [
-    {
-      id: 3,
-      uuid: 'bed-uuid-3',
-      bedNumber: 'BED-003',
-      status: 'AVAILABLE' as const,
-      row: 2,
-      column: 1,
-      location: { uuid: 'location-uuid-2', display: 'Ward B' },
-    },
-  ],
-];
-
-const defaultHookReturn = {
-  bedsGroupedByLocation: mockBeds,
-  isLoadingBedsGroupedByLocation: false,
-  isValidatingBedsGroupedByLocation: false,
-  mutateBedsGroupedByLocation: mockMutateBeds,
-  errorFetchingBedsGroupedByLocation: null,
-};
+const getNumbers = () => readRows().map(([number]) => number);
 
 describe('BedAdministrationTable', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseBedsGroupedByLocation.mockReturnValue(defaultHookReturn);
+  it('shows the beds of every ward, with their status and what they have', async () => {
+    startBedServer();
+    renderPage();
+
+    await screen.findByText('M-01');
+    expect(screen.getAllByRole('columnheader').map(({ textContent }) => textContent)).toEqual([
+      'Bed',
+      'Status',
+      'Ward',
+      'Type',
+    ]);
+    expect(readRows()).toEqual([
+      ['M-01', 'Available', 'Men', 'StandardWith oxígeno'],
+      ['M-02', 'Occupied', 'Men', 'Standard'],
+      ['M-10', 'Cleaning', 'Men', 'Electric'],
+      ['W-01', 'Occupied', 'WomenDelivery room', 'Standard'],
+    ]);
+    expect(screen.getByText('1 of 4 beds available')).toBeInTheDocument();
   });
 
-  it('renders table headers correctly', () => {
-    renderWithSwr(<BedAdministrationTable />);
+  it('does not ask the server for the names of the patients', async () => {
+    startBedServer();
+    renderPage();
 
-    expect(screen.getByRole('columnheader', { name: /bed id/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /location/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /occupancy status/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /allocated/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /actions/i })).toBeInTheDocument();
+    await screen.findByText('M-01');
+    const [address] = vi.mocked(openmrsFetch).mock.calls[0];
+    expect(address).toContain('patients:(uuid)');
+    expect(address).not.toContain('v=full');
   });
 
-  it('renders bed data in table rows', () => {
-    renderWithSwr(<BedAdministrationTable />);
+  it('counts a bed with a patient as occupied, whatever its status says', async () => {
+    const { hospital } = startBedServer();
+    Object.assign(hospital.beds[0], { patients: 1 });
+    renderPage();
 
-    expect(screen.getByRole('cell', { name: 'BED-001' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'BED-002' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'BED-003' })).toBeInTheDocument();
-    expect(screen.getAllByRole('cell', { name: /ward a/i }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('cell', { name: /ward b/i })).toBeInTheDocument();
+    await screen.findByText('M-01');
+    expect(readRows()[0]).toEqual(['M-01', 'Occupied', 'Men', 'StandardWith oxígeno']);
+    expect(screen.getByText('0 of 4 beds available')).toBeInTheDocument();
   });
 
-  it('renders loading skeleton when data is loading', () => {
-    mockUseBedsGroupedByLocation.mockReturnValue({
-      ...defaultHookReturn,
-      bedsGroupedByLocation: [],
-      isLoadingBedsGroupedByLocation: true,
-    });
-
-    renderWithSwr(<BedAdministrationTable />);
+  it('shows that it is loading', () => {
+    vi.mocked(openmrsFetch).mockReturnValue(new Promise(() => {}));
+    renderPage();
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('renders error state when fetching beds fails', () => {
-    mockUseBedsGroupedByLocation.mockReturnValue({
-      ...defaultHookReturn,
-      bedsGroupedByLocation: [],
-      errorFetchingBedsGroupedByLocation: new Error('Failed to fetch beds'),
-    });
+  it('says that the beds could not be read, instead of showing none', async () => {
+    vi.mocked(openmrsFetch).mockRejectedValue(new Error('Synthetic failure'));
+    renderPage();
 
-    renderWithSwr(<BedAdministrationTable />);
+    expect(await screen.findByText(/error state/i)).toBeInTheDocument();
+    expect(screen.queryByText('No beds have been added yet.')).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByText(/error state/i)).toBeInTheDocument();
+  it('starts with an invitation to add the first bed', async () => {
+    const user = userEvent.setup();
+    startBedServer({ beds: [] });
+    renderPage();
+
+    expect(await screen.findByText('No beds have been added yet.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add bed' }));
+    expect(launchWorkspace2).toHaveBeenCalledWith('bed-form-workspace', { wardUuid: undefined });
+  });
+
+  it('cannot add beds while the hospital has no wards', async () => {
+    startBedServer({ beds: [], wards: [] });
+    renderPage();
+
+    expect(await screen.findByText(/there are no wards for inpatients/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add bed' })).toBeDisabled();
+  });
+
+  it('filters by status and by ward, and always lets one go back', async () => {
+    const user = userEvent.setup();
+    startBedServer();
+    renderPage();
+
+    await screen.findByText('M-01');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Cleaning');
+    expect(getNumbers()).toEqual(['M-10']);
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ward' }), 'Women');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Nothing matches the search or the filters.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('CLEANING');
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(getNumbers()).toEqual(['M-01', 'M-02', 'M-10', 'W-01']);
+    expect(screen.getByRole('combobox', { name: 'Ward' })).toHaveValue('');
   });
 
-  it('renders empty state when no beds match the filter', async () => {
+  it('finds a bed by what it has, also without its accents', async () => {
     const user = userEvent.setup();
+    startBedServer();
+    renderPage();
 
-    mockUseBedsGroupedByLocation.mockReturnValue({
-      ...defaultHookReturn,
-      bedsGroupedByLocation: [
-        [
-          {
-            id: 1,
-            uuid: 'bed-uuid-1',
-            bedNumber: 'BED-001',
-            status: 'AVAILABLE' as const,
-            row: 1,
-            column: 1,
-            location: { uuid: 'location-uuid-1', display: 'Ward A' },
-          },
-        ],
-      ],
-    });
-
-    renderWithSwr(<BedAdministrationTable />);
-
-    const dropdown = screen.getByRole('combobox', { name: /filter by occupancy status/i });
-    await user.click(dropdown);
-    await user.click(screen.getByRole('option', { name: /occupied/i }));
-
-    expect(screen.getByText(/no data to display/i)).toBeInTheDocument();
+    await screen.findByText('M-01');
+    await user.type(screen.getByRole('searchbox', { name: 'Search beds' }), 'oxigeno');
+    expect(getNumbers()).toEqual(['M-01']);
   });
 
-  it('filters beds by occupancy status', async () => {
+  it('opens with the ward of its address, and proposes it for a new bed', async () => {
     const user = userEvent.setup();
+    startBedServer();
+    renderPage('/?ward=men');
 
-    renderWithSwr(<BedAdministrationTable />);
+    await screen.findByText('M-01');
+    expect(getNumbers()).toEqual(['M-01', 'M-02', 'M-10']);
+    expect(screen.getByText('1 of 3 beds available')).toBeInTheDocument();
 
-    const dropdown = screen.getByRole('combobox', { name: /filter by occupancy status/i });
-    await user.click(dropdown);
-    await user.click(screen.getByRole('option', { name: /occupied/i }));
-
-    expect(screen.queryByRole('cell', { name: 'BED-001' })).not.toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: 'BED-002' })).toBeInTheDocument();
-    expect(screen.queryByRole('cell', { name: 'BED-003' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add bed' }));
+    expect(launchWorkspace2).toHaveBeenCalledWith('bed-form-workspace', { wardUuid: 'men' });
   });
 
-  it('opens the local add bed modal when "Add bed" button is clicked', async () => {
+  it('lets one add the first bed of a ward that has none', async () => {
     const user = userEvent.setup();
+    startBedServer();
+    renderPage('/?ward=babies');
 
-    renderWithSwr(<BedAdministrationTable />);
-
-    const addBedButton = screen.getAllByRole('button', { name: /add bed/i })[0];
-    await user.click(addBedButton);
-
-    expect(screen.getByRole('dialog', { name: 'New bed' })).toBeInTheDocument();
-    expect(mockNewBedForm.mock.calls.at(-1)?.[0]).toMatchObject({
-      mutate: mockMutateBeds,
-      showModal: true,
-    });
+    expect(await screen.findByText('No beds have been added yet.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add bed' }));
+    expect(launchWorkspace2).toHaveBeenCalledWith('bed-form-workspace', { wardUuid: 'babies' });
   });
 
-  it('opens the local edit modal with the selected bed', async () => {
+  it('opens the form of the bed that is pressed', async () => {
     const user = userEvent.setup();
+    startBedServer();
+    renderPage();
 
-    renderWithSwr(<BedAdministrationTable />);
-
-    const editButtons = screen.getAllByRole('button', { name: /edit bed/i });
-    await user.click(editButtons[0]);
-
-    expect(screen.getByRole('dialog', { name: 'Edit bed' })).toBeInTheDocument();
-    expect(mockEditBedForm.mock.calls.at(-1)?.[0]).toMatchObject({
-      editData: mockBeds[0][0],
-      mutate: mockMutateBeds,
-      showModal: true,
-    });
+    await user.click(await screen.findByRole('button', { name: 'M-10' }));
+    expect(launchWorkspace2).toHaveBeenCalledWith('bed-form-workspace', { bedUuid: 'm-10' });
   });
 
-  it('shows inline loading indicator while revalidating', () => {
-    mockUseBedsGroupedByLocation.mockReturnValue({
-      ...defaultHookReturn,
-      isValidatingBedsGroupedByLocation: true,
-    });
-
-    renderWithSwr(<BedAdministrationTable />);
-
-    expect(screen.getByTitle(/loading/i)).toBeInTheDocument();
-  });
-
-  it('renders the page header with correct title', () => {
-    renderWithSwr(<BedAdministrationTable />);
-
-    expect(screen.getByRole('heading', { level: 1, name: /ward allocation/i })).toBeInTheDocument();
-  });
-
-  it('paginates real bed rows and returns to the first page', async () => {
+  it('reads the beds again when asked', async () => {
     const user = userEvent.setup();
-    mockUseBedsGroupedByLocation.mockReturnValue({
-      ...defaultHookReturn,
-      bedsGroupedByLocation: [
-        Array.from({ length: 11 }, (_, index) => ({
-          ...mockBeds[0][0],
-          id: index + 1,
-          uuid: `synthetic-bed-${index}`,
-          bedNumber: `SYNTHETIC-${index + 1}`,
-        })),
-      ],
+    const { hospital } = startBedServer();
+    renderPage();
+
+    await screen.findByText('M-01');
+    hospital.beds[0].status = 'MAINTENANCE';
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByRole('cell', { name: 'Maintenance' })).toBeInTheDocument();
+  });
+
+  it('paginates the beds in the order of their numbers, and returns to the first page', async () => {
+    const user = userEvent.setup();
+    startBedServer({
+      beds: Array.from({ length: 11 }, (_, index) => ({
+        uuid: `synthetic-${index + 1}`,
+        column: index + 1,
+        number: `S-${index + 1}`,
+        row: 1,
+        status: 'AVAILABLE',
+        tags: [],
+        type: 'standard',
+        ward: 'men',
+      })),
     });
-    renderWithSwr(<BedAdministrationTable />);
-    expect(screen.getByRole('cell', { name: 'SYNTHETIC-1' })).toBeInTheDocument();
-    expect(screen.queryByRole('cell', { name: 'SYNTHETIC-11' })).not.toBeInTheDocument();
+    renderPage();
+
+    await screen.findByText('S-1');
+    expect(getNumbers()).toEqual(['S-1', 'S-2', 'S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10']);
     await user.click(screen.getByRole('button', { name: /next page/i }));
-    expect(screen.getByRole('cell', { name: 'SYNTHETIC-11' })).toBeInTheDocument();
-    expect(screen.queryByRole('cell', { name: 'SYNTHETIC-1' })).not.toBeInTheDocument();
+    expect(getNumbers()).toEqual(['S-11']);
     await user.click(screen.getByRole('button', { name: /previous page/i }));
-    expect(screen.getByRole('cell', { name: 'SYNTHETIC-1' })).toBeInTheDocument();
+    expect(getNumbers()).toHaveLength(10);
   });
 });

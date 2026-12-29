@@ -1,4 +1,5 @@
 import { useConfig } from '@openmrs/esm-framework';
+import { ListFilter, ListPage, matchesSearch, RowButton, useLocalPages } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,9 +7,6 @@ import { type ConfigObject } from '../config-schema';
 import { stockManagementSourcesEditPrivilege } from '../constants';
 import { ResourceRepresentation } from '../core/api/api';
 import { type StockSource } from '../core/api/types/stockOperation/StockSource';
-import { ListFilter } from '../core/components/list-page/list-filter.component';
-import { ListPage, RowButton } from '../core/components/list-page/list-page.component';
-import { matchesSearch, useLocalPages } from '../core/components/list-page/list-page.resource';
 import { openStockForm } from '../core/utils/open-form';
 import { useConcept } from '../stock-lookups/stock-lookups.resource';
 import AddStockSourceActionButton from './add-stock-source-button.component';
@@ -29,7 +27,7 @@ const StockSources: React.FC = () => {
     items.results?.filter(
       (source) =>
         (!typeUuid || source.sourceType?.uuid === typeUuid) &&
-        matchesSearch([source.name, source.acronym, getType(source)], search),
+        matchesSearch([source.name, source.acronym, getType(source)].join(' '), search),
     ),
     JSON.stringify([search, typeUuid]),
   );

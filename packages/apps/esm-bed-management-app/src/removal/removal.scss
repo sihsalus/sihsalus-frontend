@@ -1,0 +1,27 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.section {
+  border-block-start: 1px solid $ui-03;
+  padding-block-start: layout.$spacing-05;
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+  }
+}
+
+// Its text starts where the fields do.
+.button {
+  margin-inline-start: calc(-1 * #{layout.$spacing-05});
+}
+
+.explanation {
+  @include type.type-style('body-01');
+}
+
+.notice {
+  margin-block-start: layout.$spacing-05;
+}

@@ -1,16 +1,10 @@
 import { TextInput } from '@carbon/react';
 import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
+import { FieldGrid, type FieldOption, FormSection, SelectField, TextField } from '@openmrs/esm-patient-common-lib';
 import React, { useId } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import {
-  FieldGrid,
-  type FieldOption,
-  SelectField,
-  TextField,
-} from '../../core/components/form-fields/form-fields.component';
 import { FormLines, LineText } from '../../core/components/form-lines/form-lines.component';
-import { FormSection } from '../../core/components/stock-form/stock-form.component';
 import { formatQuantity, formatUnit } from '../../core/utils/format-quantity';
 import { parseDecimal } from '../../core/utils/parse-decimal';
 import { createPackage, type ItemFormValues, type MinimumLine, singleUnit } from './stock-item-form.resource';

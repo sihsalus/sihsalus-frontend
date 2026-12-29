@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { chunk, uniq } from 'lodash-es';
 import useSWR from 'swr';
 import { ResourceRepresentation, toQueryParams } from '../core/api/api';
+import { fetchEveryPage } from '../core/api/server-list';
 import { type PageableResult } from '../core/api/types/PageableResult';
 import { type StockBatchDTO } from '../core/api/types/stockItem/StockBatchDTO';
 import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
@@ -11,7 +12,6 @@ import {
   pendingStockOperationStatuses,
   StockOperationStatusCompleted,
 } from '../core/api/types/stockOperation/StockOperationStatus';
-import { fetchEveryPage } from '../core/components/list-page/list-page.resource';
 import { isExpired, parseExpiration } from '../core/utils/expiration';
 import { getItemName } from '../stock-items/stock-item.utils';
 import { inventoryByBatch } from '../stock-items/stock-items.resource';

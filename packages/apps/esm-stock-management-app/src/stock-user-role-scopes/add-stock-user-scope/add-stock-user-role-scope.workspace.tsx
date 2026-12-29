@@ -7,11 +7,6 @@ import {
   useLayoutType,
   useSession,
 } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
-import React, { useEffect, useId, useState } from 'react';
-import { type Control, useController, useForm, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
-import { type UserRoleScope } from '../../core/api/types/identity/UserRoleScope';
 import {
   CheckboxField,
   CheckboxListField,
@@ -19,20 +14,25 @@ import {
   DateField,
   FieldGrid,
   type FieldOption,
-  SelectField,
-  WholeRow,
-  withCurrent,
-} from '../../core/components/form-fields/form-fields.component';
-import {
   FormLoader,
   type FormNotice,
   FormSection,
+  InlineNotice,
   SaveButtons,
+  SelectField,
+  WholeRow,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
+import dayjs from 'dayjs';
+import React, { useEffect, useId, useState } from 'react';
+import { type Control, useController, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import { type UserRoleScope } from '../../core/api/types/identity/UserRoleScope';
+import {
   StockForm,
   type StockFormProps,
   usePromptBeforeClosing,
 } from '../../core/components/stock-form/stock-form.component';
-import { StockNotice } from '../../core/components/stock-notice/stock-notice.component';
 import { type PersonOption, UserPicker } from '../../core/components/user-picker/user-picker.component';
 import { parseDay, toServerDay } from '../../core/utils/calendar-day';
 import { translateStockLocation, translateStockOperationType } from '../../core/utils/translationUtils';
@@ -268,7 +268,7 @@ const ScopeEditor: React.FC<ScopeEditorProps> = ({
             }}
           />
         ) : (
-          <StockNotice
+          <InlineNotice
             subtitle={t(
               'noStockPlacesHelp',
               'Tag a location as Main Store, Main Pharmacy or Dispensary to keep stock in it.',

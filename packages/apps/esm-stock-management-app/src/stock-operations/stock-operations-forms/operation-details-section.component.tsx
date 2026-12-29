@@ -1,4 +1,16 @@
 import { useConfig } from '@openmrs/esm-framework';
+import {
+  ChoiceField,
+  DateField,
+  FieldGrid,
+  type FieldOption,
+  FormSection,
+  SelectField,
+  TextAreaField,
+  TextField,
+  WholeRow,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React from 'react';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
@@ -8,18 +20,6 @@ import { today } from '../../constants';
 import { type LocationType, LocationTypeLocation } from '../../core/api/types/stockOperation/LocationType';
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { OperationType, type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import {
-  ChoiceField,
-  DateField,
-  FieldGrid,
-  type FieldOption,
-  SelectField,
-  TextAreaField,
-  TextField,
-  WholeRow,
-  withCurrent,
-} from '../../core/components/form-fields/form-fields.component';
-import { FormSection } from '../../core/components/stock-form/stock-form.component';
 import {
   otherPersonUuid,
   type PersonOption,

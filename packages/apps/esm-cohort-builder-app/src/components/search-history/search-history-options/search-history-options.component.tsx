@@ -132,6 +132,7 @@ const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, upda
   return (
     <OverflowMenu
       aria-label={t('searchHistoryOptions', 'Search history options')}
+      iconDescription={t('searchHistoryOptions', 'Search history options')}
       size="md"
       flipped
       direction="top"

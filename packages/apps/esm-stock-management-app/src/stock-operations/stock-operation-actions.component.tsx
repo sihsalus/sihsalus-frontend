@@ -1,23 +1,20 @@
+import { Button, type ButtonBaseProps } from '@carbon/react';
+import { Arrival, CheckmarkOutline, CloseOutline, Departure, Error as ErrorIcon, Undo } from '@carbon/react/icons';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
-import React, { useMemo } from 'react';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { stockManagementOperationsEditPrivilege } from '../constants';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import {
-  OperationType,
   operationFromString,
   type StockOperationType,
   StockOperationTypeHasPrint,
 } from '../core/api/types/stockOperation/StockOperationType';
+import { getOperationActionName, launchStockOperationsModal, type OperationAction } from './stock-operation.utils';
+import styles from './stock-operation-details.scss';
 import useOperationTypePermisions from './stock-operations-forms/hooks/useOperationTypePermisions';
-import StockOperationApprovalButton from './stock-operations-modal/stock-operations-approve-button.component';
-import StockOperationApproveDispatchButton from './stock-operations-modal/stock-operations-approve-dispatch-button.component';
-import StockOperationCancelButton from './stock-operations-modal/stock-operations-cancel-button.component';
-import StockOperationCompleteDispatchButton from './stock-operations-modal/stock-operations-completed-dispatch-button.component';
 import StockOperationIssueStockButton from './stock-operations-modal/stock-operations-issue-stock-button.component';
 import StockOperationPrintButton from './stock-operations-modal/stock-operations-print-button.component';
-import StockOperationRejectButton from './stock-operations-modal/stock-operations-reject-button.component';
-import StockOperationReturnButton from './stock-operations-modal/stock-operations-return-button.component';
-import styles from './stock-operations-table.scss';
 
 type Props = {
   stockOperation: StockOperationDTO;
@@ -25,60 +22,44 @@ type Props = {
 };
 
 const StockoperationActions: React.FC<Props> = ({ stockOperation, stockOperationType }) => {
-  const operationTypePermision = useOperationTypePermisions(stockOperationType);
-  const operationType = useMemo(() => {
-    return operationFromString(stockOperationType.operationType);
-  }, [stockOperationType]);
+  const { t } = useTranslation();
+  const { requiresDispatchAcknowledgement } = useOperationTypePermisions(stockOperationType);
+  const { canApprove, canEdit, canReceiveItems, isRequisitionAndCanIssueStock } = stockOperation.permission ?? {};
+  const mayApprove = !canEdit && canApprove;
+  const mayReceive = !canEdit && canReceiveItems;
+
+  const renderButton = (
+    action: OperationAction,
+    renderIcon: ButtonBaseProps['renderIcon'],
+    kind: ButtonBaseProps['kind'],
+    label = getOperationActionName(t, action),
+  ) => (
+    <Button kind={kind} onClick={() => launchStockOperationsModal(action, stockOperation)} renderIcon={renderIcon}>
+      {label}
+    </Button>
+  );
+
   return (
-    <>
-      {((!stockOperation.permission?.canEdit &&
-        (stockOperation.permission?.canApprove || stockOperation.permission?.canReceiveItems)) ||
-        stockOperation.permission?.canEdit ||
-        StockOperationTypeHasPrint(operationType) ||
-        (stockOperation?.permission?.isRequisitionAndCanIssueStock ?? false) ||
-        stockOperation.permission?.isRequisitionAndCanIssueStock) && (
-        <div className={styles.actionBtns}>
-          <RequirePrivilege privilege={stockManagementOperationsEditPrivilege} hideUnauthorized>
-            <>
-              {!stockOperation.permission?.canEdit && stockOperation.permission?.canApprove && (
-                <>
-                  {!operationTypePermision.requiresDispatchAcknowledgement && (
-                    <StockOperationApprovalButton operation={stockOperation} />
-                  )}
-
-                  {operationTypePermision.requiresDispatchAcknowledgement && (
-                    <StockOperationApproveDispatchButton operation={stockOperation} />
-                  )}
-
-                  <StockOperationRejectButton operation={stockOperation} />
-                  <StockOperationReturnButton operation={stockOperation} />
-                  <StockOperationCancelButton operation={stockOperation} />
-                </>
-              )}
-
-              {!stockOperation.permission?.canEdit && stockOperation.permission?.canReceiveItems && (
-                <>
-                  <StockOperationCompleteDispatchButton operation={stockOperation} reason={false} />
-                  <StockOperationReturnButton operation={stockOperation} />
-                </>
-              )}
-
-              {stockOperation.permission?.canEdit && <StockOperationCancelButton operation={stockOperation} />}
-              {stockOperation.permission?.isRequisitionAndCanIssueStock && (
-                <StockOperationIssueStockButton operation={stockOperation} />
-              )}
-            </>
-          </RequirePrivilege>
-          {(stockOperation.permission?.isRequisitionAndCanIssueStock ||
-            stockOperation.operationType === OperationType.STOCK_ISSUE_OPERATION_TYPE ||
-            stockOperation.operationType === OperationType.REQUISITION_OPERATION_TYPE ||
-            stockOperation.operationType === OperationType.RECEIPT_OPERATION_TYPE ||
-            stockOperation.operationType === OperationType.TRANSFER_OUT_OPERATION_TYPE) && (
-            <StockOperationPrintButton operation={stockOperation} />
-          )}
-        </div>
-      )}
-    </>
+    <div className={styles.actions}>
+      <RequirePrivilege privilege={stockManagementOperationsEditPrivilege} hideUnauthorized>
+        <>
+          {canEdit || mayApprove ? renderButton('CANCEL', ErrorIcon, 'danger--ghost') : null}
+          {mayApprove ? renderButton('REJECT', CloseOutline, 'danger--ghost') : null}
+          {mayApprove || mayReceive ? renderButton('RETURN', Undo, 'tertiary') : null}
+          {mayApprove
+            ? requiresDispatchAcknowledgement
+              ? renderButton('DISPATCH', Departure, 'primary')
+              : renderButton('APPROVE', CheckmarkOutline, 'primary')
+            : null}
+          {mayReceive ? renderButton('COMPLETE', Arrival, 'primary', t('completeDispatch', 'Complete dispatch')) : null}
+          {isRequisitionAndCanIssueStock ? <StockOperationIssueStockButton operation={stockOperation} /> : null}
+        </>
+      </RequirePrivilege>
+      {isRequisitionAndCanIssueStock ||
+      StockOperationTypeHasPrint(operationFromString(stockOperationType.operationType)) ? (
+        <StockOperationPrintButton operation={stockOperation} />
+      ) : null}
+    </div>
   );
 };
 

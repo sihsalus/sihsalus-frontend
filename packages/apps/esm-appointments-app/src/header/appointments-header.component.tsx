@@ -45,9 +45,9 @@ const AppointmentsHeader: React.FC<AppointmentHeaderProps> = ({ appointmentServi
   );
 
   return (
-    <PageHeader className={styles.header} data-testid="appointments-header">
+    <PageHeader data-testid="appointments-header">
       <PageHeaderContent illustration={<AppointmentsPictogram />} title={title} />
-      <div className={styles.rightJustifiedItems}>
+      <div className={styles.filters}>
         {typeof onChange === 'function' && (
           <div className={styles.serviceFilter}>
             <MultiSelect

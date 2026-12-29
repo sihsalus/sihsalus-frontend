@@ -16,8 +16,7 @@
   max-width: 100%;
 
   :global(.cds--tabs__nav-item--selected) {
-    border-bottom: layout.$spacing-01 solid
-      var(--cds-border-interactive, colors.$teal-70);
+    border-bottom: layout.$spacing-01 solid colors.$teal-70;
     outline: none !important;
   }
 }

@@ -31,7 +31,7 @@
   "failed": "Échoué",
   "fetchReport": "Récupérer le rapport",
   "invalidWebPreviewUrl": "Configured web preview URL is invalid.",
-  "missingParameters": "Veuillez fournir les paramètres suivants : {parameters}",
+  "missingParameters": "Veuillez fournir les paramètres suivants : {{parameters}}",
   "missingPlaceholder": "Configured web preview URL must include {reportRequestUuid} placeholder.",
   "nextPage": "Page suivante",
   "nextRun": "Prochaine execution",
@@ -85,7 +85,7 @@
   "selectReportFirst": "Veuillez d'abord sélectionner un rapport",
   "selectReportLabel": "Rapport",
   "status": "Statut",
-  "unknownParameterType": "Type de paramètre inconnu : {type} pour le paramètre : {label}",
+  "unknownParameterType": "Type de paramètre inconnu : {{type}} pour le paramètre : {{label}}",
   "view": "View",
   "viewReports": "Aperçu web des rapports",
   "yes": "Oui"

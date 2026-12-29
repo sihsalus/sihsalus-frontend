@@ -6,6 +6,7 @@ import {
   clearCurrentUser,
   getCurrentUser,
   getLoggedInUser,
+  getSessionStore,
   refetchCurrentUser,
   sessionStore,
   setSessionLocation,
@@ -756,6 +757,114 @@ describe('session response ordering', () => {
     mockOpenmrsFetch.mockResolvedValueOnce(createMockFetchResponse(body));
     await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false, session: null });
     expect(sessionStore.getState()).toMatchObject({ loaded: false, session: null });
+  });
+});
+
+describe('a server that does not answer', () => {
+  const knownSession: Session = { authenticated: true, sessionId: 'synthetic-known-session' };
+  const newSession: Session = { authenticated: true, sessionId: 'synthetic-new-session' };
+  const unavailable = { response: { status: 503 } };
+
+  function forgetSession() {
+    clearCurrentUser();
+    sessionStore.setState({ loaded: false, session: null });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockOpenmrsFetch.mockReset();
+    mockReportError.mockClear();
+    forgetSession();
+  });
+
+  afterEach(() => {
+    clearCurrentUser();
+    vi.useRealTimers();
+  });
+
+  it('receives one request for all who need the session at the same time', async () => {
+    mockOpenmrsFetch.mockResolvedValue(createMockFetchResponse(newSession));
+
+    getSessionStore();
+    getSessionStore();
+    getCurrentUser();
+    await vi.advanceTimersByTimeAsync(0);
+    getSessionStore();
+
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
+  });
+
+  it('receives another request each time later, until there is a session', async () => {
+    mockOpenmrsFetch.mockRejectedValue(unavailable);
+
+    getSessionStore();
+    await vi.advanceTimersByTimeAsync(0);
+    getSessionStore();
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+    expect(sessionStore.getState()).toMatchObject({ loaded: false, error: unavailable });
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
+
+    mockOpenmrsFetch.mockResolvedValue(createMockFetchResponse(newSession));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(3);
+    expect(mockReportError).toHaveBeenCalledTimes(1);
+  });
+
+  it('is never left alone for more than half a minute', async () => {
+    mockOpenmrsFetch.mockRejectedValue(unavailable);
+    getSessionStore();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+    mockOpenmrsFetch.mockResolvedValue(createMockFetchResponse(newSession));
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
+  });
+
+  it('does not make the application forget the session it knows', async () => {
+    sessionStore.setState({ loaded: true, session: knownSession });
+    mockOpenmrsFetch.mockRejectedValueOnce(unavailable);
+
+    await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false, session: null, error: unavailable });
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: knownSession });
+
+    mockOpenmrsFetch.mockResolvedValueOnce(createMockFetchResponse(newSession));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(sessionStore.getState()).toMatchObject({ loaded: true, session: newSession });
+  });
+
+  it.each([401, 403])('is not the same as one that refuses the session with a %i', async (status) => {
+    sessionStore.setState({ loaded: true, session: knownSession });
+    mockOpenmrsFetch.mockRejectedValueOnce({ response: { status } });
+
+    await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false });
+
+    expect(sessionStore.getState()).toMatchObject({ loaded: false, session: null });
+  });
+
+  it('is not asked again while somebody logs in, nor after logging out', async () => {
+    mockOpenmrsFetch.mockRejectedValueOnce(unavailable);
+    await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false });
+
+    mockOpenmrsFetch.mockReturnValueOnce(new Promise(() => {}));
+    refetchCurrentUser('synthetic-user', 'synthetic-password');
+    getSessionStore();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
+
+    mockOpenmrsFetch.mockRejectedValueOnce(unavailable);
+    await expect(refetchCurrentUser()).rejects.toMatchObject({ loaded: false });
+    clearCurrentUser();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(3);
   });
 });
 

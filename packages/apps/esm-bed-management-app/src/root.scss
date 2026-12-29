@@ -2,8 +2,8 @@
 @use "@carbon/layout";
 
 .container {
-  background-color: colors.$white-0;
-  height: calc(100vh - layout.$spacing-09);
+  background-color: colors.$gray-10;
+  min-height: calc(100vh - layout.$spacing-09);
 }
 
 :global(.omrs-breakpoint-gt-tablet) .container {

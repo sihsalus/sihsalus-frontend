@@ -23,6 +23,7 @@
   "cancelAdmissionRequest": "Cancelar solicitud de admisión",
   "chooseAnOption": "Elegir una opción",
   "clinicalForms": "Formularios clínicos",
+  "clinicalNoteErrorMessage": "Escriba la nota clínica",
   "clinicalNoteLabel": "Escriba sus notas",
   "clinicalNotes": "Notas clínicas",
   "countItems_one": "{{count}} {{item}}",

@@ -10,8 +10,6 @@ vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
   ConfigurableLink: ({ children, to }: PropsWithChildren<{ to: string }>) => <a href={to}>{children}</a>,
   EmptyCardIllustration: () => <svg />,
-  PageHeader: ({ children }: PropsWithChildren) => <header>{children}</header>,
-  PageHeaderContent: ({ children }: PropsWithChildren) => <div>{children}</div>,
   RegistrationPictogram: () => <span />,
   useConfig: vi.fn(),
 }));
@@ -104,7 +102,7 @@ describe('AdmissionHome', () => {
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '' } });
     expect(mockUseAdmissions).toHaveBeenLastCalledWith(75, { from: '2026-01-01', to: '' }, false);
     expect(screen.getByText('Seleccione una fecha')).toBeInTheDocument();
-    expect(screen.getByText('Selecciona un rango de fechas válido')).toBeInTheDocument();
+    expect(screen.getByText('Seleccione un rango de fechas válido')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'all' } });
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
     expect(mockUseAdmissions).toHaveBeenLastCalledWith(75, { from: '', to: '' }, true);
@@ -176,7 +174,7 @@ describe('AdmissionHome', () => {
 
     renderAdmissionHome();
 
-    expect(screen.getByRole('heading', { name: /libro de atenciones/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Libro de Atenciones' })).toBeInTheDocument();
     for (const header of ['Fecha y hora', 'Paciente', 'Tipo de visita', 'UPSS', 'Estado de atención', 'Tiene SIS']) {
       expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument();
     }
@@ -319,12 +317,12 @@ describe('AdmissionHome', () => {
     expect(screen.getByRole('link', { name: 'Grace Hopper' })).toBeInTheDocument();
     expect(getMetricValue('Atenciones registradas')).toHaveTextContent('1');
 
-    fireEvent.change(screen.getByLabelText(/filtrar por estado/i), { target: { value: 'Activa' } });
+    fireEvent.change(screen.getByLabelText('Estado de atención'), { target: { value: 'Activa' } });
 
     expect(screen.queryByRole('link', { name: 'Grace Hopper' })).not.toBeInTheDocument();
     expect(screen.getByTestId('care-logbook-empty-state-illustration')).toBeInTheDocument();
     expect(screen.getByText(/no hay atenciones que coincidan/i)).toBeInTheDocument();
-    expect(screen.getByText(/comprobar los filtros anteriores/i)).toBeInTheDocument();
+    expect(screen.getByText(/revise los filtros o la búsqueda/i)).toBeInTheDocument();
   });
 
   it('filters the report by HCE, temporal code, insurance code, and structured responsible data', () => {
@@ -453,14 +451,14 @@ describe('AdmissionHome', () => {
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-01-31' } });
     fireEvent.change(screen.getByLabelText('Tipo de visita'), { target: { value: 'Consulta externa' } });
     fireEvent.change(screen.getByLabelText('UPSS'), { target: { value: 'Admision Central' } });
-    fireEvent.change(screen.getByLabelText('Filtrar por estado'), { target: { value: 'Activa' } });
+    fireEvent.change(screen.getByLabelText('Estado de atención'), { target: { value: 'Activa' } });
     fireEvent.change(screen.getByRole('textbox', { name: /buscar atención/i }), { target: { value: 'missing' } });
     expect(screen.getByText('No hay atenciones que coincidan')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
     expect(screen.getByRole('link', { name: 'Ada Lovelace' })).toBeInTheDocument();
     expect(screen.getByLabelText('Tipo de visita')).toHaveValue('all');
     expect(screen.getByLabelText('UPSS')).toHaveValue('all');
-    expect(screen.getByLabelText('Filtrar por estado')).toHaveValue('all');
+    expect(screen.getByLabelText('Estado de atención')).toHaveValue('all');
     expect(screen.getByRole('textbox', { name: /buscar atención/i })).toHaveValue('');
     expect(screen.getByLabelText('Periodo')).toHaveValue('today');
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
@@ -512,7 +510,7 @@ describe('AdmissionHome', () => {
     renderAdmissionHome();
     expect(screen.getAllByRole('link')).toHaveLength(25);
     expect(screen.queryByText('Charles Babbage - Familiar')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Filtrar por estado'), { target: { value: 'Activa' } });
+    fireEvent.change(screen.getByLabelText('Estado de atención'), { target: { value: 'Activa' } });
     fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
     const csv = await (createObjectURL.mock.calls[0][0] as Blob).text();
@@ -536,7 +534,7 @@ describe('AdmissionHome', () => {
     expect(screen.queryByText(/no hay atenciones/i)).not.toBeInTheDocument();
     expect(getMetricValue('Atenciones registradas')).not.toHaveTextContent('0');
     expect(screen.getByRole('textbox', { name: /buscar atención/i })).toBeDisabled();
-    expect(screen.getByLabelText(/filtrar por estado/i)).toBeDisabled();
+    expect(screen.getByLabelText('Estado de atención')).toBeDisabled();
     expect(screen.getByRole('button', { name: /exportar csv/i })).toBeDisabled();
   });
 
@@ -550,7 +548,7 @@ describe('AdmissionHome', () => {
     expect(screen.queryByText(/no hay atenciones/i)).not.toBeInTheDocument();
     expect(getMetricValue('Atenciones registradas')).toHaveTextContent('—');
     expect(screen.getByRole('textbox', { name: /buscar atención/i })).toBeDisabled();
-    expect(screen.getByLabelText(/filtrar por estado/i)).toBeDisabled();
+    expect(screen.getByLabelText('Estado de atención')).toBeDisabled();
     expect(screen.getByRole('button', { name: /exportar csv/i })).toBeDisabled();
   });
 
@@ -561,8 +559,10 @@ describe('AdmissionHome', () => {
 
     expect(screen.getByRole('status')).toHaveAttribute('data-testid', 'care-logbook-empty-state');
     expect(screen.getByTestId('care-logbook-empty-state-illustration')).toBeInTheDocument();
-    expect(screen.getByText(/no hay atenciones recientes para mostrar/i)).toBeInTheDocument();
+    expect(screen.getByText('No hay atenciones hoy')).toBeInTheDocument();
     expect(screen.getByText(/las atenciones registradas aparecerán aquí/i)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Elementos por página')).not.toBeInTheDocument();
   });
 
   it('distinguishes an empty selected period from an empty search result', () => {
@@ -571,7 +571,7 @@ describe('AdmissionHome', () => {
 
     fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'all' } });
     expect(screen.getByText('No hay atenciones en el periodo seleccionado')).toBeInTheDocument();
-    expect(screen.getByText('Prueba con otro rango de fechas o periodo')).toBeInTheDocument();
+    expect(screen.getByText('Pruebe con otro rango de fechas o periodo')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: /buscar atención/i }), { target: { value: 'SYNTHETIC' } });
     expect(screen.getByText('No hay atenciones que coincidan')).toBeInTheDocument();
   });

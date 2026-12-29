@@ -1,5 +1,5 @@
 import { launchWorkspace2, navigate } from '@openmrs/esm-framework';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import Home from './home.component';
@@ -14,7 +14,7 @@ describe('Tamizajes home', () => {
 
     render(<Home />);
 
-    await user.click(screen.getByRole('button'));
+    await user.click(screen.getByRole('button', { name: 'Buscar paciente' }));
 
     expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
     expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
@@ -32,20 +32,21 @@ describe('Tamizajes home', () => {
     });
   });
 
-  it('keeps planned screening domains disabled', () => {
+  it('says which screenings are only planned, without an action that does nothing', () => {
     render(<Home />);
 
     for (const title of ['Tamizaje TB', 'Diabetes / riesgo cardiovascular', 'Salud mental']) {
-      fireEvent.click(screen.getByText(title));
+      const screening = within(screen.getByRole('heading', { name: title }).closest('li'));
+      expect(screening.getByText('Planificado')).toBeInTheDocument();
+      expect(screening.queryByRole('button')).not.toBeInTheDocument();
     }
-
-    expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
   });
 
   it('opens patient search from the available HIV history tile', () => {
     render(<Home />);
 
-    fireEvent.click(screen.getByText('Tamizaje VIH'));
+    const screening = within(screen.getByRole('heading', { name: 'Tamizaje VIH' }).closest('li'));
+    fireEvent.click(screening.getByRole('button', { name: /^Seleccionar paciente y revisar/ }));
 
     expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
   });

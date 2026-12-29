@@ -29,10 +29,6 @@ vi.mock('swr', () => ({
   useSWRConfig: () => ({ mutate: mocks.mutate }),
 }));
 
-vi.mock('../fill-prescription/fill-prescription-button.component', () => ({
-  default: () => <div>Fill prescription</div>,
-}));
-
 vi.mock('../pharmacy-header/pharmacy-header.component', () => ({
   PharmacyHeader: () => <h1>Pharmacy</h1>,
 }));

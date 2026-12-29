@@ -1,147 +1,115 @@
-import { Button, ButtonSet, Form, FormGroup, Select, SelectItem, Stack, TextInput } from '@carbon/react';
-import { Save } from '@carbon/react/icons';
-import {
-  type DefaultWorkspaceProps,
-  getCoreTranslation,
-  restBaseUrl,
-  showSnackbar,
-  useConfig,
-  useLayoutType,
-} from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { type ChangeEvent, useCallback, useState } from 'react';
+import { getUserFacingErrorMessage, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import React, { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../../config-schema';
 import { type StockSource } from '../../core/api/types/stockOperation/StockSource';
+import {
+  FieldGrid,
+  SelectField,
+  TextField,
+  withCurrent,
+} from '../../core/components/form-fields/form-fields.component';
+import {
+  type FormNotice,
+  SaveButtons,
+  StockForm,
+  type StockFormProps,
+  usePromptBeforeClosing,
+} from '../../core/components/stock-form/stock-form.component';
 import { useConcept } from '../../stock-lookups/stock-lookups.resource';
-import { handleMutate } from '../../utils';
-import { createOrUpdateStockSource } from '../stock-sources.resource';
-import styles from './add-stock-sources.scss';
+import { refreshStock } from '../../utils';
+import { saveStockSource } from '../stock-sources.resource';
 
-type AddStockSourceProps = DefaultWorkspaceProps & {
+interface SourceFormValues {
+  acronym: string;
+  name: string;
+  typeUuid: string;
+}
+
+type SourceFormProps = StockFormProps & {
+  /** The source to change. Without it, the form registers a new one. */
   model?: StockSource;
 };
 
-const StockSourcesAddOrUpdate: React.FC<AddStockSourceProps> = ({ model, closeWorkspace }) => {
+const SourceEditor: React.FC<Omit<SourceFormProps, 'formKey'>> = ({
+  closeWorkspace,
+  closeWorkspaceWithSavedChanges,
+  model,
+  promptBeforeClosing,
+}) => {
   const { t } = useTranslation();
-  const isTablet = useLayoutType() === 'tablet';
   const { stockSourceTypeUUID } = useConfig<ConfigObject>();
-
-  // get stock sources
-  const { items } = useConcept(stockSourceTypeUUID);
-
-  const [formModel, setFormModel] = useState<StockSource>({ ...model });
-
-  const onNameChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.name = evt.target.value;
-    }
-    setFormModel({ ...formModel, name: evt.target.value });
-  };
-
-  const onAcronymChanged = (evt: React.ChangeEvent<HTMLInputElement>): void => {
-    if (model) {
-      model.acronym = evt.target.value;
-    }
-    setFormModel({ ...formModel, acronym: evt.target.value });
-  };
-
-  const onSourceTypeChange = (evt: ChangeEvent<HTMLSelectElement>) => {
-    const selectedSourceType = items?.answers.find((x) => x.uuid === evt.target.value);
-    setFormModel({ ...formModel, sourceType: selectedSourceType });
-  };
-
-  const handleSave = useCallback(
-    (event) => {
-      event.preventDefault();
-
-      if (model) {
-        formModel.uuid = model.uuid;
-      }
-
-      createOrUpdateStockSource(formModel)
-        .then(
-          () => {
-            showSnackbar({
-              isLowContrast: true,
-              title: t('addedSource', 'Add Source'),
-              kind: 'success',
-              subtitle: t('stockSourceAddedSuccessfully', 'Stock source added successfully'),
-            });
-
-            handleMutate(`${restBaseUrl}/stockmanagement/stocksource`);
-
-            closeWorkspace();
-          },
-          (error) => {
-            showSnackbar({
-              title: t('errorAddingSource', 'Error adding a source'),
-              kind: 'error',
-              isLowContrast: true,
-              subtitle: error?.message,
-            });
-            closeWorkspace();
-          },
-        )
-        .catch();
+  const { error: hasFailed, isLoading, items } = useConcept(stockSourceTypeUUID);
+  const types = (items.answers ?? []).map(({ display, uuid }) => ({ label: display, value: uuid }));
+  const [notice, setNotice] = useState<FormNotice | null>(null);
+  const {
+    control,
+    formState: { isDirty, isSubmitting },
+    handleSubmit,
+  } = useForm<SourceFormValues>({
+    defaultValues: {
+      acronym: model?.acronym ?? '',
+      name: model?.name ?? '',
+      typeUuid: model?.sourceType?.uuid ?? '',
     },
-    [formModel, model, t, closeWorkspace],
-  );
+  });
+  const required = t('required', 'Required');
+
+  usePromptBeforeClosing(isDirty, promptBeforeClosing);
+
+  const save = async ({ acronym, name, typeUuid }: SourceFormValues) => {
+    setNotice(null);
+    try {
+      await saveStockSource({ acronym: acronym.trim(), name: name.trim(), sourceType: typeUuid }, model?.uuid);
+    } catch (refusal) {
+      setNotice({
+        reason: getUserFacingErrorMessage(refusal, t('tryAgain', 'Try again in a moment.')),
+        title: t('sourceNotSaved', 'The source could not be saved'),
+      });
+      return;
+    }
+    closeWorkspaceWithSavedChanges();
+    showSnackbar({ kind: 'success', subtitle: name.trim(), title: t('sourceSaved', 'Source saved') });
+    refreshStock();
+  };
 
   return (
-    <Form className={styles.container}>
-      <Stack className={styles.form} gap={5}>
-        <FormGroup legendText={''}>
-          <TextInput
-            id="fullname"
-            labelText={t('fullName', 'Full name')}
-            onChange={onNameChanged}
-            placeholder={t('sourceNamePlaceholder', 'e.g. CENARES')}
-            size="md"
-            type="text"
-            value={model?.name}
-          />
-        </FormGroup>
-        <FormGroup legendText={''}>
-          <TextInput
-            id="acronym"
-            labelText={t('acronymOrCode', 'Acronym/Code')}
-            onChange={onAcronymChanged}
-            placeholder={t('sourceAcronymPlaceholder', 'e.g. DIGEMID')}
-            size="md"
-            type="text"
-            value={model?.acronym}
-          />
-        </FormGroup>
-        <Select
-          name="sourceType"
-          className="select-field"
-          labelText={t('sourceType', 'Source type')}
-          id="sourceType"
-          value={formModel?.sourceType ? formModel.sourceType.uuid : ''}
-          onChange={onSourceTypeChange}
-        >
-          <SelectItem disabled hidden value="" text={t('chooseSourceType', 'Choose a source type')} />
-          {items?.answers?.map((sourceType) => (
-            <SelectItem key={sourceType.uuid} value={sourceType.uuid} text={sourceType.display} />
-          ))}
-        </Select>
-      </Stack>
-      <ButtonSet
-        className={classNames(styles.buttonSet, {
-          [styles.tablet]: isTablet,
-          [styles.desktop]: !isTablet,
-        })}
-      >
-        <Button kind="secondary" onClick={() => closeWorkspace()} className={styles.button}>
-          {getCoreTranslation('cancel')}
-        </Button>
-        <Button type="submit" className={styles.button} onClick={handleSave} kind="primary" renderIcon={Save}>
-          {getCoreTranslation('save')}
-        </Button>
-      </ButtonSet>
-    </Form>
+    <StockForm
+      buttons={<SaveButtons isSaving={isSubmitting} onCancel={() => closeWorkspace()} />}
+      notice={notice}
+      onSubmit={handleSubmit(save)}
+    >
+      <FieldGrid>
+        <TextField
+          control={control}
+          label={t('fullName', 'Full name')}
+          maxLength={255}
+          name="name"
+          rules={{ validate: (name: string) => Boolean(name.trim()) || required }}
+        />
+        <TextField
+          control={control}
+          helperText={t('acronymHelp', 'For example, CENARES')}
+          label={t('acronymOrCode', 'Acronym or code (optional)')}
+          maxLength={255}
+          name="acronym"
+        />
+        <SelectField
+          control={control}
+          emptyText={isLoading ? t('loading', 'Loading') : undefined}
+          helperText={hasFailed ? t('optionsNotLoaded', 'The options could not be loaded.') : undefined}
+          label={t('sourceType', 'Source type')}
+          name="typeUuid"
+          options={withCurrent(types, model?.sourceType?.display ?? '', model?.sourceType?.uuid)}
+          rules={{ required }}
+        />
+      </FieldGrid>
+    </StockForm>
   );
 };
 
-export default StockSourcesAddOrUpdate;
+/** Registers where the stock comes from or goes to outside the establishment, or changes it. */
+const StockSourceForm: React.FC<SourceFormProps> = ({ formKey, ...props }) => <SourceEditor key={formKey} {...props} />;
+
+export default StockSourceForm;

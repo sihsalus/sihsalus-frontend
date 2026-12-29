@@ -1,85 +1,53 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
-import { OperationType, type StockOperationType } from '../core/api/types/stockOperation/StockOperationType';
-import { translateStockOperationType } from '../core/utils/translationUtils';
+import { OperationType } from '../core/api/types/stockOperation/StockOperationType';
+import { RowFact } from '../core/components/list-page/list-page.component';
+import { translateStockOperationStatus, translateStockOperationType } from '../core/utils/translationUtils';
+import styles from './stock-operation-details.scss';
+import StockOperationNumber from './stock-operation-number.component';
 import useStockOperationLinks from './stock-operations-forms/hooks/useStockOperationLinks';
-import StockOperationRelatedLink from './stock-operations-forms/stock-operation-related-link.component';
-import styles from './stock-operations-table.scss';
 
-type Props = {
-  stockOperation: StockOperationDTO;
-  stockOperationType: StockOperationType;
-};
+const typesWithLinks: Array<string | null | undefined> = [
+  OperationType.REQUISITION_OPERATION_TYPE,
+  OperationType.STOCK_ISSUE_OPERATION_TYPE,
+];
 
-const StockOperationLinks: React.FC<Props> = ({ stockOperation, stockOperationType }) => {
+/** What was issued for a requisition, or the requisition that a stock issue answers. */
+const StockOperationLinks: React.FC<{ stockOperation: StockOperationDTO }> = ({ stockOperation }) => {
   const { t } = useTranslation();
-  const requisitionOperationUuid = useMemo(() => {
-    if (
-      stockOperationType?.operationType === OperationType.REQUISITION_OPERATION_TYPE ||
-      stockOperation?.operationType === OperationType.REQUISITION_OPERATION_TYPE ||
-      stockOperationType?.operationType === OperationType.STOCK_ISSUE_OPERATION_TYPE ||
-      stockOperation?.operationType === OperationType.STOCK_ISSUE_OPERATION_TYPE
-    ) {
-      return stockOperation.uuid;
-    }
-    return null;
-  }, [stockOperationType, stockOperation]);
-  const { error, isLoading, operationLinks } = useStockOperationLinks(requisitionOperationUuid);
-  if (isLoading || error) return null;
-  return (
-    <div>
-      {' '}
-      {operationLinks && operationLinks.length > 0 && (
-        <div>
-          <h6 className={styles.relatedTransactionHeader}>{t('relatedTransactions', 'Related Transactions')}:</h6>
-          {operationLinks.map(
-            (item) =>
-              (stockOperation.uuid === item?.parentUuid || stockOperationType?.uuid === item?.parentUuid) && (
-                <React.Fragment key={item.uuid}>
-                  <span>{translateStockOperationType(t, item?.childOperationTypeName)}</span>
-                  <span className={item?.childVoided ? 'voided' : ''}>
-                    {' '}
-                    {item?.childVoided && item?.childOperationNumber}
-                    {!item?.childVoided && (
-                      <span className={styles.relatedLink}>
-                        <StockOperationRelatedLink
-                          stockOperationUuid={item?.childUuid}
-                          operationNumber={item?.childOperationNumber}
-                        />
-                      </span>
-                    )}
-                  </span>{' '}
-                  <span>[{t(item?.childStatus, item?.childStatus)}]</span>
-                </React.Fragment>
-              ),
-          )}
-          <span> </span>
-          {operationLinks.map(
-            (item) =>
-              (stockOperation.uuid === item?.childUuid || stockOperationType.uuid === item?.childUuid) && (
-                <React.Fragment key={item.uuid}>
-                  <span>{translateStockOperationType(t, item?.parentOperationTypeName)}</span>
-                  <span className={item?.parentVoided ? 'voided' : ''}>
-                    {' '}
-                    {item?.parentVoided && item?.parentOperationNumber}
-                    {!item?.parentVoided && (
-                      <span className={styles.relatedLink}>
-                        <StockOperationRelatedLink
-                          stockOperationUuid={item?.parentUuid}
-                          operationNumber={item?.parentOperationNumber}
-                        />
-                      </span>
-                    )}
-                  </span>{' '}
-                  <span>[{t(item?.parentStatus, item?.parentStatus)}]</span>
-                </React.Fragment>
-              ),
-          )}
-        </div>
-      )}
-    </div>
+  const { operationLinks } = useStockOperationLinks(
+    typesWithLinks.includes(stockOperation.operationType) ? stockOperation.uuid : null,
   );
+  const related = operationLinks.map((link) =>
+    link.parentUuid === stockOperation.uuid
+      ? {
+          isVoided: link.childVoided,
+          number: link.childOperationNumber,
+          status: link.childStatus,
+          type: link.childOperationTypeName,
+          uuid: link.childUuid,
+        }
+      : {
+          isVoided: link.parentVoided,
+          number: link.parentOperationNumber,
+          status: link.parentStatus,
+          type: link.parentOperationTypeName,
+          uuid: link.parentUuid,
+        },
+  );
+
+  return related.length ? (
+    <RowFact name={t('relatedTransactions', 'Related transactions')}>
+      {related.map(({ isVoided, number, status, type, uuid }) => (
+        <span className={styles.link} key={uuid}>
+          <span>{translateStockOperationType(t, type)}</span>
+          <StockOperationNumber isReadOnly={isVoided} number={number} uuid={uuid} />
+          <span>{translateStockOperationStatus(t, status)}</span>
+        </span>
+      ))}
+    </RowFact>
+  ) : null;
 };
 
 export default StockOperationLinks;

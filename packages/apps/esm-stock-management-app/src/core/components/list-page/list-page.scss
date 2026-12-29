@@ -1,0 +1,228 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  container-type: inline-size;
+  padding: layout.$spacing-05;
+}
+
+.header,
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+}
+
+.header {
+  align-items: center;
+}
+
+.toolbar {
+  align-items: flex-end;
+}
+
+.heading {
+  flex: 1 1 12rem;
+
+  h2 {
+    @include type.type-style('heading-03');
+
+    color: $ui-05;
+  }
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+    margin-block-start: layout.$spacing-02;
+  }
+}
+
+.search {
+  flex: 1 1 16rem;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.filter {
+  flex: 0 1 11rem;
+  min-inline-size: 0;
+
+  select {
+    min-inline-size: 0;
+  }
+}
+
+.dates {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+
+  :global(.cds--date-picker) {
+    inline-size: 100%;
+  }
+
+  // The calendar button stays at the end of the field, however wide it is.
+  :global(.cds--date-picker-container) {
+    flex: 1;
+    min-inline-size: 0;
+
+    > div > button {
+      margin-inline-start: auto;
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+
+  &:empty {
+    display: none;
+  }
+
+  :global(.cds--btn) {
+    align-items: center;
+    max-inline-size: 100%;
+
+    @media (pointer: coarse) {
+      min-block-size: layout.$spacing-09;
+    }
+  }
+}
+
+.loading {
+  overflow: hidden;
+}
+
+.rows {
+  transition: opacity 0.15s 0.15s;
+
+  // The rows of the previous page or search, until the new ones arrive.
+  &[aria-busy='true'] {
+    opacity: 0.5;
+  }
+}
+
+.table {
+  td {
+    overflow-wrap: break-word;
+    padding-block: layout.$spacing-03;
+
+    > p:not(.rowNote) {
+      @include type.type-style('body-compact-01');
+    }
+  }
+
+  .long {
+    min-inline-size: 10rem;
+  }
+
+  .short {
+    white-space: nowrap;
+  }
+
+  .rowActions {
+    padding-block: 0;
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+
+.rowButton:global(.cds--btn) {
+  align-items: center;
+  border-inline-width: 0;
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: layout.$spacing-06;
+  padding: 0;
+  text-align: start;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}
+
+.rowNote {
+  @include type.type-style('helper-text-01');
+
+  color: $text-02;
+  white-space: normal;
+}
+
+.details > td {
+  background-color: $ui-02;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05 layout.$spacing-07;
+
+  dt {
+    @include type.type-style('heading-01');
+
+    color: $ui-05;
+  }
+
+  dd,
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+    overflow-wrap: anywhere;
+  }
+}
+
+.empty {
+  align-items: center;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-03;
+  padding: layout.$spacing-07 layout.$spacing-05;
+  text-align: center;
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+  }
+}
+
+@container (inline-size < 44rem) {
+  .filter {
+    flex: 1 1 8rem;
+  }
+
+  .dates {
+    flex: 1 1 14rem;
+  }
+
+  // The table moves sideways instead of leaving its words in pieces.
+  .table:global(.cds--data-table) {
+    min-inline-size: max-content;
+
+    td {
+      max-inline-size: 16rem;
+    }
+
+    .details:global(.cds--expandable-row) > td {
+      padding-inline: layout.$spacing-05;
+    }
+  }
+
+  // What an open row shows stays in sight meanwhile.
+  .details :global(.cds--child-row-inner-container) {
+    inline-size: calc(100cqi - 2 * #{layout.$spacing-05});
+    inset-inline-start: layout.$spacing-05;
+    position: sticky;
+  }
+}

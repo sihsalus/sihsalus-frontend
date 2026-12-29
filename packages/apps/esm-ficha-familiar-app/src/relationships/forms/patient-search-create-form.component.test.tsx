@@ -83,6 +83,15 @@ describe('PatientSearchCreate', () => {
     expect(screen.queryByLabelText('First name')).not.toBeInTheDocument();
   });
 
+  it('shows the date of birth with the day first, and keeps the one that is written', () => {
+    render(<FormHarness mode="create" />);
+
+    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1990-03-05' } });
+
+    expect(screen.getByLabelText('Date of birth')).toHaveValue('05/03/1990');
+    expect(screen.getByTestId('birthdate-estimated')).toHaveTextContent('false');
+  });
+
   it('marks a birthdate calculated from age as estimated', async () => {
     render(<FormHarness mode="create" />);
 

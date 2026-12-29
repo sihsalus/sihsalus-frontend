@@ -1,14 +1,14 @@
 import { type FetchResponse, getConfig, openmrsFetch } from '@openmrs/esm-framework';
 import {
   copyFinanciadorToVisit,
+  FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
   fetchPersonInsurance,
   fetchVisitInsurance,
-  FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
-  type PersonInsurance,
   INSURANCE_NUMBER_VISIT_ATTRIBUTE_TYPE_UUID,
+  type PersonInsurance,
   SIS_ACCREDITATION_ACTIVE_CONCEPT_UUID,
-  SIS_ACCREDITATION_INACTIVE_CONCEPT_UUID,
   SIS_ACCREDITATION_CHECKED_AT_VISIT_ATTRIBUTE_TYPE_UUID,
+  SIS_ACCREDITATION_INACTIVE_CONCEPT_UUID,
   SIS_ACCREDITATION_STATUS_VISIT_ATTRIBUTE_TYPE_UUID,
   SIS_CONCEPT_UUID,
 } from '@openmrs/esm-patient-common-lib';
@@ -22,8 +22,8 @@ import {
   getPersonSisState,
   getSisState,
   getTriageState,
-  revalidateCurrentSisState,
   refreshVisitSisStateFromPerson,
+  revalidateCurrentSisState,
   selectAppointmentForQueueEntry,
   transitionTriagedPatient,
 } from './triage-workflow.resource';
@@ -274,23 +274,79 @@ describe('outpatient triage workflow', () => {
     expect(fetchVisitInsurance).not.toHaveBeenCalled();
   });
 
-  it('transitions a triaged patient to the configured clinical queue still waiting for care', async () => {
-    vi.mocked(openmrsFetch).mockResolvedValue(
-      mockFetchResponse({
-        uuid: 'appointment-uuid',
-        location: { uuid: 'appointment-location-uuid' },
-        service: { uuid: 'appointment-service-uuid' },
-      }),
-    );
+  const checkedIn = {
+    uuid: 'appointment-uuid',
+    patient: { uuid: 'patient-uuid' },
+    location: { uuid: 'appointment-location-uuid' },
+    service: { uuid: 'appointment-service-uuid' },
+    status: 'CheckedIn',
+  };
+
+  it.each([
+    { status: 'Cancelled' },
+    { status: 'Completed' },
+    { status: 'Missed' },
+    { status: 'Scheduled' },
+    { status: 'Requested' },
+    { status: 'WaitList' },
+    { status: 'Unknown' },
+    { status: undefined },
+    { voided: true },
+    { service: undefined },
+    { location: undefined },
+    { patient: { uuid: 'other-patient' } },
+    { patient: undefined },
+    { uuid: 'other-appointment' },
+  ])('stops routing on a conflicting or unverified appointment %j', async (change) => {
+    vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse({ ...checkedIn, ...change }));
+    await expect(transitionTriagedPatient(makeQueueEntry({ triaged: true }))).rejects.toThrow();
+    expect(transitionQueueEntry).not.toHaveBeenCalled();
+  });
+
+  it('does not route if more than one destination rule matches', async () => {
+    vi.mocked(getConfig).mockResolvedValueOnce({
+      appointmentTriage: {
+        ...appointmentConfig,
+        appointmentArrivalRules: [
+          ...appointmentConfig.appointmentArrivalRules,
+          ...appointmentConfig.appointmentArrivalRules,
+        ],
+      },
+    });
+    vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));
+    await expect(transitionTriagedPatient(makeQueueEntry({ triaged: true }))).rejects.toThrow();
+    expect(transitionQueueEntry).not.toHaveBeenCalled();
+  });
+
+  it('does not route when the appointment cannot be verified online', async () => {
+    vi.mocked(openmrsFetch).mockRejectedValueOnce(new Error('Synthetic network failure'));
+    await expect(transitionTriagedPatient(makeQueueEntry({ triaged: true }))).rejects.toThrow();
+    expect(transitionQueueEntry).not.toHaveBeenCalled();
+  });
+
+  it.each(['CheckedIn', 'Arrived'])('fresh-checks %s and preserves priority while waiting for care', async (status) => {
+    vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse({ ...checkedIn, status }));
     vi.mocked(transitionQueueEntry).mockResolvedValue(mockFetchResponse(makeQueueEntry({ triaged: true })));
 
     await transitionTriagedPatient(makeQueueEntry({ triaged: true }));
 
+    expect(openmrsFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/appointments/appointment-uuid'),
+      expect.objectContaining({ cache: 'no-store' }),
+    );
     expect(transitionQueueEntry).toHaveBeenCalledWith({
       queueEntryToTransition: 'queue-entry-uuid',
       newQueue: destinationQueueUuid,
       newPriority: 'priority-uuid',
       newStatus: waitingStatusUuid,
+      expectedSource: {
+        appointmentUuid: 'appointment-uuid',
+        appointmentAttributeTypeUuid,
+        priorityUuid: 'priority-uuid',
+        patientUuid: 'patient-uuid',
+        visitUuid: 'visit-uuid',
+        queueUuid: triageQueueUuid,
+      },
     });
   });
 });

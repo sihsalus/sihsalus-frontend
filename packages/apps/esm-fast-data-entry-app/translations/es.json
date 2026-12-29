@@ -68,6 +68,7 @@
   "selectGroupFirst": "Por favor, selecciona primero un grupo.",
   "selectPatientFirst": "Por favor, selecciona primero un paciente.",
   "sessionDate": "Fecha de Sesión",
+  "sessionDateInFuture": "La fecha no puede ser futura",
   "sessionDetails": "1. Detalles de la Sesión",
   "sessionName": "Nombre de la Sesión",
   "sessionNotes": "Notas de la Sesión",

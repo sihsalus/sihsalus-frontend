@@ -2,8 +2,6 @@ import {
   Button,
   Column,
   ContentSwitcher,
-  DatePicker,
-  DatePickerInput,
   Dropdown,
   InlineNotification,
   RadioButton,
@@ -24,6 +22,7 @@ import SearchEmptyState from '../../autosuggest/search-empty-state.component';
 import type { ConfigObject } from '../../config-schema';
 import type { relationshipFormSchema } from '../relationship.resources';
 import { fetchPerson, type PersonSearchResult } from '../relationship.resources';
+import DateField from './date-field.component';
 
 import styles from './form.scss';
 
@@ -233,25 +232,17 @@ const PatientSearchCreate: React.FC<PatientSearchCreateProps> = () => {
               control={form.control}
               name="personBInfo.birthdate"
               render={({ field, fieldState: { error } }) => (
-                <DatePicker
-                  datePickerType="single"
-                  {...field}
-                  onChange={([date]) => {
+                <DateField
+                  id={field.name}
+                  invalidText={error?.message}
+                  labelText={t('dateOfBirth', 'Date of birth')}
+                  maxDate={new Date()}
+                  onChange={(date) => {
                     field.onChange(date);
                     form.setValue('personBInfo.birthdateEstimated', false, { shouldDirty: true });
                   }}
-                  invalid={!!error?.message}
-                  className={styles.datePickerInput}
-                >
-                  <DatePickerInput
-                    id={field.name}
-                    invalid={!!error?.message}
-                    invalidText={error?.message}
-                    placeholder={t('dateOfBirthPlaceholder', 'mm/dd/yyyy')}
-                    labelText={t('dateOfBirth', 'Date of birth')}
-                    size="lg"
-                  />
-                </DatePicker>
+                  value={field.value}
+                />
               )}
             />
             <Button kind="ghost" renderIcon={Calculator} onClick={handleCalculateBirthDate}>

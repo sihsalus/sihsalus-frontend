@@ -1,5 +1,5 @@
-import { DatePicker, DatePickerInput, Search, Select, SelectItem, TextInput } from '@carbon/react';
-import { useDebounce } from '@openmrs/esm-framework';
+import { Search, Select, SelectItem, TextInput } from '@carbon/react';
+import { OpenmrsDatePicker, useDebounce } from '@openmrs/esm-framework';
 import { isEqual } from 'lodash-es';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,9 +30,8 @@ function toComparableDateValue(value: unknown): string | number | Date {
 
 function getInitialValue(parameter: ReportParameter, value: unknown) {
   if (parameter.type === 'java.util.Date') {
-    return typeof value === 'string' || typeof value === 'number' || value instanceof Date
-      ? new Date(value)
-      : new Date('');
+    const date = new Date(toComparableDateValue(value));
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
   } else if (parameter.type === 'org.openmrs.Location') {
     return isLocationValue(value) ? value.uuid : '';
   } else {
@@ -70,13 +69,9 @@ const ReportParameterInput: React.FC<ReportParameterInputProps> = ({ parameter, 
 
       setValueInternal(eventValue);
 
-      if (parameter.type === 'java.util.Date') {
-        onChange(new Date(eventValue).toLocaleDateString());
-      } else {
-        onChange(eventValue);
-      }
+      onChange(eventValue);
     },
-    [onChange, parameter.type],
+    [onChange],
   );
 
   const handleConceptSelect = useCallback(
@@ -134,15 +129,13 @@ const ReportParameterInput: React.FC<ReportParameterInputProps> = ({ parameter, 
     switch (parameter.type) {
       case 'java.util.Date':
         return (
-          <DatePicker
-            locale="es"
-            datePickerType="single"
-            onChange={([dateValue]) => handleOnDateChange(dateValue)}
+          <OpenmrsDatePicker
             className={styles.datePicker}
-            value={valueInternal}
-          >
-            <DatePickerInput id={parameter.name} labelText={parameter.label} type="date" />
-          </DatePicker>
+            id={parameter.name}
+            labelText={parameter.label}
+            onChange={handleOnDateChange}
+            value={valueInternal || null}
+          />
         );
       case 'java.lang.String':
       case 'java.lang.Integer':
@@ -203,10 +196,9 @@ const ReportParameterInput: React.FC<ReportParameterInputProps> = ({ parameter, 
     }
   };
 
-  function handleOnDateChange(dateValue: string | Date) {
-    const newDate = new Date(dateValue);
-    setValueInternal(newDate.toISOString());
-    onChange(newDate.toISOString());
+  function handleOnDateChange(date: Date | null | undefined) {
+    setValueInternal(date?.toISOString() ?? '');
+    onChange(date?.toISOString() ?? null);
   }
 
   return <div className={styles.runReportInnerDivElement}>{renderParameterElementBasedOnType()}</div>;

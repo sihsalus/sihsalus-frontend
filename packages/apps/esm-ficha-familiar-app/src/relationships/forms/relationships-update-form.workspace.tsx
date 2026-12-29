@@ -1,15 +1,4 @@
-import {
-  Button,
-  ButtonSet,
-  Column,
-  DatePicker,
-  DatePickerInput,
-  Dropdown,
-  Form,
-  InlineLoading,
-  Stack,
-  Tile,
-} from '@carbon/react';
+import { Button, ButtonSet, Column, Dropdown, Form, InlineLoading, Stack, Tile } from '@carbon/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { DefaultWorkspaceProps } from '@openmrs/esm-framework';
 import { showSnackbar, Workspace2 } from '@openmrs/esm-framework';
@@ -23,6 +12,7 @@ import useRelationshipTypes from '../../hooks/useRelationshipTypes';
 import type { FichaFamiliarWorkspaceProps } from '../../workspace-utils';
 import PatientInfo from '../patient-info.component';
 import { relationshipUpdateFormSchema, updateRelationship } from '../relationship.resources';
+import DateField from './date-field.component';
 
 import styles from './form.scss';
 
@@ -131,22 +121,14 @@ const RelationshipUpdateForm: React.FC<RelationshipUpdateFormProps> = ({
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <DatePicker
-                value={field.value}
+              <DateField
+                id="startDate"
+                invalidText={form.formState.errors[field.name]?.message}
+                labelText={t('startDate', 'Start Date')}
+                maxDate={new Date()}
                 onChange={field.onChange}
-                dateFormat="d/m/Y"
-                datePickerType="single"
-                invalid={!!form.formState.errors[field.name]?.message}
-              >
-                <DatePickerInput
-                  id="startDate"
-                  invalid={!!form.formState.errors[field.name]?.message}
-                  invalidText={form.formState.errors[field.name]?.message}
-                  placeholder="mm/dd/yyyy"
-                  labelText={t('startDate', 'Start Date')}
-                  size="lg"
-                />
-              </DatePicker>
+                value={field.value}
+              />
             )}
           />
         </Column>
@@ -155,22 +137,13 @@ const RelationshipUpdateForm: React.FC<RelationshipUpdateFormProps> = ({
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <DatePicker
-                value={field.value}
+              <DateField
+                id="endDate"
+                invalidText={form.formState.errors[field.name]?.message}
+                labelText={t('endDate', 'End Date')}
                 onChange={field.onChange}
-                dateFormat="d/m/Y"
-                datePickerType="single"
-                invalid={!!form.formState.errors[field.name]?.message}
-              >
-                <DatePickerInput
-                  id="endDate"
-                  invalid={!!form.formState.errors[field.name]?.message}
-                  invalidText={form.formState.errors[field.name]?.message}
-                  placeholder="mm/dd/yyyy"
-                  labelText={t('endDate', 'End Date')}
-                  size="lg"
-                />
-              </DatePicker>
+                value={field.value}
+              />
             )}
           />
         </Column>

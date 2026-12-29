@@ -1,0 +1,7 @@
+@use '@carbon/colors';
+@use '@carbon/layout';
+
+.page {
+  background-color: colors.$gray-10;
+  min-height: calc(100vh - layout.$spacing-09);
+}

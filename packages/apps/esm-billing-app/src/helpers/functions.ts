@@ -1,36 +1,5 @@
-import { getCoreTranslation } from '@openmrs/esm-framework';
-import { type LineItem, type Payment } from '../types';
-
-// amount already paid
-export function calculateTotalAmountTendered(payments: Array<Payment>) {
-  return Array.isArray(payments)
-    ? payments.reduce((totalAmount, item) => {
-        // Ensure that "amount" property is present and numeric
-        if (typeof item.amount === 'number' && item.voided !== true) {
-          return totalAmount + item.amount;
-        }
-        return totalAmount;
-      }, 0)
-    : 0;
-}
-
-// balance
-export function calculateTotalBalance(lineItems: Array<LineItem>, payments: Array<Payment>) {
-  return Math.min(this.calculateTotalAmount(lineItems) - this.calculateTotalAmountTendered(payments));
-}
-
-// total bill
-export function calculateTotalAmount(lineItems: Array<LineItem>) {
-  return Array.isArray(lineItems)
-    ? lineItems.reduce((totalAmount, item) => {
-        // Ensure that "price" and "quantity" properties are present and numeric
-        if (typeof item.price === 'number' && typeof item.quantity === 'number' && item.voided !== true) {
-          return totalAmount + item.price * item.quantity;
-        }
-        return totalAmount;
-      }, 0)
-    : 0;
-}
+import { useConfig } from '@openmrs/esm-framework';
+import { type BillingConfig } from '../config-schema';
 
 /** The language of the application as it is written in the country of a currency, which its first two letters say. */
 const getCurrencyLocale = (currency?: string) => {
@@ -57,17 +26,8 @@ export const convertToCurrency = (amountToConvert: number, currencyType?: string
   return formattedAmount;
 };
 
-export const getGender = (gender: string, _t) => {
-  switch (gender) {
-    case 'male':
-      return getCoreTranslation('male');
-    case 'female':
-      return getCoreTranslation('female');
-    case 'other':
-      return getCoreTranslation('other');
-    case 'unknown':
-      return getCoreTranslation('unknown');
-    default:
-      return gender;
-  }
-};
+/** Writes an amount in the currency of the hospital. */
+export function useAmountFormat() {
+  const { defaultCurrency } = useConfig<BillingConfig>();
+  return (amount: number) => convertToCurrency(amount, defaultCurrency);
+}

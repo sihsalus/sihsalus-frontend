@@ -22,13 +22,14 @@ import {
 } from '@openmrs/esm-framework';
 import {
   type DefaultPatientWorkspaceProps,
-  fetchFreshPatientVitalStatus,
   type FormRendererProps,
+  fetchFreshPatientVitalStatus,
   type PatientWorkspace2DefinitionProps,
   useReferenceRanges,
   useVisitOrOfflineVisit,
 } from '@openmrs/esm-patient-common-lib';
 import { getCompatibleUserFacingErrorMessage } from '@openmrs/esm-utils';
+import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -49,16 +50,16 @@ import {
   type ConditionalFieldOverrides,
   calculateBodyMassIndex,
   calculateGlasgowComaScaleTotal,
-  getAgeInDays,
   getAgeInCompletedMonths,
+  getAgeInDays,
   getMuacColorCode,
   isConditionalFieldVisible,
   isMuacApplicableAge,
   isPediatricWeightAboveWhoReference,
   isValueWithinReferenceRange,
-  mergeReferenceRanges,
   MUAC_MAX_CM,
   MUAC_MIN_CM,
+  mergeReferenceRanges,
   type VitalsBiometricsWorkspaceProfile,
 } from './vitals-biometrics-form.utils';
 import VitalsAndBiometricsInput from './vitals-biometrics-input.component';
@@ -182,10 +183,11 @@ export interface VitalsBiometricsSavedPayload {
 interface VitalsBiometricsWorkspaceOverrides extends ConditionalFieldOverrides {
   encounterTypeUuid?: string;
   encounterRoleUuid?: string;
+  expectedVisitUuid?: string;
   expectedVisitTypeUuid?: string;
   locationUuid?: string;
   patientUuid?: string;
-  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | void;
+  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | Promise<{ feedbackHandled: true }> | void;
   profile?: VitalsBiometricsWorkspaceProfile;
 }
 
@@ -640,6 +642,19 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
         return;
       }
 
+      if (
+        workspaceOverrides.expectedVisitUuid !== undefined &&
+        currentVisit.uuid !== workspaceOverrides.expectedVisitUuid
+      ) {
+        showSnackbar({
+          title: t('vitalsAndBiometricsSaveError', 'Error saving vitals and biometrics'),
+          kind: 'error',
+          isLowContrast: false,
+          subtitle: t('triageVisitChanged', 'The active visit differs from the queue entry. Check before saving.'),
+        });
+        return;
+      }
+
       const locationUuid = workspaceOverrides.locationUuid ?? currentVisit.location?.uuid;
       if (
         workspaceProfile === 'emergency-triage' &&
@@ -731,13 +746,15 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
 
       if (persistenceResult.status === 'confirmed') {
         let postSaveActionFailed = false;
+        let feedbackHandled = false;
         try {
-          await workspaceOverrides.onVitalsSaved?.({
+          const result = await workspaceOverrides.onVitalsSaved?.({
             encounterTypeUuid,
             formData,
             patientUuid,
             visitUuid: currentVisit.uuid,
           });
+          feedbackHandled = !!result && result.feedbackHandled === true;
         } catch {
           postSaveActionFailed = true;
         }
@@ -766,6 +783,9 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           });
           return;
         }
+
+        // The workflow may already have reported a partial success, such as a pending triage handoff.
+        if (feedbackHandled) return;
 
         showSnackbar({
           isLowContrast: true,
@@ -1239,7 +1259,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             <Column className={styles.noteInput}>
               <VitalsAndBiometricsInput
                 control={control}
-                fieldWidth={isTablet ? '70%' : '100%'}
                 fieldProperties={[
                   {
                     name: t('notes', 'Notes'),
@@ -1258,11 +1277,10 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             <Column>
               <p className={styles.title}>{t('glasgowComaScale', 'Glasgow coma scale')}</p>
             </Column>
-            <Row className={styles.row}>
+            <Row className={classNames(styles.row, styles.rowOfPhrases)}>
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowEyeOpening', 'Eye opening'),
@@ -1277,7 +1295,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowVerbalResponse', 'Verbal response'),
@@ -1292,7 +1309,6 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
               <Column>
                 <VitalsAndBiometricsInput
                   control={control}
-                  fieldWidth={isTablet ? '70%' : '13.5rem'}
                   fieldProperties={[
                     {
                       name: t('glasgowMotorResponse', 'Motor response'),
@@ -1358,20 +1374,20 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
                 label={t('weight', 'Weight')}
                 unitSymbol={conceptUnits.get(config.concepts.weightUuid) ?? ''}
               />
-              {pediatricWeightNeedsReview && (
-                <InlineNotification
-                  className={styles.pediatricWeightWarning}
-                  hideCloseButton
-                  kind="warning"
-                  lowContrast={false}
-                  title={t('pediatricWeightWarningTitle', 'Review the recorded weight')}
-                  subtitle={t(
-                    'pediatricWeightWarningSubtitle',
-                    'The weight is far above the expected value for this age. Verify that the unit is kg, check the decimal point, and repeat the measurement.',
-                  )}
-                />
-              )}
             </Column>
+            {pediatricWeightNeedsReview && (
+              <InlineNotification
+                className={styles.pediatricWeightWarning}
+                hideCloseButton
+                kind="warning"
+                lowContrast={false}
+                title={t('pediatricWeightWarningTitle', 'Review the recorded weight')}
+                subtitle={t(
+                  'pediatricWeightWarningSubtitle',
+                  'The weight is far above the expected value for this age. Verify that the unit is kg, check the decimal point, and repeat the measurement.',
+                )}
+              />
+            )}
             <Column>
               <VitalsAndBiometricsInput
                 control={control}
@@ -1586,19 +1602,15 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             lowContrast={false}
             onClose={() => setOutOfRangeFieldKeys([])}
             title={t('valuesOutsideAllowedTitle', 'Values outside the allowed limits')}
-            subtitle={t(
-              'valuesOutsideAllowed',
-              'These values cannot be saved. Correct them: {{fields}}.',
-              {
-                fields: outOfRangeFieldKeys
-                  .map((key) => {
-                    const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
-                    const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
-                    return `${vitalsFieldLabels[key] ?? key} (${limits})`;
-                  })
-                  .join(', '),
-              },
-            )}
+            subtitle={t('valuesOutsideAllowed', 'These values cannot be saved. Correct them: {{fields}}.', {
+              fields: outOfRangeFieldKeys
+                .map((key) => {
+                  const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
+                  const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
+                  return `${vitalsFieldLabels[key] ?? key} (${limits})`;
+                })
+                .join(', '),
+            })}
           />
         </Column>
       )}

@@ -1,8 +1,6 @@
 import {
   Button,
   ContentSwitcher,
-  DatePicker,
-  DatePickerInput,
   InlineLoading,
   InlineNotification,
   Modal,
@@ -19,13 +17,19 @@ import {
   Tag,
   Tile,
 } from '@carbon/react';
-import { formatDate, getUserFacingErrorMessage, logError, parseDate } from '@openmrs/esm-framework';
+import { formatDate, getUserFacingErrorMessage, logError, OpenmrsDatePicker, parseDate } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { parseEntityId } from '../api/ids';
-import type { BatchCalcularNowResponse, GetResultadosParams, Granularity, RecalcularAnioResponse } from '../api/types';
+import type {
+  BatchCalcularNowResponse,
+  GetResultadosParams,
+  Granularity,
+  RecalcularAnioResponse,
+  SerieRow,
+} from '../api/types';
 import AppPagination from '../components/AppPagination';
 import MetaProgressCard from '../components/MetaProgressCard';
 import PageHeading from '../components/PageHeading';
@@ -41,7 +45,7 @@ type SummaryState =
   | { kind: 'recalcular'; result: RecalcularAnioResponse; anio: number }
   | null;
 
-// Formats in LOCAL time: the Carbon DatePicker yields local-midnight dates and
+// Formats in LOCAL time: the date picker yields local-midnight dates and
 // toISOString() would shift the day backwards in UTC+ timezones.
 const toDateString = (date: Date | null): string | undefined => (date ? dayjs(date).format('YYYY-MM-DD') : undefined);
 
@@ -53,6 +57,9 @@ const PERIOD_MONTHS: Record<Granularity, number> = {
   semestral: 6,
   anual: 12,
 };
+
+// A period is made of plain days: only the date part counts, whatever the time zone.
+const formatDay = (value: string): string => formatDate(parseDate(value.slice(0, 10)), { noToday: true, time: false });
 
 const ResultadosPage: React.FC = () => {
   const { t } = useTranslation();
@@ -324,8 +331,8 @@ const ResultadosPage: React.FC = () => {
             onCloseButtonClick={() => setSummary(null)}
             title={
               isTotalFailure
-                ? t('recalcSummaryErrorTitle', 'Cálculo de lote con errores')
-                : t('recalcSummaryTitle', 'Cálculo de lote finalizado')
+                ? t('recalcSummaryErrorTitle', 'Cálculo con errores')
+                : t('recalcSummaryTitle', 'Cálculo finalizado')
             }
             subtitle={subtitle}
           />
@@ -410,12 +417,22 @@ const ResultadosPage: React.FC = () => {
     anual: t('annual', 'Anual'),
   };
 
+  const periodName = (row: SerieRow): string => {
+    if (row.trimestre) {
+      return t('quarterNumber', 'Trimestre {{num}}', { num: row.trimestre });
+    }
+    if (row.semestre) {
+      return t('semesterNumber', 'Semestre {{num}}', { num: row.semestre });
+    }
+    return row.periodo_label;
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <PageHeading
           title={t('results', 'Resultados')}
-          subtitle={t('resultsSubtitle', 'Consulte resultados calculados y ejecute el cálculo manual del lote.')}
+          subtitle={t('resultsSubtitle', 'Consulte los resultados de cada mes o vuelva a calcularlos.')}
         />
         <div className={styles.headerActions}>
           <Button kind="tertiary" onClick={openRecalcularModal} disabled={anyActionRunning}>
@@ -458,28 +475,24 @@ const ResultadosPage: React.FC = () => {
           </Select>
         ) : (
           <>
-            <DatePicker
-              datePickerType="single"
-              dateFormat="Y-m-d"
-              value={periodoInicio ?? undefined}
-              onChange={(dates: Date[]) => {
+            <OpenmrsDatePicker
+              id="resultado-desde"
+              labelText={t('from', 'Desde')}
+              value={periodoInicio}
+              onChange={(date) => {
                 setPage(1);
-                setPeriodoInicio(dates[0] ?? null);
+                setPeriodoInicio(date ?? null);
               }}
-            >
-              <DatePickerInput id="resultado-desde" labelText={t('from', 'Desde')} />
-            </DatePicker>
-            <DatePicker
-              datePickerType="single"
-              dateFormat="Y-m-d"
-              value={periodoFin ?? undefined}
-              onChange={(dates: Date[]) => {
+            />
+            <OpenmrsDatePicker
+              id="resultado-hasta"
+              labelText={t('to', 'Hasta')}
+              value={periodoFin}
+              onChange={(date) => {
                 setPage(1);
-                setPeriodoFin(dates[0] ?? null);
+                setPeriodoFin(date ?? null);
               }}
-            >
-              <DatePickerInput id="resultado-hasta" labelText={t('to', 'Hasta')} />
-            </DatePicker>
+            />
           </>
         )}
       </div>
@@ -506,7 +519,7 @@ const ResultadosPage: React.FC = () => {
         {viewMode === 'series' && indicadorId !== null ? (
           <Select
             id="granularity"
-            labelText={t('granularity', 'Granularidad')}
+            labelText={t('granularity', 'Periodicidad')}
             value={granularity}
             onChange={(event) => setGranularity(event.target.value as Granularity)}
             size="sm"
@@ -551,40 +564,50 @@ const ResultadosPage: React.FC = () => {
       {!isLoading && !error && viewMode === 'series' ? (
         indicadorId !== null ? (
           seriesData?.items.length ? (
-            <div className={styles.tableSurface}>
-              <Table
-                aria-label={t('seriesTableAria', 'Serie temporal — {{granularity}}', {
-                  granularity: granularityLabels[granularity],
-                })}
-              >
-                <TableHead>
-                  <TableRow>
-                    <TableHeader>{t('period', 'Periodo')}</TableHeader>
-                    <TableHeader>{t('value', 'Valor')}</TableHeader>
-                    <TableHeader>{t('monthsAvailable', 'Meses disponibles')}</TableHeader>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {seriesData.items.map((item) => (
-                    <TableRow key={`${item.periodo_label}-${item.anio}`}>
-                      <TableCell>{item.periodo_label}</TableCell>
-                      <TableCell>{item.valor}</TableCell>
-                      <TableCell>
-                        {item.meses_disponibles >= PERIOD_MONTHS[granularity] ? (
-                          <Tag type="green">
-                            {item.meses_disponibles}/{PERIOD_MONTHS[granularity]}
-                          </Tag>
-                        ) : (
-                          <Tag type="gray">
-                            {item.meses_disponibles}/{PERIOD_MONTHS[granularity]}
-                          </Tag>
-                        )}
-                      </TableCell>
+            <>
+              {granularity !== 'mensual' ? (
+                <p className={styles.tableNote}>
+                  {t(
+                    'monthsAddedNote',
+                    'El valor es la suma de los meses. Si el indicador cuenta pacientes, quien se atendió en varios meses se cuenta en cada uno.',
+                  )}
+                </p>
+              ) : null}
+              <div className={styles.tableSurface}>
+                <Table
+                  aria-label={t('seriesTableAria', 'Serie temporal — {{granularity}}', {
+                    granularity: granularityLabels[granularity],
+                  })}
+                >
+                  <TableHead>
+                    <TableRow>
+                      <TableHeader>{t('period', 'Periodo')}</TableHeader>
+                      <TableHeader>{t('value', 'Valor')}</TableHeader>
+                      <TableHeader>{t('monthsAvailable', 'Meses disponibles')}</TableHeader>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHead>
+                  <TableBody>
+                    {seriesData.items.map((item) => (
+                      <TableRow key={`${item.periodo_label}-${item.anio}`}>
+                        <TableCell>{periodName(item)}</TableCell>
+                        <TableCell>{item.valor}</TableCell>
+                        <TableCell>
+                          {item.meses_disponibles >= PERIOD_MONTHS[granularity] ? (
+                            <Tag type="green">
+                              {item.meses_disponibles}/{PERIOD_MONTHS[granularity]}
+                            </Tag>
+                          ) : (
+                            <Tag type="gray">
+                              {item.meses_disponibles}/{PERIOD_MONTHS[granularity]}
+                            </Tag>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           ) : (
             <Tile className={styles.empty}>
               {t('noSeriesData', 'No hay datos de serie para el indicador y año seleccionados.')}
@@ -606,24 +629,29 @@ const ResultadosPage: React.FC = () => {
                 <TableHead>
                   <TableRow>
                     <TableHeader>{t('indicator', 'Indicador')}</TableHeader>
-                    <TableHeader>{t('version', 'Versión')}</TableHeader>
                     <TableHeader>{t('period', 'Periodo')}</TableHeader>
                     <TableHeader>{t('value', 'Valor')}</TableHeader>
-                    <TableHeader>{t('canonical', 'Canónico')}</TableHeader>
-                    <TableHeader>{t('calculatedAtFull', 'Calculado en')}</TableHeader>
+                    <TableHeader>{t('currentResult', 'Vigente')}</TableHeader>
+                    <TableHeader className={styles.wideOnly}>{t('calculatedAtFull', 'Calculado')}</TableHeader>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {historicalData.items.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell>{item.indicador_nombre ?? '-'}</TableCell>
-                      <TableCell>{item.indicador_version_num ?? '-'}</TableCell>
+                      <TableCell className={styles.nameCell}>
+                        {item.indicador_nombre ?? '-'}
+                        {item.indicador_version_num ? (
+                          <p className={styles.rowNote}>
+                            {t('versionNumber', 'Versión #{{num}}', { num: item.indicador_version_num })}
+                          </p>
+                        ) : null}
+                      </TableCell>
                       <TableCell>
-                        {item.periodo_inicio} - {item.periodo_fin}
+                        {formatDay(item.periodo_inicio)} – {formatDay(item.periodo_fin)}
                       </TableCell>
                       <TableCell>{item.valor}</TableCell>
                       <TableCell>{item.es_canonico ? t('yes', 'Sí') : t('no', 'No')}</TableCell>
-                      <TableCell>{formatDate(parseDate(item.calculado_en))}</TableCell>
+                      <TableCell className={styles.wideOnly}>{formatDate(parseDate(item.calculado_en))}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -657,7 +685,7 @@ const ResultadosPage: React.FC = () => {
           )
         }
         primaryButtonDisabled={isCalcularRunning}
-        secondaryButtonText={t('cancelCalculation', 'Cancelar cálculo')}
+        secondaryButtonText={t('cancel', 'Cancelar')}
         onRequestClose={() => {
           if (!isCalcularRunning) {
             setCalculateModalOpen(false);

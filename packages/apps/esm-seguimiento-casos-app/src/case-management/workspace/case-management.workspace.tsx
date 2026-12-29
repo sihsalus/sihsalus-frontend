@@ -1,237 +1,174 @@
-import { Button, ButtonSet, Column, ComboBox, DatePicker, DatePickerInput, Form, Stack, TextArea } from '@carbon/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { ExtensionSlot, openmrsFetch, restBaseUrl, showSnackbar, useSession } from '@openmrs/esm-framework';
-import React, { useState } from 'react';
-import type { SubmitHandler } from 'react-hook-form';
+import {
+  Button,
+  ButtonSet,
+  ComboBox,
+  Form,
+  InlineLoading,
+  InlineNotification,
+  Select,
+  SelectItem,
+  Stack,
+} from '@carbon/react';
+import {
+  type DefaultWorkspaceProps,
+  ExtensionSlot,
+  getUserFacingErrorMessage,
+  OpenmrsDatePicker,
+  showSnackbar,
+  useSession,
+} from '@openmrs/esm-framework';
+import React, { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import useSWRImmutable from 'swr/immutable';
-import { z } from 'zod';
-import { extractNameString, uppercaseText } from '../../utils/expression-helper';
 
-const useMappedRelationshipTypes = () => {
-  const url = `${restBaseUrl}/relationshiptype?v=default`;
-  const { data, error, isLoading } = useSWRImmutable<{
-    data?: { results: Array<{ uuid: string; display: string; displayAIsToB: string; displayBIsToA: string }> };
-  }>(url, openmrsFetch);
-
-  const relations: Array<{ display: string; uuid: string; direction: string }> = [];
-  data?.data?.results.forEach((type) => {
-    const aIsToB = { display: type.displayAIsToB || type.displayBIsToA, uuid: type.uuid, direction: 'aIsToB' };
-    const bIsToA = { display: type.displayBIsToA || type.displayAIsToB, uuid: type.uuid, direction: 'bIsToA' };
-    if (aIsToB.display === bIsToA.display) {
-      relations.push(aIsToB);
-    } else if (bIsToA.display === 'Paciente') {
-      relations.push(aIsToB, { display: `Paciente (${aIsToB.display})`, uuid: type.uuid, direction: 'bIsToA' });
-    } else {
-      relations.push(aIsToB, bIsToA);
-    }
-  });
-  return { data: relations, error, isLoading };
-};
-
-import { saveRelationship, useActivecases, useCaseManagers } from './case-management.resource';
+import { type NewCase, saveCase, useCaseManagers, useCaseTypes, usePatientCases } from './case-management.resource';
 import styles from './case-management.scss';
 import PatientInfo from './patient-info.component';
 
-const schema = z.object({
-  caseManager: z.string().nonempty({ message: 'Case Manager is required' }),
-  relationship: z.string().nonempty({ message: 'Relationship is required' }),
-  startDate: z.date({ error: (issue) => (issue.input === undefined ? 'Start Date is required' : undefined) }),
-  notes: z.string().optional(),
-});
-
-type FormData = z.infer<typeof schema>;
-
-type CaseManagementProp = {
-  closeWorkspace: () => void;
-};
-
-const CaseManagementForm: React.FC<CaseManagementProp> = ({ closeWorkspace }) => {
+const CaseManagementForm: React.FC<DefaultWorkspaceProps> = ({
+  closeWorkspace,
+  closeWorkspaceWithSavedChanges,
+  promptBeforeClosing,
+}) => {
   const { t } = useTranslation();
   const { user } = useSession();
-  const [patientUuid, setPatientUuid] = useState('');
-  const [patientSelected, setPatientSelected] = useState(false);
-  const { data } = useCaseManagers();
-  const { data: relationshipTypes } = useMappedRelationshipTypes();
-
-  const caseManagerRelationshipTypeMapped =
-    relationshipTypes
-      .filter((relationshipType) => /^Paciente/.test(relationshipType.display))
-      ?.map((relationship) => ({
-        id: relationship.uuid,
-        text: relationship.display,
-      })) || [];
-
-  const caseManagerUuid = user?.person.uuid;
-  const { mutate: fetchCases } = useActivecases(caseManagerUuid);
-
-  const caseManagers =
-    data?.data.results.map((manager) => ({
-      id: manager.person.uuid,
-      text: manager.display,
-    })) || [];
+  const { refresh } = usePatientCases(user?.person?.uuid);
+  const managers = useCaseManagers(user?.person);
+  const { caseTypes, error: typesError } = useCaseTypes();
+  const isNotConfigured = caseTypes?.length === 0;
 
   const {
     control,
     handleSubmit,
-    formState: { isValid },
-  } = useForm<FormData>({
-    mode: 'onChange',
-    resolver: zodResolver(schema),
+    formState: { isDirty, isSubmitting },
+  } = useForm<NewCase>({
+    defaultValues: { patient: '', manager: user?.person?.uuid ?? '', type: '', startDate: new Date() },
   });
 
-  const onSubmit: SubmitHandler<FormData> = async (data) => {
-    const payload = {
-      personA: data.caseManager,
-      relationshipType: data.relationship,
-      personB: patientUuid,
-      startDate: data.startDate.toISOString(),
-    };
+  useEffect(() => {
+    promptBeforeClosing(() => isDirty);
+  }, [isDirty, promptBeforeClosing]);
 
+  const onSubmit = async (newCase: NewCase) => {
     try {
-      await saveRelationship(payload);
-      await fetchCases();
-      showSnackbar({
-        kind: 'success',
-        title: t('saveRlship', 'Save Relationship'),
-        subtitle: t('savedRlship', 'Relationship saved successfully'),
-        timeoutInMs: 3000,
-        isLowContrast: true,
-      });
-
-      closeWorkspace();
-    } catch (err) {
+      await saveCase(newCase);
+      void refresh();
+      showSnackbar({ isLowContrast: true, kind: 'success', title: t('savedRlship', 'Follow-up saved successfully') });
+      closeWorkspaceWithSavedChanges();
+    } catch (error) {
       showSnackbar({
         kind: 'error',
-        title: t('RlshipError', 'Relationship Error'),
-        subtitle: t('RlshipError', 'Request Failed.......'),
-        timeoutInMs: 2500,
-        isLowContrast: true,
+        title: t('caseNotSaved', 'The follow-up was not saved'),
+        subtitle: getUserFacingErrorMessage(error, t('tryAgain', 'Try again.')),
       });
     }
   };
 
-  const selectPatient = (patientUuid) => {
-    setPatientUuid(patientUuid);
-    setPatientSelected(true);
-  };
-
   return (
-    <Form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
-      <span className={styles.caseFormTitle}>{t('formTitle', 'Fill in the form details')}</span>
-      <Stack gap={4} className={styles.grid}>
-        <span className={styles.sectionHeader}>{t('demographics', 'Demographics')}</span>
-
-        <Column>
-          <Controller
-            name="caseManager"
-            control={control}
-            defaultValue={caseManagerUuid}
-            render={({ field, fieldState }) => {
-              return (
-                <ComboBox
-                  id="case_manager_name"
-                  titleText={t('manager', 'Case Manager')}
-                  placeholder={t('selectCaseManager', 'Select Case Manager')}
-                  items={caseManagers}
-                  itemToString={(item) => uppercaseText(extractNameString(item ? item.text : ''))}
-                  onChange={(e) => {
-                    field.onChange(e.selectedItem?.id);
-                  }}
-                  selectedItem={caseManagers.find((manager) => manager.id === field.value)}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
-              );
-            }}
-          />
-        </Column>
-
-        <span className={styles.sectionHeader}>{t('relationshipInfo', 'Relationship Info')}</span>
-        {patientSelected && <PatientInfo patientUuid={patientUuid} />}
-        {!patientSelected && (
-          <Column>
-            <ExtensionSlot
-              name="patient-search-bar-slot"
-              state={{
-                selectPatientAction: selectPatient,
-                buttonProps: {
-                  kind: 'primary',
-                },
-              }}
-            />
-          </Column>
+    <div className={styles.workspace}>
+      {/* The patient search brings its own form, so it stays outside the one that saves the case. */}
+      <Controller
+        name="patient"
+        control={control}
+        rules={{ required: t('patientRequired', 'Select a patient') }}
+        render={({ field, fieldState }) => (
+          <section aria-label={t('patient', 'Patient')} className={styles.fields} ref={field.ref} tabIndex={-1}>
+            <h2 className={styles.label}>{t('patient', 'Patient')}</h2>
+            {field.value ? (
+              <PatientInfo onChange={() => field.onChange('')} patientUuid={field.value} />
+            ) : (
+              <ExtensionSlot
+                name="patient-search-bar-slot"
+                state={{ buttonProps: { kind: 'secondary' }, selectPatientAction: field.onChange }}
+              />
+            )}
+            {fieldState.error ? (
+              <p className={styles.invalid} role="alert">
+                {fieldState.error.message}
+              </p>
+            ) : null}
+          </section>
         )}
-
-        <Column>
+      />
+      <Form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
+        <Stack className={styles.fields} gap={6}>
           <Controller
-            name="relationship"
+            name="manager"
             control={control}
+            rules={{ required: t('managerRequired', 'Select who does the follow-up') }}
             render={({ field, fieldState }) => (
               <ComboBox
-                id="relationship_name"
-                titleText={t('relationship', 'Relationship')}
-                placeholder={t('selectRelationship', 'Select Relationship')}
-                items={caseManagerRelationshipTypeMapped}
-                itemToString={(item) => (item ? uppercaseText(item.text) : '')}
-                onChange={(e) => field.onChange(e.selectedItem?.id)}
-                invalid={!!fieldState.error}
+                id="case-manager"
+                invalid={Boolean(fieldState.error)}
                 invalidText={fieldState.error?.message}
+                items={managers}
+                itemToString={(item) => item?.text ?? ''}
+                onChange={({ selectedItem }) => field.onChange(selectedItem?.id ?? '')}
+                placeholder={t('selectCaseManager', 'Select follow-up owner')}
+                ref={field.ref}
+                selectedItem={managers.find(({ id }) => id === field.value) ?? null}
+                titleText={t('manager', 'Follow-up owner')}
               />
             )}
           />
-        </Column>
-
-        <Column>
+          <Controller
+            name="type"
+            control={control}
+            rules={{ required: t('roleRequired', 'Select the role') }}
+            render={({ field, fieldState }) => (
+              <Select
+                {...field}
+                disabled={!caseTypes?.length}
+                id="case-type"
+                invalid={Boolean(fieldState.error)}
+                invalidText={fieldState.error?.message}
+                labelText={t('role', 'Role of the follow-up owner')}
+              >
+                <SelectItem text={t('selectRole', 'Select the role')} value="" />
+                {caseTypes?.map(({ uuid, displayAIsToB }) => (
+                  <SelectItem key={uuid} text={displayAIsToB} value={uuid} />
+                ))}
+              </Select>
+            )}
+          />
+          {isNotConfigured || typesError ? (
+            <InlineNotification
+              hideCloseButton
+              kind="error"
+              lowContrast
+              title={
+                isNotConfigured
+                  ? t('rolesNotConfigured', 'No role is configured for follow-ups. Contact the administrator.')
+                  : t('rolesNotLoaded', 'The roles could not be loaded. Close this form and open it again.')
+              }
+            />
+          ) : null}
           <Controller
             name="startDate"
             control={control}
+            rules={{ required: t('startDateRequired', 'Enter the start date') }}
             render={({ field, fieldState }) => (
-              <DatePicker
-                locale="es"
-                datePickerType="single"
-                onChange={(e) => field.onChange(e[0])}
-                className={styles.formDatePicker}
-              >
-                <DatePickerInput
-                  placeholder="dd/mm//aaaa"
-                  labelText={t('startDate', 'Start Date')}
-                  id="case-start-date-picker"
-                  size="md"
-                  className={styles.formDatePicker}
-                  invalid={!!fieldState.error}
-                  invalidText={fieldState.error?.message}
-                />
-              </DatePicker>
-            )}
-          />
-        </Column>
-        <Column className={styles.textbox}>
-          <Controller
-            name="notes"
-            control={control}
-            render={({ field }) => (
-              <TextArea
-                labelText={t('additionalNotes', 'Any additional notes')}
-                rows={4}
-                id="case-manager-notes"
+              <OpenmrsDatePicker
                 {...field}
+                id="case-start-date"
+                invalid={Boolean(fieldState.error)}
+                invalidText={fieldState.error?.message}
+                labelText={t('startDate', 'Start Date')}
+                maxDate={new Date()}
               />
             )}
           />
-        </Column>
-      </Stack>
-
-      <ButtonSet className={styles.buttonSet}>
-        <Button className={styles.button} kind="secondary" onClick={closeWorkspace}>
-          {t('discard', 'Discard')}
-        </Button>
-        <Button className={styles.button} kind="primary" type="submit" disabled={!isValid || !patientSelected}>
-          {t('save', 'Save')}
-        </Button>
-      </ButtonSet>
-    </Form>
+        </Stack>
+        <ButtonSet className={styles.buttonSet}>
+          <Button className={styles.button} kind="secondary" onClick={() => closeWorkspace()}>
+            {t('discard', 'Discard')}
+          </Button>
+          <Button className={styles.button} disabled={isSubmitting || !caseTypes?.length} type="submit">
+            {isSubmitting ? <InlineLoading description={t('saving', 'Saving...')} /> : t('save', 'Save')}
+          </Button>
+        </ButtonSet>
+      </Form>
+    </div>
   );
 };
 

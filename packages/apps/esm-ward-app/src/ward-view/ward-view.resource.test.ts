@@ -136,5 +136,18 @@ describe('Ward View Resource', () => {
       expect(metrics.newborns).toBe('1');
       expect(metrics.femalesOfReproductiveAge).toBe('1');
     });
+
+    it('counts as free only the empty beds that are ready for a patient', () => {
+      const [bed] = wardPatientGrouping.bedLayouts;
+      const emptyBeds = (['AVAILABLE', 'CLEANING', 'ISOLATION', 'MAINTENANCE'] as const).map((status) => ({
+        ...bed,
+        patients: [],
+        status,
+      }));
+      const metrics = getWardMetrics({ ...wardPatientGrouping, bedLayouts: [bed, ...emptyBeds] });
+
+      expect(metrics.freeBeds).toBe('1');
+      expect(metrics.totalBeds).toBe('5');
+    });
   });
 });

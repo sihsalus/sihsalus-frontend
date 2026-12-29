@@ -13,12 +13,14 @@ import {
   TableToolbarContent,
   TableToolbarSearch,
 } from '@carbon/react';
-import { ErrorState } from '@openmrs/esm-framework';
-import { useMemo } from 'react';
+import { ErrorState, TablePagination } from '@openmrs/esm-framework';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import EmptyState from '../../empty-state/EmptyState';
 import styles from './styles.scss';
+
+const pageSizes = [20, 50, 100];
 
 interface FormsTableHeader {
   key: string;
@@ -28,6 +30,8 @@ interface FormsTableHeader {
 
 const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) => {
   const { t } = useTranslation();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(pageSizes[0]);
 
   const tableHeaders = useMemo(
     () => [
@@ -40,10 +44,6 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
         key: 'actions',
         header: t('actions', 'Actions'),
       },
-      {
-        key: 'actions2',
-        header: '',
-      },
     ],
     [t],
   );
@@ -51,16 +51,18 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
   const augmentedRows = rows?.map((row) => ({
     ...row,
     actions: (
-      <Link to={`form/${row.uuid}`}>
-        {activeForms.includes(row.uuid) ? t('resumeSession', 'Resume Session') : t('fillForm', 'Fill Form')}
-      </Link>
-    ),
-    actions2: !row.disableGroupSession && (
-      <Link to={`groupform/${row.uuid}`}>
-        {activeGroupForms.includes(row.uuid)
-          ? t('resumeGroupSession', 'Resume Group Session')
-          : t('startGroupSession', 'Start Group Session')}
-      </Link>
+      <div className={styles.actions}>
+        <Link to={`form/${row.uuid}`}>
+          {activeForms.includes(row.uuid) ? t('resumeSession', 'Resume Session') : t('fillForm', 'Fill Form')}
+        </Link>
+        {!row.disableGroupSession && (
+          <Link to={`groupform/${row.uuid}`}>
+            {activeGroupForms.includes(row.uuid)
+              ? t('resumeGroupSession', 'Resume Group Session')
+              : t('startGroupSession', 'Start Group Session')}
+          </Link>
+        )}
+      </div>
     ),
   }));
 
@@ -74,7 +76,7 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
         headerTitle={t('noFormsFound', 'No Forms To Show')}
         displayText={t(
           'noFormsFoundMessage',
-          'No forms could be found for this category. Please double check the form concept uuids and access permissions.',
+          'There are no forms here, or your account has no permission to use them.',
         )}
       />
     );
@@ -83,14 +85,20 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
     <DataTable rows={augmentedRows} headers={tableHeaders}>
       {({ rows, headers, getTableProps, getHeaderProps, getRowProps, onInputChange }) => {
         return (
-          <TableContainer>
-            <div className={styles.toolbarWrapper}>
-              <TableToolbar className={styles.tableToolbar}>
-                <TableToolbarContent>
-                  <TableToolbarSearch onChange={onInputChange} />
-                </TableToolbarContent>
-              </TableToolbar>
-            </div>
+          <TableContainer className={styles.table}>
+            <TableToolbar>
+              <TableToolbarContent>
+                <TableToolbarSearch
+                  labelText={t('searchForms', 'Search forms')}
+                  onChange={(event) => {
+                    setPage(1);
+                    onInputChange(event);
+                  }}
+                  persistent
+                  placeholder={t('searchForms', 'Search forms')}
+                />
+              </TableToolbarContent>
+            </TableToolbar>
             <Table {...getTableProps()}>
               <TableHead>
                 <TableRow>
@@ -108,7 +116,7 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
                 </TableRow>
               </TableHead>
               <TableBody>
-                {rows?.map((row) => (
+                {rows.slice((page - 1) * pageSize, page * pageSize).map((row) => (
                   <TableRow key={row.id} {...getRowProps({ row })}>
                     {row.cells.map((cell) => (
                       <TableCell key={cell.id}>{cell.value}</TableCell>
@@ -117,6 +125,21 @@ const FormsTable = ({ rows, error, isLoading, activeForms, activeGroupForms }) =
                 ))}
               </TableBody>
             </Table>
+            {rows.length === 0 && (
+              <p className={styles.nothingFound}>{t('noFormMatches', 'No form matches the search.')}</p>
+            )}
+            {rows.length > pageSizes[0] && (
+              <TablePagination
+                onChange={(next) => {
+                  setPage(next.pageSize === pageSize ? next.page : 1);
+                  setPageSize(next.pageSize);
+                }}
+                page={page}
+                pageSize={pageSize}
+                pageSizes={pageSizes}
+                totalItems={rows.length}
+              />
+            )}
           </TableContainer>
         );
       }}

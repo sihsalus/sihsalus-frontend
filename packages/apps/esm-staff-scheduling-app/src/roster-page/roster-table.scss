@@ -1,0 +1,174 @@
+@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.table {
+  background-color: $ui-02;
+  // The borders of the first column have to move with it.
+  border-collapse: separate;
+  border-spacing: 0;
+  inline-size: 100%;
+
+  th,
+  td {
+    @include type.type-style('label-01');
+
+    background-color: $ui-02;
+    border-block-end: 1px solid $ui-03;
+    border-inline-end: 1px solid $ui-03;
+    color: $ui-05;
+    min-inline-size: 1.75rem;
+    padding: layout.$spacing-01;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  thead th {
+    @include type.type-style('heading-compact-01');
+
+    background-color: colors.$gray-20;
+    font-size: 0.75rem;
+  }
+
+  .sunday {
+    background-color: colors.$gray-10;
+  }
+
+  thead .sunday {
+    background-color: colors.$gray-30;
+  }
+
+  .name {
+    @include type.type-style('body-compact-01');
+
+    inline-size: 14rem;
+    inset-inline-start: 0;
+    min-inline-size: 9rem;
+    overflow-wrap: break-word;
+    padding-inline: layout.$spacing-03;
+    position: sticky;
+    text-align: start;
+    z-index: 1;
+  }
+
+  thead .name {
+    @include type.type-style('heading-compact-01');
+  }
+
+  .total {
+    @include type.type-style('body-compact-01');
+
+    font-variant-numeric: tabular-nums;
+    padding-inline: layout.$spacing-03;
+  }
+}
+
+.day {
+  display: grid;
+  justify-items: center;
+
+  > span {
+    @include type.type-style('label-01');
+
+    color: $text-02;
+  }
+}
+
+.hours {
+  align-items: center;
+  display: inline-flex;
+  gap: layout.$spacing-02;
+}
+
+.warning {
+  color: colors.$orange-60;
+  flex-shrink: 0;
+}
+
+// The state is told by the border and the line, and not only by the colour.
+.shift {
+  @include type.type-style('label-01');
+
+  border: 1px solid transparent;
+  display: block;
+  font-weight: 600;
+  line-height: 1.25rem;
+  min-inline-size: 1.5rem;
+  text-align: center;
+
+  & + & {
+    margin-block-start: layout.$spacing-01;
+  }
+}
+
+.published {
+  background-color: $color-blue-60-2;
+  color: $ui-02;
+}
+
+.draft {
+  border-color: $color-blue-60-2;
+  border-style: dashed;
+  color: $color-blue-60-2;
+}
+
+.suspended {
+  background-color: $ui-03;
+  color: $color-gray-70;
+  text-decoration: line-through;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03 layout.$spacing-06;
+  margin-block-start: layout.$spacing-05;
+
+  li {
+    @include type.type-style('body-compact-01');
+
+    align-items: center;
+    color: $text-02;
+    display: flex;
+    gap: layout.$spacing-03;
+  }
+}
+
+.printed {
+  th,
+  td {
+    color: #000;
+    font-size: 7pt;
+    min-inline-size: 0;
+  }
+
+  thead th {
+    font-size: 7pt;
+  }
+
+  .name {
+    font-size: 8pt;
+    inline-size: 42mm;
+    min-inline-size: 0;
+    position: static;
+  }
+
+  .total {
+    font-size: 8pt;
+    padding-inline: layout.$spacing-01;
+  }
+
+  .shift {
+    background-color: transparent;
+    border: 0;
+    color: #000;
+    font-size: 7pt;
+    line-height: 1.2;
+    min-inline-size: 0;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

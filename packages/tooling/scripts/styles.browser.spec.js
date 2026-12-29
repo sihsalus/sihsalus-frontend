@@ -339,6 +339,47 @@ window.clinicalStyles = { imaging, tray, laboratory };`,
   }
 });
 
+test('every table keeps the arrows that change its page in sight on a phone', async (t) => {
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Pagination } = require('@carbon/react');
+  const sharedStyles = await configRequire('sass-embedded').compileAsync(
+    path.join(repositoryRoot, 'packages/libs/esm-styleguide/src/_overrides.scss'),
+    { loadPaths: [path.join(repositoryRoot, 'node_modules')] },
+  );
+  const context = await browser.newContext({ offline: true });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.setContent(
+    '<main>' +
+      renderToStaticMarkup(
+        h(Pagination, {
+          itemRangeText: (min, max, total) => `${min}–${max} de ${total} elementos`,
+          itemsPerPageText: 'Elementos por página:',
+          pageRangeText: (_current, total) => `de ${total} páginas`,
+          pageSizes: [10, 20, 50],
+          totalItems: 250,
+        }),
+      ) +
+      '</main>',
+  );
+  await page.addStyleTag({ path: require.resolve('@carbon/styles/css/styles.css') });
+  await page.addStyleTag({ content: sharedStyles.css });
+  await page.addStyleTag({ content: 'body{margin:0}main{padding:16px}' });
+  for (const width of [320, 600, 768, 1440]) {
+    await page.setViewportSize({ width, height: 400 });
+    for (const always of [
+      page.getByText('1–10 de 250 elementos'),
+      page.locator('.cds--pagination__button--backward'),
+      page.locator('.cds--pagination__button--forward'),
+    ]) {
+      await expect(always, `at ${width}px`).toBeInViewport({ ratio: 1 });
+    }
+    // The size and the number of the page are chosen where there is room for them.
+    await expect(page.locator('select').filter({ visible: true }), `at ${width}px`).toHaveCount(width > 600 ? 2 : 0);
+  }
+});
+
 test('visit date and time fit the workspace and keep validation readable', async (t) => {
   const fixture = await mkdtemp(path.join(tmpdir(), 'visit-date-time-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));

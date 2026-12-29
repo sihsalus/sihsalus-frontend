@@ -162,7 +162,7 @@ describe('forms that add a relationship', () => {
     await save(user);
     await waitFor(() => expect(closeWorkspace).toHaveBeenCalled());
     expect(sent.map(({ request }) => request)).toEqual(['POST person', 'POST relationship', 'POST relationship']);
-    expect(sent[2].body).toMatchObject({ personB: 'new-person' });
+    expect(sent[2].body).toMatchObject({ personA: 'new-person', personB: 'patient' });
   });
 
   it('keeps what was written when the person cannot be registered', async () => {

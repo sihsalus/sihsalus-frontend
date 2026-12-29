@@ -52,17 +52,20 @@ const RelativeHealth: React.FC<{ relative: Relative }> = ({ relative }) => {
   const { t } = useTranslation();
   const { concepts } = useConfig<ConfigObject>();
   const { causeOfDeath, dead, patientUuid } = relative;
-  const causes = useCodedAnswers(dead && !causeOfDeath ? patientUuid : null, concepts.probableCauseOfDeathConceptUuid);
+  const recorded = useCodedAnswers(
+    dead && !causeOfDeath ? patientUuid : null,
+    concepts.probableCauseOfDeathConceptUuid,
+  );
   const diseases = useCodedAnswers(patientUuid, concepts.problemListConceptUuid);
-  const cause = causeOfDeath ?? causes.answers.join(', ');
-  const isIncomplete = Boolean(causes.error ?? diseases.error);
+  const diedOf = causeOfDeath ?? recorded.answers.join(', ');
+  const isIncomplete = Boolean(recorded.error ?? diseases.error);
 
   return (
     <>
       {dead ? t('dead', 'Dead') : t('alive', 'Alive')}
-      {cause ? (
+      {diedOf ? (
         <RowNote>
-          {t('causeOfDeath', 'Cause of death')}: {cause}
+          {t('causeOfDeath', 'Cause of death')}: {diedOf}
         </RowNote>
       ) : null}
       {diseases.answers.length ? (

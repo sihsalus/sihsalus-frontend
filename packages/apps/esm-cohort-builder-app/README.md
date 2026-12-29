@@ -34,8 +34,13 @@ every patient.
 - The lists bring every page of their catalogue and are searched by writing.
 - There is no search by medication: the built-in library does not have one.
 
-Viewing a saved cohort reads its members in pages, and their names, ages and sexes
-from the FHIR `Patient` resource in groups.
+A saved cohort is a patient list. The server refuses the cohorts of OpenMRS while its
+cohort module is active, so saving posts to `/ws/rest/v1/cohortm/cohort` with the type
+of the lists that a user creates (`savedCohortTypeUuid`), the same that the patient
+lists app uses, and viewing reads `/ws/rest/v1/cohortm/cohortmember` in pages. A search
+gives the internal number of each person and a list needs their UUID: it is looked up
+by the preferred identifier and accepted only when the internal number is the same.
+If anybody is not found nothing is saved. Two lists cannot have the same name.
 
 Before clinical acceptance, search synthetic patients in coordinated DEV/QLTY whose
 dates fall on the first and last day of a range, and compare the lists.

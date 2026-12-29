@@ -95,6 +95,10 @@ export const addColumnsToDisplay = () => {
       name: 'patientId',
       key: 'patientId',
     },
+    {
+      name: 'identifier',
+      key: 'preferredIdentifier.identifier',
+    },
   ];
 
   const columnValues = columns.map((aColumn: Column) => {
@@ -111,10 +115,10 @@ export const addToHistory = (description: string, patients: Patient[], parameter
 
 export const convertToCSV = (patients: Patient[]) => {
   const csv =
-    'patient_id, full_name, age, gender\n' +
+    'identifier, full_name, age, gender\n' +
     patients
       .map((patient) => {
-        return [patient.patientId ?? patient.id, patient.name, patient.age, patient.gender]
+        return [patient.identifier ?? patient.id, patient.name, patient.age, patient.gender]
           .map((value) => {
             const text = String(value ?? '');
             const safeText = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;

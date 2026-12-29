@@ -32,6 +32,8 @@ export interface Patient {
   firstname?: string;
   lastname?: string;
   patientId?: number;
+  /** The preferred one: the history number or the document. */
+  identifier?: string;
 }
 
 export interface Concept {
@@ -52,12 +54,17 @@ export interface DataType {
 }
 
 export interface Cohort {
-  id?: string;
-  uuid?: string;
-  display?: string;
+  uuid: string;
   name: string;
   description: string;
-  memberIds?: number[];
+}
+
+export interface NewCohort {
+  name: string;
+  description: string;
+  cohortType: string;
+  location: string | undefined;
+  patients: Array<Patient>;
 }
 
 export interface SearchHistoryItem {

@@ -1,12 +1,12 @@
 import { OverflowMenu, OverflowMenuItem } from '@carbon/react';
-import { showModal, showSnackbar } from '@openmrs/esm-framework';
-import type { TFunction } from 'i18next';
+import { showModal, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSWRConfig } from 'swr';
 import { downloadCSV } from '../../../cohort-builder.utils';
-import type { Cohort, SearchHistoryItem } from '../../../types';
-import { cohortsUrl } from '../../saved-cohorts/saved-cohorts.resources';
+import type { ConfigObject } from '../../../config-schema';
+import type { SearchHistoryItem } from '../../../types';
+import { getCohortsUrl } from '../../saved-cohorts/saved-cohorts.resources';
 import { queriesUrl } from '../../saved-queries/saved-queries.resources';
 import type { SaveQueryFormData } from './save-query.modal';
 import { createCohort, createQuery } from './search-history-options.resources';
@@ -26,29 +26,11 @@ interface SearchHistoryOptions {
   updateSearchHistory: (selectedSearchItem: SearchHistoryItem) => void;
 }
 
-const createCohortFromSearchItem = async (
-  name: string,
-  description: string,
-  searchItem: SearchHistoryItem,
-  t: TFunction,
-) => {
-  const cohortMembers = searchItem.memberIds ?? searchItem.patients.map((patient) => Number(patient.id));
-  if (cohortMembers.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
-    throw new Error('Invalid cohort membership.');
-  }
-  const cohort: Cohort = { display: name, name, description, memberIds: [...cohortMembers] };
-  await createCohort(cohort);
-  showSnackbar({
-    title: t('success', 'Success'),
-    kind: 'success',
-    isLowContrast: true,
-    subtitle: t('cohortSaved', 'Cohort created successfully'),
-  });
-};
-
 const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, updateSearchHistory }) => {
   const { t } = useTranslation();
   const { mutate } = useSWRConfig();
+  const { savedCohortTypeUuid } = useConfig<ConfigObject>();
+  const session = useSession();
 
   const handleOption = (option: OptionType) => {
     const { patients, description } = searchItem;
@@ -117,8 +99,20 @@ const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, upda
   };
 
   const handleSaveCohort = async (name: string, description: string) => {
-    await createCohortFromSearchItem(name, description, searchItem, t);
-    mutate(cohortsUrl);
+    await createCohort({
+      name,
+      description,
+      cohortType: savedCohortTypeUuid,
+      location: session?.sessionLocation?.uuid,
+      patients: searchItem.patients,
+    });
+    showSnackbar({
+      title: t('success', 'Success'),
+      kind: 'success',
+      isLowContrast: true,
+      subtitle: t('cohortSaved', 'Cohort created successfully. It is also in the patient lists.'),
+    });
+    mutate(getCohortsUrl(savedCohortTypeUuid));
   };
 
   const launchSaveCohortModal = () => {

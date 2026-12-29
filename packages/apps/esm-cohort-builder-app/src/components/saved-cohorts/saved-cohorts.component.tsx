@@ -66,7 +66,10 @@ const SavedCohorts: React.FC<SavedCohortsProps> = ({ onViewCohort }) => {
   return (
     <div className={styles.container}>
       <p className={mainStyles.text}>
-        {t('savedCohortDescription', 'You can only search for Cohort Definitions that you have saved using a Name.')}
+        {t(
+          'savedCohortDescription',
+          'Saved cohorts are patient lists: they can also be seen and edited in Patient lists.',
+        )}
       </p>
       <DataTable rows={paginatedCohorts} headers={headers} useZebraStyles>
         {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (

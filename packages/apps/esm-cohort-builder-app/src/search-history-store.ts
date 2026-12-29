@@ -33,7 +33,14 @@ export function addStoredSearchHistory(description: string, patients: Patient[],
     memberIds: patients.map((patient) => Number(patient.id)),
     // Keep only the export columns, in memory and within the existing history cap.
     // Re-running the query when downloading would change its original membership.
-    patients: patients.map(({ id, patientId, name, age, gender }) => ({ id, patientId, name, age, gender })),
+    patients: patients.map(({ id, identifier, patientId, name, age, gender }) => ({
+      id,
+      identifier,
+      patientId,
+      name,
+      age,
+      gender,
+    })),
     parameters: cloneDeep(parameters),
   });
   // Consumers address entries by their position from the start, so the oldest

@@ -1,5 +1,4 @@
-import { type FetchResponse, fhirBaseUrl, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import type { Patient, SearchParams } from './types';
 import { useOptions } from './use-options';
 
@@ -41,39 +40,37 @@ export const getDataSet = async (queryID: string) => {
 };
 
 const membersPerPage = 100;
-// Their identifiers travel in the address, which has a limit.
-const patientsPerRequest = 50;
 
-/** The people of a saved cohort. It only keeps who they are; their names, ages and sexes come from their records. */
+interface CohortMember {
+  patient: {
+    patientId: number;
+    identifiers: Array<{ identifier: string; preferred: boolean }>;
+    person: { age: number; display: string; gender: string };
+  };
+  voided: boolean;
+}
+
+/** The people of a saved cohort, which is a patient list. */
 export const getCohortMembers = async (cohortId: string): Promise<Array<Patient>> => {
-  const members: Array<{ patientId: number; patientUuid: string }> = [];
+  const representation =
+    'custom:(voided,patient:(patientId,identifiers:(identifier,preferred),person:(display,age,gender)))';
+  const members: Array<CohortMember> = [];
   for (let isLast = false; !isLast; ) {
-    const { data } = await openmrsFetch<{ results: typeof members }>(
-      `${restBaseUrl}/cohort/${cohortId}/membership?v=custom:(patientId,patientUuid)&limit=${membersPerPage}&startIndex=${members.length}`,
+    const { data } = await openmrsFetch<{ results: Array<CohortMember> }>(
+      `${restBaseUrl}/cohortm/cohortmember?cohort=${cohortId}&v=${representation}&limit=${membersPerPage}&startIndex=${members.length}`,
     );
     members.push(...data.results);
     isLast = data.results.length < membersPerPage;
   }
 
-  const patients = new Map<string, fhir.Patient>();
-  for (let start = 0; start < members.length; start += patientsPerRequest) {
-    const uuids = members.slice(start, start + patientsPerRequest).map(({ patientUuid }) => patientUuid);
-    const { data } = await openmrsFetch<fhir.Bundle>(
-      `${fhirBaseUrl}/Patient?_id=${uuids.join(',')}&_count=${patientsPerRequest}`,
-    );
-    for (const { resource } of data.entry ?? []) {
-      patients.set(resource.id, resource as fhir.Patient);
-    }
-  }
-
-  return members.map(({ patientId, patientUuid }) => {
-    const { birthDate, gender, name } = patients.get(patientUuid) ?? {};
-    return {
+  return members
+    .filter(({ voided }) => !voided)
+    .map(({ patient: { identifiers, patientId, person } }) => ({
       id: String(patientId),
+      identifier: (identifiers.find(({ preferred }) => preferred) ?? identifiers[0])?.identifier,
       patientId,
-      name: [...(name?.[0]?.given ?? []), name?.[0]?.family].filter(Boolean).join(' '),
-      age: birthDate ? dayjs().diff(birthDate, 'year') : undefined,
-      gender: { female: 'F', male: 'M' }[gender as string] ?? '',
-    };
-  });
+      name: person.display,
+      age: person.age,
+      gender: person.gender,
+    }));
 };

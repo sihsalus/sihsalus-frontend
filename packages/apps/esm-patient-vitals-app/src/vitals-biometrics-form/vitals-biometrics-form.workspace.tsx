@@ -22,8 +22,8 @@ import {
 } from '@openmrs/esm-framework';
 import {
   type DefaultPatientWorkspaceProps,
-  fetchFreshPatientVitalStatus,
   type FormRendererProps,
+  fetchFreshPatientVitalStatus,
   type PatientWorkspace2DefinitionProps,
   useReferenceRanges,
   useVisitOrOfflineVisit,
@@ -49,16 +49,16 @@ import {
   type ConditionalFieldOverrides,
   calculateBodyMassIndex,
   calculateGlasgowComaScaleTotal,
-  getAgeInDays,
   getAgeInCompletedMonths,
+  getAgeInDays,
   getMuacColorCode,
   isConditionalFieldVisible,
   isMuacApplicableAge,
   isPediatricWeightAboveWhoReference,
   isValueWithinReferenceRange,
-  mergeReferenceRanges,
   MUAC_MAX_CM,
   MUAC_MIN_CM,
+  mergeReferenceRanges,
   type VitalsBiometricsWorkspaceProfile,
 } from './vitals-biometrics-form.utils';
 import VitalsAndBiometricsInput from './vitals-biometrics-input.component';
@@ -182,6 +182,7 @@ export interface VitalsBiometricsSavedPayload {
 interface VitalsBiometricsWorkspaceOverrides extends ConditionalFieldOverrides {
   encounterTypeUuid?: string;
   encounterRoleUuid?: string;
+  expectedVisitUuid?: string;
   expectedVisitTypeUuid?: string;
   locationUuid?: string;
   patientUuid?: string;
@@ -636,6 +637,19 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           kind: 'error',
           isLowContrast: false,
           subtitle: t('noActiveVisit', 'An active visit is required to record vitals and biometrics.'),
+        });
+        return;
+      }
+
+      if (
+        workspaceOverrides.expectedVisitUuid !== undefined &&
+        currentVisit.uuid !== workspaceOverrides.expectedVisitUuid
+      ) {
+        showSnackbar({
+          title: t('vitalsAndBiometricsSaveError', 'Error saving vitals and biometrics'),
+          kind: 'error',
+          isLowContrast: false,
+          subtitle: t('triageVisitChanged', 'The active visit differs from the queue entry. Check before saving.'),
         });
         return;
       }
@@ -1586,19 +1600,15 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
             lowContrast={false}
             onClose={() => setOutOfRangeFieldKeys([])}
             title={t('valuesOutsideAllowedTitle', 'Values outside the allowed limits')}
-            subtitle={t(
-              'valuesOutsideAllowed',
-              'These values cannot be saved. Correct them: {{fields}}.',
-              {
-                fields: outOfRangeFieldKeys
-                  .map((key) => {
-                    const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
-                    const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
-                    return `${vitalsFieldLabels[key] ?? key} (${limits})`;
-                  })
-                  .join(', '),
-              },
-            )}
+            subtitle={t('valuesOutsideAllowed', 'These values cannot be saved. Correct them: {{fields}}.', {
+              fields: outOfRangeFieldKeys
+                .map((key) => {
+                  const range = getPatientReferenceRange(config.concepts[`${key}Uuid`]);
+                  const limits = [range?.lowAbsolute ?? '', range?.hiAbsolute ?? ''].join('–');
+                  return `${vitalsFieldLabels[key] ?? key} (${limits})`;
+                })
+                .join(', '),
+            })}
           />
         </Column>
       )}

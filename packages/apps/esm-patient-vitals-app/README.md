@@ -14,6 +14,10 @@ introduce clinical thresholds or approve the ranges supplied by the backend.
 
 ## Clinical write contract
 
+- When launched from a queue with `expectedVisitUuid`, the form requires that
+  exact active visit before queueing or submitting measurements. If it changes,
+  the form stays open with its values and does not report a successful save.
+
 - A new record requires an active visit, its verified location, a configured
   encounter type, and at least one measurement. A note alone is not a record.
 - Every custom-form submission receives a client-generated encounter UUID and

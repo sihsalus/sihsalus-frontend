@@ -58,6 +58,7 @@ const testWorkspace2Props: PatientWorkspace2DefinitionProps<
   {
     encounterTypeUuid?: string;
     encounterRoleUuid?: string;
+    expectedVisitUuid?: string;
     expectedVisitTypeUuid?: string;
     locationUuid?: string;
     onVitalsSaved?: (payload: { formData: Record<string, number>; patientUuid: string; visitUuid: string }) => void;
@@ -698,6 +699,37 @@ describe('VitalsBiometricsForm', () => {
     expect(screen.getByText('Reference ranges could not be loaded')).toBeInTheDocument();
   });
 
+  it('retains measurements without queueing or posting them against a different visit', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn();
+    render(
+      <VitalsAndBiometricsForm
+        {...testWorkspace2Props}
+        workspaceProps={{
+          expectedVisitUuid: 'visit-from-another-queue-entry',
+          onVitalsSaved,
+        }}
+      />,
+    );
+
+    const weight = screen.getByRole('spinbutton', { name: /weight/i });
+    await user.type(weight, weightValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          subtitle: expect.stringMatching(/active visit.*queue/i),
+        }),
+      ),
+    );
+    expect(weight).toHaveValue(weightValue);
+    expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
+    expect(mockSavePatientVitals).not.toHaveBeenCalled();
+    expect(onVitalsSaved).not.toHaveBeenCalled();
+  });
+
   it('uses explicit workspace encounter type and provider role overrides when saving from Workspace 2', async () => {
     const user = userEvent.setup();
     const triageEncounterTypeUuid = 'triage-encounter-type-uuid';
@@ -716,6 +748,7 @@ describe('VitalsBiometricsForm', () => {
         workspaceProps={{
           encounterTypeUuid: triageEncounterTypeUuid,
           encounterRoleUuid: triageEncounterRoleUuid,
+          expectedVisitUuid: 'test-visit-uuid',
           locationUuid: triageLocationUuid,
         }}
       />,
@@ -912,36 +945,39 @@ describe('VitalsBiometricsForm', () => {
       visitLocationUuid: undefined,
       context: emergencyTriageContext,
     },
-  ])('does not persist or queue emergency triage with $reason', async ({ visitTypeUuid, visitLocationUuid, context }) => {
-    const user = userEvent.setup();
-    mockUseVisitOrOfflineVisit.mockReturnValue({
-      currentVisit: {
-        ...activeVisitMock.currentVisit,
-        visitType: visitTypeUuid ? { uuid: visitTypeUuid } : undefined,
-        location: visitLocationUuid ? { uuid: visitLocationUuid } : undefined,
-      },
-    } as ReturnType<typeof useVisitOrOfflineVisit>);
+  ])(
+    'does not persist or queue emergency triage with $reason',
+    async ({ visitTypeUuid, visitLocationUuid, context }) => {
+      const user = userEvent.setup();
+      mockUseVisitOrOfflineVisit.mockReturnValue({
+        currentVisit: {
+          ...activeVisitMock.currentVisit,
+          visitType: visitTypeUuid ? { uuid: visitTypeUuid } : undefined,
+          location: visitLocationUuid ? { uuid: visitLocationUuid } : undefined,
+        },
+      } as ReturnType<typeof useVisitOrOfflineVisit>);
 
-    render(
-      <VitalsAndBiometricsForm
-        {...testWorkspace2Props}
-        workspaceProps={{ ...context, profile: 'emergency-triage' }}
-      />,
-    );
-    await user.type(screen.getByRole('spinbutton', { name: /weight/i }), weightValue.toString());
-    await user.click(screen.getByRole('button', { name: /save and close/i }));
+      render(
+        <VitalsAndBiometricsForm
+          {...testWorkspace2Props}
+          workspaceProps={{ ...context, profile: 'emergency-triage' }}
+        />,
+      );
+      await user.type(screen.getByRole('spinbutton', { name: /weight/i }), weightValue.toString());
+      await user.click(screen.getByRole('button', { name: /save and close/i }));
 
-    expect(mockBuildVitalsEncounter).not.toHaveBeenCalled();
-    expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
-    expect(mockSavePatientVitals).not.toHaveBeenCalled();
-    expect(mockShowSnackbar).toHaveBeenCalledWith(
-      expect.objectContaining({
-        kind: 'error',
-        subtitle:
-          'Open the active emergency visit in the emergency UPSS before recording triage. Check the emergency workspace configuration if the problem persists.',
-      }),
-    );
-  });
+      expect(mockBuildVitalsEncounter).not.toHaveBeenCalled();
+      expect(mockPersistVitalsEncounter).not.toHaveBeenCalled();
+      expect(mockSavePatientVitals).not.toHaveBeenCalled();
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'error',
+          subtitle:
+            'Open the active emergency visit in the emergency UPSS before recording triage. Check the emergency workspace configuration if the problem persists.',
+        }),
+      );
+    },
+  );
 
   it('renders an error snackbar if there was a problem saving vitals and biometrics', async () => {
     const user = userEvent.setup();

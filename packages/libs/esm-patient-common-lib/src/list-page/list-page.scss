@@ -207,6 +207,22 @@
     flex: 1 1 14rem;
   }
 
+  // There is only room for the number of rows and the arrows that change the page.
+  .pagination:global(.cds--pagination) {
+    :global(.cds--pagination__left) > *,
+    :global(.cds--pagination__right) > * {
+      display: none;
+    }
+
+    :global(.cds--pagination__items-count) {
+      display: initial;
+    }
+
+    :global(.cds--pagination__control-buttons) {
+      display: flex;
+    }
+  }
+
   // The table moves sideways instead of leaving its words in pieces.
   .table:global(.cds--data-table) {
     min-inline-size: max-content;

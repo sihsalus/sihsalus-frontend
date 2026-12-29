@@ -354,9 +354,21 @@
   container: unset;
 }
 
-// Carbon asks that container whether there is room for everything. Without it, the arrows of every table were left
-// out of the screen of a phone, so this repeats what Carbon does: it only leaves the number of elements and the arrows.
-@media (max-width: $breakpoint-phone-max) {
+// Carbon asks that container how much room there is. Without it, the arrows of every table were left out of the screen
+// of a phone. This repeats what Carbon does, with the width of the screen: its 42rem and the margins of a page.
+.cds--pagination .cds--pagination__left {
+  padding-inline: layout.$spacing-05;
+}
+
+@media (max-width: 44rem) {
+  .cds--pagination .cds--pagination__left {
+    padding-inline: 0;
+  }
+
+  .cds--pagination .cds--pagination__right {
+    border-inline: 0;
+  }
+
   .cds--pagination .cds--pagination__left > *,
   .cds--pagination .cds--pagination__right > * {
     display: none;

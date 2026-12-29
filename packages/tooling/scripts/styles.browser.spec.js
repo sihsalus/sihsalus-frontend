@@ -366,7 +366,7 @@ test('every table keeps the arrows that change its page in sight on a phone', as
   await page.addStyleTag({ path: require.resolve('@carbon/styles/css/styles.css') });
   await page.addStyleTag({ content: sharedStyles.css });
   await page.addStyleTag({ content: 'body{margin:0}main{padding:16px}' });
-  for (const width of [320, 600, 768, 1440]) {
+  for (const width of [320, 700, 768, 1440]) {
     await page.setViewportSize({ width, height: 400 });
     for (const always of [
       page.getByText('1–10 de 250 elementos'),
@@ -376,7 +376,7 @@ test('every table keeps the arrows that change its page in sight on a phone', as
       await expect(always, `at ${width}px`).toBeInViewport({ ratio: 1 });
     }
     // The size and the number of the page are chosen where there is room for them.
-    await expect(page.locator('select').filter({ visible: true }), `at ${width}px`).toHaveCount(width > 600 ? 2 : 0);
+    await expect(page.locator('select').filter({ visible: true }), `at ${width}px`).toHaveCount(width > 704 ? 2 : 0);
   }
 });
 

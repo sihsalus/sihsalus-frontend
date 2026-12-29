@@ -55,6 +55,7 @@
   "password": "Contraseña",
   "passwordChangedSuccessfully": "Contraseña cambiada correctamente",
   "passwordChangeFailed": "No se pudo cambiar la contraseña. Inténtalo de nuevo",
+  "passwordCharacters": "La contraseña no puede llevar &, < ni >",
   "passwordConfirmationRequired": "Confirma la nueva contraseña",
   "passwordRecoveryAccepted": "Solicitud de recuperación recibida",
   "passwordRecoveryAcceptedHelp": "Si la cuenta cumple los requisitos y tiene un correo registrado, recibirás un enlace de recuperación. Si no llega, contacta al administrador del establecimiento.",

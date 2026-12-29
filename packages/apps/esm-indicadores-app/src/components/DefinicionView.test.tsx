@@ -193,31 +193,46 @@ describe('DefinicionView age rendering', () => {
       <DefinicionView definicion={{ tipo: 'conteo_atenciones', poblacion: { min_anios: 10, max_anios_excl: 50 } }} />,
     );
 
-    expect(screen.getByText(/min 10 años \/ max 50 años/)).toBeInTheDocument();
+    expect(screen.getByText(/desde 10 años, menos de 50 años/)).toBeInTheDocument();
   });
 
-  it('renders month and day constraints instead of hiding them', () => {
-    render(
+  it.each([
+    ['a maximum in years leaves out whoever has reached it', { max_anios_excl: 5 }, 'Edad: menos de 5 años'],
+    ['a maximum in months leaves out whoever has reached it', { max_meses_excl: 12 }, 'Edad: menos de 12 meses'],
+    ['a maximum in days is included', { max_dias: 28 }, 'Edad: hasta 28 días'],
+    ['the minimum is included', { min_meses: 6, max_anios_excl: 5 }, 'Edad: desde 6 meses, menos de 5 años'],
+    ['days as the minimum', { min_dias: 2 }, 'Edad: desde 2 días'],
+  ])('says the ages as they are counted: %s', (_case, poblacion, expected) => {
+    const { container } = render(<DefinicionView definicion={{ tipo: 'conteo_atenciones', poblacion }} />);
+
+    expect(container).toHaveTextContent(expected);
+  });
+
+  it('says that there is no filter when no age is defined', () => {
+    const { container } = render(<DefinicionView definicion={{ tipo: 'conteo_atenciones' }} />);
+
+    expect(container).toHaveTextContent('Edad: Sin filtro');
+  });
+
+  it('names the sex and the kind of diagnosis', () => {
+    const { container } = render(
       <DefinicionView
         definicion={{
-          tipo: 'conteo_atenciones',
-          poblacion: {
-            min_meses: 6,
-            min_dias: 2,
-            max_meses_excl: 12,
-            max_dias: 4,
-          },
+          tipo: 'conteo_pacientes',
+          evento: { diagnosticos: [{ concepto_uuids: ['dx-anemia'], tipo_diagnostico: 'definitivo' }] },
+          poblacion: { sexo: 'F' },
+        }}
+        resolved={{
+          locationNames: new Map(),
+          diagnosticoNames: new Map([['dx-anemia', { uuid: 'dx-anemia', nombre: 'Anemia' }]]),
+          ordenNames: new Map(),
+          encounterTypeNames: new Map(),
         }}
       />,
     );
 
-    expect(screen.getByText(/min 6 meses, 2 días \/ max 12 meses, 4 días/)).toBeInTheDocument();
-  });
-
-  it('renders a placeholder when no age bounds are defined', () => {
-    render(<DefinicionView definicion={{ tipo: 'conteo_atenciones' }} />);
-
-    expect(screen.getByText(/min - \/ max -/)).toBeInTheDocument();
+    expect(container).toHaveTextContent('Sexo: Femenino');
+    expect(container).toHaveTextContent('Diagnósticos: Anemia (Definitivo)');
   });
 });
 
@@ -289,9 +304,9 @@ describe('DefinicionView encounter types', () => {
     render(<DefinicionView definicion={definicion} />);
 
     expect(screen.getByText('Conteo de pacientes')).toBeInTheDocument();
-    expect(screen.getByText(/Tipos de encuentro:/)).toBeInTheDocument();
+    expect(screen.getByText(/Tipos de atención:/)).toBeInTheDocument();
     expect(screen.getByText('CRED Neonato')).toBeInTheDocument();
-    expect(screen.getByText(/min - \/ max 28 días/)).toBeInTheDocument();
+    expect(screen.getByText(/hasta 28 días/)).toBeInTheDocument();
   });
 
   it('renders raw UUIDs when encounter-type names are unavailable', () => {

@@ -1,5 +1,5 @@
 import { Button, Select, SelectItem } from '@carbon/react';
-import { ExtensionSlot, getCoreTranslation, showSnackbar } from '@openmrs/esm-framework';
+import { ExtensionSlot, getCoreTranslation, getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -75,8 +75,9 @@ const ReportsDataOverviewComponent: React.FC = () => {
         showSnackbar({
           kind: 'error',
           title: getCoreTranslation('error'),
-          subtitle: t('missingParameters', 'Please provide the following parameters: {parameters}', {
+          subtitle: t('missingParameters', 'Please provide the following parameters: {{parameters}}', {
             parameters: missingParameters.join(', '),
+            interpolation: { escapeValue: false },
           }),
         });
         return;
@@ -93,7 +94,7 @@ const ReportsDataOverviewComponent: React.FC = () => {
       showSnackbar({
         kind: 'error',
         title: getCoreTranslation('error'),
-        subtitle: error?.message || t('errorFetchingReport', 'Error fetching report'),
+        subtitle: getUserFacingErrorMessage(error, t('errorFetchingReport', 'Error fetching report')),
       });
     }
   }, [error, t]);
@@ -111,8 +112,8 @@ const ReportsDataOverviewComponent: React.FC = () => {
     <div>
       <ExtensionSlot name="breadcrumbs-slot" className={styles.breadcrumb} />
       <div className={styles.mainPanelDiv}>
-        <div className={styles.reportsLabelDiv}>
-          <h3>{t('reports', 'Reports')}</h3>
+        <div className={styles.pageHeader}>
+          <h1 className={styles.pageTitle}>{t('viewReports', 'View reports on screen')}</h1>
         </div>
         <div className={styles.filterForm}>
           <div className={styles.formField}>

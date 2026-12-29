@@ -9,6 +9,8 @@ import type { ReportDefinition } from '../types/report-definition';
 import type { ReportDesign } from '../types/report-design';
 import type { ReportRequest } from '../types/report-request';
 
+import { PROCESSING_REPORT_STATUSES } from './report-statuses-constants';
+
 interface ReportModel {
   reportName: string;
   status: string;
@@ -44,10 +46,14 @@ export function useReports(statuses: string, pageNumber: number, pageSize: numbe
     `/ws/rest/v1/reportingrest/reportRequest?status=${statuses}&startIndex=${pageNumber}&limit=${pageSize}&totalCount=true` +
     (sortBy ? `&sortBy=${sortBy}` : '');
 
-  const { data, error, isValidating, mutate } = useSWR<
+  const { data, error, isLoading, isValidating, mutate } = useSWR<
     { data: { results: Array<Record<string, unknown>>; totalCount: number } },
     Error
-  >(reportsUrl, openmrsFetch);
+  >(reportsUrl, openmrsFetch, {
+    // The page follows the reports that the server is still preparing.
+    refreshInterval: (latest) =>
+      latest?.data?.results?.some(({ status }) => PROCESSING_REPORT_STATUSES.includes(status as string)) ? 5000 : 0,
+  });
 
   const reports = data?.data?.results;
   const totalCount = data?.data?.totalCount;
@@ -59,6 +65,7 @@ export function useReports(statuses: string, pageNumber: number, pageSize: numbe
     reports: reportsArray,
     reportsTotalCount: totalCount,
     error,
+    isLoading,
     isValidating: isValidating,
     mutateReports: mutate,
   };
@@ -81,10 +88,10 @@ export function useScheduledReports(sortBy?: string) {
   const scheduledReportsUrl =
     `/ws/rest/v1/reportingrest/reportDefinitionsWithScheduledRequests` + (sortBy ? `?sortBy=${sortBy}` : '');
 
-  const { data, error, isValidating, mutate } = useSWR<{ data: { results: Array<Record<string, unknown>> } }, Error>(
-    scheduledReportsUrl,
-    openmrsFetch,
-  );
+  const { data, error, isLoading, isValidating, mutate } = useSWR<
+    { data: { results: Array<Record<string, unknown>> } },
+    Error
+  >(scheduledReportsUrl, openmrsFetch);
 
   const scheduledReports = data?.data?.results;
   const scheduledReportsArray: Array<ScheduledReportModel> = scheduledReports
@@ -94,6 +101,7 @@ export function useScheduledReports(sortBy?: string) {
   return {
     scheduledReports: scheduledReportsArray,
     error,
+    isLoading,
     isValidating: isValidating,
     mutateScheduledReports: mutate,
   };

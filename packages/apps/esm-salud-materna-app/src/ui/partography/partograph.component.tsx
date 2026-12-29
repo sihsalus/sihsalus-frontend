@@ -1,152 +1,111 @@
 import {
   Button,
-  DataTable,
   DataTableSkeleton,
   Layer,
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableHeader,
   TableRow,
   Tile,
 } from '@carbon/react';
 import { Add, ChartLineSmooth, Table as TableIcon } from '@carbon/react/icons';
-import { formatDate, isDesktop, launchWorkspace2, parseDate, useConfig, useLayoutType } from '@openmrs/esm-framework';
-import { CardHeader, EmptyDataIllustration, EmptyState, ErrorState } from '@openmrs/esm-patient-common-lib';
-import dayjs from 'dayjs';
-import React, { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { formatDatetime, isDesktop, parseDate, useConfig, useLayoutType } from '@openmrs/esm-framework';
+import { CardHeader, EmptyDataIllustration, ErrorState } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../../config-schema';
 import { labourDeliveryEditPrivilege } from '../../constants';
+import { useMaternalFormIdentifierLauncher } from '../../hooks/useMaternalFormLauncher';
 import { usePartograph } from '../../hooks/usePartograph';
-import { formEntryWorkspace } from '../../types';
 
 import styles from './labour-delivery.scss';
 import PartographChart from './partograph-chart';
-import { buildPartographRecords } from './partograph-utils';
-
-const renderHeaderLabel = (header: React.ReactNode): React.ReactNode =>
-  typeof header === 'object' && header !== null && 'content' in header
-    ? (header as { content: React.ReactNode }).content
-    : header;
+import { buildPartographRecords, type PartographRecord } from './partograph-utils';
 
 interface PartographyProps {
   patientUuid: string;
-  filter?: (encounter: Record<string, unknown>) => boolean;
+}
+
+interface PartographColumn {
+  key: string;
+  header: string;
+  read: (record: PartographRecord) => string | number | undefined;
+}
+
+const missingAnswer = '—';
+
+function readBloodPressure({ maternalDiastolicBloodPressure, maternalSystolicBloodPressure }: PartographRecord) {
+  return maternalSystolicBloodPressure === undefined && maternalDiastolicBloodPressure === undefined
+    ? undefined
+    : `${maternalSystolicBloodPressure ?? missingAnswer}/${maternalDiastolicBloodPressure ?? missingAnswer}`;
 }
 
 const Partograph: React.FC<PartographyProps> = ({ patientUuid }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('@sihsalus/esm-salud-materna-app');
   const { partography } = useConfig<ConfigObject>();
   const partographyConcepts = partography.concepts;
   const descentOfHeadAnswerLabels = partography.descentOfHeadAnswerLabels;
   const layout = useLayoutType();
-  const [chartView, setChartView] = React.useState<boolean>(false);
-  const { encounters = [], isLoading, isValidating, error, mutate } = usePartograph(patientUuid);
+  const [chartView, setChartView] = useState(false);
+  const { encounters, isLoading, error, mutate } = usePartograph(patientUuid);
   const headerTitle = t('partograph', 'Partograph');
-  const displayText = t('partographData', 'Vital Components');
-  const headers = [
-    {
-      header: t('date', 'Date'),
-      key: 'date',
-    },
-    {
-      header: t('timeRecorded', 'Time Recorded'),
-      key: 'timeRecorded',
-    },
-    {
-      header: t('fetalHeartRate', 'Fetal heart rate'),
-      key: 'fetalHeartRate',
-    },
-    {
-      header: t('bloodPressure', 'Blood pressure'),
-      key: 'bloodPressure',
-    },
-    {
-      header: t('maternalPulse', 'Maternal pulse'),
-      key: 'maternalPulse',
-    },
-    {
-      header: t('temperature', 'Temperature'),
-      key: 'maternalTemperature',
-    },
-    {
-      header: t('respiratoryRate', 'Respiratory rate'),
-      key: 'maternalRespiratoryRate',
-    },
-    {
-      header: t('urineOutput', 'Urine output'),
-      key: 'urineOutput',
-    },
-    {
-      header: t('cervicalDilation', 'Cervical Dilation cm'),
-      key: 'cervicalDilation',
-    },
-    {
-      header: t('descentOfHead', 'Descent of Head'),
-      key: 'descentOfHead',
-    },
-    {
-      header: t('contractionFrequency', 'Contractions /10min'),
-      key: 'contractionFrequency',
-    },
-    {
-      header: t('contractionIntensity', 'Intensity'),
-      key: 'contractionIntensity',
-    },
-    {
-      header: t('contractionDuration', 'Duration (s)'),
-      key: 'contractionDuration',
-    },
-    {
-      header: t('fetalDeath', 'Fetal death'),
-      key: 'fetalDeath',
-    },
-    {
-      header: t('observations', 'Observations'),
-      key: 'observations',
-    },
-  ];
+  const { launchForm } = useMaternalFormIdentifierLauncher(partography.formUuid, headerTitle, patientUuid);
+  const handleAddHistory = () => launchForm('', () => void mutate());
+
   const partographRecords = useMemo(
     () => buildPartographRecords(encounters, partographyConcepts, descentOfHeadAnswerLabels),
     [descentOfHeadAnswerLabels, encounters, partographyConcepts],
   );
 
-  const tableRows = useMemo(
-    () =>
-      partographRecords.map((record) => ({
-        id: record.id,
-        date: formatDate(parseDate(record.date), { mode: 'wide', time: true }),
-        timeRecorded: record.timeRecorded ? dayjs(new Date(record.timeRecorded)).format('HH:mm') : '--',
-        fetalHeartRate: record.fetalHeartRate ?? '--',
-        bloodPressure:
-          record.maternalSystolicBloodPressure !== undefined || record.maternalDiastolicBloodPressure !== undefined
-            ? `${record.maternalSystolicBloodPressure ?? '--'}/${record.maternalDiastolicBloodPressure ?? '--'}`
-            : '--',
-        maternalPulse: record.maternalPulse ?? '--',
-        maternalTemperature: record.maternalTemperature ?? '--',
-        maternalRespiratoryRate: record.maternalRespiratoryRate ?? '--',
-        urineOutput: record.urineOutput ?? '--',
-        cervicalDilation: record.cervicalDilation ?? '--',
-        descentOfHead: record.descentOfHead ?? '--',
-        contractionFrequency: record.contractionFrequency ?? '--',
-        contractionIntensity: record.contractionIntensity ?? '--',
-        contractionDuration: record.contractionDuration ?? '--',
-        fetalDeath: record.fetalDeath ?? '--',
-        observations: record.observations ?? '--',
-      })),
-    [partographRecords],
-  );
-  const handleAddHistory = () => {
-    launchWorkspace2(formEntryWorkspace, {
-      form: { uuid: partography.formUuid },
-      encounterUuid: '',
-      handlePostResponse: () => void mutate(),
-    });
-  };
+  const columns: PartographColumn[] = [
+    {
+      key: 'date',
+      header: t('dateAndTime', 'Date and time'),
+      read: ({ date }: PartographRecord) => formatDatetime(parseDate(date), { noToday: true }),
+    },
+    { key: 'fetalHeartRate', header: t('fetalHeartRate', 'Fetal heart rate'), read: (record) => record.fetalHeartRate },
+    {
+      key: 'cervicalDilation',
+      header: t('cervicalDilation', 'Cervical dilation (cm)'),
+      read: (record) => record.cervicalDilation,
+    },
+    { key: 'descentOfHead', header: t('descentOfHead', 'Descent of head'), read: (record) => record.descentOfHead },
+    {
+      key: 'contractionFrequency',
+      header: t('contractionFrequency', 'Contractions /10 min'),
+      read: (record) => record.contractionFrequency,
+    },
+    {
+      key: 'contractionIntensity',
+      header: t('contractionIntensity', 'Intensity'),
+      read: (record) => record.contractionIntensity,
+    },
+    {
+      key: 'contractionDuration',
+      header: t('contractionDuration', 'Duration (s)'),
+      read: (record) => record.contractionDuration,
+    },
+    { key: 'bloodPressure', header: t('bloodPressure', 'Blood pressure'), read: readBloodPressure },
+    { key: 'maternalPulse', header: t('maternalPulse', 'Maternal pulse'), read: (record) => record.maternalPulse },
+    {
+      key: 'maternalTemperature',
+      header: t('temperatureCelsius', 'Temperature (°C)'),
+      read: (record) => record.maternalTemperature,
+    },
+    {
+      key: 'maternalRespiratoryRate',
+      header: t('respiratoryRate', 'Respiratory rate'),
+      read: (record) => record.maternalRespiratoryRate,
+    },
+    { key: 'urineOutput', header: t('urineOutput', 'Urine output'), read: (record) => record.urineOutput },
+    { key: 'fetalDeath', header: t('fetalDeath', 'Fetal death'), read: (record) => record.fetalDeath },
+    { key: 'observations', header: t('observations', 'Observations'), read: (record) => record.observations },
+  ];
+  // What nobody has recorded would only make the table wider.
+  const recordedColumns = columns.filter(({ read }) => partographRecords.some((record) => read(record) !== undefined));
 
   if (isLoading) {
     return <DataTableSkeleton rowCount={5} />;
@@ -177,93 +136,63 @@ const Partograph: React.FC<PartographyProps> = ({ patientUuid }) => {
     );
   }
   return (
-    <>
-      {(() => {
-        if (partographRecords.length) {
-          return (
-            <div className={styles.widgetCard}>
-              <CardHeader title={headerTitle}>
-                <div className={styles.backgroundDataFetchingIndicator}>
-                  <span>{isValidating ? isLoading : null}</span>
-                </div>
-                <div className={styles.vitalsHeaderActionItems}>
-                  <div className={styles.toggleButtons}>
-                    <Button
-                      className={styles.tableViewToggle}
-                      size="sm"
-                      kind={chartView ? 'ghost' : 'tertiary'}
-                      hasIconOnly
-                      renderIcon={(props) => <TableIcon {...props} size={16} />}
-                      iconDescription={t('tableView', 'Table view')}
-                      onClick={() => setChartView(false)}
-                    />
-                    <Button
-                      className={styles.chartViewToggle}
-                      size="sm"
-                      kind={chartView ? 'tertiary' : 'ghost'}
-                      hasIconOnly
-                      renderIcon={(props) => <ChartLineSmooth {...props} size={16} />}
-                      iconDescription={t('chartView', 'Chart view')}
-                      onClick={() => setChartView(true)}
-                    />
-                  </div>
-                  <span className={styles.divider}>|</span>
-
-                  <RequirePrivilege privilege={labourDeliveryEditPrivilege} hideUnauthorized>
-                    <Button
-                      kind="ghost"
-                      renderIcon={(props) => <Add {...props} size={16} />}
-                      iconDescription={t('recordLabourDetails', 'Registrar datos del trabajo de parto')}
-                      onClick={handleAddHistory}
-                    >
-                      {t('add', 'Agregar')}
-                    </Button>
-                  </RequirePrivilege>
-                </div>
-              </CardHeader>
-              {chartView ? (
-                <PartographChart partographRecords={partographRecords} />
-              ) : (
-                <DataTable useZebraStyles headers={headers} rows={tableRows} size="sm">
-                  {({ rows, headers, getHeaderProps, getTableProps, getTableContainerProps }) => (
-                    <TableContainer {...getTableContainerProps()}>
-                      <Table {...getTableProps()}>
-                        <TableHead>
-                          <TableRow>
-                            {headers.map((header) => {
-                              const { key, ...headerProps } = getHeaderProps({
-                                header,
-                                isSortable: header.isSortable,
-                              });
-
-                              return (
-                                <TableHeader key={key ?? header.key} {...headerProps}>
-                                  {renderHeaderLabel(header.header)}
-                                </TableHeader>
-                              );
-                            })}
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {rows.map((row) => (
-                            <TableRow key={row.id}>
-                              {row.cells.map((cell) => (
-                                <TableCell key={cell.id}>{cell.value ?? '--'}</TableCell>
-                              ))}
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-                  )}
-                </DataTable>
-              )}
-            </div>
-          );
-        }
-        return <EmptyState displayText={displayText} headerTitle={headerTitle} />;
-      })()}
-    </>
+    <div className={styles.widgetCard}>
+      <CardHeader title={headerTitle}>
+        <div className={styles.vitalsHeaderActionItems}>
+          <div className={styles.toggleButtons}>
+            <Button
+              className={styles.tableViewToggle}
+              size="sm"
+              kind={chartView ? 'ghost' : 'tertiary'}
+              hasIconOnly
+              renderIcon={(props) => <TableIcon {...props} size={16} />}
+              iconDescription={t('tableView', 'Table view')}
+              onClick={() => setChartView(false)}
+            />
+            <Button
+              className={styles.chartViewToggle}
+              size="sm"
+              kind={chartView ? 'tertiary' : 'ghost'}
+              hasIconOnly
+              renderIcon={(props) => <ChartLineSmooth {...props} size={16} />}
+              iconDescription={t('chartView', 'Chart view')}
+              onClick={() => setChartView(true)}
+            />
+          </div>
+          <RequirePrivilege privilege={labourDeliveryEditPrivilege} hideUnauthorized>
+            <Button kind="ghost" renderIcon={Add} onClick={handleAddHistory}>
+              {t('add', 'Add')}
+            </Button>
+          </RequirePrivilege>
+        </div>
+      </CardHeader>
+      {chartView ? (
+        <PartographChart partographRecords={partographRecords} />
+      ) : (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table has to be scrollable with the keyboard
+        <section className={styles.tableArea} aria-label={headerTitle} tabIndex={0}>
+          <Table className={styles.partographTable} aria-label={headerTitle} size="sm" useZebraStyles>
+            <TableHead>
+              <TableRow>
+                {recordedColumns.map(({ header, key }) => (
+                  <TableHeader key={key}>{header}</TableHeader>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {partographRecords.map((record) => (
+                <TableRow key={record.id}>
+                  {recordedColumns.map(({ key, read }) => (
+                    <TableCell key={key}>{read(record) ?? missingAnswer}</TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      )}
+    </div>
   );
 };
+
 export default Partograph;

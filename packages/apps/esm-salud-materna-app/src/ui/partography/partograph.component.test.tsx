@@ -1,19 +1,25 @@
-import { isDesktop, launchWorkspace2, useConfig, useLayoutType } from '@openmrs/esm-framework';
+import { isDesktop, useConfig, useLayoutType } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Mock } from 'vitest';
 import { usePartograph } from '../../hooks/usePartograph';
-import { formEntryWorkspace } from '../../types';
 import Partograph from './partograph.component';
 
 const mockUseConfig = useConfig as Mock;
 const mockUseLayoutType = vi.mocked(useLayoutType);
 const mockIsDesktop = vi.mocked(isDesktop);
-const mockLaunchWorkspace2 = vi.mocked(launchWorkspace2);
+const launcher = vi.hoisted(() => ({ launchForm: vi.fn(), resolve: vi.fn() }));
 const mockUsePartograph = vi.mocked(usePartograph);
 
 vi.mock('../../hooks/usePartograph', () => ({
   usePartograph: vi.fn(),
+}));
+
+vi.mock('../../hooks/useMaternalFormLauncher', () => ({
+  useMaternalFormIdentifierLauncher: (...args: unknown[]) => {
+    launcher.resolve(...args);
+    return { launchForm: launcher.launchForm };
+  },
 }));
 
 vi.mock('./partograph-chart', () => ({
@@ -63,11 +69,9 @@ describe('Partograph', () => {
 
     await user.click(screen.getByRole('button', { name: /registrar datos del trabajo de parto/i }));
 
-    expect(mockLaunchWorkspace2).toHaveBeenCalledWith(formEntryWorkspace, {
-      form: { uuid: partographyConfig.formUuid },
-      encounterUuid: '',
-      handlePostResponse: expect.any(Function),
-    });
+    // The form is configured by its name, so it has to be looked up before it can be opened.
+    expect(launcher.resolve).toHaveBeenCalledWith(partographyConfig.formUuid, expect.any(String), 'patient-uuid');
+    expect(launcher.launchForm).toHaveBeenCalledWith('', expect.any(Function));
   });
 
   it('renders obstetric monitoring values as partograph rows', () => {
@@ -106,5 +110,7 @@ describe('Partograph', () => {
     expect(screen.getByText('Fuerte')).toBeInTheDocument();
     expect(screen.getByText('Diuresis espontánea')).toBeInTheDocument();
     expect(screen.getByText('Sin signos de alarma')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader')).toHaveLength(12);
+    expect(screen.queryByRole('columnheader', { name: /cervical dilation/i })).not.toBeInTheDocument();
   });
 });

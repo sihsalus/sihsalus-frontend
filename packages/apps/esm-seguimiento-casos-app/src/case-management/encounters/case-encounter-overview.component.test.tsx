@@ -161,6 +161,12 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
       obs: [
         { uuid: 'reason', display: 'Motivo: visita: Anemia', concept: { uuid: 'c1', display: 'Motivo: visita' } },
         {
+          uuid: 'time',
+          display: 'Hora de la visita: 2026-12-20 15:40:00',
+          value: '2026-12-20T15:40:00.000+0000',
+          concept: { uuid: 'c4', display: 'Hora de la visita' },
+        },
+        {
           uuid: 'group',
           display: 'Acuerdos: Sí, Hierro',
           concept: { uuid: 'c2', display: 'Acuerdos' },
@@ -177,6 +183,8 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
   await userEvent.click(screen.getByRole('button', { name: /^Details of Visita domiciliaria/ }));
   expect(await screen.findByText('Anemia')).toBeInTheDocument();
   expect(screen.getByText('Recibe hierro')).toBeInTheDocument();
+  // The text of the server has the time of the server, not the one of the hospital.
+  expect(screen.getByText('Hora de la visita').nextElementSibling).toHaveTextContent(/3:40 PM/);
   expect(screen.getByText('Sí')).toBeInTheDocument();
   expect(vi.mocked(openmrsFetch).mock.calls[0][0]).toContain('/encounter/latest?');
 });

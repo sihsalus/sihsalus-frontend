@@ -10,13 +10,16 @@ export {
 } from '@openmrs/esm-patient-common-lib';
 export { useBirthPlan } from './useBirthPlan';
 export { useCurrentPregnancy } from './useCurrentPregnancy';
-export { useInmmediatePostpartumPeriod } from './useInmmediatePostpartum';
+export { useDelivery } from './useDelivery';
 export { useObstetricRisk } from './useObstetricRisk';
 export { usePartograph } from './usePartograph';
-export { usePostpartumControlTable } from './usePostpartumControl';
 export { usePrenatalAntecedents } from './usePrenatalAntecedents';
 // Maternal hooks
-export { usePrenatalCare } from './usePrenatalCare';
 export { usePrenatalMeasurements } from './usePrenatalMeasurements';
 export { usePrenatalSupplementation } from './usePrenatalSupplementation';
 export { usePsychoprophylaxis } from './usePsychoprophylaxis';
+export {
+  useImmediatePostpartumControls,
+  usePostpartumControls,
+  usePrenatalControls,
+} from './useRecordedControls';

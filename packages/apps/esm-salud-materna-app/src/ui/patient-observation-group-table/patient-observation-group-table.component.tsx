@@ -14,9 +14,16 @@ import {
   TableHeader,
   TableRow,
 } from '@carbon/react';
-import { Edit } from '@carbon/react/icons';
+import { Add, Edit } from '@carbon/react/icons';
 import { formatDate, isDesktop, useLayoutType } from '@openmrs/esm-framework';
-import { CardHeader, EmptyState, ErrorState, useFilteredEncounter } from '@openmrs/esm-patient-common-lib';
+import {
+  CardHeader,
+  EmptyState,
+  ErrorState,
+  getObservationAnswer,
+  getObservationQuestion,
+  useFilteredEncounter,
+} from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +40,8 @@ interface PatientObservationGroupTableProps {
   formUuid: string;
   editPrivilege: string;
   formWorkspace?: string;
+  /** Name of the action that starts another record, for what can happen again, such as a pregnancy. */
+  addAnotherText?: string;
 }
 
 interface ObservationGroupTableRowData {
@@ -62,6 +71,7 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
   formUuid,
   editPrivilege,
   formWorkspace,
+  addAnotherText,
 }) => {
   const { t } = useTranslation('@sihsalus/esm-salud-materna-app');
   const layout = useLayoutType();
@@ -82,42 +92,36 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
     if (isLoading || error) return;
     launchForm(data?.uuid ?? '', () => void mutate());
   }, [data?.uuid, error, isLoading, launchForm, mutate]);
-
-  const parseDisplay = useCallback((display: string) => {
-    const [category, ...rest] = display.split(': ');
-    return {
-      category,
-      value: rest.join(': ') || '',
-    };
-  }, []);
+  const handleAddAnother = () => launchForm('', () => void mutate());
 
   // Transformar datos para la tabla expandible
   const observationGroups = useMemo((): ObservationGroup[] => {
     if (!data?.obs) return [];
 
-    return data.obs
-      .filter((obs) => Array.isArray(obs.groupMembers) && obs.groupMembers.length > 0)
-      .map((obs, index) => {
-        const { category: title } = parseDisplay(obs.display);
-        const rows = (obs.groupMembers ?? []).map((member, idx) => {
-          const { category, value } = parseDisplay(member.display);
-          return {
-            id: `row-${member.uuid || idx}`,
-            category: { content: category },
-            value: { content: value },
-          };
-        });
-
-        return {
-          id: obs.uuid || `group-${index}`,
-          title,
-          date: data.encounterDatetime ? formatDate(new Date(data.encounterDatetime)) : '',
-          count: rows.length,
-          rows,
-          encounterUuid: data.uuid,
-        };
-      });
-  }, [data, parseDisplay]);
+    const toGroup = (id: string, title: string, members: typeof data.obs): ObservationGroup => {
+      const rows = members.map((member, index) => ({
+        id: `row-${member.uuid || index}`,
+        category: { content: getObservationQuestion(member) },
+        value: { content: getObservationAnswer(member) },
+      }));
+      return {
+        id,
+        title,
+        date: data.encounterDatetime ? formatDate(new Date(data.encounterDatetime)) : '',
+        count: rows.length,
+        rows,
+        encounterUuid: data.uuid,
+      };
+    };
+    const groups = data.obs
+      .filter((obs) => obs.groupMembers?.length)
+      .map((obs, index) => toGroup(obs.uuid || `group-${index}`, getObservationQuestion(obs), obs.groupMembers ?? []));
+    // The forms also ask questions outside any group, such as the time of admission.
+    const otherAnswers = data.obs.filter((obs) => !obs.groupMembers?.length);
+    return otherAnswers.length
+      ? [...groups, toGroup('other-answers', t('otherAnswers', 'Other answers'), otherAnswers)]
+      : groups;
+  }, [data, t]);
 
   const columns = [
     { key: 'title', header: t('observationGroup', 'Observation group') },
@@ -169,6 +173,11 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
             >
               {t('edit', 'Edit')}
             </Button>
+            {addAnotherText ? (
+              <Button kind="ghost" renderIcon={Add} onClick={handleAddAnother} disabled={isLoading || isFormLoading}>
+                {addAnotherText}
+              </Button>
+            ) : null}
           </RequirePrivilege>
         )}
       </CardHeader>

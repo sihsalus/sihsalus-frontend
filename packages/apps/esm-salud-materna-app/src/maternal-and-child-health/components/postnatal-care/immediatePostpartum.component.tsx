@@ -1,54 +1,43 @@
 import { useConfig } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+
 import type { ConfigObject } from '../../../config-schema';
 import { postnatalCareEditPrivilege } from '../../../constants';
-import { useInmmediatePostpartumPeriod } from '../../../hooks/useInmmediatePostpartum';
-import CareSummaryTable from '../../../ui/care-summary-table/care-summary-table.component';
+import { useImmediatePostpartumControls } from '../../../hooks/useRecordedControls';
+import CareSummaryTable, { type ControlRow } from '../../../ui/care-summary-table/care-summary-table.component';
 
+/** The controls of the first hours, from OBST-006 and from the summary of the delivery. */
 const ImmediatePostpartumTable: React.FC<{ patientUuid: string }> = ({ patientUuid }) => {
-  const { t } = useTranslation();
-  const config = useConfig() as ConfigObject;
+  const { t } = useTranslation('@sihsalus/esm-salud-materna-app');
+  const { controlConcepts: concepts, formsList } = useConfig<ConfigObject>();
+  const controls = useImmediatePostpartumControls(patientUuid);
 
-  const rowDefinitions = [
-    { id: 'fecha', rowHeader: t('fechaYHoraAtencion', 'Fecha y hora atención'), prefix: 'encounterDatetime' },
-    { id: 'temperature', rowHeader: t('temperatureCelsius', 'Temperature (°C)'), prefix: 'Temperatura (C°)' },
+  const rows: ControlRow[] = [
     {
-      id: 'frecuenciaCardiaca',
-      rowHeader: t('frecuenciaCardiaca', 'Frecuencia Cardíaca'),
-      prefix: 'Frecuencia Cardíaca',
+      id: 'bloodPressure',
+      label: t('bloodPressureMmHg', 'Blood pressure (mmHg)'),
+      concepts: [concepts.systolicBloodPressure, concepts.diastolicBloodPressure],
     },
-    { id: 'presionSistolica', rowHeader: t('presionSistolica', 'Presión sistólica'), prefix: 'Presión sistólica' },
-    { id: 'presionDiastolica', rowHeader: t('presionDiastolica', 'Presión diastólica'), prefix: 'Presión diastólica' },
-    { id: 'involucionUterina', rowHeader: t('involucionUterina', 'Involución Uterina'), prefix: 'Involución Uterina' },
-    {
-      id: 'caracteristicaLoquios',
-      rowHeader: t('caracteristicaLoquios', 'Característica de Loquios'),
-      prefix: 'Característica Loquios',
-    },
-    { id: 'heridaOperatoria', rowHeader: t('heridaOperatoria', 'Herida Operatoria'), prefix: 'Herida Operatoria' },
-    { id: 'observacion', rowHeader: t('observacion', 'Observación'), prefix: 'Observación' },
+    { id: 'pulse', label: t('pulsePerMinute', 'Pulse (per minute)'), concepts: [concepts.pulse] },
+    { id: 'temperature', label: t('temperatureCelsius', 'Temperature (°C)'), concepts: [concepts.temperature] },
+    { id: 'involution', label: t('uterineInvolution', 'Uterine involution'), concepts: [concepts.uterineInvolution] },
+    { id: 'lochia', label: t('lochia', 'Lochia'), concepts: [concepts.lochia] },
+    { id: 'wound', label: t('surgicalWound', 'Surgical wound'), concepts: [concepts.surgicalWound] },
+    { id: 'fluids', label: t('fluids', 'Fluids'), concepts: [concepts.fluids] },
+    { id: 'observations', label: t('observations', 'Observations'), concepts: [concepts.observations] },
+    { id: 'examiner', label: t('examiner', 'Examiner'), concepts: [concepts.signature] },
   ];
-
-  const headerTimes = [15, 30, 45, 60, 75, 90, 105, 120];
-
-  const customHeaderTransform = (index: number) => (
-    <>
-      <div>{t(`atencion${index}`, `Atención ${index}`)}</div>
-      <div style={{ fontSize: '0.8em', color: 'gray', textAlign: 'center' }}>{headerTimes[index - 1]}'</div>
-    </>
-  );
 
   return (
     <CareSummaryTable
-      patientUuid={patientUuid}
-      title={t('puerperioInmediato', 'Puerperio Inmediato')}
-      emptyStateText={t('noDataAvailableDescription', 'No data available')}
-      formUuid={config.formsList.immediatePostpartumPeriod}
+      {...controls}
       editPrivilege={postnatalCareEditPrivilege}
-      useEncountersHook={useInmmediatePostpartumPeriod}
-      rowDefinitions={rowDefinitions}
-      customHeaderTransform={customHeaderTransform}
+      emptyStateText={t('immediatePostpartumControls_lower', 'controls of the immediate postpartum')}
+      formUuid={formsList.immediatePostpartumPeriod}
+      patientUuid={patientUuid}
+      rows={rows}
+      title={t('immediatePostpartum', 'Immediate postpartum')}
     />
   );
 };

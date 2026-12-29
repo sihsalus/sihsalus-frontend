@@ -1,8 +1,77 @@
+@use "@carbon/layout";
+@use "@carbon/type";
+@use "@openmrs/esm-styleguide/src/vars" as *;
+
 .widgetCard {
   min-width: 0;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
+.help {
+  @include type.type-style("body-compact-01");
+  color: $text-02;
+  padding: 0 layout.$spacing-05 layout.$spacing-05;
+}
+
+.notice {
+  max-inline-size: none;
+  margin: 0 layout.$spacing-05 layout.$spacing-05;
+}
+
+// The texts for screen readers are placed against this box; without a position they would widen the page.
 .tableContainer {
-  max-width: 100%;
+  position: relative;
+  max-inline-size: 100%;
   overflow-x: auto;
+
+  // Carbon's own box would scroll instead of this one, which is the one that receives the keyboard.
+  :global(.cds--data-table-content) {
+    overflow: visible;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+    outline-offset: -2px;
+  }
+}
+
+.table:global(.cds--data-table) {
+  inline-size: max-content;
+  min-inline-size: 100%;
+
+  th,
+  td {
+    min-inline-size: 6.5rem;
+    max-inline-size: 10rem;
+    padding: layout.$spacing-03 layout.$spacing-04;
+    text-align: start;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .rowHeading {
+    @include type.type-style("heading-compact-01");
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    min-inline-size: 8.5rem;
+    max-inline-size: min(12rem, 40vw);
+    background-color: $ui-01;
+    box-shadow: inset -1px 0 0 $ui-03;
+    color: $ui-05;
+    padding-inline: layout.$spacing-05;
+  }
+}
+
+.controlNumber,
+.controlDate {
+  display: block;
+  white-space: nowrap;
+}
+
+.controlDate {
+  @include type.type-style("label-01");
+  color: $text-02;
 }

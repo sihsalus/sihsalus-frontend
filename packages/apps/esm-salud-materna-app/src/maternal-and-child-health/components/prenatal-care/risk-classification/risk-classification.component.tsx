@@ -26,7 +26,8 @@ const RISK_LABELS: Record<string, string> = {
 };
 
 /**
- * Widget de clasificación de riesgo obstétrico según NTS 105-MINSA.
+ * Clasificación de riesgo obstétrico registrada en la gestación. Sin una clasificación no se muestra nada:
+ * los formularios actuales no la preguntan, y «Sin evaluar» pediría un dato que no hay dónde escribir.
  */
 const RiskClassification: React.FC<RiskClassificationProps> = ({ patientUuid }) => {
   const { t } = useTranslation('@sihsalus/esm-salud-materna-app');
@@ -34,7 +35,7 @@ const RiskClassification: React.FC<RiskClassificationProps> = ({ patientUuid }) 
 
   if (error) return <ErrorState error={error} headerTitle={t('obstetricRisk')} />;
 
-  if (isLoading) return <Tile className={styles.card}>{t('loading', 'Loading...')}</Tile>;
+  if (isLoading || riskLevel === 'indeterminado') return null;
 
   return (
     <Tile className={styles.card}>
@@ -64,7 +65,6 @@ const RiskClassification: React.FC<RiskClassificationProps> = ({ patientUuid }) 
           </div>
         )}
       </div>
-      {error && <p className={styles.error}>{t('errorLoading', 'Error al cargar datos')}</p>}
     </Tile>
   );
 };

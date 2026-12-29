@@ -1,4 +1,4 @@
-import { Button, Tile } from '@carbon/react';
+import { Button } from '@carbon/react';
 import {
   Calendar,
   ChartLine,
@@ -10,7 +10,7 @@ import {
   Time,
   UserFollow,
 } from '@carbon/react/icons';
-import { BabyIcon, formatDate, navigate, usePatient, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { BabyIcon, navigate, usePatient, userHasAccess, useSession } from '@openmrs/esm-framework';
 import {
   createClinicalDashboardLink,
   ErrorState,
@@ -25,10 +25,10 @@ import { UnauthorizedState } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCurrentPregnancy } from '../hooks/useCurrentPregnancy';
-import { usePrenatalMeasurements } from '../hooks/usePrenatalMeasurements';
 import { maternalHealthFormsWorkspace } from '../types';
 import AlturaCuelloOverview from '../ui/alturaCuello-chart/altura-cuello-overview.component';
+import ImmediatePostpartumTable from './components/postnatal-care/immediatePostpartum.component';
+import PostpartumControlTable from './components/postnatal-care/postpartumControl.component';
 import BirthPlanWidget from './components/prenatal-care/birth-plan/birth-plan.component';
 import CurrentPregnancyTable from './components/prenatal-care/currentPregnancy.component';
 import PrenatalSupplementationWidget from './components/prenatal-care/prenatal-supplementation/prenatal-supplementation.component';
@@ -37,6 +37,7 @@ import PsychoprophylaxisWidget from './components/prenatal-care/psychoprophylaxi
 import RiskClassification from './components/prenatal-care/risk-classification/risk-classification.component';
 import { integratedMaternalDashboardMeta, maternalAndChildHealthNavGroup } from './dashboard.meta';
 import { LabourDelivery } from './labour-delivery.component';
+import MaternalEpisodeSummary from './maternal-episode-summary.component';
 import MaternalFormHistory from './maternal-form-history.component';
 import styles from './maternal-program.scss';
 import { canRegisterMaternalForm, canViewMaternalProgram } from './maternal-program-access';
@@ -64,39 +65,6 @@ const DirectLink = createClinicalDashboardLink({
 export const IntegratedMaternalLink: React.FC<{ basePath: string }> = (props) => {
   const session = useSession();
   return canViewMaternalProgram(session) ? <DirectLink {...props} /> : null;
-};
-
-const MaternalEpisodeSummary: React.FC<{ patientUuid: string }> = ({ patientUuid }) => {
-  const { t } = useTranslation(namespace);
-  const pregnancy = useCurrentPregnancy(patientUuid);
-  const measurements = usePrenatalMeasurements(patientUuid);
-  const error = pregnancy.error ?? measurements.error;
-  if (error) return <ErrorState headerTitle={t('maternalOverview')} error={error} />;
-  if (pregnancy.isLoading || measurements.isLoading) return <p role="status">{t('loadingData')}</p>;
-  const latest = measurements.data[0];
-  return (
-    <div className={styles.recordGrid}>
-      <Tile>
-        <div className={styles.recordHeading}>
-          <Calendar size={24} aria-hidden="true" />
-          <h5>{t('maternalPregnancyRecord')}</h5>
-        </div>
-        <p>
-          {pregnancy.currentPregnancyEncounter
-            ? formatDate(new Date(pregnancy.currentPregnancyEncounter.encounterDatetime))
-            : t('maternalNoRecordedForms')}
-        </p>
-      </Tile>
-      <Tile>
-        <div className={styles.recordHeading}>
-          <ChartLine size={24} aria-hidden="true" />
-          <h5>{t('maternalLatestMeasurement')}</h5>
-        </div>
-        <p>{latest ? formatDate(new Date(latest.date)) : t('maternalNoRecordedForms')}</p>
-        {latest ? <p>{t('maternalRecordedWeek', { week: latest.gestationalWeek })}</p> : null}
-      </Tile>
-    </div>
-  );
 };
 
 interface Props {
@@ -189,11 +157,15 @@ const MaternalProgram: React.FC<Props> = ({ patient, patientUuid }) => {
             labelKey: 'maternalPostpartumTab',
             icon: ReminderMedical,
             content: panel(
-              <MaternalFormHistory
-                patientUuid={patientUuid}
-                formKeys={postpartumForms}
-                titleKey="maternalPostpartumTab"
-              />,
+              <>
+                <ImmediatePostpartumTable patientUuid={patientUuid} />
+                <PostpartumControlTable patientUuid={patientUuid} />
+                <MaternalFormHistory
+                  patientUuid={patientUuid}
+                  formKeys={postpartumForms}
+                  titleKey="maternalPostpartumRecords"
+                />
+              </>,
             ),
           },
           {

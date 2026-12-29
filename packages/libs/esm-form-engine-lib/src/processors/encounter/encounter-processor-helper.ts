@@ -39,6 +39,7 @@ import {
   isStringValue,
 } from '../../utils/common-utils';
 import { DefaultValueValidator } from '../../validators/default-value-validator';
+import { isManagedEncounterRole } from './encounter-role-field';
 
 export async function prepareEncounter(
   context: FormContextProps,
@@ -59,11 +60,7 @@ export async function prepareEncounter(
   if (encounter) {
     Object.assign(encounterForSubmission, encounter);
     // update encounter providers
-    const hasCurrentProvider =
-      (encounterForSubmission.encounterProviders ?? []).findIndex(
-        (encProvider) => getResourceUuid(encProvider.provider) === encounterProvider,
-      ) !== -1;
-    if (!hasCurrentProvider) {
+    if (!hasProviderRole(encounterForSubmission.encounterProviders, encounterProvider, encounterRole)) {
       encounterForSubmission.encounterProviders = [
         ...(encounterForSubmission.encounterProviders ?? []),
         {
@@ -289,9 +286,16 @@ export function getMutableSessionProps(context: FormContextProps): {
   const defaultEncounterRole = isPlainObject(customDependencies?.defaultEncounterRole)
     ? customDependencies.defaultEncounterRole
     : undefined;
-  const encounterRoleValue = formFields.find((field) => field.type === 'encounterRole')?.meta.submission?.newValue;
-  const encounterProviderValue = formFields.find((field) => field.type === 'encounterProvider')?.meta.submission
-    ?.newValue;
+  const roleField = formFields.find((field) => field.type === 'encounterRole');
+  const managedRole = isManagedEncounterRole(roleField);
+  const providerField = formFields.find((field) => field.type === 'encounterProvider');
+  const initializedProvider = managedRole && providerField ? context.methods?.getValues?.(providerField.id) : undefined;
+  const encounterProviderValue =
+    providerField?.meta.submission?.newValue ??
+    (isStringValue(initializedProvider) && initializedProvider.trim() ? initializedProvider : undefined);
+  const encounterProvider = isStringValue(encounterProviderValue) ? encounterProviderValue : currentProvider.uuid;
+  const defaultRoleUuid = getResourceUuid(defaultEncounterRole);
+  const selectedRole = roleField?.meta.submission?.newValue;
   const encounterDateValue = formFields.find((field) => field.type === 'encounterDatetime')?.meta.submission?.newValue;
   const encounterLocationValue = formFields.find((field) => field.type === 'encounterLocation')?.meta.submission
     ?.newValue;
@@ -323,13 +327,48 @@ export function getMutableSessionProps(context: FormContextProps): {
       ? dayjs(visit.stopDatetime).toDate()
       : undefined;
   return {
-    encounterRole: isStringValue(encounterRoleValue) ? encounterRoleValue : getResourceUuid(defaultEncounterRole),
-    encounterProvider: isStringValue(encounterProviderValue) ? encounterProviderValue : currentProvider.uuid,
+    encounterRole: managedRole
+      ? getManagedEncounterRole(context, roleField, encounterProvider, defaultRoleUuid)
+      : isStringValue(selectedRole)
+        ? selectedRole
+        : defaultRoleUuid,
+    encounterProvider,
     encounterDate: submittedEncounterDate ?? existingEncounterDatetime ?? defaultEncounterDatetime ?? stoppedVisitDate,
     encounterLocation: isStringValue(encounterLocationValue)
       ? encounterLocationValue
       : (getResourceUuid(encounter?.location) ?? location.uuid),
   };
+}
+
+/** Unmounted controls can have initialized form values without adapter submission metadata. */
+function getManagedEncounterRole(
+  context: FormContextProps,
+  field: FormField,
+  provider: string,
+  defaultRole?: string,
+): string | undefined {
+  const value = context.methods?.getValues?.(field.id);
+  if (!isStringValue(value) || !value.trim()) return undefined;
+
+  if (context.domainObjectValue) {
+    return hasProviderRole(context.domainObjectValue.encounterProviders, provider, value) ? value : undefined;
+  }
+
+  const { calculate, defaultValue } = field.questionOptions;
+  if (calculate?.calculateExpression) {
+    // A previous manual selection can remain in form state after the field becomes hidden.
+    return context.methods.getFieldState(field.id).isDirty ? undefined : value;
+  }
+  return value === (defaultValue ?? defaultRole) ? value : undefined;
+}
+
+function hasProviderRole(associations: unknown, provider: string, role: string): boolean {
+  return (
+    Array.isArray(associations) &&
+    associations.some(
+      (entry) => getResourceUuid(entry?.provider) === provider && getResourceUuid(entry?.encounterRole) === role,
+    )
+  );
 }
 
 function getPatientIdentifierKey(identifier: string, identifierType?: string): string {

@@ -10,6 +10,11 @@ name: E2E
 # secrets exist.
 on:
   workflow_dispatch:
+    inputs:
+      clinical_spec:
+        description: "Optional DEV spec filename from e2e/tests, for example social-history-save.spec.ts. Leave empty for the full gate."
+        type: string
+        required: false
   pull_request:
     types: [opened, labeled, synchronize, reopened]
     branches: [main]
@@ -130,7 +135,28 @@ jobs:
       # Playwright's webServer config starts `yarn start` and waits for the
       # login page before running the suite.
       - name: Run E2E tests
+        if: inputs.clinical_spec == ''
         run: yarn test:e2e:suite ${{ matrix.suite }}
+
+      - name: Run selected clinical spec on DEV
+        if: github.event_name == 'workflow_dispatch' && inputs.clinical_spec != ''
+        env:
+          DOTENV_CONFIG_QUIET: "true"
+          E2E_CLINICAL_SPEC: ${{ inputs.clinical_spec }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          output=$(mktemp -d "$RUNNER_TEMP/focused-clinical.XXXXXX")
+          trap 'rm -rf -- "$output"' EXIT
+          yarn test:e2e:suite clinical --project=desktop --workers=1 --retries=0 --quiet --reporter=json --output="$output" 2>/dev/null |
+            jq -ce '.stats | {passed: .expected, failed: .unexpected, skipped, flaky}
+              | select(all(.[]; type == "number"))
+              | if .passed + .failed > 0 then . else (., error("No clinical tests executed")) end' 2>/dev/null || {
+                codes=("${PIPESTATUS[@]}")
+                echo "::error::Focused clinical run or result validation failed (Playwright ${codes[0]}, summary ${codes[1]})."
+                if (( codes[0] != 0 )); then exit "${codes[0]}"; fi
+                exit "${codes[1]}"
+              }
 
       - name: Remove temporary checkpoint credentials
         if: always()
@@ -138,7 +164,7 @@ jobs:
         run: rm -f -- "$RUNNER_TEMP/e2e-checkpoint-key" "$RUNNER_TEMP/e2e-checkpoint-known-hosts"
 
       - name: Upload Playwright report
-        if: failure()
+        if: failure() && inputs.clinical_spec == ''
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.suite }}

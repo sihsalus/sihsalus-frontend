@@ -1,4 +1,19 @@
 import { getUserFacingErrorMessage, restBaseUrl, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import {
+  CheckboxField,
+  CheckboxListField,
+  ChoiceField,
+  DateField,
+  FieldGrid,
+  type FieldOption,
+  FieldWithDetails,
+  FormLoader,
+  type FormNotice,
+  SaveButtons,
+  SelectField,
+  TextField,
+  WholeRow,
+} from '@openmrs/esm-patient-common-lib';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
@@ -8,21 +23,6 @@ import { today } from '../../constants';
 import { ResourceRepresentation } from '../../core/api/api';
 import { BatchJobTypeReport } from '../../core/api/types/BatchJob';
 import {
-  CheckboxField,
-  CheckboxListField,
-  ChoiceField,
-  DateField,
-  FieldGrid,
-  type FieldOption,
-  FieldWithDetails,
-  SelectField,
-  TextField,
-  WholeRow,
-} from '../../core/components/form-fields/form-fields.component';
-import {
-  FormLoader,
-  type FormNotice,
-  SaveButtons,
   StockForm,
   type StockFormProps,
   usePromptBeforeClosing,

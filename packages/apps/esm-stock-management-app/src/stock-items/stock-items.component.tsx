@@ -1,14 +1,20 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl, useDebounce } from '@openmrs/esm-framework';
+import {
+  type ListData,
+  ListFilter,
+  ListPage,
+  matchesSearch,
+  RowButton,
+  RowNote,
+} from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { stockManagementItemsEditPrivilege } from '../constants';
 import { ResourceRepresentation } from '../core/api/api';
+import { useServerList } from '../core/api/server-list';
 import { type StockItemDTO } from '../core/api/types/stockItem/StockItem';
-import { ListFilter } from '../core/components/list-page/list-filter.component';
-import { ListPage, RowButton, RowNote } from '../core/components/list-page/list-page.component';
-import { type ListData, matchesSearch, useServerList } from '../core/components/list-page/list-page.resource';
 import { formatQuantity } from '../core/utils/format-quantity';
 import { useOptionNames } from '../stock-lookups/stock-lookups.resource';
 import AddStockItemsBulktImportActionButton from './add-bulk-stock-item/add-stock-items-bulk-import-action-button.component';
@@ -50,7 +56,7 @@ function useStockItemList(kind: ItemKind, q: string): ListData<StockItemDTO> {
     added &&
     currentPage === 1 &&
     (!kind || (kind === 'drug') === Boolean(added.drugUuid)) &&
-    matchesSearch([added.drugName, added.conceptName, added.commonName], q);
+    matchesSearch([added.drugName, added.conceptName, added.commonName].join(' '), q);
 
   return {
     ...list,

@@ -1,10 +1,11 @@
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
 import { userHasAccess, useSession } from '@openmrs/esm-framework';
+import { FormLoader } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stockManagementItemsEditPrivilege } from '../../constants';
-import { FormLoader, type StockFormProps } from '../../core/components/stock-form/stock-form.component';
+import { type StockFormProps } from '../../core/components/stock-form/stock-form.component';
 import { StockItemBatches } from './stock-item-batches.component';
 import { StockItemEditor } from './stock-item-editor.component';
 import { useSavedItem } from './stock-item-form.resource';

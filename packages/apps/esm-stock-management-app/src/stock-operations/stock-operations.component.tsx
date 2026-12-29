@@ -1,5 +1,6 @@
 import { MenuButton, MenuItem, Tag, type TagProps } from '@carbon/react';
 import { formatDate, isDesktop, parseDate, useConfig, useDebounce, useLayoutType } from '@openmrs/esm-framework';
+import { InlineNotice, ListDateFilter, ListFilter, ListPage, RowNote } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
@@ -7,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { type ConfigObject } from '../config-schema';
 import { stockManagementOperationsEditPrivilege } from '../constants';
 import { ResourceRepresentation } from '../core/api/api';
+import { useServerList } from '../core/api/server-list';
 import { type StockOperationDTO } from '../core/api/types/stockOperation/StockOperationDTO';
 import {
   pendingStockOperationStatuses,
@@ -15,11 +17,7 @@ import {
   StockOperationStatusTypes,
 } from '../core/api/types/stockOperation/StockOperationStatus';
 import { OperationType, type StockOperationType } from '../core/api/types/stockOperation/StockOperationType';
-import { ListDateFilter } from '../core/components/list-page/list-date-filter.component';
-import { ListFilter } from '../core/components/list-page/list-filter.component';
-import { ListPage, RowNote } from '../core/components/list-page/list-page.component';
-import { useServerList } from '../core/components/list-page/list-page.resource';
-import { StockNotice, StockScopeNotice } from '../core/components/stock-notice/stock-notice.component';
+import { StockScopeNotice } from '../core/components/stock-notice/stock-notice.component';
 import { translateStockOperationStatus, translateStockOperationType } from '../core/utils/translationUtils';
 import { useConcept, useStockOperationTypes } from '../stock-lookups/stock-lookups.resource';
 import { getOperationPlaces, launchStockoperationAddOrEditWorkSpace } from './stock-operation.utils';
@@ -185,7 +183,7 @@ const StockOperations: React.FC = () => {
         <>
           <StockScopeNotice />
           {allowedTypesError ? (
-            <StockNotice
+            <InlineNotice
               kind="error"
               subtitle={t('newOperationUnavailable', 'You cannot register operations until this page is reloaded.')}
               title={t('stockOperationTypesError', 'Error loading stock operation types')}

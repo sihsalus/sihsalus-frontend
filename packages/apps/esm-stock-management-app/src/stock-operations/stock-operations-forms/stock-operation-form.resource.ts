@@ -1,4 +1,5 @@
 import { type FetchResponse, getLocale, openmrsFetch, parseDate, restBaseUrl } from '@openmrs/esm-framework';
+import { type FieldOption, parseDecimal } from '@openmrs/esm-patient-common-lib';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -14,11 +15,9 @@ import { LocationTypeLocation } from '../../core/api/types/stockOperation/Locati
 import { type StockOperationDTO } from '../../core/api/types/stockOperation/StockOperationDTO';
 import { type StockOperationItemDTO } from '../../core/api/types/stockOperation/StockOperationItemDTO';
 import { type StockOperationType } from '../../core/api/types/stockOperation/StockOperationType';
-import { type FieldOption } from '../../core/components/form-fields/form-fields.component';
 import { otherPersonUuid, type PersonOption } from '../../core/components/user-picker/user-picker.component';
 import { toServerDay } from '../../core/utils/calendar-day';
 import { parseExpiration } from '../../core/utils/expiration';
-import { parseDecimal } from '../../core/utils/parse-decimal';
 import { translateStockLocation } from '../../core/utils/translationUtils';
 import { getItemName } from '../../stock-items/stock-item.utils';
 import { useStockPrivileges } from '../../stock-lookups/stock-lookups.resource';

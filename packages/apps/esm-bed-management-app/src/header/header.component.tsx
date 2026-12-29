@@ -2,16 +2,12 @@ import { InPatientPictogram, PageHeader, PageHeaderContent } from '@openmrs/esm-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-type HeaderProps = {
-  title: string;
-};
-
-const Header: React.FC<HeaderProps> = ({ title }) => {
+const Header: React.FC = () => {
   const { t } = useTranslation();
 
   return (
     <PageHeader>
-      <PageHeaderContent illustration={<InPatientPictogram />} title={t(title, title)} />
+      <PageHeaderContent illustration={<InPatientPictogram />} title={t('bedManagement', 'Bed management')} />
     </PageHeader>
   );
 };

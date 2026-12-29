@@ -222,6 +222,7 @@ export function ListPage<Row extends { uuid?: string }>({
         </div>
         {totalItems > pageSizes[0] ? (
           <TablePagination
+            className={styles.pagination}
             onChange={({ page, pageSize: nextPageSize }) => {
               setPageSize(nextPageSize);
               goTo(page);

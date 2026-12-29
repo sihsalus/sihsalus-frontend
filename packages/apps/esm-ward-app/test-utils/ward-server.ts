@@ -15,6 +15,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import useSWR from 'swr';
 import { vi } from 'vitest';
+import { dischargeWorkspaceSiderailExtensionConfigSchema } from '../src/action-menu-buttons/discharge-workspace-siderail-config-schema';
 import { configSchema, type WardConfigObject } from '../src/config-schema';
 import { wardEditPrivilege, wardPrivilege } from '../src/constant';
 import { type Hospital, openHospital } from './hospital';
@@ -109,6 +110,8 @@ export function startWardServer(changes: Partial<Hospital> = {}, config: Partial
   vi.mocked(useFeatureFlag).mockReturnValue(true);
   vi.mocked(useConfig<WardConfigObject>).mockReturnValue({
     ...getDefaultsFromConfigSchema<WardConfigObject>(configSchema),
+    // The button of the discharge has a configuration of its own.
+    ...getDefaultsFromConfigSchema(dischargeWorkspaceSiderailExtensionConfigSchema),
     ...config,
   });
   signIn();

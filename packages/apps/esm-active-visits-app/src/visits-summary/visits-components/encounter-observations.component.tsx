@@ -1,13 +1,20 @@
 import { SkeletonText } from '@carbon/react';
+import { getObservationAnswer, getObservationQuestion } from '@openmrs/esm-patient-common-lib';
 import classNames from 'classnames';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from '../visit-detail-overview.scss';
 
-interface EncounterObservation {
+interface RecordedObservation {
+  concept?: { display?: string };
   display?: string;
   uuid: string;
+  value?: unknown;
+}
+
+interface EncounterObservation extends RecordedObservation {
+  groupMembers?: Array<RecordedObservation> | null;
 }
 
 interface EncounterObservationsProps {
@@ -17,31 +24,35 @@ interface EncounterObservationsProps {
 const EncounterObservations: React.FC<EncounterObservationsProps> = ({ observations }) => {
   const { t } = useTranslation();
 
-  const observationsList = useMemo(() => {
-    return (
-      observations &&
-      observations.map((obs) => {
-        const [question, answer] = (obs.display ?? '').split(':');
-        return { uuid: obs.uuid, question, answer };
-      })
-    );
-  }, [observations]);
+  if (!observations) {
+    return <SkeletonText />;
+  }
 
-  return observationsList ? (
-    observationsList.length > 0 ? (
-      <div className={styles.observation}>
-        {observationsList.map((obs) => (
-          <React.Fragment key={obs.uuid}>
-            <span className={styles.caption01}>{obs.question}: </span>
-            <span className={classNames(styles.bodyShort02, styles.text01)}>{obs.answer}</span>
+  if (!observations.length) {
+    return <p className={styles.caption01}>{t('noObservationsFound', 'No observations found')}</p>;
+  }
+
+  const renderObservation = (observation: RecordedObservation) => (
+    <React.Fragment key={observation.uuid}>
+      <span className={styles.caption01}>{getObservationQuestion(observation)}: </span>
+      <span className={classNames(styles.bodyShort02, styles.text01)}>{getObservationAnswer(observation)}</span>
+    </React.Fragment>
+  );
+
+  return (
+    <div className={styles.observation}>
+      {observations.map((observation) =>
+        observation.groupMembers?.length ? (
+          <React.Fragment key={observation.uuid}>
+            <span className={classNames(styles.caption01, styles.text01)}>{getObservationQuestion(observation)}</span>
+            <span />
+            {observation.groupMembers.map(renderObservation)}
           </React.Fragment>
-        ))}
-      </div>
-    ) : (
-      <p className={styles.caption01}>{t('noObservationsFound', 'No observations found')}</p>
-    )
-  ) : (
-    <SkeletonText />
+        ) : (
+          renderObservation(observation)
+        ),
+      )}
+    </div>
   );
 };
 

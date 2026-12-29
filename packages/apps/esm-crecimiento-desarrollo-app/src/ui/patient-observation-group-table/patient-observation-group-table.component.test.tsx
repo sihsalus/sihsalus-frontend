@@ -30,6 +30,7 @@ vi.mock('@openmrs/esm-patient-common-lib', async () => {
       createElement('div', null, title, children),
     EmptyState: () => null,
     ErrorState: () => null,
+    ...(await import('../../../../../libs/esm-patient-common-lib/src/observations/observation-answer')),
     useFilteredEncounter: mockUseFilteredEncounter,
   };
 });

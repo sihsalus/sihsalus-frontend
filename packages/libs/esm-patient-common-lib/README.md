@@ -31,6 +31,12 @@ names are resolved only after every page loads. Invalid or failed pages remain
 errors; changing patient hides the previous data and refresh traverses the whole
 history again. Callers must retain the returned encounter UUID when editing.
 
+`getObservationAnswer` gives the text of a recorded answer and
+`getObservationQuestion` its question. The server writes the dates and times of
+`display` in its own time zone (UTC), so a delivery at 23:10 in Lima reads 04:10
+of the next day there. Do not cut `display` by hand: request `display`, `value`
+and `concept:(uuid,display)` and use these functions.
+
 `ConditionConceptSetForm` owns the concept-set form used by CRED and Maternal Health. App adapters supply their privilege guard, translation namespace and configured concept set; the form, fields, validation and styles have one implementation. Patient identity, historical dates, author attribution and uncertain-write protection remain shared.
 
 `src/antecedents/_condition-form.scss` supplies the shared workspace layout for

@@ -131,12 +131,16 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
                 isLowContrast: false,
                 kind: 'error',
                 title: t('triageRoutingStopped', 'Derivación detenida'),
-                subtitle: t('triageContextMismatch', 'Los signos no coinciden. Revise el paciente y la consulta.'),
+                subtitle: t(
+                  'triageContextMismatch',
+                  'Los signos guardados no coinciden. Revise el paciente y la consulta.',
+                ),
               });
               await mutateQueueEntries();
-              return;
+            } else {
+              await transitionAfterTriage();
             }
-            await transitionAfterTriage();
+            return { feedbackHandled: true } as const;
           },
           profile: 'default',
         },

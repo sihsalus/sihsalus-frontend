@@ -651,6 +651,37 @@ describe('VitalsBiometricsForm', () => {
     expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
   });
 
+  it('leaves the confirmation to the workflow when it already reported the outcome', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn().mockResolvedValue({ feedbackHandled: true });
+    render(<VitalsAndBiometricsForm {...testProps} onVitalsSaved={onVitalsSaved} />);
+
+    await user.type(screen.getByRole('spinbutton', { name: /pulse/i }), pulseValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() => expect(testProps.closeWorkspaceWithSavedChanges).toHaveBeenCalledOnce());
+    expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
+    expect(onVitalsSaved).toHaveBeenCalledOnce();
+    expect(mockShowSnackbar).not.toHaveBeenCalled();
+  });
+
+  it('still warns about a failed close after the workflow reported the outcome', async () => {
+    const user = userEvent.setup();
+    const onVitalsSaved = vi.fn().mockResolvedValue({ feedbackHandled: true });
+    const close = vi.fn().mockRejectedValue(new Error('Synthetic close failure'));
+    render(
+      <VitalsAndBiometricsForm {...testProps} onVitalsSaved={onVitalsSaved} closeWorkspaceWithSavedChanges={close} />,
+    );
+
+    await user.type(screen.getByRole('spinbutton', { name: /pulse/i }), pulseValue.toString());
+    await user.click(screen.getByRole('button', { name: /save and close/i }));
+
+    await waitFor(() => expect(mockShowSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' })));
+    expect(mockShowSnackbar).toHaveBeenCalledOnce();
+    expect(mockPersistVitalsEncounter).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('keeps a confirmed write terminal when a post-save workflow action fails', async () => {
     const user = userEvent.setup();
     const onVitalsSaved = vi.fn().mockRejectedValue(new Error('Synthetic routing failure'));

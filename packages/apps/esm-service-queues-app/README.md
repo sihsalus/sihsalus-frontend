@@ -47,9 +47,12 @@ reservado para cuando el servicio realmente termine.
 El formulario de signos recibe el identificador de la consulta de la entrada. La derivación automática requiere
 que el guardado confirme el mismo paciente, consulta y tipo de encuentro. Tanto al guardar como al reintentar con
 «Enviar a atención», se relee la cita sin caché y se exige que corresponda al paciente, con llegada registrada
-(`CheckedIn` o `Arrived`) y una ruta única. La entrada activa releída debe conservar paciente, consulta abierta,\nvínculo con la cita, prioridad y cola de origen.
+(`CheckedIn` o `Arrived`) y una ruta única. La entrada activa releída debe conservar paciente, consulta abierta,
+vínculo con la cita, prioridad y cola de origen.
 Si no se pueden verificar esos datos, revise la cita y actualice Colas antes de reintentar. Un fallo de derivación
-no anula signos ya guardados. Estas comprobaciones del cliente no son una transacción con el servidor.
+no anula signos ya guardados. Colas informa el resultado del pase y devuelve `{ feedbackHandled: true }`
+para evitar una segunda confirmación genérica de Signos. Estas comprobaciones del cliente no son una
+transacción con el servidor.
 
 ## Contrato RBAC actual
 

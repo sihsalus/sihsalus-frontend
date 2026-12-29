@@ -186,7 +186,7 @@ interface VitalsBiometricsWorkspaceOverrides extends ConditionalFieldOverrides {
   expectedVisitTypeUuid?: string;
   locationUuid?: string;
   patientUuid?: string;
-  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | void;
+  onVitalsSaved?: (payload: VitalsBiometricsSavedPayload) => Promise<void> | Promise<{ feedbackHandled: true }> | void;
   profile?: VitalsBiometricsWorkspaceProfile;
 }
 
@@ -745,13 +745,15 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
 
       if (persistenceResult.status === 'confirmed') {
         let postSaveActionFailed = false;
+        let feedbackHandled = false;
         try {
-          await workspaceOverrides.onVitalsSaved?.({
+          const result = await workspaceOverrides.onVitalsSaved?.({
             encounterTypeUuid,
             formData,
             patientUuid,
             visitUuid: currentVisit.uuid,
           });
+          feedbackHandled = !!result && result.feedbackHandled === true;
         } catch {
           postSaveActionFailed = true;
         }
@@ -780,6 +782,9 @@ const VitalsAndBiometricsForm: React.FC<VitalsBiometricsWorkspaceProps> = (props
           });
           return;
         }
+
+        // The workflow may already have reported a partial success, such as a pending triage handoff.
+        if (feedbackHandled) return;
 
         showSnackbar({
           isLowContrast: true,

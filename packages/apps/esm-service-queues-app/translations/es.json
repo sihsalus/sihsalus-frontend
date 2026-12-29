@@ -403,7 +403,7 @@
   "triageBlockedByFinancing": "Triaje bloqueado por financiamiento",
   "triageChecking": "Verificando",
   "triageCompleted": "Triaje realizado",
-  "triageContextMismatch": "Los signos no coinciden. Revise el paciente y la consulta.",
+  "triageContextMismatch": "Los signos guardados no coinciden. Revise el paciente y la consulta.",
   "triageForm": "Formulario de triaje",
   "triageNote": "Nota de triaje",
   "triageNotRequired": "No aplica",

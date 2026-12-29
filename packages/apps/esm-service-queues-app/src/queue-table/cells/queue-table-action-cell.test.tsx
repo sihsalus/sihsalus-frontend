@@ -359,9 +359,11 @@ describe('QueueTableActionCell', () => {
     render(<QueueTableActionCell queueEntry={entry} />);
     await userEvent.click(screen.getByRole('button', { name: 'Realizar triaje' }));
     const options = mockLaunchWorkspace2.mock.calls[0][1] as {
-      onVitalsSaved: (saved: typeof savedTriage) => Promise<void>;
+      onVitalsSaved: (saved: typeof savedTriage) => Promise<{ feedbackHandled: true }>;
     };
-    await options.onVitalsSaved({ ...savedTriage, [key]: 'different-uuid' });
+    await expect(options.onVitalsSaved({ ...savedTriage, [key]: 'different-uuid' })).resolves.toEqual({
+      feedbackHandled: true,
+    });
     expect(mockTransitionTriagedPatient).not.toHaveBeenCalled();
     expect(mockShowSnackbar).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -404,9 +406,9 @@ describe('QueueTableActionCell', () => {
     render(<QueueTableActionCell queueEntry={triageQueueEntry} />);
     await user.click(screen.getByRole('button', { name: 'Realizar triaje' }));
     const workspaceOptions = mockLaunchWorkspace2.mock.calls[0][1] as {
-      onVitalsSaved: (saved: typeof savedTriage) => Promise<void>;
+      onVitalsSaved: (saved: typeof savedTriage) => Promise<{ feedbackHandled: true }>;
     };
-    await workspaceOptions.onVitalsSaved(savedTriage);
+    await expect(workspaceOptions.onVitalsSaved(savedTriage)).resolves.toEqual({ feedbackHandled: true });
 
     expect(mockFetchFreshPatientVitalStatus).toHaveBeenCalledTimes(2);
     expect(mockTransitionTriagedPatient).not.toHaveBeenCalled();

@@ -401,7 +401,7 @@
   "triageBlockedByFinancing": "Triage blocked by financing",
   "triageChecking": "Checking",
   "triageCompleted": "Triage completed",
-  "triageContextMismatch": "Vitals do not match. Check the patient and visit.",
+  "triageContextMismatch": "Saved vitals do not match. Check the patient and visit.",
   "triageForm": "Triage form",
   "triageNote": "Triage note",
   "triageNotRequired": "Not applicable",

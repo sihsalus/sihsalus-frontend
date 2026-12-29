@@ -17,11 +17,11 @@ const EncounterTypeSearchSelector: React.FC<EncounterTypeSearchSelectorProps> = 
 
   return (
     <SearchMultiSelector
-      label={t('encounterTypes', 'Tipos de encuentro')}
-      placeholder={t('searchEncounterTypes', 'Buscar tipos de encuentro')}
-      helperText={t('encounterTypesHelperText', 'Filtra por el tipo de atención del evento, por ejemplo CRED.')}
-      emptyText={t('noEncounterTypesSelected', 'Sin tipos de encuentro seleccionados.')}
-      noResultsText={t('noEncounterTypesFound', 'No se encontraron tipos de encuentro con ese criterio.')}
+      label={t('encounterTypes', 'Tipos de atención')}
+      placeholder={t('searchEncounterTypes', 'Buscar tipos de atención')}
+      helperText={t('encounterTypesHelperText', 'Solo se contarán las atenciones de estos tipos, por ejemplo CRED.')}
+      emptyText={t('noEncounterTypesSelected', 'Sin tipos de atención seleccionados.')}
+      noResultsText={t('noEncounterTypesFound', 'No se encontraron tipos de atención con ese criterio.')}
       selectedItems={selectedItems}
       data={data}
       isLoading={isLoading}

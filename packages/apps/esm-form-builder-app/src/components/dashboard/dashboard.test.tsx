@@ -1,6 +1,6 @@
 import { type FetchResponse, navigate, openmrsFetch, showModal } from '@openmrs/esm-framework';
 import { deleteForm } from '@resources/forms.resource';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithSwr, waitForLoadingToFinish } from 'test-utils';
 import Dashboard from './dashboard.component';
@@ -42,7 +42,7 @@ vi.mock('@resources/forms.resource', () => ({
   unretireForm: vi.fn(),
 }));
 
-global.window.URL.createObjectURL = vi.fn();
+global.window.URL.createObjectURL = vi.fn(() => 'blob:schema');
 
 describe('Dashboard', () => {
   it('renders an empty state view if no forms are available', async () => {
@@ -121,8 +121,8 @@ describe('Dashboard', () => {
     expect(screen.getByRole('combobox', { name: /filter by/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create a new form/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /edit schema/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /download schema/i })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: /filter table/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /download schema/i })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: /search this list/i })).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByText(formsResponse[0].name)).toBeInTheDocument();
   });
@@ -190,9 +190,7 @@ describe('Dashboard', () => {
     });
   });
 
-  it('clicking on "download schema" button downloads the schema', async () => {
-    const user = userEvent.setup();
-
+  it('downloads the schema with a link that has a name', async () => {
     mockedOpenmrsFetch.mockReturnValueOnce({
       data: {
         results: formsResponse,
@@ -203,13 +201,13 @@ describe('Dashboard', () => {
 
     await waitForLoadingToFinish();
 
-    const downloadSchemaButton = screen.getByRole('button', {
+    const downloadSchemaLink = screen.getByRole('link', {
       name: /download schema/i,
     });
-
-    await user.click(downloadSchemaButton);
-
-    expect(window.URL.createObjectURL).toHaveBeenCalled();
+    expect(downloadSchemaLink).toHaveAttribute('download', `${formsResponse[0].name}.json`);
+    expect(downloadSchemaLink).toHaveAttribute('href', 'blob:schema');
+    // One control, and not a button inside a link: the keyboard would stop twice in it.
+    expect(within(downloadSchemaLink).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('clicking the "retire button" lets you retire a form', async () => {

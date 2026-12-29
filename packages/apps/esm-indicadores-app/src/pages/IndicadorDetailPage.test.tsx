@@ -192,7 +192,7 @@ describe('IndicadorDetailPage', () => {
     expect(screen.getByText('Inactivo')).toBeInTheDocument();
   });
 
-  it('"Editar metadata" button navigates to edit page', () => {
+  it('"Editar nombre y descripción" button navigates to edit page', () => {
     mockUseIndicador.mockReturnValue({
       data: sampleIndicator,
       error: undefined,
@@ -203,7 +203,7 @@ describe('IndicadorDetailPage', () => {
 
     renderPage();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar metadata' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar nombre y descripción' }));
 
     // After navigation, the edit page placeholder should be rendered
     expect(screen.getByTestId('edit-page')).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe('IndicadorDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nueva versión' }));
 
     expect(screen.getByLabelText('Mínimo de ocurrencias')).toHaveValue(4);
-    expect(screen.getByLabelText('Edad máxima días')).toHaveValue(28);
+    expect(screen.getByLabelText('Hasta (días)')).toHaveValue(28);
   });
 
   it('keeps the new-version form unmounted while selected definition names are loading', () => {

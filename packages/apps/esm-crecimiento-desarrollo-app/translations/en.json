@@ -689,5 +689,6 @@
   "tpedHistoricalReference": "Peruvian Test (TPED): historical reference",
   "growthIndicator": "Indicator",
   "noAnemia": "No anemia",
-  "credFormsShort": "Growth"
+  "credFormsShort": "Growth",
+  "editOrDeleteAntecedent": "Edit or delete antecedent"
 }

@@ -696,5 +696,6 @@
   "tpedHistoricalReference": "Test Peruano (TPED): referencia histórica",
   "growthIndicator": "Indicador",
   "noAnemia": "Sin anemia",
-  "credFormsShort": "CRED"
+  "credFormsShort": "CRED",
+  "editOrDeleteAntecedent": "Editar o eliminar antecedente"
 }

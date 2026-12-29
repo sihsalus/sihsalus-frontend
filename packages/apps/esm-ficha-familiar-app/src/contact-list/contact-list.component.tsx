@@ -211,14 +211,14 @@ const ContactList: React.FC<ContactListProps> = ({ patientUuid }) => {
               renderIcon={Edit}
               hasIconOnly
               kind="ghost"
-              iconDescription="Edit"
+              iconDescription={t('edit', 'Edit')}
               onClick={() => handleEditRelationship(relation.uuid)}
             />
             <Button
               renderIcon={TrashCan}
               hasIconOnly
               kind="ghost"
-              iconDescription="Delete"
+              iconDescription={t('delete', 'Delete')}
               onClick={() => deleteRelationship(relation.uuid)}
             />
           </>

@@ -148,7 +148,7 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
         <DataTable rows={tableRows} headers={tableHeaders} isSortable size={isTablet ? 'lg' : 'sm'} useZebraStyles>
           {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
             <TableContainer>
-              <Table aria-label="program enrollments" {...getTableProps()}>
+              <Table aria-label={headerTitle} {...getTableProps()}>
                 <TableHead>
                   <TableRow>
                     {headers.map((header) => (

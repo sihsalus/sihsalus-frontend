@@ -3,8 +3,11 @@ import { showModal, showSnackbar } from '@openmrs/esm-framework';
 import type { TFunction } from 'i18next';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSWRConfig } from 'swr';
 import { downloadCSV } from '../../../cohort-builder.utils';
 import type { Cohort, SearchHistoryItem } from '../../../types';
+import { cohortsUrl } from '../../saved-cohorts/saved-cohorts.resources';
+import { queriesUrl } from '../../saved-queries/saved-queries.resources';
 import type { SaveQueryFormData } from './save-query.modal';
 import { createCohort, createQuery } from './search-history-options.resources';
 import styles from './search-history-options.scss';
@@ -45,6 +48,7 @@ const createCohortFromSearchItem = async (
 
 const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, updateSearchHistory }) => {
   const { t } = useTranslation();
+  const { mutate } = useSWRConfig();
 
   const handleOption = (option: OptionType) => {
     const { patients, description } = searchItem;
@@ -92,6 +96,7 @@ const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, upda
       isLowContrast: true,
       subtitle: t('querySaved', 'Query saved successfully'),
     });
+    mutate(queriesUrl);
   };
 
   const launchSaveQueryModal = () => {
@@ -111,10 +116,15 @@ const SearchHistoryOptions: React.FC<SearchHistoryOptions> = ({ searchItem, upda
     });
   };
 
+  const handleSaveCohort = async (name: string, description: string) => {
+    await createCohortFromSearchItem(name, description, searchItem, t);
+    mutate(cohortsUrl);
+  };
+
   const launchSaveCohortModal = () => {
     const dispose = showModal('save-cohort-modal', {
       closeModal: () => dispose(),
-      onSave: (name: string, description: string) => createCohortFromSearchItem(name, description, searchItem, t),
+      onSave: handleSaveCohort,
       size: 'sm',
     });
   };

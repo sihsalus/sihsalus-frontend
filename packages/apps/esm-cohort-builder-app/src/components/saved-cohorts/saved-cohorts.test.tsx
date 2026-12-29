@@ -32,6 +32,7 @@ describe('SavedCohorts', () => {
       cohorts: mockCohorts,
       isLoading: false,
       isValidating: false,
+      mutate: vi.fn(),
     });
     mockOpenmrsFetch.mockReturnValue({ data: { results: mockCohorts } });
 

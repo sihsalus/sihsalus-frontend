@@ -1,11 +1,11 @@
 import { DataTable, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
 import { getUserFacingErrorMessage, showSnackbar, TablePagination, usePagination } from '@openmrs/esm-framework';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mainStyles from '../../cohort-builder.scss';
-import type { DefinitionDataRow, PaginationData } from '../../types';
+import type { PaginationData } from '../../types';
 import EmptyData from '../empty-data/empty-data.component';
-import { deleteDataSet, getQueries } from './saved-queries.resources';
+import { deleteDataSet, useQueries } from './saved-queries.resources';
 import styles from './saved-queries.scss';
 import SavedQueriesOptions from './saved-queries-options/saved-queries-options.component';
 
@@ -16,17 +16,12 @@ interface SavedQueriesProps {
 const SavedQueries: React.FC<SavedQueriesProps> = ({ onViewQuery }) => {
   const { t } = useTranslation();
   const [pageSize, setPageSize] = useState(10);
-  const [queries, setQueries] = useState<DefinitionDataRow[]>([]);
+  const { queries, mutate } = useQueries();
   const { results: paginatedQueries, currentPage: page, totalPages, goTo } = usePagination(queries, pageSize);
 
   useEffect(() => {
     if (page > totalPages) goTo(totalPages);
   }, [page, totalPages, goTo]);
-
-  const getTableData = useCallback(async () => {
-    const queries = await getQueries();
-    setQueries(queries);
-  }, []);
 
   const deleteQuery = async (queryId: string) => {
     try {
@@ -37,7 +32,7 @@ const SavedQueries: React.FC<SavedQueriesProps> = ({ onViewQuery }) => {
         isLowContrast: true,
         subtitle: t('queryIsDeleted', 'the query is deleted'),
       });
-      getTableData();
+      mutate();
     } catch (error) {
       showSnackbar({
         title: t('error', 'Error'),
@@ -47,10 +42,6 @@ const SavedQueries: React.FC<SavedQueriesProps> = ({ onViewQuery }) => {
       });
     }
   };
-
-  useEffect(() => {
-    getTableData();
-  }, [getTableData]);
 
   const headers = [
     {

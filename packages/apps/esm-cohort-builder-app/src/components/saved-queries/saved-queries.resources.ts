@@ -1,30 +1,25 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { useMemo } from 'react';
+import useSWR from 'swr';
 import type { DefinitionDataRow, Response } from '../../types';
 
-/**
- * @returns Queries
- */
-export async function getQueries(): Promise<DefinitionDataRow[]> {
-  const response: FetchResponse<{ results: Response[] }> = await openmrsFetch(
-    `${restBaseUrl}/reportingrest/dataSetDefinition?v=full`,
-    {
-      method: 'GET',
-    },
+/** What is saved from the history changes this list too. */
+export const queriesUrl = `${restBaseUrl}/reportingrest/dataSetDefinition?v=full`;
+
+export function useQueries() {
+  const { data, mutate } = useSWR<{ data: { results: Array<Response> } }, Error>(queriesUrl, openmrsFetch);
+
+  const queries: Array<DefinitionDataRow> = useMemo(
+    () =>
+      (data?.data?.results ?? []).map(({ description, name, uuid }) => ({
+        id: uuid,
+        name: name.replace('[AdHocDataExport]', ''),
+        description,
+      })),
+    [data],
   );
 
-  const queries: DefinitionDataRow[] = [];
-  if (response.data.results.length > 0) {
-    response.data.results.forEach((query: Response) => {
-      const queryData: DefinitionDataRow = {
-        id: query.uuid,
-        name: query.name.replace('[AdHocDataExport]', ''),
-        description: query.description,
-      };
-      queries.push(queryData);
-    });
-  }
-
-  return queries;
+  return { queries, mutate };
 }
 
 export const deleteDataSet = async (queryID: string) => {

@@ -16,7 +16,7 @@ interface SavedCohortsProps {
 const SavedCohorts: React.FC<SavedCohortsProps> = ({ onViewCohort }) => {
   const { t } = useTranslation();
   const [pageSize, setPageSize] = useState(10);
-  const { cohorts } = useCohorts();
+  const { cohorts, mutate } = useCohorts();
   const { results: paginatedCohorts, currentPage: page, totalPages, goTo } = usePagination(cohorts, pageSize);
 
   useEffect(() => {
@@ -52,6 +52,7 @@ const SavedCohorts: React.FC<SavedCohortsProps> = ({ onViewCohort }) => {
         isLowContrast: true,
         subtitle: t('cohortDeleted', 'Cohort deleted'),
       });
+      mutate();
     } catch (error) {
       showSnackbar({
         title: t('error', 'Error'),

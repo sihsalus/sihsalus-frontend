@@ -77,6 +77,11 @@ const FillPrescriptionButton: React.FC<{}> = () => {
       },
       {
         startVisitWorkspaceName: 'dispensing-start-visit-workspace',
+        // The visit of a minor needs a companion, and only the panels of this same window can be opened from it.
+        startVisitWorkspaceProps: {
+          companionPersonRegistrationWorkspaceName: 'dispensing-visit-companion-registration-workspace',
+          companionPersonSearchWorkspaceName: 'dispensing-visit-companion-search-workspace',
+        },
       },
     );
   };

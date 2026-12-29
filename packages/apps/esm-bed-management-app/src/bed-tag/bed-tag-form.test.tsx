@@ -43,13 +43,12 @@ describe('BedTagForm', () => {
 
   it('keeps what was typed when the server refuses it', async () => {
     const user = userEvent.setup();
-    const { hospital } = startBedServer();
+    const { refused } = startBedServer();
     const { closeWorkspace } = renderForm({ tagUuid: 'window' });
 
     const name = await findName();
     await user.type(name, ' of the garden');
-    // The answer of the server no longer has the list of tags.
-    Object.assign(hospital, { tags: undefined });
+    refused.add('bedTag');
     await save(user);
     expect(await screen.findByText('The tag could not be saved')).toBeInTheDocument();
     expect(name).toHaveValue('Next to the window of the garden');

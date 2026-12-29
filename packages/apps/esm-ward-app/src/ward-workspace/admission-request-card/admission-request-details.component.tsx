@@ -15,8 +15,9 @@ const AdmissionRequestDetails: React.FC<{ wardPatient: WardPatient }> = ({
   const { t } = useTranslation();
   const { noteConceptUuid } = useConfig<WardConfigObject>();
   const { dispositionEncounter, dispositionObsGroup } = inpatientRequest;
+  // The name of a provider in the server begins with the code of their account.
   const requesters = (dispositionEncounter?.encounterProviders ?? [])
-    .map(({ provider }) => provider?.display)
+    .map(({ provider }) => provider?.person?.display)
     .filter(Boolean);
   const notes = (dispositionObsGroup?.groupMembers ?? [])
     .filter(({ concept }) => concept?.uuid === noteConceptUuid)

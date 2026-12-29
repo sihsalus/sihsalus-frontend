@@ -225,7 +225,7 @@ export function openHospital(changes: Partial<Hospital> = {}) {
       dispositionEncounter: {
         uuid: `${person.uuid}-request`,
         encounterDatetime: at,
-        encounterProviders: by ? [{ provider: { display: by } }] : [],
+        encounterProviders: by ? [{ provider: { display: `d.emergency - ${by}`, person: { display: by } } }] : [],
         location: { uuid: from, display: from },
       },
       dispositionLocation: findWard(ward) ?? null,

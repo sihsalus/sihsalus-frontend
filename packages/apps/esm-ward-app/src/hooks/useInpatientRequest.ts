@@ -9,7 +9,8 @@ const representation =
   'dispositionLocation,' +
   'dispositionType,' +
   'disposition,' +
-  'dispositionEncounter:full,' +
+  'dispositionEncounter:(uuid,encounterDatetime,location:(uuid,display),' +
+  'encounterProviders:(uuid,provider:(uuid,person:(uuid,display)))),' +
   'patient:(uuid,identifiers,voided,' +
   'person:(uuid,display,gender,age,birthdate,birthtime,preferredName,preferredAddress,dead,deathDate)),' +
   'dispositionObsGroup,' +

@@ -33,10 +33,7 @@ import { immunizationEditPrivilege } from '../constants';
 import { useImmunizations } from '../hooks/useImmunizations';
 import { useImmunizationsConceptSet } from '../hooks/useImmunizationsConceptSet';
 import { type ImmunizationFormData } from '../types';
-import {
-  scheduleEntriesToSequenceDefinitions,
-  useVaccinationSchedule,
-} from '../vaccine-scheduling-builder/vaccination-schedule.resource';
+import { useActiveCalendar } from '../vaccination-calendar/vaccination-calendar.resource';
 import { getAmpathImmunizationFormPersistence, resolveAmpathImmunizationForm } from './ampath-form-immunization-config';
 import { mapToAmpathImmunizationEncounterPayload } from './ampath-form-immunization-mapper';
 import { DoseInput } from './components/dose-input.component';
@@ -75,7 +72,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
     isLoading: isLoadingImmunizations,
     mutate,
   } = useImmunizations(patientUuid);
-  const { scheduleData } = useVaccinationSchedule();
+  const { sequenceDefinitions } = useActiveCalendar(config);
 
   const [immunizationToEditMeta, setImmunizationToEditMeta] = useState<{
     immunizationObsUuid: string;
@@ -183,18 +180,13 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
   const vaccineUuid = watch('vaccineUuid');
   const doseNumber = watch('doseNumber');
   const immunizationStatus = watch('status');
-  const activeScheduleSequenceDefinitions = useMemo(() => {
-    const scheduleSequences = scheduleEntriesToSequenceDefinitions(scheduleData);
-    return scheduleSequences.length ? scheduleSequences : config.sequenceDefinitions;
-  }, [config.sequenceDefinitions, scheduleData]);
-
   const selectedSequence = useMemo(() => {
     if (!vaccineUuid || doseNumber == null) return null;
 
-    return activeScheduleSequenceDefinitions
+    return sequenceDefinitions
       .find((sequence) => sequence.vaccineConceptUuid === vaccineUuid)
       ?.sequences.find((sequence) => sequence.sequenceNumber === doseNumber);
-  }, [activeScheduleSequenceDefinitions, doseNumber, vaccineUuid]);
+  }, [sequenceDefinitions, doseNumber, vaccineUuid]);
 
   const duplicateDoseWarning = useMemo(() => {
     if (!vaccineUuid || doseNumber == null) return undefined;
@@ -277,7 +269,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
     if (!vaccineUuid || !vaccinationDate || immunizationStatus === 'not-done') return null;
 
     const conflict = findIntervalConflict(
-      activeScheduleSequenceDefinitions,
+      sequenceDefinitions,
       existingImmunizations ?? [],
       vaccineUuid,
       vaccinationDate,
@@ -297,7 +289,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
           { date, vaccine: conflict.vaccineName },
         );
   }, [
-    activeScheduleSequenceDefinitions,
+    sequenceDefinitions,
     existingImmunizations,
     immunizationStatus,
     immunizationToEditMeta?.immunizationObsUuid,
@@ -357,9 +349,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
   useEffect(() => {
     if (!vaccineUuid || doseNumber == null || !vaccinationDate) return;
 
-    const sequenceDefinition = activeScheduleSequenceDefinitions.find(
-      (sequence) => sequence.vaccineConceptUuid === vaccineUuid,
-    );
+    const sequenceDefinition = sequenceDefinitions.find((sequence) => sequence.vaccineConceptUuid === vaccineUuid);
     if (!sequenceDefinition) return;
 
     const currentIndex = sequenceDefinition.sequences.findIndex((sequence) => sequence.sequenceNumber === doseNumber);
@@ -374,7 +364,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
         },
       );
     }
-  }, [activeScheduleSequenceDefinitions, doseNumber, setValue, vaccinationDate, vaccineUuid]);
+  }, [sequenceDefinitions, doseNumber, setValue, vaccinationDate, vaccineUuid]);
 
   const onSubmit = useCallback(
     async (data: ImmunizationFormInputData) => {
@@ -641,7 +631,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
                       label={t('selectImmunization', 'Select immunization')}
                       onChange={(val) => {
                         onChange(val.selectedItem);
-                        const sequences = activeScheduleSequenceDefinitions.find(
+                        const sequences = sequenceDefinitions.find(
                           (definition) => definition.vaccineConceptUuid === val.selectedItem,
                         )?.sequences;
                         if (
@@ -667,7 +657,7 @@ const ImmunizationsForm: React.FC<PatientWorkspace2DefinitionProps<Record<string
                       <DoseInput
                         key={vaccineUuid}
                         vaccine={vaccineUuid}
-                        sequences={activeScheduleSequenceDefinitions}
+                        sequences={sequenceDefinitions}
                         field={field}
                         fieldState={fieldState}
                         warningMessage={duplicateDoseWarning}

@@ -48,7 +48,7 @@ const MetricsHeader: React.FC<MetricsHeaderProps> = ({ appointmentServiceTypes }
 
   return (
     <div className={styles.metricsContainer}>
-      <span className={styles.metricsTitle}>{t('appointmentMetrics', 'Appointment metrics')}</span>
+      <h2 className={styles.metricsTitle}>{t('appointmentMetrics', 'Appointment metrics')}</h2>
       <div className={styles.metricsContent}>
         <Button
           kind="tertiary"

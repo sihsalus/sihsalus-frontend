@@ -2,7 +2,7 @@ import {
   Button,
   DataTable,
   DataTableSkeleton,
-  Layer,
+  Search,
   Table,
   TableBody,
   TableCell,
@@ -10,9 +10,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableToolbar,
-  TableToolbarContent,
-  TableToolbarSearch,
   Tile,
 } from '@carbon/react';
 import { Renew, View } from '@carbon/react/icons';
@@ -131,24 +128,23 @@ const FuaFormatTable: React.FC = () => {
     <div className={styles.tableContainer}>
       <DataTable rows={rows} headers={headers} isSortable useZebraStyles size="sm">
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
-          <TableContainer className={styles.tableContainer}>
-            <TableToolbar>
-              <TableToolbarContent className={styles.toolbarContent}>
-                <Layer className={styles.toolbarItem}>
-                  <TableToolbarSearch
-                    expanded
-                    onChange={(e) => {
-                      setSearchString(typeof e === 'string' ? e : e.target.value);
-                    }}
-                    placeholder={t('searchThisList', 'Buscar en esta lista')}
-                    size="sm"
-                  />
-                </Layer>
-                <Button kind="ghost" size="sm" renderIcon={Renew} onClick={handleRefresh} disabled={isValidating}>
+          <TableContainer>
+            <div className={styles.toolbar}>
+              <Search
+                className={styles.toolbarSearch}
+                id="fua-format-search"
+                labelText={t('searchThisList', 'Buscar en esta lista')}
+                onChange={(event) => setSearchString(event.target.value)}
+                placeholder={t('searchThisList', 'Buscar en esta lista')}
+                size="md"
+                value={searchString}
+              />
+              <div className={styles.toolbarActions}>
+                <Button kind="ghost" size="md" renderIcon={Renew} onClick={handleRefresh} disabled={isValidating}>
                   {isValidating ? t('refreshing', 'Actualizando...') : t('refresh', 'Actualizar')}
                 </Button>
-              </TableToolbarContent>
-            </TableToolbar>
+              </div>
+            </div>
             <Table
               {...getTableProps()}
               className={styles.table}

@@ -55,6 +55,8 @@
 .days {
   border: 1px solid $ui-03;
   overflow-x: auto;
+  // The texts for screen readers move and are cut with the table. Otherwise they make the whole page wider.
+  position: relative;
   transition: opacity 0.15s 0.15s;
 
   &[aria-busy='true'] {

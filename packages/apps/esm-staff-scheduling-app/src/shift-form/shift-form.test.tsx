@@ -240,10 +240,7 @@ describe('ShiftForm', () => {
     await save(user);
 
     await waitFor(() => expect(closeWorkspace).toHaveBeenCalledWith({ discardUnsavedChanges: true }));
-    expect(read('2027-01.ana').shifts).toEqual([
-      other,
-      { ...saved, id: expect.any(String), date: '2027-01-07', status: 'suspended' },
-    ]);
+    expect(read('2027-01.ana').shifts).toEqual([other, { ...saved, date: '2027-01-07', status: 'suspended' }]);
   });
 
   it('keeps the name of a room and of a service that can no longer be chosen', async () => {

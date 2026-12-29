@@ -1,89 +1,47 @@
-@use "@carbon/styles/scss/spacing";
-@use "@carbon/styles/scss/type";
+@use "@carbon/layout";
+@use "@carbon/type";
 @use "@openmrs/esm-styleguide/src/vars" as *;
 
-.header {
-  background-color: $ui-02;
-  border: 1px solid $ui-03;
-  border-left: 0;
-  display: flex;
-  justify-content: space-between;
-  padding-right: spacing.$spacing-03;
-}
-
 .container {
-  padding: spacing.$spacing-06;
+  padding: layout.$spacing-05;
 }
 
-.hero {
-  align-items: flex-start;
-  background: linear-gradient(135deg, #eef6ff 0%, #f8fbf5 100%);
-  border: 1px solid var(--cds-border-subtle-01);
-  display: flex;
-  gap: spacing.$spacing-06;
-  justify-content: space-between;
-  margin-block-end: spacing.$spacing-06;
-  padding: spacing.$spacing-06;
-}
-
-.eyebrow {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-  letter-spacing: 0.08em;
-  margin: 0 0 spacing.$spacing-03;
-  text-transform: uppercase;
-}
-
-.hero h2 {
-  @include type.type-style("heading-05");
-  margin: 0 0 spacing.$spacing-03;
+.title {
+  @include type.type-style("heading-03");
+  margin-block-end: layout.$spacing-02;
 }
 
 .description {
-  @include type.type-style("body-02");
-  color: var(--cds-text-secondary);
-  margin: 0;
-  max-width: 48rem;
+  @include type.type-style("body-01");
+  margin-block-end: layout.$spacing-05;
+  color: $text-02;
 }
 
 .grid {
   display: grid;
-  gap: spacing.$spacing-05;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: layout.$spacing-05;
 }
 
 .tile {
-  min-height: 12rem;
-}
-
-.tileHeader {
-  align-items: flex-start;
   display: flex;
-  gap: spacing.$spacing-03;
-  justify-content: space-between;
-  margin-block-end: spacing.$spacing-04;
-}
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-03;
+  block-size: 100%;
 
-.tileHeader h3 {
-  @include type.type-style("heading-03");
-  margin: 0;
-}
+  h3 {
+    @include type.type-style("heading-03");
+  }
 
-.tile p {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  p {
+    @include type.type-style("body-compact-01");
+    color: $text-02;
+  }
 }
 
 .tileAction {
-  align-items: center;
-  color: var(--cds-link-primary);
-  display: inline-flex;
-  gap: spacing.$spacing-02;
-  margin-block-start: spacing.$spacing-05;
-}
-
-@media (max-width: 42rem) {
-  .hero {
-    flex-direction: column;
-  }
+  margin-block-start: auto;
+  // Lines up the text of the button with the text above it.
+  margin-inline-start: calc(-1 * #{layout.$spacing-05});
 }

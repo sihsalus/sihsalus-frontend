@@ -84,7 +84,7 @@ it('shows the recorded answer and finds patients ignoring accents', async () => 
   renderReferrals();
   await screen.findByText('Paciente Pendiente');
 
-  await user.click(screen.getByRole('tab', { name: 'With counter-referral' }));
+  await user.click(screen.getByRole('tab', { name: 'Answered' }));
   const table = screen.getByRole('table');
   expect(within(table).getByText('Retorna para seguimiento')).toBeInTheDocument();
   expect(within(table).getByText('Mejorado')).toBeInTheDocument();
@@ -93,6 +93,10 @@ it('shows the recorded answer and finds patients ignoring accents', async () => 
   await user.type(screen.getByRole('searchbox'), 'yurimaguas');
   expect(screen.getByText('Paciente Respondido')).toBeInTheDocument();
   expect(screen.queryByText('Paciente Pendiente')).not.toBeInTheDocument();
+
+  await user.type(screen.getByRole('searchbox'), ' nobody');
+  expect(screen.getByText('No referral matches the search')).toBeInTheDocument();
+  expect(screen.queryByText('There are no referrals to display')).not.toBeInTheDocument();
 });
 
 it('warns when the server has more referrals than the ones shown', async () => {

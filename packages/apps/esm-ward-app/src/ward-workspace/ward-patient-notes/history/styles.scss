@@ -34,6 +34,11 @@
   margin-inline-end: calc(-1 * #{layout.$spacing-04});
 }
 
+// As wide as the menu, so that no part of an option does nothing.
+.menuItem {
+  max-inline-size: none;
+}
+
 .noteDetails,
 .noNotes {
   @include type.type-style('body-compact-01');

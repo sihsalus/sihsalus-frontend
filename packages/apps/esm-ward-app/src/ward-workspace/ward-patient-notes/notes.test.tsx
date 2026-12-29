@@ -27,9 +27,16 @@ function startServerWithNotes() {
 
 const findNote = async (text: string) => (await getPanel().findByText(text)).closest('li');
 
-async function chooseFor(note: HTMLElement, option: string) {
+/** Opens the menu of a note, which hides its options until it has a size. Nothing has one in these tests. */
+async function openMenu(note: HTMLElement) {
+  const layout = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 120, 40));
   await userEvent.click(within(note).getByRole('button', { name: menuName }));
-  await userEvent.click(await screen.findByRole('menuitem', { hidden: true, name: new RegExp(`^${option}\\b`) }));
+  layout.mockRestore();
+}
+
+async function chooseFor(note: HTMLElement, option: string) {
+  await openMenu(note);
+  await userEvent.click(await screen.findByRole('menuitem', { name: option }));
 }
 
 const rewrite = async (text: string) => {
@@ -136,8 +143,8 @@ describe('The notes of the visit of a patient', () => {
 
     expect(getPanel().getByRole('textbox', { name: 'Edit note' })).toHaveValue('No fever');
     expect(asksBeforeClosing()).toBe(true);
-    await userEvent.click(within(await findNote('Slept well')).getByRole('button', { name: menuName }));
-    expect(screen.queryByRole('menuitem', { hidden: true, name: 'Edit' })).not.toBeInTheDocument();
+    await openMenu(await findNote('Slept well'));
+    expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).toEqual(['View edit history']);
 
     await rewrite('Fever at night');
 

@@ -75,15 +75,19 @@ const InPatientNote: React.FC<InPatientNoteProps> = ({
               iconDescription={t('moreOptions', 'More options')}
               size={size}
             >
-              {canEdit ? <OverflowMenuItem itemText={getCoreTranslation('edit')} onClick={onEdit} /> : null}
+              {canEdit ? (
+                <OverflowMenuItem className={styles.menuItem} itemText={getCoreTranslation('edit')} onClick={onEdit} />
+              ) : null}
               {note.isEdited ? (
                 <OverflowMenuItem
+                  className={styles.menuItem}
                   itemText={t('viewEditHistory', 'View edit history')}
                   onClick={() => open('note-history-modal', { note })}
                 />
               ) : null}
               {canEdit ? (
                 <OverflowMenuItem
+                  className={styles.menuItem}
                   hasDivider
                   isDelete
                   itemText={getCoreTranslation('delete')}

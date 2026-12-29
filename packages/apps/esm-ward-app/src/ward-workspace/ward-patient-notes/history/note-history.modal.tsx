@@ -20,7 +20,7 @@ const NoteHistoryModal: React.FC<NoteHistoryModalProps> = ({ close, note }) => {
 
   return (
     <>
-      <ModalHeader closeModal={close}>{t('noteEditHistory', 'Note edit history')}</ModalHeader>
+      <ModalHeader closeModal={close} title={t('noteEditHistory', 'Note edit history')} />
       <ModalBody>
         <ul className={styles.notes}>
           {versions.map((version) => (

@@ -43,7 +43,7 @@ const DeleteEncounterConfirmation: React.FC<DeleteEncounterConfirmationProps> = 
 
   return (
     <>
-      <ModalHeader closeModal={close}>{t('deleteNoteQuestion', 'Delete this note?')}</ModalHeader>
+      <ModalHeader closeModal={close} title={t('deleteNoteQuestion', 'Delete this note?')} />
       <ModalBody>
         {refusal ? <InlineNotice kind="error" subtitle={refusal.reason} title={refusal.title} /> : null}
         <p>{t('deleteNoteConfirmationText', "This action can't be undone.")}</p>

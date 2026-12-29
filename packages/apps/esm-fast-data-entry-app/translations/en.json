@@ -71,6 +71,7 @@
   "selectGroupFirst": "Please select a group first",
   "selectPatientFirst": "Please select a patient first",
   "sessionDate": "Session Date",
+  "sessionDateInFuture": "The date cannot be in the future",
   "sessionDetails": "1. Session details",
   "sessionName": "Session Name",
   "sessionNotes": "Session Notes",

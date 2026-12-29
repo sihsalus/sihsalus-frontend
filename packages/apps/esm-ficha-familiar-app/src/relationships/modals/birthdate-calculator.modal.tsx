@@ -1,16 +1,4 @@
-import {
-  Button,
-  ButtonSet,
-  Column,
-  DatePicker,
-  DatePickerInput,
-  Layer,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button, ButtonSet, Column, Layer, ModalBody, ModalFooter, ModalHeader, Stack, TextInput } from '@carbon/react';
 import {
   shouldPreventPlainNumberKey,
   shouldPreventPlainNumberPaste,
@@ -18,6 +6,8 @@ import {
 } from '@openmrs/esm-utils';
 import React, { type ClipboardEvent, type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import DateField from '../forms/date-field.component';
 
 import styles from './relationship-modal.scss';
 
@@ -49,14 +39,14 @@ interface BirthDateCalculatorProps {
 
 const BirthDateCalculator: React.FC<BirthDateCalculatorProps> = ({ onClose, props: { date, onBirthDateChange } }) => {
   const { t } = useTranslation();
-  const [formState, setFormState] = useState<{ fromDate: Date; age: number | undefined }>({
+  const [formState, setFormState] = useState<{ fromDate: Date | undefined; age: number | undefined }>({
     fromDate: date ?? new Date(),
     age: undefined,
   });
 
   const handleSubmit = () => {
     const { fromDate, age } = formState;
-    if (!age) {
+    if (!age || !fromDate) {
       return;
     }
 
@@ -82,7 +72,6 @@ const BirthDateCalculator: React.FC<BirthDateCalculatorProps> = ({ onClose, prop
             <Layer>
               <TextInput
                 id="birthdate-calculator-age"
-                placeholder="age"
                 labelText={t('age', 'Age')}
                 type="number"
                 min={5}
@@ -101,18 +90,13 @@ const BirthDateCalculator: React.FC<BirthDateCalculatorProps> = ({ onClose, prop
           </Column>
           <Column>
             <Layer>
-              <DatePicker
-                datePickerType="single"
+              <DateField
+                id="birthdate-calculator-date"
+                labelText={t('onDate', 'On Date')}
+                maxDate={new Date()}
+                onChange={(fromDate) => setFormState({ ...formState, fromDate })}
                 value={formState.fromDate}
-                onChange={([date]) => setFormState({ ...formState, fromDate: date })}
-              >
-                <DatePickerInput
-                  id="birthdate-calculator-date"
-                  placeholder="mm/dd/yyyy"
-                  labelText={t('onDate', 'On Date')}
-                  size="lg"
-                />
-              </DatePicker>
+              />
             </Layer>
           </Column>
         </Stack>
@@ -125,10 +109,10 @@ const BirthDateCalculator: React.FC<BirthDateCalculatorProps> = ({ onClose, prop
             onClick={handleSubmit}
             disabled={!formState.age || !formState.fromDate}
           >
-            Submit
+            {t('useThisDate', 'Use this date')}
           </Button>
           <Button className={styles.button} kind="secondary" onClick={onClose}>
-            Cancel
+            {t('cancel', 'Cancel')}
           </Button>
         </ButtonSet>
       </ModalFooter>

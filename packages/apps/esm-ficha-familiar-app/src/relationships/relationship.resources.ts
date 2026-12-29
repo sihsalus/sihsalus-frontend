@@ -73,9 +73,15 @@ const t = (key: string, defaultValue: string) => {
   return typeof i18next?.t === 'function' ? i18next.t(key, { defaultValue }) : defaultValue;
 };
 
+// The limit is the moment when the date is checked, because the application stays open from one day to the next.
+const pastDate = () =>
+  z.coerce.date<Date>({ error: () => t('dateRequired', 'Ingrese una fecha') }).refine((date) => date <= new Date(), {
+    error: () => t('futureDateNotAllowed', 'No puede ser una fecha en el futuro'),
+  });
+
 export const relationshipUpdateFormSchema = z
   .object({
-    startDate: z.coerce.date<Date>().max(new Date(), 'Can not be a future date'),
+    startDate: pastDate(),
     endDate: z.coerce.date<Date>().optional(),
     relationshipType: z.string().uuid(),
   })
@@ -86,7 +92,10 @@ export const relationshipUpdateFormSchema = z
       }
       return true;
     },
-    { message: 'End date must be after start date', path: ['endDate'] },
+    {
+      error: () => t('endDateBeforeStartDate', 'La fecha final no puede ser anterior a la fecha inicial'),
+      path: ['endDate'],
+    },
   );
 
 export const updateRelationship = (relationshipUuid: string, payload: z.infer<typeof relationshipUpdateFormSchema>) => {
@@ -176,7 +185,10 @@ export const relationshipFormSchema = z.object({
   personB: z.string().uuid('Invalid person').optional(),
   relationshipType: z.string().uuid(),
   relationshipDirection: z.enum(['aIsToB', 'bIsToA']).optional(),
-  startDate: z.coerce.date<Date>().optional().default(new Date()),
+  startDate: z.coerce
+    .date<Date>()
+    .optional()
+    .default(() => new Date()),
   endDate: z.coerce.date<Date>().optional(),
   mode: z.enum(['create', 'search']).default('search'),
   personBInfo: z
@@ -186,7 +198,7 @@ export const relationshipFormSchema = z.object({
       familyName: z.string().min(1, 'Family name required'),
       familyName2: z.string().min(1, 'Family name required'),
       gender: z.enum(['M', 'F']),
-      birthdate: z.coerce.date<Date>().max(new Date(), 'Must not be a future date'),
+      birthdate: pastDate(),
       birthdateEstimated: z.boolean().optional(),
       maritalStatus: z.string().optional(),
       address: z.string().optional(),

@@ -13,7 +13,7 @@ const AddStockItemsBulktImportActionButton: React.FC = () => {
   }, []);
 
   return (
-    <Button iconDescription={t('import', 'Import')} kind="ghost" onClick={handleLaunchImportBulkStockItemsModal}>
+    <Button kind="ghost" onClick={handleLaunchImportBulkStockItemsModal} size="md">
       {t('import', 'Import')}
     </Button>
   );

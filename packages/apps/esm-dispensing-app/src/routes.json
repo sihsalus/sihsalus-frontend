@@ -109,6 +109,18 @@
       "privileges": "app:home.farmacia.editar"
     },
     {
+      "name": "dispensing-visit-companion-search-workspace",
+      "component": "@sihsalus/esm-patient-chart-app#companionPersonSearchWorkspace",
+      "window": "fill-prescription-window",
+      "privileges": ["app:home.farmacia.editar", "Get People"]
+    },
+    {
+      "name": "dispensing-visit-companion-registration-workspace",
+      "component": "@sihsalus/esm-patient-chart-app#companionPersonRegistrationWorkspace",
+      "window": "fill-prescription-window",
+      "privileges": ["app:home.farmacia.editar", "app:opciones.registrarAcompanante", "Add People"]
+    },
+    {
       "name": "dispensing-order-basket-workspace",
       "component": "@sihsalus/esm-patient-orders-app#orderBasketWorkspace",
       "window": "fill-prescription-window",

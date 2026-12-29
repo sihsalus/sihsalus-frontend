@@ -106,14 +106,32 @@
   white-space: nowrap;
 }
 
-/* Ghost buttons inside table rows carry extra padding; trim it so the three
- * row actions stay on one line instead of wrapping into a ragged block. */
-.tableActions :global(.cds--btn--ghost) {
+/* Ghost buttons inside table rows carry extra padding; trim it so the row
+ * actions stay on one line instead of wrapping into a ragged block. */
+.tableActions :global(.cds--btn) {
   padding-inline: 0.5rem;
 }
 
-.contentSwitcherRow {
+.tableSurface .nameCell {
+  padding-block: 0.5rem;
+}
+
+.rowNote {
+  margin-top: 0.25rem;
+  max-width: 40rem;
+  color: theme.$text-secondary;
+  font-size: 0.875rem;
+}
+
+.tableNote {
   margin-bottom: 0.75rem;
+  max-width: 40rem;
+  color: theme.$text-secondary;
+  font-size: 0.875rem;
+}
+
+.contentSwitcherRow {
+  margin-block: 0.75rem;
 }
 
 .scopeHint {
@@ -244,6 +262,11 @@
   align-items: start;
   gap: 1rem;
   margin-bottom: 0.75rem;
+}
+
+.ageBlockHeader .mutedText {
+  font-size: 0.875rem;
+  line-height: 1.3;
 }
 
 .ageGrid {
@@ -478,6 +501,7 @@
 }
 
 .historyItemTitle {
+  flex: 1;
   font-weight: 600;
   color: theme.$text-primary;
   font-size: 0.875rem;
@@ -537,6 +561,17 @@
 
   .ageGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone the name, the state and the actions fit without scrolling;
+   * the rest is on the page of the indicator. */
+  .wideOnly {
+    display: none;
+  }
+
+  .tableActions {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .ageBlocks {

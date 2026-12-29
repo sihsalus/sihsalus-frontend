@@ -1,7 +1,8 @@
+import type { TFunction } from 'i18next';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DefinicionIndicadorForm, DiagnosticoOption } from '../api/types';
+import type { DefinicionIndicadorForm, DiagnosticoOption, TipoDiagnostico } from '../api/types';
 import {
   useResolvedDiagnosticos,
   useResolvedEncounterTypes,
@@ -27,23 +28,31 @@ interface DefinicionViewProps {
   resolved?: ResolvedDefinitionNames;
 }
 
+/**
+ * Says the ages in the same terms as the calculation: whoever has already
+ * reached the maximum in years or months is left out, while a maximum in days
+ * is included.
+ */
+function describeAges(poblacion: DefinicionIndicadorForm['poblacion'], t: TFunction): string | null {
+  const limits = [
+    poblacion?.min_anios !== undefined && t('ageFromYears', 'desde {{count}} años', { count: poblacion.min_anios }),
+    poblacion?.min_meses !== undefined && t('ageFromMonths', 'desde {{count}} meses', { count: poblacion.min_meses }),
+    poblacion?.min_dias !== undefined && t('ageFromDays', 'desde {{count}} días', { count: poblacion.min_dias }),
+    poblacion?.max_anios_excl !== undefined &&
+      t('ageUnderYears', 'menos de {{count}} años', { count: poblacion.max_anios_excl }),
+    poblacion?.max_meses_excl !== undefined &&
+      t('ageUnderMonths', 'menos de {{count}} meses', { count: poblacion.max_meses_excl }),
+    poblacion?.max_dias !== undefined && t('ageUpToDays', 'hasta {{count}} días', { count: poblacion.max_dias }),
+  ].filter(Boolean);
+
+  return limits.length ? limits.join(', ') : null;
+}
+
 const DefinicionView: React.FC<DefinicionViewProps> = ({ definicion, resolved }) => {
   const { t } = useTranslation();
-  const formatAgeBound = (bound: 'min' | 'max') => {
-    const population = definicion.poblacion;
-    const values = [
-      population?.[bound === 'min' ? 'min_anios' : 'max_anios_excl'] !== undefined
-        ? `${population[bound === 'min' ? 'min_anios' : 'max_anios_excl']} ${t('ageYears', 'años')}`
-        : null,
-      population?.[bound === 'min' ? 'min_meses' : 'max_meses_excl'] !== undefined
-        ? `${population[bound === 'min' ? 'min_meses' : 'max_meses_excl']} ${t('ageMonths', 'meses')}`
-        : null,
-      population?.[bound === 'min' ? 'min_dias' : 'max_dias'] !== undefined
-        ? `${population[bound === 'min' ? 'min_dias' : 'max_dias']} ${t('ageDays', 'días')}`
-        : null,
-    ].filter(Boolean);
-
-    return values.length ? values.join(', ') : '-';
+  const tipoDiagnosticoLabels: Record<TipoDiagnostico, string> = {
+    definitivo: t('definitive', 'Definitivo'),
+    presuntivo: t('presumptive', 'Presuntivo'),
   };
   const locationUuids = useMemo(() => definicion.evento?.location_uuids ?? [], [definicion.evento?.location_uuids]);
   const diagnosticoUuids = useMemo(
@@ -80,6 +89,12 @@ const DefinicionView: React.FC<DefinicionViewProps> = ({ definicion, resolved })
     definicion.tipo === 'conteo_atenciones'
       ? t('countEncounters', 'Conteo de atenciones')
       : t('countPatients', 'Conteo de pacientes');
+  const sexoLabel =
+    definicion.poblacion?.sexo === 'F'
+      ? t('female', 'Femenino')
+      : definicion.poblacion?.sexo === 'M'
+        ? t('male', 'Masculino')
+        : t('noFilter', 'Sin filtro');
 
   return (
     <div className={styles.definitionList}>
@@ -97,7 +112,7 @@ const DefinicionView: React.FC<DefinicionViewProps> = ({ definicion, resolved })
         {definicion.evento?.minimo_ocurrencias ?? 1}
       </div>
       <div>
-        <strong>{t('definitionEncounterTypes', 'Tipos de encuentro:')}</strong>{' '}
+        <strong>{t('definitionEncounterTypes', 'Tipos de atención:')}</strong>{' '}
         {encounterTypeUuids.length
           ? encounterTypeUuids.map((uuid) => encounterTypeNames.get(uuid) ?? uuid).join(', ')
           : t('noFilter', 'Sin filtro')}
@@ -106,7 +121,10 @@ const DefinicionView: React.FC<DefinicionViewProps> = ({ definicion, resolved })
         <strong>{t('definitionDiagnostics', 'Diagnósticos:')}</strong>{' '}
         {definicion.evento?.diagnosticos?.length
           ? definicion.evento.diagnosticos
-              .map((item) => item.concepto_uuids.map((uuid) => diagnosticoNames.get(uuid)?.nombre ?? uuid).join(', '))
+              .map((item) => {
+                const names = item.concepto_uuids.map((uuid) => diagnosticoNames.get(uuid)?.nombre ?? uuid).join(', ');
+                return item.tipo_diagnostico ? `${names} (${tipoDiagnosticoLabels[item.tipo_diagnostico]})` : names;
+              })
               .join(', ')
           : t('noFilter', 'Sin filtro')}
       </div>
@@ -117,14 +135,11 @@ const DefinicionView: React.FC<DefinicionViewProps> = ({ definicion, resolved })
           : t('noFilter', 'Sin filtro')}
       </div>
       <div>
-        <strong>{t('definitionSex', 'Sexo:')}</strong> {definicion.poblacion?.sexo ?? t('noFilter', 'Sin filtro')}
+        <strong>{t('definitionSex', 'Sexo:')}</strong> {sexoLabel}
       </div>
       <div>
         <strong>{t('definitionAge', 'Edad:')}</strong>{' '}
-        {t('ageRangeValue', 'min {{min}} / max {{max}}', {
-          min: formatAgeBound('min'),
-          max: formatAgeBound('max'),
-        })}
+        {describeAges(definicion.poblacion, t) ?? t('noFilter', 'Sin filtro')}
       </div>
     </div>
   );

@@ -4,8 +4,8 @@ import {
   showModal,
   showSnackbar,
   useLayoutType,
-  useSession,
   userHasAccess,
+  useSession,
 } from '@openmrs/esm-framework';
 import { fetchFreshPatientVitalStatus } from '@openmrs/esm-patient-common-lib';
 import { render, screen } from '@testing-library/react';
@@ -179,6 +179,7 @@ describe('QueueTableActionCell', () => {
       expect.objectContaining({
         encounterTypeUuid: 'triage-encounter-type-uuid',
         locationUuid: 'triage-location-uuid',
+        expectedVisitUuid: 'visit-uuid',
         onVitalsSaved: expect.any(Function),
       }),
       null,
@@ -328,6 +329,50 @@ describe('QueueTableActionCell', () => {
     );
   });
 
+  const savedTriage = {
+    patientUuid: mockQueueEntryAlice.patient.uuid,
+    visitUuid: 'visit-uuid',
+    encounterTypeUuid: 'triage-encounter-type-uuid',
+  };
+
+  it.each(['patientUuid', 'visitUuid', 'encounterTypeUuid'])('does not route a different saved %s', async (key) => {
+    const entry = {
+      ...mockQueueEntryAlice,
+      visit: { ...mockQueueEntryAlice.visit, uuid: savedTriage.visitUuid },
+      workflow: {
+        isTriageQueue: true,
+        sisState: 'active' as const,
+        isSisStateResolved: true,
+        triageState: 'pending' as const,
+      },
+    };
+    mockGetAppointmentTriageConfig.mockResolvedValue({
+      appointmentArrivalRules: [],
+      appointmentVisitAttributeTypeUuid: 'appointment-attribute-type-uuid',
+      triageRouting: {
+        enabled: true,
+        encounterTypeUuid: savedTriage.encounterTypeUuid,
+        queueLocationUuid: 'triage-location-uuid',
+        queueUuid: 'triage-queue-uuid',
+      },
+    });
+    render(<QueueTableActionCell queueEntry={entry} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Realizar triaje' }));
+    const options = mockLaunchWorkspace2.mock.calls[0][1] as {
+      onVitalsSaved: (saved: typeof savedTriage) => Promise<{ feedbackHandled: true }>;
+    };
+    await expect(options.onVitalsSaved({ ...savedTriage, [key]: 'different-uuid' })).resolves.toEqual({
+      feedbackHandled: true,
+    });
+    expect(mockTransitionTriagedPatient).not.toHaveBeenCalled();
+    expect(mockShowSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'error',
+        title: 'Derivación detenida',
+      }),
+    );
+  });
+
   it('fresh-checks again after vitals and does not route a patient who died while triage was open', async () => {
     const user = userEvent.setup();
     const triageQueueEntry = {
@@ -360,13 +405,15 @@ describe('QueueTableActionCell', () => {
 
     render(<QueueTableActionCell queueEntry={triageQueueEntry} />);
     await user.click(screen.getByRole('button', { name: 'Realizar triaje' }));
-    const workspaceOptions = mockLaunchWorkspace2.mock.calls[0][1] as { onVitalsSaved: () => Promise<void> };
-    await workspaceOptions.onVitalsSaved();
+    const workspaceOptions = mockLaunchWorkspace2.mock.calls[0][1] as {
+      onVitalsSaved: (saved: typeof savedTriage) => Promise<{ feedbackHandled: true }>;
+    };
+    await expect(workspaceOptions.onVitalsSaved(savedTriage)).resolves.toEqual({ feedbackHandled: true });
 
     expect(mockFetchFreshPatientVitalStatus).toHaveBeenCalledTimes(2);
     expect(mockTransitionTriagedPatient).not.toHaveBeenCalled();
     expect(mockShowSnackbar).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'error', title: 'El triaje se guardó, pero no se pudo derivar al paciente' }),
+      expect.objectContaining({ kind: 'error', title: 'Triaje guardado. Pase sin confirmar' }),
     );
   });
 

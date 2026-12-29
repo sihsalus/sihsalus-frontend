@@ -88,6 +88,7 @@
   "notes": "Notas",
   "noVisitLocation": "No se pudo determinar la UPSS de la consulta activa.",
   "emergencyTriageVisitRequired": "Abra la visita activa de emergencia en la UPSS de emergencia antes de registrar el triaje. Si el problema persiste, revise la configuración del formulario de emergencia.",
+  "triageVisitChanged": "La consulta no coincide. Revísela antes de guardar.",
   "vitalsProviderRequired": "No se pudo identificar al profesional responsable. Revise su perfil clínico antes de guardar.",
   "other": "Otro",
   "outOfDateVitals": "<0>Estos signos vitales están <1>desactualizados</1></0>",

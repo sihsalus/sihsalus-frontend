@@ -43,25 +43,25 @@ for (const locale of ['en', 'es']) {
       },
     };
     const message = exports.getIndicadorSaveErrorMessage(error, instance.t.bind(instance), 'fallback');
-    assert.match(message, locale === 'en' ? /^Unknown encounter types:/ : /^Hay tipos de encuentro que no existen:/);
+    assert.match(message, locale === 'en' ? /^Unknown encounter types:/ : /^Hay tipos de atención que no existen:/);
     assert.ok(message.includes('synthetic-encounter-a, synthetic-encounter-b'));
     assert.ok(!message.includes('{{'));
   });
 
   test(`new indicator and form-preview labels resolve in ${locale} without language fallback`, async () => {
     const indicatorLabels = {
-      definitionEncounterTypes: ['Encounter types:', 'Tipos de encuentro:'],
-      encounterTypes: ['Encounter types', 'Tipos de encuentro'],
+      definitionEncounterTypes: ['Encounter types:', 'Tipos de atención:'],
+      encounterTypes: ['Encounter types', 'Tipos de atención'],
       encounterTypesHelperText: [
-        'Filter by the encounter type, for example CRED.',
-        'Filtra por el tipo de atención del evento, por ejemplo CRED.',
+        'Only encounters of these types will be counted, for example CRED.',
+        'Solo se contarán las atenciones de estos tipos, por ejemplo CRED.',
       ],
       noEncounterTypesFound: [
         'No encounter types found matching these criteria.',
-        'No se encontraron tipos de encuentro con ese criterio.',
+        'No se encontraron tipos de atención con ese criterio.',
       ],
-      noEncounterTypesSelected: ['No encounter types selected.', 'Sin tipos de encuentro seleccionados.'],
-      searchEncounterTypes: ['Search encounter types', 'Buscar tipos de encuentro'],
+      noEncounterTypesSelected: ['No encounter types selected.', 'Sin tipos de atención seleccionados.'],
+      searchEncounterTypes: ['Search encounter types', 'Buscar tipos de atención'],
     };
     const previewLabels = {
       errorRenderingFieldDescription: [

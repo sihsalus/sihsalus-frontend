@@ -27,7 +27,7 @@ const SavedCohortsOptions: React.FC<SavedCohortsOptionsProps> = ({ cohort, onVie
         title: t('cohortViewError', 'Error viewing the cohort'),
         kind: 'error',
         isLowContrast: true,
-        subtitle: error?.message,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
       });
     }
   };

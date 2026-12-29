@@ -75,9 +75,9 @@ const FormsPage = () => {
 
   return (
     <div className={styles.mainContent}>
-      <h3 className={styles.pageTitle}>{t('fastDataEntry', 'Fast Data Entry')}</h3>
+      <h1 className={styles.pageTitle}>{t('fastDataEntry', 'Fast Data Entry')}</h1>
       <Tabs>
-        <TabList>
+        <TabList aria-label={t('formGroups', 'Groups of forms')}>
           <Tab aria-label={t('allForms', 'All Forms')}>
             {`${t('allForms', 'All Forms')} (${cleanRows ? cleanRows?.length : '??'})`}
           </Tab>

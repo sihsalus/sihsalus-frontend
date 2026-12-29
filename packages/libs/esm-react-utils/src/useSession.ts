@@ -1,9 +1,27 @@
 /** @module @category API */
 import type { Session } from '@openmrs/esm-api';
 import { getSessionStore, type SessionStore } from '@openmrs/esm-api';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-let promise: undefined | Promise<Session>;
+let promise: undefined | Promise<void>;
+
+/**
+ * What the components without a session wait for. Once there is one the promise is discarded: React renders
+ * again at once whoever throws a promise that has already been resolved, so using it a second time, when the
+ * session has been lost in between, would render the component without end.
+ */
+function waitForSession() {
+  promise ??= new Promise<void>((resolve) => {
+    const unsubscribe = getSessionStore().subscribe(({ loaded }: SessionStore) => {
+      if (loaded) {
+        unsubscribe();
+        promise = undefined;
+        resolve();
+      }
+    });
+  });
+  return promise;
+}
 
 /**
  * Gets the current user session information. Returns an object with
@@ -35,88 +53,42 @@ export function useSession(): Session {
   //
   // `stateSession` is React state, which is needed to update components using
   // this hook when the session changes.
-  const unsubscribe = useRef<undefined | (() => void)>();
   const [stateSession, setStateSession] = useState<Session | null>(null);
   let session: Session | null = null;
 
   if (!stateSession) {
-    if (!promise) {
-      // If we haven't created a promise to throw yet, do that.
-      // current-user.ts handles the initial session fetch as soon as `getSessionStore()`
-      // is called. We just need to call it and set up a listener for when session data
-      // is loaded. As soon as we have the initial session data, we remove this initial
-      // store subscription so we can set up the "ongoing" one later.
-      promise = new Promise<Session>((resolve) => {
-        const handleNewSession = ({ loaded, session: newSession }: SessionStore) => {
-          if (loaded) {
-            resolve(newSession);
-            session = newSession;
-            if (unsubscribe.current) {
-              unsubscribe.current();
-              unsubscribe.current = undefined;
-            }
-          }
-        };
-        handleNewSession(getSessionStore().getState());
-        if (!session) {
-          unsubscribe.current = getSessionStore().subscribe(handleNewSession);
-        }
-      });
-    } else {
-      // However, if we have created a promise to throw, but there's no `stateSession`
-      // yet, then it's probably just this hook's first render. Check to see if
-      // there's already a session that we can return.
-      const currentState = getSessionStore().getState();
-      if (currentState.loaded) {
-        if (!currentState.session) {
-          throw Error('Session loaded with no session data.');
-        }
-        session = currentState.session;
-      }
+    // `getSessionStore()` asks the server for the session when there is none, and
+    // tries again when the server does not answer.
+    const currentState = getSessionStore().getState();
+    if (!currentState.loaded) {
+      throw waitForSession();
     }
-
-    // If the session got set synchronously in the above block, then we can just
-    // return it rather than throwing. Otherwise, throw for Suspense.
-    if (session) {
-      setStateSession(session);
-    } else {
-      throw promise;
+    if (!currentState.session) {
+      throw Error('Session loaded with no session data.');
     }
+    session = currentState.session;
+    setStateSession(session);
   }
 
   // Once this hook is established (no longer throwing and getting re-created)
   // we need to set up a subscription that will update its value the good
-  // old-fashioned React way. We are re-using the `unsubscribe` ref from the
-  // initial subscription, which should have been vacated by the first time we
-  // get here.
-  useEffect(() => {
-    if (!unsubscribe.current) {
-      unsubscribe.current = getSessionStore().subscribe(({ loaded, session: newSession }: SessionStore) => {
+  // old-fashioned React way.
+  useEffect(
+    () =>
+      getSessionStore().subscribe(({ loaded, session: newSession }: SessionStore) => {
         if (loaded) {
           if (!newSession) {
             throw Error('Session loaded with no session data.');
           }
-          session = newSession;
           setStateSession(newSession);
         }
-      });
-    }
-    return () => {
-      if (unsubscribe.current) {
-        unsubscribe.current();
-        unsubscribe.current = undefined;
-      }
-    };
-  }, []);
+      }),
+    [],
+  );
 
   const result = stateSession || session;
   if (!result) {
-    if (promise) {
-      console.warn('useSession is in an unexpected state. Attempting to recover.');
-      throw promise;
-    } else {
-      throw Error('useSession is in an invalid state.');
-    }
+    throw Error('useSession is in an invalid state.');
   }
   return result;
 }

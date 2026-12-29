@@ -73,6 +73,7 @@ const SavedCohortsOptions: React.FC<SavedCohortsOptionsProps> = ({ cohort, onVie
   return (
     <OverflowMenu
       aria-label={t('savedCohortsOptions', 'Saved cohorts options')}
+      iconDescription={t('savedCohortsOptions', 'Saved cohorts options')}
       flipped
       direction="bottom"
       data-testid="options"

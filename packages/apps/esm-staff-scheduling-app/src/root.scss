@@ -1,0 +1,12 @@
+@use '@carbon/colors';
+@use '@carbon/layout';
+
+.container {
+  background-color: colors.$gray-10;
+  min-height: calc(100vh - layout.$spacing-09);
+}
+
+:global(.omrs-breakpoint-gt-tablet) .container {
+  margin-left: var(--sihsalus-left-nav-width, 16rem);
+  transition: margin-left 300ms ease;
+}

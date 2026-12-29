@@ -22,16 +22,17 @@ Workspaces using these packages must declare their dependencies directly.
   Defaults, coercion and refinements still need behavioral tests.
 - A resolver failure returns empty `values` and field `errors`. Custom clinical
   checks must follow that contract as well.
-- Stock operation drafts can omit fields that will be completed later, or that
-  do not apply to that operation. The operation-specific schema remains the
-  submission gate: receipt batch/date, selected batches, packaging units and
-  quantity restrictions must still be enforced.
+- Do not validate an identifier of the server with `z.string().uuid()`. Zod 4
+  only accepts the versions of RFC 9562, and some modules use fixed identifiers
+  such as `22222222-2222-2222-2222-222222222222` (the stock operation types) or
+  those of the CIEL dictionary, which are not UUIDs. `z.string().min(1)` is
+  enough for something chosen from a list.
 
 ## Migration evidence and review
 
-The dependency migration includes medication identity/metadata tests and stock
-resolver regressions covering incomplete receipts, coercion, operation-specific
-batch requirements, requisitions and negative adjustments. Existing workspace
+The dependency migration includes medication identity/metadata tests. The form
+of a stock operation no longer uses a schema: its own tests cover incomplete
+receipts, batches, requisitions and adjustments. Existing workspace
 suites cover clinical defaults, required fields and submission behavior. Run the
 full repository verification because a resolver upgrade affects its consumers
 beyond the first workspace reporting a type error.

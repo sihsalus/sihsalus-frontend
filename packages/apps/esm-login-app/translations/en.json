@@ -55,6 +55,7 @@
   "password": "Password",
   "passwordChangedSuccessfully": "Password changed successfully",
   "passwordChangeFailed": "The password could not be changed. Please try again",
+  "passwordCharacters": "The password cannot contain &, < or >",
   "passwordConfirmationRequired": "Confirm your new password",
   "passwordRecoveryAccepted": "Recovery request accepted",
   "passwordRecoveryAcceptedHelp": "If the account is eligible and has a registered email, you will receive a recovery link. If it does not arrive, contact the facility administrator.",

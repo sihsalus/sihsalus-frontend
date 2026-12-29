@@ -1,0 +1,85 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.place {
+  margin-block-end: layout.$spacing-05;
+  max-inline-size: 20rem;
+}
+
+.card {
+  color: $ui-05;
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+
+  h3 {
+    @include type.type-style('heading-03');
+  }
+
+  > p {
+    @include type.type-style('helper-text-01');
+
+    color: $text-02;
+  }
+
+  table {
+    border-collapse: collapse;
+    inline-size: 100%;
+  }
+
+  th,
+  td {
+    @include type.type-style('body-compact-01');
+
+    border-block-end: 1px solid $ui-03;
+    padding: layout.$spacing-02 layout.$spacing-03;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+  }
+
+  small {
+    @include type.type-style('helper-text-01');
+
+    color: $text-02;
+    display: block;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  .number {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .short {
+    white-space: nowrap;
+  }
+
+  .batch {
+    min-inline-size: 5.5rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+// On a phone the table keeps its columns and moves sideways, and on paper it always fits.
+.rows {
+  overflow-x: auto;
+
+  @media screen {
+    table {
+      min-inline-size: 36rem;
+    }
+  }
+
+  @media print {
+    overflow-x: visible;
+  }
+}

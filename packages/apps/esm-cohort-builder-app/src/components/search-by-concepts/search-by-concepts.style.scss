@@ -6,39 +6,34 @@
   padding-top: 1.5rem;
 }
 
-.dateRange {
-  padding-top: 1.5rem;
+.dateRange,
+.multipleInputs,
+.whatValuesInputs {
   display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-.text {
+.dateRange {
   padding-top: 1.5rem;
 }
 
 .multipleInputs {
-  display: flex;
   align-items: center;
 }
 
-.timeModifier {
-  width: 300px;
+.whatValuesInputs {
+  align-items: end;
 }
 
-.lastTime {
-  padding-left: 1rem;
-  padding-right: 1rem;
+.timeModifier {
+  inline-size: min(100%, 18rem);
 }
 
 .operators {
-  width: 60%;
-  padding-right: 1rem;
+  flex: 1 1 16rem;
 }
 
 .value {
-  padding-right: 2rem;
-}
-
-.whatValuesInputs {
-  display: flex;
-  align-items: end;
+  padding-bottom: 0.5rem;
 }

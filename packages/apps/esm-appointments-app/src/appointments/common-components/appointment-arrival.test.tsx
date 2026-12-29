@@ -9,8 +9,8 @@ import {
   useSession,
 } from '@openmrs/esm-framework';
 import {
-  fetchPersonInsurance,
   fetchFreshPatientVitalStatus,
+  fetchPersonInsurance,
   fetchVisitInsurance,
   getPersonSisFinancingState,
   getSisFinancingState,
@@ -161,8 +161,7 @@ const activeVisit = {
 const closeModal = vi.fn();
 const mutateVisits = vi.fn();
 
-const arrivalRuleMissingMessage =
-  'No existe una regla de llegada configurada para el servicio y la UPSS de esta cita. Contacte al administrador antes de continuar.';
+const arrivalRuleMissingMessage = 'Falta la ruta de llegada para este servicio y UPSS. Avise a soporte.';
 
 const expectedPatientChartUrl = (getDefaultsFromConfigSchema(configSchema) as ConfigObject).customPatientChartUrl;
 
@@ -183,6 +182,10 @@ function renderModal(appointmentOverride: Appointment = appointment) {
 
 function getQueueButton() {
   return screen.getByRole('button', { name: /enviar a cola de espera/i });
+}
+
+function getTriageButton() {
+  return screen.getByRole('button', { name: /enviar a triaje/i });
 }
 
 function getDirectButton() {
@@ -246,6 +249,8 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
 
     expect(screen.getByText('John Wilson')).toBeInTheDocument();
+    expect(screen.queryByText(/tras el triaje, pasa a la cola de atención/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /enviar a triaje/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Outpatient/)).toBeInTheDocument();
     expect(screen.getByText(/UPSS: HIV Clinic/)).toBeInTheDocument();
     expect(getQueueButton()).toBeEnabled();
@@ -253,54 +258,54 @@ describe('AppointmentArrivalModal', () => {
     expect(screen.getByRole('button', { name: /cancelar/i })).toBeEnabled();
   });
 
-  it.each([
-    'queue',
-    'direct',
-  ] as const)('includes confirmed non-SIS payment in the new visit payload for %s arrival', async (action) => {
-    if (action === 'direct') configureDirectArrivalRule();
-    mockFetchPersonInsurance.mockResolvedValue({
-      insuranceTypeUuid: 'non-sis',
-      insuranceCode: null,
-      accreditationStatusUuid: null,
-      accreditationCheckedAt: null,
-      verificationMethod: null,
-    });
-    mockGetPersonSisFinancingState.mockReturnValue('notApplicable');
-    renderModal();
-    const getActionButton = action === 'queue' ? getQueueButton : getDirectButton;
-    await userEvent.click(getActionButton());
-    expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
-    expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('checkbox', { name: /confirmo que/i }));
-    await userEvent.click(getActionButton());
-    const options = mockLaunchWorkspace2.mock.calls[0][1] as {
-      additionalVisitAttributes: Array<{ attributeType: string; value: string }>;
-      onBeforeVisitSave: () => Promise<boolean>;
-      onVisitStarted: (visit: typeof activeVisit) => Promise<void>;
-    };
-    const payment = options.additionalVisitAttributes.find(
-      ({ attributeType }) => attributeType !== appointmentVisitAttributeTypeUuid,
-    );
-    expect(JSON.parse(payment.value)).toMatchObject({
-      confirmed: true,
-      financingUuid: 'non-sis',
-      confirmedBy: 'admission-user',
-      appointmentUuid: appointment.uuid,
-    });
-    expect(await options.onBeforeVisitSave()).toBe(true);
-    const error = new Error('Synthetic payment persistence failure');
-    vi.mocked(ensureArrivalPaymentSaved).mockRejectedValueOnce(error);
-    await expect(options.onVisitStarted(activeVisit)).rejects.toBe(error);
-    expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
-    mockFetchPersonInsurance.mockResolvedValue({
-      insuranceTypeUuid: 'changed-financing',
-      insuranceCode: null,
-      accreditationStatusUuid: null,
-      accreditationCheckedAt: null,
-      verificationMethod: null,
-    });
-    expect(await options.onBeforeVisitSave()).toBe(false);
-  });
+  it.each(['queue', 'direct'] as const)(
+    'includes confirmed non-SIS payment in the new visit payload for %s arrival',
+    async (action) => {
+      if (action === 'direct') configureDirectArrivalRule();
+      mockFetchPersonInsurance.mockResolvedValue({
+        insuranceTypeUuid: 'non-sis',
+        insuranceCode: null,
+        accreditationStatusUuid: null,
+        accreditationCheckedAt: null,
+        verificationMethod: null,
+      });
+      mockGetPersonSisFinancingState.mockReturnValue('notApplicable');
+      renderModal();
+      const getActionButton = action === 'queue' ? getQueueButton : getDirectButton;
+      await userEvent.click(getActionButton());
+      expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
+      expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('checkbox', { name: /confirmo que/i }));
+      await userEvent.click(getActionButton());
+      const options = mockLaunchWorkspace2.mock.calls[0][1] as {
+        additionalVisitAttributes: Array<{ attributeType: string; value: string }>;
+        onBeforeVisitSave: () => Promise<boolean>;
+        onVisitStarted: (visit: typeof activeVisit) => Promise<void>;
+      };
+      const payment = options.additionalVisitAttributes.find(
+        ({ attributeType }) => attributeType !== appointmentVisitAttributeTypeUuid,
+      );
+      expect(JSON.parse(payment.value)).toMatchObject({
+        confirmed: true,
+        financingUuid: 'non-sis',
+        confirmedBy: 'admission-user',
+        appointmentUuid: appointment.uuid,
+      });
+      expect(await options.onBeforeVisitSave()).toBe(true);
+      const error = new Error('Synthetic payment persistence failure');
+      vi.mocked(ensureArrivalPaymentSaved).mockRejectedValueOnce(error);
+      await expect(options.onVisitStarted(activeVisit)).rejects.toBe(error);
+      expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
+      mockFetchPersonInsurance.mockResolvedValue({
+        insuranceTypeUuid: 'changed-financing',
+        insuranceCode: null,
+        accreditationStatusUuid: null,
+        accreditationCheckedAt: null,
+        verificationMethod: null,
+      });
+      expect(await options.onBeforeVisitSave()).toBe(false);
+    },
+  );
 
   it('blocks non-SIS arrival when the payment attribute is not configured', async () => {
     mockFetchPersonInsurance.mockResolvedValue({
@@ -374,26 +379,25 @@ describe('AppointmentArrivalModal', () => {
       expectedWorkspace: 'appointments-add-active-visit-to-queue-workspace',
       label: 'active-visit queue',
     },
-  ])('keeps the modal open when the $label workspace is not opened', async ({
-    action,
-    activeVisits,
-    expectedWorkspace,
-  }) => {
-    if (action === 'direct') {
-      configureDirectArrivalRule();
-    }
-    mockGetActiveVisitsForPatient.mockResolvedValue(visitsResponse(activeVisits));
-    mockLaunchWorkspace2.mockResolvedValue(false);
+  ])(
+    'keeps the modal open when the $label workspace is not opened',
+    async ({ action, activeVisits, expectedWorkspace }) => {
+      if (action === 'direct') {
+        configureDirectArrivalRule();
+      }
+      mockGetActiveVisitsForPatient.mockResolvedValue(visitsResponse(activeVisits));
+      mockLaunchWorkspace2.mockResolvedValue(false);
 
-    renderModal();
-    const actionButton = action === 'queue' ? getQueueButton() : getDirectButton();
-    await userEvent.click(actionButton);
+      renderModal();
+      const actionButton = action === 'queue' ? getQueueButton() : getDirectButton();
+      await userEvent.click(actionButton);
 
-    await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalledWith(expectedWorkspace, expect.anything()));
-    expect(closeModal).not.toHaveBeenCalled();
-    expect(screen.getByRole('heading', { name: /registrar llegada/i })).toBeInTheDocument();
-    expect(actionButton).toBeEnabled();
-  });
+      await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalledWith(expectedWorkspace, expect.anything()));
+      expect(closeModal).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: /registrar llegada/i })).toBeInTheDocument();
+      expect(actionButton).toBeEnabled();
+    },
+  );
 
   it('fails closed when the service and location have no arrival rule', () => {
     mockUseConfig.mockReturnValue({
@@ -466,9 +470,7 @@ describe('AppointmentArrivalModal', () => {
 
     renderModal();
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Existe más de una regla de llegada para este servicio y UPSS. Corrija la configuración antes de registrar la llegada.',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Hay varias rutas para este servicio y UPSS. Avise a soporte.');
     expect(screen.queryByRole('button', { name: /enviar a cola de espera/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /iniciar atención directamente/i })).not.toBeInTheDocument();
     expect(mockGetActiveVisitsForPatient).not.toHaveBeenCalled();
@@ -483,9 +485,7 @@ describe('AppointmentArrivalModal', () => {
     } as unknown as Appointment;
 
     renderModal(legacyAppointment);
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'La cita no tiene una UPSS válida. Regularice la cita antes de iniciar la atención.',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Corrija la UPSS de la cita antes de continuar.');
     expect(screen.queryByRole('button', { name: /enviar a cola de espera/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /iniciar atención directamente/i })).not.toBeInTheDocument();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
@@ -556,8 +556,7 @@ describe('AppointmentArrivalModal', () => {
         requiredVisitTypeUuid,
         openedFrom: 'appointments-check-in',
         workspaceTitle: 'Iniciar atención de la cita',
-        workspaceDescription:
-          'Revise los datos de la atención. Al confirmar, se registrará la llegada y el paciente será agregado a la cola seleccionada.',
+        workspaceDescription: 'Al confirmar, el paciente pasará a la cola seleccionada.',
         onVisitStarted: expect.any(Function),
       }),
     );
@@ -610,6 +609,18 @@ describe('AppointmentArrivalModal', () => {
     expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
   });
 
+  it('does not offer triage or a fallback queue for an incomplete triage route', () => {
+    mockUseConfig.mockReturnValue({
+      ...getDefaultsFromConfigSchema(configSchema),
+      appointmentArrivalRules: [{ ...appointmentArrivalRule, requiresTriage: true }],
+      triageRouting: { enabled: true, encounterTypeUuid: '', queueLocationUuid: '', queueUuid: '' },
+    });
+    renderModal();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/tras el triaje, pasa a la cola de atención/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /enviar a (triaje|cola de espera)/i })).not.toBeInTheDocument();
+  });
+
   it('routes an appointment arrival through the configured triage queue', async () => {
     mockUseConfig.mockReturnValue({
       ...getDefaultsFromConfigSchema(configSchema),
@@ -624,7 +635,11 @@ describe('AppointmentArrivalModal', () => {
     });
 
     renderModal();
-    await userEvent.click(getQueueButton());
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeEnabled();
+    expect(screen.getByText(/tras el triaje, pasa a la cola de atención/i)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /enviar a cola de espera/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /iniciar atención directamente/i })).not.toBeInTheDocument();
+    await userEvent.click(getTriageButton());
 
     expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
       'appointments-start-visit-workspace',
@@ -633,9 +648,8 @@ describe('AppointmentArrivalModal', () => {
         currentServiceQueueUuid: 'triage-queue-uuid',
         requestedUpssName: appointment.location.name,
         requireActiveSisFinancing: true,
-        workspaceTitle: 'Registrar llegada y enviar a triaje',
-        workspaceDescription:
-          'Revise los datos de la atención. Al confirmar, se registrará la llegada y el paciente pasará primero a la cola de triaje.',
+        workspaceTitle: 'Confirmar llegada',
+        workspaceDescription: 'El paciente pasará a la cola de triaje.',
       }),
     );
   });
@@ -661,11 +675,12 @@ describe('AppointmentArrivalModal', () => {
     });
 
     renderModal();
-    await userEvent.click(getQueueButton());
+    await userEvent.click(getTriageButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'El paciente no tiene un financiador definido. Admisión debe registrar su financiamiento antes de enviarlo a triaje.',
+      'Registre el financiamiento en Admisión antes del triaje.',
     );
+    expect(screen.queryByText(/tras el triaje, pasa a la cola de atención/i)).not.toBeInTheDocument();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Revisar financiamiento' }));
@@ -705,11 +720,11 @@ describe('AppointmentArrivalModal', () => {
     mockGetPersonSisFinancingState.mockReturnValue('notApplicable');
 
     renderModal();
-    await userEvent.click(getQueueButton());
+    await userEvent.click(getTriageButton());
 
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('checkbox', { name: /confirmo que/i }));
-    await userEvent.click(getQueueButton());
+    await userEvent.click(getTriageButton());
 
     const launchOptions = mockLaunchWorkspace2.mock.calls[0][1] as {
       onBeforeQueueEntrySave: (visit: typeof activeVisit) => Promise<boolean>;
@@ -748,7 +763,7 @@ describe('AppointmentArrivalModal', () => {
     await userEvent.click(getQueueButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'La consulta activa pertenece a otra UPSS o servicio. Finalícela o regularícela antes de registrar la llegada.',
+      'La consulta activa es de otra UPSS o servicio. Revísela antes de continuar.',
     );
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(mockEnsureAppointmentVisitLink).not.toHaveBeenCalled();
@@ -769,7 +784,7 @@ describe('AppointmentArrivalModal', () => {
     await userEvent.click(getQueueButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'El tipo de la consulta activa no corresponde al servicio de la cita. Regularice la consulta antes de continuar.',
+      'Revise el tipo de consulta. No corresponde al servicio de la cita.',
     );
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(mockEnsureAppointmentVisitLink).not.toHaveBeenCalled();
@@ -872,8 +887,7 @@ describe('AppointmentArrivalModal', () => {
           requiredVisitTypeUuid,
           openedFrom: 'appointments-direct-start',
           workspaceTitle: 'Iniciar atención de la cita',
-          workspaceDescription:
-            'Revise los datos de la atención. Al confirmar, se iniciará la consulta y se registrará la llegada sin enviar al paciente a una cola.',
+          workspaceDescription: 'Al confirmar, se iniciará la consulta sin pasar por la cola.',
           onVisitStarted: expect.any(Function),
         }),
       ),
@@ -957,7 +971,7 @@ describe('AppointmentArrivalModal', () => {
     mockGetSisFinancingState.mockReturnValue('inactive');
 
     renderModal();
-    await userEvent.click(getQueueButton());
+    await userEvent.click(getTriageButton());
 
     const launchOptions = mockLaunchWorkspace2.mock.calls[0][1] as {
       onBeforeQueueEntrySave: (visit: typeof activeVisit) => Promise<boolean>;
@@ -968,8 +982,7 @@ describe('AppointmentArrivalModal', () => {
     expect(mockShowSnackbar).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'No se pudo registrar la llegada',
-        subtitle:
-          'El paciente no tiene una acreditación SIS vigente. Revise el financiamiento en Admisión o derive al paciente a Caja para regularizar el pago o la cobertura antes del triaje.',
+        subtitle: 'No se confirmó el SIS. Revise la cobertura en Admisión o el pago en Caja.',
       }),
     );
   });
@@ -998,7 +1011,7 @@ describe('AppointmentArrivalModal', () => {
     mockGetSisFinancingState.mockReturnValue('active');
 
     renderModal();
-    await userEvent.click(getQueueButton());
+    await userEvent.click(getTriageButton());
 
     const launchOptions = mockLaunchWorkspace2.mock.calls[0][1] as {
       onBeforeQueueEntrySave: (visit: typeof activeVisit) => Promise<boolean>;
@@ -1047,9 +1060,7 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
     await userEvent.click(getDirectButton());
 
-    expect(
-      await screen.findByText(/Su usuario no puede verificar las consultas activas del paciente\./),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Solicite permiso para ver las consultas activas\./)).toBeInTheDocument();
     expect(mockGetActiveVisitsForPatient).not.toHaveBeenCalled();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
   });
@@ -1082,7 +1093,7 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
     await userEvent.click(getDirectButton());
 
-    expect(await screen.findByText(/Su usuario no puede crear la consulta requerida\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Solicite permiso para iniciar consultas\./)).toBeInTheDocument();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
   });
 
@@ -1095,7 +1106,7 @@ describe('AppointmentArrivalModal', () => {
     await userEvent.click(getDirectButton());
 
     expect(
-      await screen.findByText(/Existe una consulta activa, pero su usuario no puede vincularla con la cita\./),
+      await screen.findByText(/Solicite permiso para vincular la cita con la consulta activa\./),
     ).toBeInTheDocument();
     expect(mockEnsureAppointmentVisitLink).not.toHaveBeenCalled();
     expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
@@ -1107,7 +1118,9 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
 
     expect(getQueueButton()).toBeDisabled();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Su usuario no puede registrar entradas en cola.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Solicite a soporte permiso para registrar entradas en cola.',
+    );
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
   });
@@ -1160,7 +1173,7 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
     await userEvent.click(getDirectButton());
 
-    expect(await screen.findByText(/menor de edad y requiere un acompañante/i)).toBeInTheDocument();
+    expect(await screen.findByText(/el menor necesita un acompañante/i)).toBeInTheDocument();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
     expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
   });
@@ -1236,7 +1249,7 @@ describe('AppointmentArrivalModal', () => {
     renderModal();
     await userEvent.click(getDirectButton());
 
-    expect(await screen.findByText(/no tiene permisos para buscar ni registrar personas/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pida al personal autorizado que registre la llegada/i)).toBeInTheDocument();
     expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
   });
 
@@ -1347,7 +1360,7 @@ describe('AppointmentArrivalModal', () => {
     await userEvent.click(getDirectButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'La consulta activa pertenece a otra UPSS o servicio. Finalícela o regularícela antes de registrar la llegada.',
+      'La consulta activa es de otra UPSS o servicio. Revísela antes de continuar.',
     );
     expect(mockChangeAppointmentStatus).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();

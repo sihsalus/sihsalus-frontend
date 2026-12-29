@@ -1,0 +1,5 @@
+.layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 100%;
+}

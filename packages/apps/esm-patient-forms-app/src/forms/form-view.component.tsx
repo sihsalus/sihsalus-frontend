@@ -164,6 +164,7 @@ const FormView: React.FC<FormViewProps> = ({
                     <TableToolbarSearch
                       persistent
                       expanded
+                      labelText={t('searchForAForm', 'Search for a form')}
                       onChange={(_, value) => handleSearch(value ?? '')}
                       placeholder={t('searchForAForm', 'Search for a form')}
                       size={isTablet ? 'lg' : 'sm'}

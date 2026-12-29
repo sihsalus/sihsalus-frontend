@@ -48,7 +48,7 @@ const existing = {
   obs: [{ uuid: 'synthetic-group', display: 'Pregnancy: Recorded', groupMembers: [{ display: 'FUM: Recorded' }] }],
 };
 const i18n = createInstance();
-function table(patientUuid = 'synthetic-mother') {
+function table(patientUuid = 'synthetic-mother', addAnotherText?: string) {
   return (
     <PatientObservationGroupTable
       patientUuid={patientUuid}
@@ -58,6 +58,7 @@ function table(patientUuid = 'synthetic-mother') {
       formUuid={published.name}
       formWorkspace={published.name}
       editPrivilege="synthetic-edit-privilege"
+      addAnotherText={addAnotherText}
     />
   );
 }
@@ -119,6 +120,29 @@ it('only creates from a confirmed empty history and still resolves the configure
   fireEvent.click(screen.getByText('Add'));
   await waitFor(() => expect(mocks.launch).toHaveBeenCalledWith(expect.objectContaining({ encounterUuid: '' })));
   expect(mocks.launch.mock.calls[0][0].form.uuid).toBe(published.uuid);
+});
+
+it('starts another record without touching the one that is shown', async () => {
+  render(table('synthetic-mother', 'Record another pregnancy'), { wrapper });
+  await waitFor(() => expect(screen.getByText('Record another pregnancy').closest('button')).toBeEnabled());
+  fireEvent.click(screen.getByText('Record another pregnancy'));
+  await waitFor(() => expect(mocks.launch).toHaveBeenCalledWith(expect.objectContaining({ encounterUuid: '' })));
+  expect(mocks.launch.mock.calls[0][0].form.uuid).toBe(published.uuid);
+});
+
+it('also shows the answers that the form records outside any group', () => {
+  mocks.encounter.mockReturnValue({
+    prenatalEncounter: {
+      ...existing,
+      obs: [...existing.obs, { uuid: 'synthetic-admission', display: 'Admission: Recorded', groupMembers: null }],
+    },
+    isLoading: false,
+    error: null,
+    mutate: mocks.refresh,
+  });
+  render(table(), { wrapper });
+  expect(screen.getByText('Pregnancy')).toBeInTheDocument();
+  expect(screen.getByText('Other answers')).toBeInTheDocument();
 });
 
 it('does not launch creation or editing from a partial or failed history', async () => {

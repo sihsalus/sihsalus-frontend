@@ -26,6 +26,7 @@ const CurrentPregnancy: React.FC<CurrentPregnancyProps> = ({ patientUuid }) => {
       formUuid={config.formsList.currentPregnancy}
       editPrivilege={prenatalCareEditPrivilege}
       formWorkspace={formWorkspace}
+      addAnotherText={t('recordAnotherPregnancy', 'Record another pregnancy')}
     />
   );
 };

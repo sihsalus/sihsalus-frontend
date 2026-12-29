@@ -1,4 +1,4 @@
-import { openmrsFetch, restBaseUrl, useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { useConfig } from '@openmrs/esm-framework';
 import { useMemo } from 'react';
 
 import type { ConfigObject } from '../config-schema';
@@ -6,10 +6,10 @@ import {
   encounterMatchesForm,
   flattenMaternalObservations,
   isWithinPregnancyEpisode,
-  type MaternalEncounter,
 } from '../utils/pregnancy-episode-utils';
 
 import { useCurrentPregnancy } from './useCurrentPregnancy';
+import { useMaternalEncounters } from './useMaternalEncounters';
 
 interface PrenatalMeasurement {
   uuid: string;
@@ -19,9 +19,6 @@ interface PrenatalMeasurement {
   cervicalLength?: number;
   encounterUuid: string;
 }
-
-const representation =
-  'custom:(uuid,encounterDatetime,form:(uuid,name,display),obs:(uuid,concept:(uuid),value,groupMembers:(uuid,concept:(uuid),value,groupMembers:(uuid,concept:(uuid),value))))';
 
 const toNumber = (value: unknown): number | undefined => {
   const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value));
@@ -33,12 +30,7 @@ export function usePrenatalMeasurements(patientUuid: string) {
   const { pregnancyStartDate, isLoading: isPregnancyLoading, error: pregnancyError } = useCurrentPregnancy(patientUuid);
   const encounterTypeUuid = config.encounterTypes.prenatalControl;
   const prenatalFormIdentifier = config.formsList.atencionPrenatal;
-  const url =
-    patientUuid && encounterTypeUuid
-      ? `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}`
-      : null;
-
-  const { data, error, isLoading, mutate } = useOpenmrsFetchAll<MaternalEncounter>(url, { fetcher: openmrsFetch });
+  const { data, error, isLoading, mutate } = useMaternalEncounters(patientUuid, encounterTypeUuid);
 
   const measurements = useMemo<PrenatalMeasurement[]>(() => {
     if (!pregnancyStartDate) return [];

@@ -19,10 +19,39 @@ relacionadas desde el resumen, con sus permisos propios.
 
 Solo se monta el lector de la pestaña seleccionada. El resumen permite abrir cada
 sección y muestra fechas de registros confirmados; guardar un formulario no se
-interpreta como haber completado una evaluación clínica. Los tamizajes y el
-puerperio muestran fechas de los formularios configurados en todo el historial;
-la revisión del contenido se hace desde las consultas previas y los formularios
-existentes. Estas fechas no sustituyen los resultados de los tamizajes.
+interpreta como haber completado una evaluación clínica. Los tamizajes muestran
+fechas de los formularios configurados en todo el historial; la revisión del
+contenido se hace desde las consultas previas y los formularios existentes. Estas
+fechas no sustituyen los resultados de los tamizajes.
+
+El resumen muestra la última menstruación (y si se registró con duda), las semanas
+de hoy o la fecha en que terminó el embarazo, y la fecha probable de parto. Las dos
+fechas que no están registradas se calculan desde la última menstruación (280 días)
+y el resumen lo dice; pasada la semana 42 no se muestran semanas.
+
+## Tablas de controles
+
+Los controles prenatales, el puerperio inmediato y los controles de puerperio usan
+una sola tabla, `CareSummaryTable`: una columna por control, con su número, fecha y
+hora, y una fila por dato, solo si algún control lo tiene. Cada fila lee sus
+conceptos de `controlConcepts`; no se buscan textos en las respuestas del servidor.
+Se muestran todos los controles y la tabla se abre en el último.
+
+- El puerperio inmediato viene de OBST-006 y de HOSP-007, que guardan un grupo por
+  cada control; la hora es la que se anotó en ese grupo.
+- Los controles de puerperio dicen los días que pasaron desde el parto registrado en
+  OBST-005 o HOSP-007. No dicen si la puérpera está controlada: contar controles no
+  comprueba que se hicieron a tiempo.
+- Sin un embarazo registrado se muestran todos los controles de la paciente, con un
+  aviso, en lugar de una tabla vacía.
+- Los botones Agregar abren el formulario sin registro previo. En antecedentes y en
+  parto, «Registrar otro» evita escribir encima del embarazo o parto anterior.
+
+El plan de parto reconoce también las fichas por consulta (`birthPlan.consultationForms`)
+y se edita con el formulario con el que se registró. La clasificación de riesgo solo
+aparece si está registrada: hoy ningún formulario publicado la pregunta. El partograma
+muestra las columnas que tienen datos; HOSP-011 no pregunta la dilatación cervical, que
+aparecerá cuando content añada el concepto de `partography.cervicalDilationUuid`.
 
 La gráfica de altura uterina usa únicamente mediciones fechadas del episodio
 identificado por el lector de embarazo actual, con semana gestacional registrada

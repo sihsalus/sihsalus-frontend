@@ -1,14 +1,18 @@
-import { getUserFacingErrorMessage, showNotification, useAppContext, useFeatureFlag } from '@openmrs/esm-framework';
-import React, { useEffect, useMemo } from 'react';
+import { SkeletonText } from '@carbon/react';
+import { useAppContext, useFeatureFlag } from '@openmrs/esm-framework';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { WardMetricType, type WardViewContext } from '../types';
 import { getWardMetricNameTranslation, getWardMetrics } from '../ward-view/ward-view.resource';
-import WardMetric from './ward-metric.component';
 import styles from './ward-metrics.scss';
 
 interface WardMetricsProps {
   metrics?: WardMetricType[];
 }
+
+const bedMetrics = [WardMetricType.FREE_BEDS, WardMetricType.TOTAL_BEDS];
+// They are only counted where there is somebody to count.
+const optionalMetrics = [WardMetricType.FEMALES_OF_REPRODUCTIVE_AGE, WardMetricType.NEWBORNS];
 
 const WardMetrics: React.FC<WardMetricsProps> = ({
   metrics = [WardMetricType.PATIENTS, WardMetricType.FREE_BEDS, WardMetricType.TOTAL_BEDS, WardMetricType.PENDING_OUT],
@@ -16,94 +20,30 @@ const WardMetrics: React.FC<WardMetricsProps> = ({
   const { t } = useTranslation();
   const isBedManagementModuleInstalled = useFeatureFlag('bedmanagement-module');
   const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
-  const { admissionLocationResponse, inpatientAdmissionResponse, inpatientRequestResponse } =
-    wardPatientGroupDetails || {};
-  const { isLoading, error } = admissionLocationResponse ?? {};
-  const isDataLoading =
-    admissionLocationResponse?.isLoading ||
-    inpatientAdmissionResponse?.isLoading ||
-    inpatientRequestResponse?.isLoading;
 
-  const wardMetricValues = useMemo(
-    () => (!wardPatientGroupDetails ? {} : getWardMetrics(wardPatientGroupDetails)),
-    [wardPatientGroupDetails],
+  if (!wardPatientGroupDetails) {
+    return null;
+  }
+
+  const { areBedsKnown, arePatientsKnown, isLoading } = wardPatientGroupDetails;
+  const values = getWardMetrics(wardPatientGroupDetails);
+  const metricsInSight = metrics.filter((metric) =>
+    bedMetrics.includes(metric) ? isBedManagementModuleInstalled : values[metric] || !optionalMetrics.includes(metric),
   );
 
-  useEffect(() => {
-    if (error) {
-      showNotification({
-        kind: 'error',
-        title: t('errorLoadingBedDetails', 'Error loading bed details'),
-        description: getUserFacingErrorMessage(
-          error,
-          t('errorLoadingBedDetailsMessage', 'No se pudieron cargar los datos de camas. Intente nuevamente.'),
-          { logContext: 'Load ward bed metrics' },
-        ),
-      });
-    }
-  }, [error, t]);
-
-  if (!wardPatientGroupDetails) return <></>;
-
   return (
-    <div className={styles.metricsContainer}>
-      {metrics.includes(WardMetricType.PATIENTS) && (
-        <WardMetric
-          metricName={getWardMetricNameTranslation('patients', t)}
-          metricValue={wardMetricValues['patients'] ?? '--'}
-          isLoading={false}
-          key={'patients'}
-        />
-      )}
-      {metrics.includes(WardMetricType.FEMALES_OF_REPRODUCTIVE_AGE) &&
-        wardMetricValues['femalesOfReproductiveAge'] &&
-        wardMetricValues['femalesOfReproductiveAge'] !== '0' && (
-          <WardMetric
-            metricName={getWardMetricNameTranslation('femalesOfReproductiveAge', t)}
-            metricValue={wardMetricValues['femalesOfReproductiveAge'] ?? '--'}
-            isLoading={!!isLoading || !!isDataLoading}
-            key={'femalesOfReproductiveAge'}
-          />
-        )}
-      {metrics.includes(WardMetricType.NEWBORNS) &&
-        wardMetricValues['newborns'] &&
-        wardMetricValues['newborns'] !== '0' && (
-          <WardMetric
-            metricName={getWardMetricNameTranslation('newborns', t)}
-            metricValue={wardMetricValues['newborns'] ?? '--'}
-            isLoading={!!isLoading || !!isDataLoading}
-            key={'newborns'}
-          />
-        )}
-      {isBedManagementModuleInstalled && (
-        <>
-          {metrics.includes(WardMetricType.FREE_BEDS) && (
-            <WardMetric
-              metricName={getWardMetricNameTranslation('freeBeds', t)}
-              metricValue={wardMetricValues['freeBeds'] ?? '--'}
-              isLoading={!!isLoading || !!isDataLoading}
-              key={'freeBeds'}
-            />
-          )}
-          {metrics.includes(WardMetricType.TOTAL_BEDS) && (
-            <WardMetric
-              metricName={getWardMetricNameTranslation('totalBeds', t)}
-              metricValue={wardMetricValues['totalBeds'] ?? '--'}
-              isLoading={!!isLoading || !!isDataLoading}
-              key={'totalBeds'}
-            />
-          )}
-          {metrics.includes(WardMetricType.PENDING_OUT) && (
-            <WardMetric
-              metricName={getWardMetricNameTranslation('pendingOut', t)}
-              metricValue={error ? '--' : (wardPatientGroupDetails?.wardPatientPendingCount?.toString() ?? '--')}
-              isLoading={!!isDataLoading}
-              key={'pendingOut'}
-            />
-          )}
-        </>
-      )}
-    </div>
+    <dl className={styles.metrics}>
+      {metricsInSight.map((metric) => {
+        const isKnown = bedMetrics.includes(metric) ? areBedsKnown : arePatientsKnown;
+
+        return (
+          <div className={styles.metric} key={metric}>
+            <dt>{getWardMetricNameTranslation(metric, t)}</dt>
+            <dd>{isLoading ? <SkeletonText width="2rem" /> : isKnown ? values[metric] : '–'}</dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 };
 

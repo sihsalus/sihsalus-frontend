@@ -1,230 +1,99 @@
-import { Button, Column, Form, InlineLoading, InlineNotification, Row, Stack, TextArea } from '@carbon/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  getCoreTranslation,
-  getUserFacingErrorMessage,
-  ResponsiveWrapper,
-  showSnackbar,
-  translateFrom,
-  useConfig,
-  userHasAccess,
-  useSession,
-  Workspace2,
-} from '@openmrs/esm-framework';
-import React, { useCallback, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useConfig } from '@openmrs/esm-framework';
+import { FormLoader, TextAreaField } from '@openmrs/esm-patient-common-lib';
+import React, { useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { type WardConfigObject } from '../../config-schema';
-import { moduleName, wardEditPrivilege } from '../../constant';
-import useEmrConfiguration from '../../hooks/useEmrConfiguration';
-import { type EncounterPayload, type WardPatientWorkspaceDefinition } from '../../types';
-import WardPatientWorkspaceBanner from '../patient-banner/patient-banner.component';
+import { useCanEditWards } from '../../hooks/useCanEditWards';
+import { useKnownVisit } from '../../hooks/useKnownVisit';
+import { useWardAction } from '../../hooks/useWardAction';
+import { type WardPatientWorkspaceDefinition } from '../../types';
+import { NoActiveVisit, WardForm, WardPanel } from '../ward-panel/ward-panel.component';
 import PatientNotesHistory from './history/notes-container.component';
-import { createPatientNote, usePatientNotes } from './notes.resource';
-import styles from './notes.scss';
+import { maxNoteLength, usePatientNotes } from './notes.resource';
 
-type NotesFormData = z.infer<typeof noteFormSchema>;
-
-const noteFormSchema = z.object({
-  wardClinicalNote: z.string().refine((val) => val.trim().length > 0, {
-    //t('clinicalNoteErrorMessage','Clinical note is required')
-    message: translateFrom(moduleName, 'clinicalNoteErrorMessage', 'Clinical note is required'),
-  }),
-});
-
-const WardPatientNotesWorkspace: React.FC<WardPatientWorkspaceDefinition> = ({
-  groupProps: { wardPatient },
-  closeWorkspace,
-}) => {
-  const patientUuid = wardPatient.patient.uuid;
-  const visitUuid = wardPatient?.visit?.uuid;
-  const { emrConfiguration, isLoadingEmrConfiguration, errorFetchingEmrConfiguration } = useEmrConfiguration();
-  const config = useConfig<WardConfigObject>();
+/** Writes a note about a patient of the ward, above those that are already in their visit. */
+const WardPatientNotesWorkspace: React.FC<WardPatientWorkspaceDefinition> = ({ closeWorkspace, groupProps }) => {
   const { t } = useTranslation();
-  const session = useSession();
-  const canEdit = userHasAccess(wardEditPrivilege, session?.user);
-
-  const { patientNotes, mutatePatientNotes, isLoadingPatientNotes, errorFetchingPatientNotes } = usePatientNotes(
-    patientUuid,
-    visitUuid,
-    [emrConfiguration?.consultFreeTextCommentsConcept?.uuid, ...config.additionalInpatientNotesConceptUuids],
+  const canEdit = useCanEditWards();
+  const { error, isLoading, wardPatient } = useKnownVisit(groupProps.wardPatient);
+  const { additionalInpatientNotesConceptUuids, noteConceptUuid } = useConfig<WardConfigObject>();
+  const conceptUuids = useMemo(
+    () => [noteConceptUuid, ...additionalInpatientNotesConceptUuids],
+    [additionalInpatientNotesConceptUuids, noteConceptUuid],
   );
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [hasEditChanges, setHasEditChanges] = useState(false);
-
-  const {
-    control,
-    handleSubmit,
-    formState: { errors, isDirty },
-  } = useForm<NotesFormData>({
-    mode: 'onSubmit',
-    resolver: zodResolver(noteFormSchema),
-    defaultValues: {
-      wardClinicalNote: '',
-    },
-  });
-
-  const locationUuid =
-    wardPatient.inpatientAdmission?.currentInpatientLocation?.uuid ?? wardPatient.visit?.location?.uuid;
-  const providerUuid = session?.currentProvider?.uuid;
-
-  const onSubmit = useCallback(
-    (data: NotesFormData) => {
-      if (!locationUuid || !providerUuid) {
-        showSnackbar({
-          isLowContrast: false,
-          kind: 'error',
-          subtitle: t('activeWardLocationRequired', 'The ward patient must have an operational location.'),
-          title: t('patientNoteSaveError', 'Error saving patient note'),
-        });
-        return;
-      }
-
-      const { wardClinicalNote } = data;
-      setIsSubmitting(true);
-
-      const notePayload: EncounterPayload = {
-        patient: patientUuid,
-        location: locationUuid,
-        visit: visitUuid,
-        encounterType: emrConfiguration?.inpatientNoteEncounterType?.uuid,
-        encounterProviders: [
-          {
-            encounterRole: emrConfiguration?.clinicianEncounterRole?.uuid,
-            provider: providerUuid,
-          },
-        ],
-        obs: wardClinicalNote
-          ? [
-              {
-                concept: { uuid: emrConfiguration?.consultFreeTextCommentsConcept.uuid, display: '' },
-                value: wardClinicalNote,
-              },
-            ]
-          : [],
-      };
-
-      const abortController = new AbortController();
-
-      createPatientNote(notePayload, abortController)
-        .then(async () => {
-          showSnackbar({
-            isLowContrast: true,
-            kind: 'success',
-            subtitle: t('patientNoteNowVisible', 'It should be now visible in the notes history'),
-            title: t('visitNoteSaved', 'Patient note saved'),
-          });
-          mutatePatientNotes();
-          await closeWorkspace({ discardUnsavedChanges: true });
-        })
-        .catch((err) => {
-          showSnackbar({
-            isLowContrast: false,
-            kind: 'error',
-            subtitle: getUserFacingErrorMessage(
-              err,
-              t('patientNoteSaveErrorMessage', 'No se pudo guardar la nota. Intente nuevamente.'),
-              { logContext: 'Create inpatient note' },
-            ),
-            title: t('patientNoteSaveError', 'Error saving patient note'),
-          });
-        })
-        .finally(() => setIsSubmitting(false));
-    },
-    [
-      emrConfiguration?.clinicianEncounterRole?.uuid,
-      emrConfiguration?.consultFreeTextCommentsConcept?.uuid,
-      emrConfiguration?.inpatientNoteEncounterType?.uuid,
-      locationUuid,
-      mutatePatientNotes,
-      patientUuid,
-      providerUuid,
-      t,
-      closeWorkspace,
-      visitUuid,
-    ],
+  const { errorFetchingPatientNotes, isLoadingPatientNotes, mutatePatientNotes, patientNotes } = usePatientNotes(
+    wardPatient.patient.uuid,
+    wardPatient.visit?.uuid,
+    conceptUuids,
   );
+  const action = useWardAction(closeWorkspace, ({ inpatientNoteEncounterType }) => inpatientNoteEncounterType);
+  const [isEditing, setIsEditing] = useState(false);
+  const { control, formState, handleSubmit } = useForm({ defaultValues: { note: '' } });
 
-  const onError = (errors) => console.error(errors);
+  const save = handleSubmit(({ note }) =>
+    action.perform({
+      describe: () => ({
+        done: t('visitNoteSaved', 'Patient note saved'),
+        failed: t('patientNoteSaveError', 'Error saving patient note'),
+      }),
+      leavesPatientOpen: true,
+      patients: [wardPatient],
+      run: async ({ patient, visit }) => {
+        await action.createEncounter(patient, action.emrConfiguration.inpatientNoteEncounterType, visit.uuid, [
+          { concept: noteConceptUuid, value: note.trim() },
+        ]);
+        void mutatePatientNotes();
+        return undefined;
+      },
+    }),
+  );
 
   return (
-    <Workspace2
-      hasUnsavedChanges={isDirty || hasEditChanges}
+    <WardPanel
+      hasUnsavedChanges={formState.isDirty || isEditing}
       title={t('inpatientNotesWorkspaceTitle', 'In-patient notes')}
+      wardPatient={wardPatient}
     >
-      <WardPatientWorkspaceBanner {...{ wardPatient }} />
-      <Form className={styles.form} onSubmit={handleSubmit(onSubmit, onError)}>
-        {errorFetchingEmrConfiguration && (
-          <div className={styles.formError}>
-            <InlineNotification
-              kind="error"
-              title={t('somePartsOfTheFormDidntLoad', "Some parts of the form didn't load")}
-              subtitle={t(
-                'fetchingEmrConfigurationFailed',
-                'Fetching EMR configuration failed. Try refreshing the page or contact your system administrator.',
-              )}
-              lowContrast
-              hideCloseButton
+      <FormLoader error={error} isLoading={isLoading}>
+        {wardPatient.visit ? (
+          <>
+            {canEdit ? (
+              <div>
+                <WardForm
+                  action={action}
+                  onCancel={() => void closeWorkspace()}
+                  onSubmit={save}
+                  saveName={t('saveNote', 'Save note')}
+                >
+                  <TextAreaField
+                    control={control}
+                    label={t('note', 'Note')}
+                    maxCount={maxNoteLength}
+                    name="note"
+                    rows={6}
+                    rules={{
+                      validate: (note) =>
+                        note.trim() ? true : t('clinicalNoteErrorMessage', 'Clinical note is required'),
+                    }}
+                  />
+                </WardForm>
+              </div>
+            ) : null}
+            <PatientNotesHistory
+              editableEncounterTypeUuid={canEdit ? action.emrConfiguration?.inpatientNoteEncounterType?.uuid : null}
+              errorFetchingPatientNotes={errorFetchingPatientNotes}
+              isLoading={isLoadingPatientNotes}
+              mutatePatientNotes={mutatePatientNotes}
+              onEditingChange={setIsEditing}
+              patientNotes={patientNotes}
             />
-          </div>
+          </>
+        ) : (
+          <NoActiveVisit />
         )}
-        {canEdit && (
-          <Stack className={styles.formContainer} gap={4}>
-            <Row className={styles.row}>
-              <Column sm={1}>
-                <span className={styles.columnLabel}>{t('note', 'Note')}</span>
-              </Column>
-              <Column sm={3}>
-                <Controller
-                  name="wardClinicalNote"
-                  control={control}
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <ResponsiveWrapper>
-                      <TextArea
-                        id="additionalNote"
-                        invalid={!!errors.wardClinicalNote}
-                        invalidText={errors.wardClinicalNote?.message}
-                        labelText={t('clinicalNoteLabel', 'Write your notes')}
-                        onBlur={onBlur}
-                        onChange={(event) => {
-                          onChange(event);
-                        }}
-                        placeholder={t('wardClinicalNotePlaceholder', 'Write any notes here')}
-                        rows={6}
-                        value={value}
-                      />
-                    </ResponsiveWrapper>
-                  )}
-                />
-              </Column>
-            </Row>
-
-            <Button
-              className={styles.saveButton}
-              disabled={isSubmitting || isLoadingEmrConfiguration || errorFetchingEmrConfiguration}
-              kind="primary"
-              type="submit"
-            >
-              {isSubmitting ? (
-                <InlineLoading description={t('saving', 'Saving...')} />
-              ) : (
-                <span>{getCoreTranslation('save')}</span>
-              )}
-            </Button>
-          </Stack>
-        )}
-      </Form>
-
-      <PatientNotesHistory
-        patientNotes={patientNotes}
-        mutatePatientNotes={mutatePatientNotes}
-        isLoading={isLoadingPatientNotes || isLoadingEmrConfiguration}
-        errorFetchingPatientNotes={errorFetchingPatientNotes}
-        promptBeforeClosing={setHasEditChanges}
-      />
-    </Workspace2>
+      </FormLoader>
+    </WardPanel>
   );
 };
 

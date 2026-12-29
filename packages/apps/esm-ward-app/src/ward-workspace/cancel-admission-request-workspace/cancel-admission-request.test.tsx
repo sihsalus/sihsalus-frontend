@@ -1,103 +1,104 @@
-import { useAppContext } from '@openmrs/esm-framework';
-import { screen } from '@testing-library/react';
+import { showSnackbar } from '@openmrs/esm-framework';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockLocationInpatientWard, mockPatientAlice, renderWithSwr } from 'test-utils';
-import { mockWardViewContext } from '../../../test-utils/mock';
-import { mockInpatientRequestAlice } from '../../../test-utils/mocks';
-import useWardLocation from '../../hooks/useWardLocation';
-import type { WardPatient, WardViewContext } from '../../types';
-import { useCreateEncounter } from '../../ward.resource';
-import CancelAdmissionRequestWorkspace from './cancel-admission-request.workspace';
+import {
+  findCard,
+  getCard,
+  getPanel,
+  openRequest,
+  press,
+  renderWard,
+  waitForPanelToClose,
+  write,
+} from '../../../test-utils/render-ward';
+import { signIn, startWardServer } from '../../../test-utils/ward-server';
+import { wardPrivilege } from '../../constant';
 
-vi.mock('../../hooks/useWardLocation', () => ({ default: vi.fn() }));
+const openFromCard = async (name: string) =>
+  userEvent.click(within(await findCard(name)).getByRole('button', { name: 'Cancel request' }));
 
-vi.mock('../../hooks/useInpatientRequest', () => ({
-  useInpatientRequest: vi.fn(),
-}));
+describe('Cancelling the request of a place on a ward', () => {
+  it('withdraws the pending transfer of a patient of the ward, saying why', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    await openFromCard('Luis Soto');
 
-vi.mock('../../hooks/useWardPatientGrouping', () => ({
-  useWardPatientGrouping: vi.fn(),
-}));
+    await write('Reason', 'Improved & stays here');
+    await press('Cancel request');
+    await waitForPanelToClose();
 
-vi.mock('../../hooks/useInpatientAdmission', () => ({
-  useInpatientAdmission: vi.fn(),
-}));
+    expect(sent).toEqual([
+      {
+        body: expect.objectContaining({
+          encounterProviders: [{ encounterRole: 'clinician-role', provider: 'provider' }],
+          encounterType: 'cancelled-request-type',
+          location: 'medicine',
+          obs: [
+            { concept: '162169AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', value: 'Improved & stays here' },
+            { concept: 'decision-concept', value: 'denied-concept' },
+          ],
+          patient: 'luis',
+          visit: 'visit-luis',
+        }),
+        request: 'POST encounter',
+      },
+    ]);
+    expect(showSnackbar).toHaveBeenCalledExactlyOnceWith({
+      kind: 'success',
+      title: 'Request for Luis Soto cancelled',
+    });
+    await waitFor(() => expect(getCard('Luis Soto')).not.toHaveTextContent('Pending transfer'));
+  });
 
-vi.mock('../../ward.resource', () => ({
-  useCreateEncounter: vi.fn(),
-}));
+  it('takes a request out of those for the ward', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    expect(await screen.findByText('2 admission request')).toBeInTheDocument();
+    await openRequest('Elena Ríos', 'Cancel request');
 
-const mockedUseWardLocation = vi.mocked(useWardLocation);
-const mockedCreateEncounter = vi.fn().mockResolvedValue({
-  ok: true,
-  data: {
-    uuid: 'encounter-uuid',
-  },
-});
-const mockedUseCreateEncounter = vi.mocked(useCreateEncounter);
-mockedUseCreateEncounter.mockReturnValue({
-  createEncounter: mockedCreateEncounter,
-  isLoadingEmrConfiguration: false,
-  errorFetchingEmrConfiguration: false,
-  emrConfiguration: null,
-});
+    await write('Reason', 'Went home');
+    await press('Cancel request');
+    await waitForPanelToClose();
 
-mockedUseWardLocation.mockReturnValue({
-  location: mockLocationInpatientWard,
-  invalidLocation: false,
-  isLoadingLocation: false,
-  isValidatingLocation: false,
-  mutateLocation: vi.fn(),
-  errorFetchingLocation: null,
-});
+    expect(sent[0].body).toEqual(
+      expect.objectContaining({ encounterType: 'cancelled-request-type', patient: 'elena', visit: 'visit-elena' }),
+    );
+    expect(await screen.findByText('1 admission request')).toBeInTheDocument();
+  });
 
-const mockWardPatientAlice: WardPatient = {
-  visit: mockInpatientRequestAlice.visit,
-  patient: mockPatientAlice,
-  bed: null,
-  inpatientAdmission: null,
-  inpatientRequest: mockInpatientRequestAlice,
-};
+  it('needs to know why', async () => {
+    const { sent } = startWardServer();
+    renderWard();
+    await openFromCard('Luis Soto');
 
-vi.mocked(useAppContext<WardViewContext>).mockReturnValue(mockWardViewContext);
+    await write('Reason', '   ');
+    await press('Cancel request');
 
-function renderCancelAdmissionRequestWorkspace() {
-  renderWithSwr(
-    <CancelAdmissionRequestWorkspace
-      launchChildWorkspace={vi.fn()}
-      closeWorkspace={vi.fn()}
-      workspaceProps={{
-        wardPatient: mockWardPatientAlice,
-      }}
-      windowProps={undefined}
-      groupProps={undefined}
-      workspaceName={''}
-      windowName={''}
-      isRootWorkspace={false}
-      showActionMenu={false}
-    />,
-  );
-}
+    expect(await getPanel().findByText('Write why it is cancelled')).toBeInTheDocument();
+    expect(sent).toEqual([]);
+  });
 
-describe('CancelAdmissionRequestWorkspace', () => {
-  it('should cancel admission request form creates encounter when form is filled out and submitted ', async () => {
-    const user = userEvent.setup();
-    renderCancelAdmissionRequestWorkspace();
+  it('keeps what was written when it could not be saved', async () => {
+    const { refused } = startWardServer();
+    renderWard();
+    await openFromCard('Luis Soto');
+    await write('Reason', 'Improved');
 
-    const textbox = screen.getByRole('textbox');
-    expect(textbox).toBeInTheDocument();
-    const submit = screen.getByRole('button', { name: /save/i });
-    await user.click(submit);
+    refused.add('encounter');
+    await press('Cancel request');
 
-    const warningText = /notes required for cancelling admission or transfer request/i;
-    const warning = screen.getByText(warningText);
-    expect(warning).toBeInTheDocument();
+    expect(await getPanel().findByText('The request for Luis Soto could not be cancelled')).toBeInTheDocument();
+    expect(getPanel().getByRole('textbox', { name: 'Reason' })).toHaveValue('Improved');
+    expect(getCard('Luis Soto')).toHaveTextContent('Pending transfer to Surgery');
+  });
 
-    await user.type(textbox, 'Test note');
-    expect(screen.queryByText(warningText)).not.toBeInTheDocument();
+  it('is not offered to whoever can only look at the ward', async () => {
+    startWardServer();
+    signIn({ privileges: [wardPrivilege] });
+    renderWard();
 
-    await user.click(submit);
-
-    expect(mockedCreateEncounter).toHaveBeenCalled();
+    const luis = await findCard('Luis Soto');
+    expect(luis).toHaveTextContent('Pending transfer to Surgery');
+    expect(within(luis).queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument();
   });
 });

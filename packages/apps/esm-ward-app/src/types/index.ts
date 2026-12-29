@@ -133,7 +133,7 @@ interface BedTagMap {
   };
 }
 
-export type BedStatus = 'AVAILABLE' | 'OCCUPIED';
+export type BedStatus = 'AVAILABLE' | 'CLEANING' | 'ISOLATION' | 'MAINTENANCE' | 'OCCUPIED';
 
 // GET /rest/emrapi/inpatient/request
 export interface InpatientRequestFetchResponse {

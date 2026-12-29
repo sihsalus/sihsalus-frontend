@@ -6,9 +6,9 @@ import {
   navigate,
   showModal,
   showSnackbar,
-  userHasAccess,
   useConfig,
   useLayoutType,
+  userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
 import {
@@ -18,12 +18,11 @@ import {
 } from '@openmrs/esm-patient-common-lib';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { serviceQueuesPatientVitalsWorkspace } from '../../constants';
 import type { ConfigObject } from '../../config-schema';
+import { serviceQueuesPatientVitalsWorkspace } from '../../constants';
 import { useMutateQueueEntries } from '../../hooks/useQueueEntries';
-import ObstetricCareActions from '../../obstetric-care/obstetric-care-actions.component';
 import { getObstetricCareMode } from '../../obstetric-care/obstetric-care.resource';
+import ObstetricCareActions from '../../obstetric-care/obstetric-care-actions.component';
 import { canTransitionServiceQueueEntries, canTriageQueuePatients } from '../../permissions';
 import {
   getAppointmentTriageConfig,
@@ -72,16 +71,16 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
         isLowContrast: true,
         kind: 'success',
         title: t('triageCompleted', 'Triaje realizado'),
-        subtitle: t('patientSentToClinicalQueue', 'El paciente fue enviado a la cola correspondiente a su cita.'),
+        subtitle: t('patientSentToClinicalQueue', 'Paciente en la cola de atención.'),
       });
     } catch (error) {
       showSnackbar({
         isLowContrast: false,
         kind: 'error',
-        title: t('triageRoutingFailed', 'El triaje se guardó, pero no se pudo derivar al paciente'),
+        title: t('triageRoutingFailed', 'Triaje guardado. Pase sin confirmar'),
         subtitle: getUserFacingErrorMessage(
           error,
-          t('triageRoutingFailedDescription', 'Use “Enviar a atención” para reintentar o revise la ruta de la cita.'),
+          t('triageRoutingFailedDescription', 'Actualice Colas y revise la cita antes de reintentar.'),
           { logContext: `Route triaged queue entry ${queueEntry.uuid}` },
         ),
       });
@@ -120,7 +119,29 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
         {
           encounterTypeUuid: config.triageRouting.encounterTypeUuid,
           locationUuid: config.triageRouting.queueLocationUuid,
-          onVitalsSaved: transitionAfterTriage,
+          expectedVisitUuid: queueEntry.visit?.uuid,
+          onVitalsSaved: async (saved: { patientUuid: string; visitUuid: string; encounterTypeUuid: string }) => {
+            if (
+              !saved ||
+              saved.patientUuid !== queueEntry.patient.uuid ||
+              saved.visitUuid !== queueEntry.visit?.uuid ||
+              saved.encounterTypeUuid !== config.triageRouting.encounterTypeUuid
+            ) {
+              showSnackbar({
+                isLowContrast: false,
+                kind: 'error',
+                title: t('triageRoutingStopped', 'Derivación detenida'),
+                subtitle: t(
+                  'triageContextMismatch',
+                  'Los signos guardados no coinciden. Revise el paciente y la consulta.',
+                ),
+              });
+              await mutateQueueEntries();
+            } else {
+              await transitionAfterTriage();
+            }
+            return { feedbackHandled: true } as const;
+          },
           profile: 'default',
         },
         null,
@@ -147,10 +168,7 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
       isLowContrast: true,
       kind: 'warning',
       title: t('triageBlockedByFinancing', 'Triaje bloqueado por financiamiento'),
-      subtitle: t(
-        'sendPatientToCashierDescription',
-        'El paciente no tiene financiador definido o no tiene SIS vigente. Debe regularizar el pago o la cobertura en Caja antes de continuar con el triaje.',
-      ),
+      subtitle: t('sendPatientToCashierDescription', 'Revise el pago o la cobertura en Caja antes del triaje.'),
     });
     if (canOpenBilling) {
       navigate({ to: `${globalThis.getOpenmrsSpaBase()}home/billing` });

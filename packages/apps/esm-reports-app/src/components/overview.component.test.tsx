@@ -119,6 +119,7 @@ describe('OverviewComponent', () => {
       reports: mockReports,
       reportsTotalCount: mockReports.length,
       error: null,
+      isLoading: false,
       isValidating: false,
       mutateReports: vi.fn(),
     });
@@ -147,6 +148,30 @@ describe('OverviewComponent', () => {
     expect(screen.getAllByRole('button', { name: /^Delete$/i })).toHaveLength(5);
   });
 
+  it('says that there are no reports yet, and gives a name to each box that selects one', () => {
+    mockUseConfig.mockReturnValue({ webPreviewViewReportUrl: '' });
+    const none = {
+      error: null,
+      isLoading: false,
+      isValidating: false,
+      mutateReports: vi.fn(),
+      reports: [],
+      reportsTotalCount: 0,
+    };
+    mockUseReports.mockReturnValue(none);
+    const { unmount } = renderWithSwr(<OverviewComponent />);
+
+    expect(screen.getByRole('heading', { name: 'Reports' })).toBeInTheDocument();
+    expect(screen.getByText(/no report has been run yet/i)).toBeInTheDocument();
+    unmount();
+
+    mockUseReports.mockReturnValue({ ...none, reports: mockReports, reportsTotalCount: mockReports.length });
+    renderWithSwr(<OverviewComponent />);
+
+    expect(screen.queryByText(/no report has been run yet/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select Patient Demographics Report' })).toBeInTheDocument();
+  });
+
   it('should show Download button when webPreviewViewReportUrl is NOT configured', async () => {
     mockUseConfig.mockReturnValue({
       webPreviewViewReportUrl: '', // No URL configured
@@ -156,6 +181,7 @@ describe('OverviewComponent', () => {
       reports: mockReports,
       reportsTotalCount: mockReports.length,
       error: null,
+      isLoading: false,
       isValidating: false,
       mutateReports: vi.fn(),
     });

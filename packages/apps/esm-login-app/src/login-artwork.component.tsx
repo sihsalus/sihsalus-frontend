@@ -11,7 +11,7 @@ export function LoginArtwork(pictureProps: Omit<ComponentPropsWithoutRef<'pictur
   return (
     <picture {...pictureProps}>
       <source srcSet={avif} type="image/avif" />
-      <img src={png} alt="" width="1672" height="941" />
+      <img src={png} alt="" width="1672" height="1254" />
     </picture>
   );
 }

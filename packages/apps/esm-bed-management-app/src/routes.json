@@ -48,5 +48,43 @@
       "slot": "bed-management-left-panel-slot",
       "order": 0
     }
+  ],
+  "modals": [
+    {
+      "component": "removalModal",
+      "name": "bed-management-removal-modal",
+      "privileges": "app:administracionCamas"
+    }
+  ],
+  "workspaces2": [
+    {
+      "component": "bedFormWorkspace",
+      "name": "bed-form-workspace",
+      "window": "bed-management-window",
+      "privileges": "app:administracionCamas"
+    },
+    {
+      "component": "bedTypeFormWorkspace",
+      "name": "bed-type-form-workspace",
+      "window": "bed-management-window",
+      "privileges": "app:administracionCamas"
+    },
+    {
+      "component": "bedTagFormWorkspace",
+      "name": "bed-tag-form-workspace",
+      "window": "bed-management-window",
+      "privileges": "app:administracionCamas"
+    }
+  ],
+  "workspaceWindows2": [
+    {
+      "name": "bed-management-window",
+      "group": "bed-management-group"
+    }
+  ],
+  "workspaceGroups2": [
+    {
+      "name": "bed-management-group"
+    }
   ]
 }

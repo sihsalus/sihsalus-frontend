@@ -31,4 +31,8 @@
   flex-wrap: wrap;
   gap: layout.$spacing-03;
   margin-block-start: layout.$spacing-03;
+
+  > button {
+    max-inline-size: 100%;
+  }
 }

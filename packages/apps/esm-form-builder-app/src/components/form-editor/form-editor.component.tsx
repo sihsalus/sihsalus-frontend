@@ -456,16 +456,15 @@ const FormEditorContent: React.FC<TranslationFnProps> = ({ t }) => {
                       void handleCopySchema();
                     }}
                   />
-                  <a download={`${form?.name}.json`} href={downloadableSchemaUrl}>
-                    <IconButton
-                      enterDelayMs={defaultEnterDelayInMs}
-                      kind="ghost"
-                      label={t('downloadSchema', 'Download schema')}
-                      size="md"
-                    >
-                      <Download />
-                    </IconButton>
-                  </a>
+                  <Button<'a'>
+                    download={`${form?.name}.json`}
+                    hasIconOnly
+                    href={downloadableSchemaUrl}
+                    iconDescription={t('downloadSchema', 'Download schema')}
+                    kind="ghost"
+                    renderIcon={Download}
+                    size="md"
+                  />
                 </>
               ) : null}
             </div>

@@ -202,16 +202,15 @@ function ActionButtons({ form, mutate, responsiveSize, t }: ActionButtonsProps) 
 
   const DownloadSchemaButton = () => {
     return (
-      <a download={`${form?.name}.json`} href={downloadableSchemaUrl}>
-        <IconButton
-          enterDelayMs={defaultEnterDelayInMs}
-          kind="ghost"
-          label={t('downloadSchema', 'Download schema')}
-          size={responsiveSize}
-        >
-          <Download />
-        </IconButton>
-      </a>
+      <Button<'a'>
+        download={`${form?.name}.json`}
+        hasIconOnly
+        href={downloadableSchemaUrl}
+        iconDescription={t('downloadSchema', 'Download schema')}
+        kind="ghost"
+        renderIcon={Download}
+        size={responsiveSize}
+      />
     );
   };
 

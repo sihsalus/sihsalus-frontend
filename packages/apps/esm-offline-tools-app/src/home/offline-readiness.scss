@@ -1,0 +1,38 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.readiness {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-03;
+  margin: 0 layout.$spacing-05 layout.$spacing-05;
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
+
+  p {
+    @include type.type-style('body-01');
+    max-inline-size: 48rem;
+    color: $text-02;
+  }
+}
+
+.title {
+  @include type.type-style('heading-compact-02');
+}
+
+.readiness .state {
+  @include type.type-style('heading-compact-01');
+  color: $ui-05;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  margin-block-start: layout.$spacing-03;
+
+  > button {
+    max-inline-size: 100%;
+  }
+}

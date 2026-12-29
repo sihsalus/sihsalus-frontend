@@ -152,7 +152,7 @@ const ShiftEditor: React.FC<ShiftEditorProps> = ({
     const notes = chosen.notes.trim();
 
     return {
-      id: createId(),
+      id: shift?.id ?? createId(),
       capacityPerSlot: Number(chosen.capacity) || 1,
       date,
       endTime: chosen.endTime,

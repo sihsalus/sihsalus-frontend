@@ -4,9 +4,9 @@ import DateField from './date.component';
 
 const picker = vi.hoisted(() => vi.fn());
 vi.mock('@openmrs/esm-framework/src/internal', () => ({
-  OpenmrsDatePicker: (props: { invalidText?: string }) => {
+  OpenmrsDatePicker: (props: { id: string; invalidText?: string }) => {
     picker(props);
-    return <div>{props.invalidText}</div>;
+    return <div id={props.id}>{props.invalidText}</div>;
   },
 }));
 vi.mock('../../../provider/form-provider', () => ({
@@ -38,4 +38,24 @@ it.each([false, 'false', true, 'true'])('uses the existing date policy for the c
   } else {
     expect(props.maxDate).toBeUndefined();
   }
+});
+
+it('names the time apart from the date beside it', () => {
+  render(
+    <DateField
+      field={
+        {
+          id: 'assessment',
+          label: 'Assessment date',
+          datePickerFormat: 'both',
+          questionOptions: { rendering: 'datetime' },
+        } as FormField
+      }
+      value={new Date(2026, 2, 2, 8, 30)}
+      errors={[]}
+      warnings={[]}
+      setFieldValue={vi.fn()}
+    />,
+  );
+  expect(screen.getByLabelText(/^Time/)).toHaveValue('08:30');
 });

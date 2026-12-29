@@ -72,7 +72,8 @@
 
 :global(.omrs-breakpoint-lt-desktop) {
   .formContentInner {
-    height: var(--tablet-workspace-window-height);
+    // The title of the panel is over the form. Without counting it, the buttons end under the menu of the screen.
+    height: calc(var(--tablet-workspace-window-height) - var(--workspace-header-height));
   }
 
   .minifiedButtons {

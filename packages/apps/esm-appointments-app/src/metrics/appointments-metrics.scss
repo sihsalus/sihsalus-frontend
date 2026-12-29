@@ -4,7 +4,7 @@
 .cardContainer {
   background-color: colors.$white;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
   gap: layout.$spacing-05;
   margin: layout.$spacing-05;
 }

@@ -3,6 +3,7 @@ import { type Patient } from '@openmrs/esm-framework';
 import React from 'react';
 import { type FieldError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useBedStatusText } from '../beds/bed-status';
 import useWardLocation from '../hooks/useWardLocation';
 import { type BedLayout } from '../types';
 import styles from './bed-selector.scss';
@@ -34,14 +35,15 @@ const BedSelector: React.FC<BedSelectorProps> = ({
 }) => {
   const { location } = useWardLocation();
   const { t } = useTranslation();
+  const getStatusText = useBedStatusText();
 
   const getBedRepresentation = (bedLayout: BedLayout) => {
     const bedNumber = bedLayout.bedNumber;
     const patients =
       bedLayout.patients.length === 0
-        ? [t('emptyText', 'Empty')]
+        ? [t('emptyText', 'Empty'), getStatusText(bedLayout.status)]
         : bedLayout.patients.map((patient) => patient?.person?.preferredName?.display);
-    return [bedNumber, ...patients].join(' · ');
+    return [bedNumber, ...patients].filter(Boolean).join(' · ');
   };
 
   const bedDropdownItems: BedDropdownItem[] = [

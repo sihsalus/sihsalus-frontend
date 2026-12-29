@@ -1,13 +1,13 @@
 import { Button } from '@carbon/react';
-import { launchWorkspace } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openStockForm } from '../core/utils/open-form';
 
 const AddStockUserRoleScopeActionButton: React.FC = () => {
   const { t } = useTranslation();
 
   const handleClick = useCallback(() => {
-    launchWorkspace('stock-user-role-scopes-form-workspace', {
+    openStockForm('stock-user-role-scopes-form-workspace', {
       workspaceTitle: t('addNewUserRoleScope', 'Add new user role scope'),
     });
   }, [t]);

@@ -3,10 +3,14 @@ import { useMemo } from 'react';
 import useSWR from 'swr';
 import type { Cohort, DefinitionDataRow } from '../../types';
 
-export function useCohorts() {
-  const url = `${restBaseUrl}/cohort?v=full`;
+/** What is saved from the history changes this list too. */
+export const cohortsUrl = `${restBaseUrl}/cohort?v=full`;
 
-  const { data, isLoading, isValidating } = useSWR<{ data: { results: Array<Cohort> } }, Error>(url, openmrsFetch);
+export function useCohorts() {
+  const { data, isLoading, isValidating, mutate } = useSWR<{ data: { results: Array<Cohort> } }, Error>(
+    cohortsUrl,
+    openmrsFetch,
+  );
 
   const mappedCohorts: Array<DefinitionDataRow> = useMemo(() => {
     return data?.data?.results?.map((cohort) => ({
@@ -20,6 +24,7 @@ export function useCohorts() {
     cohorts: mappedCohorts ?? [],
     isLoading,
     isValidating,
+    mutate,
   };
 }
 

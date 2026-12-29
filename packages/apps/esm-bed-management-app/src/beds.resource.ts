@@ -136,9 +136,6 @@ export const findBed = (wards: Array<Ward>, bedUuid?: string) =>
 export const isNumberTaken = (beds: Array<Bed>, number: string, bedUuid?: string) =>
   beds.some((bed) => bed.uuid !== bedUuid && toSearchText(bed.number) === toSearchText(number));
 
-export const isNameTaken = (items: Array<BedTag>, name: string, uuid?: string) =>
-  items.some((item) => item.uuid !== uuid && toSearchText(item.name) === toSearchText(name));
-
 /** The first free number after another one, written the same way: after V-09 comes V-10. */
 export function getNextNumber(number: string, beds: Array<Bed>): string {
   let start = number.length;

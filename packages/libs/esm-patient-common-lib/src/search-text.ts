@@ -15,3 +15,7 @@ export function matchesSearch(text: string, search: string): boolean {
     .split(' ')
     .every((word) => searchedText.includes(word));
 }
+
+/** Whether another record already has a name, however it was typed. */
+export const isNameTaken = (records: Array<{ name: string; uuid: string }>, name: string, uuid?: string) =>
+  records.some((record) => record.uuid !== uuid && toSearchText(record.name) === toSearchText(name));

@@ -4,13 +4,21 @@ import {
   showSnackbar,
   type Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
-import { FieldGrid, FormLayout, type FormNotice, SaveButtons, TextField } from '@openmrs/esm-patient-common-lib';
+import {
+  FieldGrid,
+  FormLayout,
+  type FormNotice,
+  FormPanel,
+  isNameTaken,
+  RemovalSection,
+  SaveButtons,
+  TextField,
+} from '@openmrs/esm-patient-common-lib';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   type BedTag,
-  isNameTaken,
   nameLength,
   removeBedTag,
   saveBedTag,
@@ -19,8 +27,6 @@ import {
   useWards,
   type Ward,
 } from '../beds.resource';
-import { FormPanel } from '../form-panel/form-panel.component';
-import { RemovalSection } from '../removal/removal-section.component';
 
 export interface BedTagFormProps {
   /** The tag to change. Without it, the form adds a new one. */
@@ -106,6 +112,7 @@ const BedTagEditor: React.FC<BedTagEditorProps> = ({
               ? t('removeBedTagFromBeds', '{{count}} beds will lose it.', { count: bedCount })
               : t('removeBedTagUnused', 'No bed has it.')
           }
+          modal="bed-management-removal-modal"
           onRemove={removeThisTag}
           title={t('removeBedTagNamed', 'Remove the tag {{name}}?', {
             interpolation: { escapeValue: false },

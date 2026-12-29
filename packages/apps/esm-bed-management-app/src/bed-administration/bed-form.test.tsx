@@ -1,11 +1,11 @@
 import { showModal, showSnackbar, Workspace2 } from '@openmrs/esm-framework';
+import { type RemovalModalProps } from '@openmrs/esm-patient-common-lib';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { renderWithSwr } from 'test-utils';
 import { getPanelProps, startBedServer } from '../../test-utils/bed-server';
 import BedTypeForm, { type BedTypeFormProps } from '../bed-type/bed-type-form.workspace';
-import { type RemovalModalProps } from '../removal/removal.modal';
 import BedForm, { type BedFormProps } from './bed-form.workspace';
 
 const renderForm = (workspaceProps: BedFormProps) => {
@@ -295,7 +295,7 @@ describe('BedForm', () => {
 
     const { onRemove } = vi.mocked(showModal).mock.lastCall[1] as unknown as RemovalModalProps;
     await act(async () => {
-      await onRemove();
+      await onRemove('');
     });
     expect(hospital.beds.map(({ uuid }) => uuid)).toEqual(['m-02', 'm-10', 'w-01']);
     expect(closeWorkspace).toHaveBeenCalledWith({ discardUnsavedChanges: true });

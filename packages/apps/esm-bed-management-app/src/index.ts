@@ -66,4 +66,4 @@ export const bedTypeFormWorkspace = getAsyncLifecycle(() => import('./bed-type/b
 
 export const bedTagFormWorkspace = getAsyncLifecycle(() => import('./bed-tag/bed-tag-form.workspace'), options);
 
-export const removalModal = getAsyncLifecycle(() => import('./removal/removal.modal'), options);
+export const removalModal = getAsyncLifecycle(() => import('./removal.modal'), options);

@@ -1,12 +1,18 @@
 import { TextInput } from '@carbon/react';
 import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
-import { FieldGrid, type FieldOption, FormSection, SelectField, TextField } from '@openmrs/esm-patient-common-lib';
+import {
+  FieldGrid,
+  type FieldOption,
+  FormSection,
+  parseDecimal,
+  SelectField,
+  TextField,
+} from '@openmrs/esm-patient-common-lib';
 import React, { useId } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FormLines, LineText } from '../../core/components/form-lines/form-lines.component';
 import { formatQuantity, formatUnit } from '../../core/utils/format-quantity';
-import { parseDecimal } from '../../core/utils/parse-decimal';
 import { createPackage, type ItemFormValues, type MinimumLine, singleUnit } from './stock-item-form.resource';
 
 type GetName = (uuid: string) => string;

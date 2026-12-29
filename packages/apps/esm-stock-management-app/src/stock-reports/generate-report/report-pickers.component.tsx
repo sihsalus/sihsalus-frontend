@@ -1,14 +1,9 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { type PickerOption, type PickerProps, SearchPicker, usePickerSearch } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type PageableResult } from '../../core/api/types/PageableResult';
-import {
-  type PickerOption,
-  type PickerProps,
-  SearchPicker,
-  usePickerSearch,
-} from '../../core/components/search-picker/search-picker.component';
 import { inOneLine } from '../../core/utils/one-line';
 import { getItemName } from '../../stock-items/stock-item.utils';
 import { useItemSearch } from '../../stock-items/stock-items.resource';

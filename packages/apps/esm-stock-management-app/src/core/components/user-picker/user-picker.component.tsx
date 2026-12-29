@@ -1,16 +1,11 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { type PickerOption, type PickerProps, SearchPicker, usePickerSearch } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type User } from '../../api/types/identity/User';
 import { type PageableResult } from '../../api/types/PageableResult';
 import { inOneLine } from '../../utils/one-line';
-import {
-  type PickerOption,
-  type PickerProps,
-  SearchPicker,
-  usePickerSearch,
-} from '../search-picker/search-picker.component';
 
 /** Somebody with a user account, whose name is the detail. */
 export type PersonOption = PickerOption;

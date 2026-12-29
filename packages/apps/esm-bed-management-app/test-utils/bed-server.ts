@@ -82,6 +82,8 @@ const syntheticHospital: Hospital = {
 export function startBedServer(changes: Partial<Hospital> = {}) {
   const hospital = structuredClone({ ...syntheticHospital, ...changes });
   const sent: Array<{ body?: Body; request: string }> = [];
+  /** The kinds of records that the server does not let anybody change for now. */
+  const refused = new Set<string>();
   let created = 0;
 
   const readWards = () =>
@@ -206,11 +208,14 @@ export function startBedServer(changes: Partial<Hospital> = {}) {
     const values = body as Body | undefined;
     if (method !== 'GET') {
       sent.push({ ...(values ? { body: values } : {}), request: `${method} ${path}` });
+      if (refused.has(resource)) {
+        throw new Error('Synthetic failure');
+      }
     }
     return { data: answer(method, resource, uuid, values) } as FetchResponse;
   });
 
-  return { hospital, sent };
+  return { hospital, refused, sent };
 }
 
 /** The texts of a list, row by row and without its header. */

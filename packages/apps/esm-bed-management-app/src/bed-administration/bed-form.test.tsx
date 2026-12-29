@@ -1,4 +1,4 @@
-import { openmrsFetch, showModal, showSnackbar, Workspace2 } from '@openmrs/esm-framework';
+import { showModal, showSnackbar, Workspace2 } from '@openmrs/esm-framework';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -205,31 +205,30 @@ describe('BedForm', () => {
 
   it('keeps what was typed when the server refuses it, and does not add the bed twice', async () => {
     const user = userEvent.setup();
-    const { hospital, sent } = startBedServer();
+    const { hospital, refused, sent } = startBedServer();
     const { closeWorkspace } = renderForm({ wardUuid: 'men' });
 
     await findNumber();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Bed type' }), 'Crib');
     await user.click(screen.getByText('Next to the window'));
-    const answer = vi.mocked(openmrsFetch).getMockImplementation();
-    vi.mocked(openmrsFetch).mockImplementation(async (url, options) => {
-      if (url.includes('bedTagMap')) {
-        throw new Error('Synthetic failure');
-      }
-      return answer(url, options);
-    });
+    refused.add('bedTagMap');
     await save(user);
 
     expect(await screen.findByText('The bed was saved, but not its tags')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Bed number' })).toHaveValue('M-11');
     expect(closeWorkspace).not.toHaveBeenCalled();
 
-    vi.mocked(openmrsFetch).mockImplementation(answer);
+    refused.clear();
     await save(user);
     await waitFor(() => expect(closeWorkspace).toHaveBeenCalled());
     expect(hospital.beds).toHaveLength(5);
     expect(hospital.beds.at(-1)).toMatchObject({ number: 'M-11', tags: [{ tag: 'window' }] });
-    expect(sent.map(({ request }) => request)).toEqual(['POST bed', 'POST bed/new-1', 'POST bedTagMap']);
+    expect(sent.map(({ request }) => request)).toEqual([
+      'POST bed',
+      'POST bedTagMap',
+      'POST bed/new-1',
+      'POST bedTagMap',
+    ]);
   });
 
   it('adds the first type without leaving the form, and chooses it', async () => {

@@ -64,7 +64,7 @@ const RoomsPage: React.FC = () => {
             <EditableName onClick={() => openRoomForm({ roomId: id })}>{locationName}</EditableName>
           ),
         },
-        { header: t('days', 'Días'), key: 'days', render: describeDays },
+        { header: t('days', 'Días'), key: 'days', render: (room) => describeDays(room) },
         {
           header: t('schedule', 'Horario'),
           key: 'schedule',
@@ -72,7 +72,7 @@ const RoomsPage: React.FC = () => {
             startTime === endTime ? t('allDay', 'Las 24 horas') : `${startTime} - ${endTime}`,
           text: 'short',
         },
-        { header: t('validity', 'Vigencia'), key: 'validity', render: describeDates },
+        { header: t('validity', 'Vigencia'), key: 'validity', render: (room) => describeDates(room) },
         {
           header: t('status', 'Estado'),
           key: 'status',

@@ -54,7 +54,7 @@ const SlotsPage: React.FC = () => {
           ),
           text: 'short',
         },
-        { header: t('slots', 'Cupos'), key: 'slots', render: countPlaces },
+        { header: t('slots', 'Cupos'), key: 'slots', render: (shift) => countPlaces(shift) },
         { header: t('professional', 'Profesional'), key: 'professional', render: ({ providerName }) => providerName },
         {
           header: t('service', 'Servicio'),

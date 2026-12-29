@@ -1,7 +1,6 @@
-import { openmrsFetch, restBaseUrl, showModal, showSnackbar } from '@openmrs/esm-framework';
-import omit from 'lodash-es/omit';
-import { mutate } from 'swr';
-import { z } from 'zod';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
+import useSWR, { mutate } from 'swr';
 
 import type { ConfigObject } from '../config-schema';
 
@@ -41,6 +40,41 @@ export interface PersonSearchResult {
   }>;
 }
 
+/** What the server needs to know about a relative who is not registered yet. */
+export interface NewPerson {
+  address?: string;
+  birthdate: Date;
+  birthdateEstimated?: boolean;
+  familyName: string;
+  familyName2?: string;
+  gender: 'F' | 'M';
+  givenName: string;
+  maritalStatus?: string;
+  middleName?: string;
+  phoneNumber?: string;
+}
+
+/** Which side of the relationship the relative is on: `aIsToB` when the relative is person A. */
+export type RelationshipDirection = 'aIsToB' | 'bIsToA';
+
+export interface NewRelationship {
+  endDate?: Date | null;
+  mode: 'create' | 'search';
+  /** The patient. */
+  personA: string;
+  /** The relative, once they are registered. */
+  personB?: string;
+  personBInfo?: NewPerson;
+  relationshipDirection?: RelationshipDirection;
+  relationshipType: string;
+  startDate?: Date | null;
+}
+
+export interface PersonAttribute {
+  attributeType: string;
+  value: string;
+}
+
 type RelationshipSaveOperation = 'create-person' | 'select-person' | 'create-relationship';
 
 export class RelationshipSaveError extends Error {
@@ -63,83 +97,32 @@ export function getRelationshipRetryPersonUuid(error: unknown) {
     : undefined;
 }
 
-const t = (key: string, defaultValue: string) => {
-  const i18next = (
-    globalThis as typeof globalThis & {
-      i18next?: { t?: (key: string, options: { defaultValue: string }) => string };
-    }
-  ).i18next;
+const headers = { 'Content-Type': 'application/json' };
 
-  return typeof i18next?.t === 'function' ? i18next.t(key, { defaultValue }) : defaultValue;
-};
+const refreshRelationships = () =>
+  mutate((key) => typeof key === 'string' && key.startsWith(`${restBaseUrl}/relationship`));
 
-// The limit is the moment when the date is checked, because the application stays open from one day to the next.
-const pastDate = () =>
-  z.coerce.date<Date>({ error: () => t('dateRequired', 'Ingrese una fecha') }).refine((date) => date <= new Date(), {
-    error: () => t('futureDateNotAllowed', 'No puede ser una fecha en el futuro'),
-  });
+export interface RelationshipUpdate {
+  endDate: Date | null;
+  relationshipType: string;
+  startDate: Date | null;
+}
 
-export const relationshipUpdateFormSchema = z
-  .object({
-    startDate: pastDate(),
-    endDate: z.coerce.date<Date>().optional(),
-    relationshipType: z.string().uuid(),
-  })
-  .refine(
-    (data) => {
-      if (data.endDate && data.startDate && data.endDate < data.startDate) {
-        return false;
-      }
-      return true;
-    },
-    {
-      error: () => t('endDateBeforeStartDate', 'La fecha final no puede ser anterior a la fecha inicial'),
-      path: ['endDate'],
-    },
-  );
-
-export const updateRelationship = (relationshipUuid: string, payload: z.infer<typeof relationshipUpdateFormSchema>) => {
-  const url = `${restBaseUrl}/relationship/${relationshipUuid}`;
-  return openmrsFetch(url, {
-    body: JSON.stringify(payload),
+export async function updateRelationship(relationshipUuid: string, update: RelationshipUpdate) {
+  await openmrsFetch(`${restBaseUrl}/relationship/${relationshipUuid}`, {
+    body: JSON.stringify(update),
+    headers,
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
   });
-};
+  refreshRelationships();
+}
 
-export const deleteRelationship = async (relationshipUuid: string) => {
-  const dispose = showModal('relationship-delete-confirm-dialog', {
-    onClose: () => dispose(),
-    onDelete: async () => {
-      try {
-        const url = `${restBaseUrl}/relationship/${relationshipUuid}`;
-        await openmrsFetch(url, {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        mutate((key) => typeof key === 'string' && key.startsWith(`${restBaseUrl}/relationship`));
-        dispose();
-        showSnackbar({
-          title: t('success', 'Éxito'),
-          kind: 'success',
-          subtitle: t('relationshipDeletedSuccessfully', 'Relación eliminada exitosamente'),
-        });
-      } catch {
-        showSnackbar({
-          title: t('error', 'Error'),
-          kind: 'error',
-          subtitle: t('failedDeletingRelationship', 'Error al eliminar la relación'),
-        });
-      }
-    },
-  });
-};
+export async function deleteRelationship(relationshipUuid: string) {
+  await openmrsFetch(`${restBaseUrl}/relationship/${relationshipUuid}`, { headers, method: 'DELETE' });
+  refreshRelationships();
+}
 
-export async function fetchPerson(query: string, abortController: AbortController) {
+export async function fetchPerson(query: string): Promise<Array<PersonSearchResult>> {
   const encodedQuery = encodeURIComponent(query);
   const patientRepresentation =
     'custom:(uuid,identifiers:(identifier,preferred,identifierType:(display)),person:(uuid,display,gender,age,birthdate))';
@@ -147,11 +130,9 @@ export async function fetchPerson(query: string, abortController: AbortControlle
   const [patientsResponse, personsResponse] = await Promise.all([
     openmrsFetch<{ results: Array<PatientSearchApiResult> }>(
       `${restBaseUrl}/patient?q=${encodedQuery}&v=${patientRepresentation}`,
-      { signal: abortController.signal },
     ),
     openmrsFetch<{ results: Array<PersonSearchApiResult> }>(
       `${restBaseUrl}/person?q=${encodedQuery}&v=${personRepresentation}`,
-      { signal: abortController.signal },
     ),
   ]);
 
@@ -180,194 +161,118 @@ export async function fetchPerson(query: string, abortController: AbortControlle
   return results;
 }
 
-export const relationshipFormSchema = z.object({
-  personA: z.string().uuid('Invalid person'),
-  personB: z.string().uuid('Invalid person').optional(),
-  relationshipType: z.string().uuid(),
-  relationshipDirection: z.enum(['aIsToB', 'bIsToA']).optional(),
-  startDate: z.coerce
-    .date<Date>()
-    .optional()
-    .default(() => new Date()),
-  endDate: z.coerce.date<Date>().optional(),
-  mode: z.enum(['create', 'search']).default('search'),
-  personBInfo: z
-    .object({
-      givenName: z.string().min(1, 'Given name required'),
-      middleName: z.string().optional(),
-      familyName: z.string().min(1, 'Family name required'),
-      familyName2: z.string().min(1, 'Family name required'),
-      gender: z.enum(['M', 'F']),
-      birthdate: pastDate(),
-      birthdateEstimated: z.boolean().optional(),
-      maritalStatus: z.string().optional(),
-      address: z.string().optional(),
-      phoneNumber: z.string().optional(),
-    })
-    .optional(),
-});
+/** The server looks for two letters or more. */
+const shortestSearch = 2;
 
-export const saveRelationship = async (
-  data: z.input<typeof relationshipFormSchema>,
+export const usePeople = (search: string) =>
+  useSWR<Array<PersonSearchResult>, Error>(
+    search.length >= shortestSearch ? ['ficha-familiar/people', search] : null,
+    ([, query]: [string, string]) => fetchPerson(query),
+    { keepPreviousData: true },
+  );
+
+const createPerson = async (person: NewPerson, config: ConfigObject, extraAttributes: Array<PersonAttribute>) => {
+  const { address, birthdate, birthdateEstimated, gender, maritalStatus, phoneNumber } = person;
+  const response: FetchResponse<{ uuid: string }> = await openmrsFetch(`${restBaseUrl}/person`, {
+    body: JSON.stringify({
+      names: [
+        {
+          givenName: person.givenName.trim(),
+          middleName: person.middleName?.trim() || undefined,
+          familyName: person.familyName.trim(),
+          familyName2: person.familyName2?.trim() || undefined,
+          preferred: true,
+        },
+      ],
+      gender,
+      // A day, and not a moment: in the evening the server is already in the next one.
+      birthdate: dayjs(birthdate).format('YYYY-MM-DD'),
+      birthdateEstimated: birthdateEstimated ?? false,
+      addresses: address?.trim() ? [{ preferred: true, address1: address.trim() }] : undefined,
+      dead: false,
+      attributes: [
+        ...(phoneNumber?.trim()
+          ? [{ attributeType: config.contactPersonAttributesUuid.telephone, value: phoneNumber.trim() }]
+          : []),
+        ...(maritalStatus
+          ? [{ attributeType: config.maritalStatusPersonAttributeTypeUuid, value: maritalStatus }]
+          : []),
+        ...extraAttributes,
+      ],
+    }),
+    headers,
+    method: 'POST',
+  });
+
+  if (!response.data?.uuid) {
+    throw new Error('The backend did not return the new person UUID');
+  }
+  return response.data.uuid;
+};
+
+export interface SavedRelationship {
+  /** Whether the server also kept everything else that was written about somebody who was already registered. */
+  areAttributesSaved: boolean;
+  personCreated: boolean;
+  personUuid: string;
+}
+
+export async function saveRelationship(
+  relationship: NewRelationship,
   config: ConfigObject,
-  extraAttributes: Array<{ attributeType: string; value: string }> = [],
-) => {
-  let relativePersonUuid = data.personB;
+  extraAttributes: Array<PersonAttribute> = [],
+): Promise<SavedRelationship> {
+  const { endDate, mode, personA: patientUuid, personBInfo, relationshipDirection, relationshipType } = relationship;
+  const startDate = relationship.startDate ?? undefined;
+  let personUuid = relationship.personB;
   let personCreated = false;
+  let areAttributesSaved = true;
 
   // A relative is a Person until an explicit patient-registration workflow promotes them.
   // Reuse personB after a partial failure so retrying cannot create a duplicate Person.
-  if (data.mode === 'create' && !relativePersonUuid) {
+  if (mode === 'create' && !personUuid) {
     try {
-      const {
-        address,
-        birthdate,
-        birthdateEstimated,
-        familyName,
-        familyName2,
-        gender,
-        givenName,
-        maritalStatus,
-        middleName,
-        phoneNumber,
-      } = data.personBInfo;
-
-      const response = await openmrsFetch<{ uuid: string }>(`${restBaseUrl}/person`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          names: [
-            {
-              givenName,
-              middleName,
-              familyName,
-              familyName2,
-              preferred: true,
-            },
-          ],
-          gender,
-          birthdate,
-          birthdateEstimated: birthdateEstimated ?? false,
-          addresses: address ? [{ preferred: true, address1: address }] : undefined,
-          dead: false,
-          attributes: [
-            ...(phoneNumber
-              ? [
-                  {
-                    attributeType: config.contactPersonAttributesUuid.telephone,
-                    value: phoneNumber,
-                  },
-                ]
-              : []),
-            ...(maritalStatus
-              ? [
-                  {
-                    attributeType: config.maritalStatusPersonAttributeTypeUuid,
-                    value: maritalStatus,
-                  },
-                ]
-              : []),
-            ...extraAttributes,
-          ],
-        }),
-      });
-
-      if (!response.data?.uuid) {
-        throw new Error('The backend did not return the new person UUID');
-      }
-
-      relativePersonUuid = response.data.uuid;
+      personUuid = await createPerson(personBInfo, config, extraAttributes);
       personCreated = true;
     } catch (error) {
-      showSnackbar({
-        title: t('errorCreatingPerson', 'Error al crear la persona'),
-        kind: 'error',
-        subtitle: t(
-          'errorCreatingPersonMessage',
-          'No se pudo crear el familiar. Revise los datos e intente nuevamente.',
-        ),
-      });
       throw new RelationshipSaveError('create-person', error);
     }
   }
 
-  if (!relativePersonUuid) {
+  if (!personUuid) {
     throw new RelationshipSaveError('select-person', new Error('A related person is required'));
   }
 
   // Add attributes to a Person selected through search mode.
-  if (data.mode === 'search' && extraAttributes.length > 0) {
-    const results = await Promise.allSettled(
-      extraAttributes.map((attr) =>
-        openmrsFetch(`${restBaseUrl}/person/${relativePersonUuid}/attribute`, {
+  if (mode === 'search' && extraAttributes.length > 0) {
+    const answers = await Promise.allSettled(
+      extraAttributes.map((attribute) =>
+        openmrsFetch(`${restBaseUrl}/person/${personUuid}/attribute`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(attr),
+          headers,
+          body: JSON.stringify(attribute),
         }),
       ),
     );
-    results.forEach((res) => {
-      if (res.status === 'rejected') {
-        showSnackbar({
-          title: t('error', 'Error'),
-          kind: 'error',
-          subtitle: t('errorCreatingPersonAttribute', 'Error al crear el atributo de la persona'),
-        });
-      }
-    });
+    areAttributesSaved = answers.every(({ status }) => status === 'fulfilled');
   }
 
   try {
-    const relationshipPayload =
-      data.relationshipDirection === 'aIsToB'
-        ? {
-            ...omit(data, ['personBInfo', 'mode', 'relationshipDirection', 'personA', 'personB']),
-            personA: relativePersonUuid,
-            personB: data.personA,
-          }
-        : {
-            ...omit(data, ['personBInfo', 'mode', 'relationshipDirection']),
-            personB: relativePersonUuid,
-          };
-
     await openmrsFetch(`${restBaseUrl}/relationship`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(relationshipPayload),
+      headers,
+      body: JSON.stringify({
+        endDate: endDate ?? undefined,
+        personA: relationshipDirection === 'aIsToB' ? personUuid : patientUuid,
+        personB: relationshipDirection === 'aIsToB' ? patientUuid : personUuid,
+        relationshipType,
+        startDate,
+      }),
     });
-    showSnackbar({
-      title: t('success', 'Éxito'),
-      kind: 'success',
-      subtitle:
-        data.mode === 'create'
-          ? t('personAndRelationshipSaved', 'Persona creada y relación familiar guardada exitosamente')
-          : t('relationshipSavedSuccessfully', 'La relación familiar se guardó exitosamente'),
-    });
-    mutate((key) => typeof key === 'string' && key.startsWith(`${restBaseUrl}/relationship`));
-
-    return { personUuid: relativePersonUuid, personCreated };
   } catch (error) {
-    showSnackbar({
-      title: t('errorSavingRelationship', 'Error al guardar la relación'),
-      kind: 'error',
-      subtitle:
-        data.mode === 'create'
-          ? t(
-              'relationshipFailedPersonCreated',
-              'La persona fue creada, pero la relación no se pudo guardar. Intente guardar nuevamente; no se creará otra persona.',
-            )
-          : t('relationshipSaveFailedMessage', 'No se pudo guardar la relación. Intente nuevamente.'),
-    });
-    throw new RelationshipSaveError(
-      'create-relationship',
-      error,
-      data.mode === 'create' ? relativePersonUuid : undefined,
-    );
+    throw new RelationshipSaveError('create-relationship', error, mode === 'create' ? personUuid : undefined);
   }
-};
+
+  refreshRelationships();
+  return { areAttributesSaved, personCreated, personUuid };
+}

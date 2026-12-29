@@ -248,7 +248,7 @@ export function CheckboxListField<T extends FieldValues>({
 
   return (
     <CheckboxGroup
-      className={renderDetails ? styles.checkboxList : styles.checkboxGrid}
+      className={renderDetails || options.length === 1 ? styles.checkboxList : styles.checkboxGrid}
       invalid={Boolean(message)}
       invalidText={message}
       legendText={label}

@@ -48,44 +48,9 @@
   ],
   "modals": [
     {
-      "name": "birth-date-calculator",
-      "component": "birthDateCalculator",
+      "name": "ficha-familiar-removal-modal",
+      "component": "removalModal",
       "privileges": "app:hoja.clinica.fichaFamiliar.editar"
-    },
-    {
-      "name": "relationship-delete-confirm-dialog",
-      "component": "relationshipDeleteConfirmDialog",
-      "privileges": "app:hoja.clinica.fichaFamiliar.editar"
-    }
-  ],
-  "workspaces": [
-    {
-      "name": "family-relationship-form",
-      "component": "familyRelationshipForm",
-      "privileges": "app:hoja.clinica.fichaFamiliar.editar",
-      "title": "Formulario de relación familiar",
-      "type": "form"
-    },
-    {
-      "name": "other-relationship-form",
-      "component": "otherRelationshipsForm",
-      "privileges": "app:hoja.clinica.fichaFamiliar.editar",
-      "title": "Formulario de relación no familiar",
-      "type": "form"
-    },
-    {
-      "name": "relationship-update-form",
-      "component": "relationshipUpdateForm",
-      "privileges": "app:hoja.clinica.fichaFamiliar.editar",
-      "title": "Editar relación",
-      "type": "form"
-    },
-    {
-      "name": "contact-list-form",
-      "component": "contactListForm",
-      "privileges": "app:hoja.clinica.fichaFamiliar.editar",
-      "title": "Formulario de contactos sexuales",
-      "type": "form"
     }
   ],
   "workspaces2": [

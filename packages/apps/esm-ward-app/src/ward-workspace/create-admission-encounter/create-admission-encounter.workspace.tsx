@@ -3,11 +3,12 @@ import { useFeatureFlag, useVisit, Workspace2, type Workspace2DefinitionProps } 
 import { FormLoader, InlineNotice } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { asWritten, startVisitWindowProps } from '../../constant';
+import { asWritten } from '../../constant';
 import { useAssignedBedByPatient } from '../../hooks/useAssignedBedByPatient';
 import { useInpatientAdmissionByPatients } from '../../hooks/useInpatientAdmissionByPatients';
 import { useInpatientRequestByPatients } from '../../hooks/useInpatientRequestByPatients';
 import useRestPatient from '../../hooks/useRestPatient';
+import { useStartVisitWindowProps } from '../../hooks/useStartVisitWindowProps';
 import useWardLocation from '../../hooks/useWardLocation';
 import type { Bed, WardPatient } from '../../types';
 import { AdmissionPanel } from '../admission-panel/admission-panel.component';
@@ -32,6 +33,7 @@ const CreateAdmissionEncounterWorkspace: React.FC<
   const bed = useAssignedBedByPatient(isBedManagementModuleInstalled ? selectedPatientUuid : null);
   const admissions = useInpatientAdmissionByPatients([selectedPatientUuid]);
   const requests = useInpatientRequestByPatients([selectedPatientUuid]);
+  const { startVisitWorkspaceName, startVisitWorkspaceProps } = useStartVisitWindowProps();
   const title = t('admitPatient', 'Admit patient');
   const loadFailure = ward.errorFetchingLocation ?? patient.error ?? visit.error ?? bed.error ?? admissions.error;
   // Their request is only worth a mention: they can be admitted without knowing of it.
@@ -75,8 +77,8 @@ const CreateAdmissionEncounterWorkspace: React.FC<
         <NoActiveVisit subtitle={t('patientHasNoActiveVisitHelp', 'Start a visit to admit them.')}>
           <Button
             onClick={() =>
-              void launchChildWorkspace(startVisitWindowProps.startVisitWorkspaceName, {
-                ...startVisitWindowProps.startVisitWorkspaceProps,
+              void launchChildWorkspace(startVisitWorkspaceName, {
+                ...startVisitWorkspaceProps,
                 onVisitStarted: () => visit.mutate(),
                 openedFrom: 'patient-search-results',
                 patientUuid: selectedPatientUuid,

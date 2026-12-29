@@ -28,7 +28,7 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 
 La sala muestra primero a quien está ingresado sin cama y después cada cama en su orden. El nombre de la persona abre su panel, con un menú para lo que se puede registrar.
 
-- **Ingreso.** Desde una solicitud, desde la búsqueda de pacientes o desde la tarjeta de quien ocupa una cama sin figurar como ingresado. La cama es opcional. Hace falta una consulta activa; si no la hay, se inicia desde el mismo panel. Quien ya está ingresado en otra sala queda registrado como traslado y no como un segundo ingreso.
+- **Ingreso.** Desde una solicitud, desde la búsqueda de pacientes o desde la tarjeta de quien ocupa una cama sin figurar como ingresado. La cama es opcional. Hace falta una consulta activa; si no la hay, se inicia desde el mismo panel, ya con el tipo de consulta de hospitalización (`hospitalizationVisitTypeUuid`) y en el servicio al que pertenece la sala, que es su ubicación superior. Quien ya está ingresado en otra sala queda registrado como traslado y no como un segundo ingreso.
 - **Traslado.** Se pide a otra sala con una nota. La persona sigue en la suya, con su cama, hasta que la otra la recibe. Una solicitud nueva reemplaza a la pendiente.
 - **Cambio de cama.** Dentro de la misma sala, o quedar sin cama.
 - **Solicitud anulada.** Pide el motivo.
@@ -51,7 +51,7 @@ La consulta de un menor pide a su acompañante. Los paneles que lo buscan y lo r
 ## Integraciones
 
 - APIs de ward, camas, ubicaciones y pacientes internados.
-- El catálogo usa `/ws/rest/v1/location` con filtro `tag=Admission Location` y representación `uuid,display,name`; la validación de la sala conserva la consulta individual con sus etiquetas. Reutiliza SWR y la paginación compartida del framework.
+- El catálogo usa `/ws/rest/v1/location` con filtro `tag=Admission Location` y representación `uuid,display,name`; la validación de la sala conserva la consulta individual con sus etiquetas y su servicio. Reutiliza SWR y la paginación compartida del framework.
 - Componentes de vista de sala, header y selector de ubicación.
 - Rutas y recursos propios del contexto de hospitalización.
 

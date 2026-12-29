@@ -53,9 +53,10 @@ const PatientSearch: Panel = ({ launchChildWorkspace, windowProps, workspaceProp
   </form>
 );
 
-/** The form of another module that starts a visit. Here it only says that there is one, and who came with the patient. */
+/** The form of another module that starts a visit. Here it only says what is already decided about it. */
 const VisitForm: Panel = ({ closeWorkspace, launchChildWorkspace, workspaceProps }) => (
   <>
+    <p>{`Visit of type ${workspaceProps.requiredVisitTypeUuid} in ${workspaceProps.requiredVisitLocation?.display ?? 'a service to be chosen'}`}</p>
     <button
       onClick={() => void launchChildWorkspace(workspaceProps.companionPersonSearchWorkspaceName, {})}
       type="button"

@@ -3,7 +3,7 @@ import { ArrowRight, Movement } from '@carbon/react/icons';
 import { isDesktop, launchWorkspace2, useAppContext, useLayoutType } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { startVisitWindowProps } from '../constant';
+import { useStartVisitWindowProps } from '../hooks/useStartVisitWindowProps';
 import { type WardViewContext } from '../types';
 import styles from './ward-view-header.scss';
 
@@ -11,6 +11,7 @@ import styles from './ward-view-header.scss';
 const AdmissionRequestsBar: React.FC = () => {
   const { t } = useTranslation();
   const layout = useLayoutType();
+  const startVisitWindowProps = useStartVisitWindowProps();
   const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
   const count = wardPatientGroupDetails?.inpatientRequests?.length;
 

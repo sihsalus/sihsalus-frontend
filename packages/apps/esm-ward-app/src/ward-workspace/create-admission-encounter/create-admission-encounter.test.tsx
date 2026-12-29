@@ -13,6 +13,7 @@ import {
 import { startWardServer } from '../../../test-utils/ward-server';
 
 const visit = { place: 'Outpatients', start: hoursAgo(1), uuid: 'visit-marta' };
+const hospitalization = 'Visit of type e4c8b6d9-7f3a-4e7b-91a2-58b9f6c2d4b5 in';
 
 describe('Admitting a patient who was not requested for the ward', () => {
   it('admits whoever is chosen in the search', async () => {
@@ -50,6 +51,8 @@ describe('Admitting a patient who was not requested for the ward', () => {
     expect(await getPanel().findByText('Patient has no active visit')).toBeInTheDocument();
     expect(getPanel().queryByRole('button', { name: 'Admit to this ward' })).not.toBeInTheDocument();
     await press('Start visit');
+    // Nobody has to say that they come to a ward, nor the service that it belongs to.
+    expect(getPanel().getByText(`${hospitalization} Hospitalization`)).toBeInTheDocument();
     findPerson('marta').visit = visit;
     await press('Save visit');
 
@@ -80,8 +83,18 @@ describe('Admitting a patient who was not requested for the ward', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Add patient to ward' }));
     await press('Start their visit');
+    expect(getPanel().getByText(`${hospitalization} Hospitalization`)).toBeInTheDocument();
     await press('Search companion');
     expect(await getPanel().findByText('People who can come with the patient')).toBeInTheDocument();
+  });
+
+  it('leaves the service of the visit to be chosen when the ward belongs to none', async () => {
+    startWardServer({ service: null });
+    renderWard();
+    await findPatient('marta');
+
+    await press('Start visit');
+    expect(getPanel().getByText(`${hospitalization} a service to be chosen`)).toBeInTheDocument();
   });
 
   it('transfers whoever is on another ward, and says it', async () => {

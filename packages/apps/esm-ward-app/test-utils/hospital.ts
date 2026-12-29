@@ -59,6 +59,8 @@ export interface Hospital {
   /** Without the concepts that say where a patient goes, EMRAPI can list neither the requests nor who is admitted. */
   hasDispositionConcepts: boolean;
   people: Array<Person>;
+  /** What every ward is a part of. */
+  service: { display: string; uuid: string } | null;
   wards: Array<{ display: string; uuid: string }>;
 }
 
@@ -170,6 +172,7 @@ const getSyntheticHospital = (): Hospital => ({
     },
     { uuid: 'marta', birthdate: '1999-07-07', gender: 'F', identifier: '10000006', name: 'Marta Paz' },
   ],
+  service: { uuid: 'hospitalization', display: 'Hospitalization' },
   wards: [
     { uuid: 'medicine', display: 'Medicine' },
     { uuid: 'surgery', display: 'Surgery' },
@@ -397,7 +400,11 @@ export function openHospital(changes: Partial<Hospital> = {}) {
       encounter: () => ({ results: (person.notes ?? []).map((note) => readNote(person, note)) }),
       location: () =>
         uuid
-          ? { ...findWard(uuid), tags: [{ uuid: 'tag', display: 'Admission Location' }] }
+          ? {
+              ...findWard(uuid),
+              parentLocation: hospital.service,
+              tags: [{ uuid: 'tag', display: 'Admission Location' }],
+            }
           : { results: hospital.wards },
       obs: () => ({ results: [] }),
       order: () => ({

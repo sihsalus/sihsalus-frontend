@@ -3,8 +3,9 @@ import { launchWorkspace2, useAppContext } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { asWritten, startVisitWindowProps } from '../../constant';
+import { asWritten } from '../../constant';
 import { useIsOnThisWard } from '../../hooks/useIsOnThisWard';
+import { useStartVisitWindowProps } from '../../hooks/useStartVisitWindowProps';
 import { type WardPatient, type WardViewContext } from '../../types';
 import { CardItem } from '../row-elements/card-item.component';
 import styles from '../ward-patient-card.scss';
@@ -23,6 +24,7 @@ const IncorrectAdmissionWarningRow: React.FC<IncorrectAdmissionWarningRowProps> 
   const { t } = useTranslation();
   const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
   const isOnThisWard = useIsOnThisWard(inpatientAdmission);
+  const startVisitWindowProps = useStartVisitWindowProps();
 
   if (isOnThisWard || !wardPatientGroupDetails?.areAdmissionsKnown) {
     return null;

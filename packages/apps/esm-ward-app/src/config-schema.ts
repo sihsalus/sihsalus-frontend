@@ -237,6 +237,12 @@ export const configSchema = {
     _default: false,
     _description: 'Configure whether to hide vital history and record vital links in the ward patient workspace.',
   },
+  hospitalizationVisitTypeUuid: {
+    _type: Type.UUID,
+    // Hospitalización
+    _default: 'e4c8b6d9-7f3a-4e7b-91a2-58b9f6c2d4b5',
+    _description: 'The type of the visits that are started from a ward.',
+  },
   noteConceptUuid: {
     _type: Type.UUID,
     // Text of encounter note
@@ -262,6 +268,7 @@ export interface WardConfigObject {
   };
   wards: Array<WardDefinition>;
   hideWorkspaceVitalsLinks: boolean;
+  hospitalizationVisitTypeUuid: string;
   noteConceptUuid: string;
   additionalInpatientNotesConceptUuids: Array<string>;
 }

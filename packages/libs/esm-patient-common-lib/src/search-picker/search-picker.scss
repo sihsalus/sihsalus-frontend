@@ -1,0 +1,13 @@
+@use '@carbon/layout';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+// Its label is a word in a line of text, which leaves the field two pixels below the ones beside it.
+.picker {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail {
+  color: $text-02;
+  margin-inline-start: layout.$spacing-03;
+}

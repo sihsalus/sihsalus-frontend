@@ -1,19 +1,19 @@
-@use '@carbon/colors';
 @use '@carbon/layout';
 
-.toolbarWrapper {
+/* The shared styles take the toolbar out of the page, which then covers the titles of the columns. */
+.table :global(.cds--table-toolbar) {
   position: relative;
+  inset-block-start: 0;
+}
+
+.actions {
   display: flex;
-  height: layout.$spacing-09;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03 layout.$spacing-06;
+  padding-block: layout.$spacing-03;
 }
 
-.tableToolbar {
-  width: 20%;
-  min-width: 12.5rem;
-}
-
-.inactiveLink {
-  color: colors.$gray-40;
-  cursor: not-allowed;
+.nothingFound {
+  padding: layout.$spacing-07 layout.$spacing-05;
+  text-align: center;
 }

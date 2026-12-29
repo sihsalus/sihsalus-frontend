@@ -1,64 +1,53 @@
 import { SkeletonText } from '@carbon/react';
-import { useConfig } from '@openmrs/esm-framework';
 import { getObservationAnswer } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Observation } from '../../../../types';
+import { useEncounterObservations } from '../../case-encounters.resource';
 
-import styles from './styles.scss';
+import styles from './encounter-observations.scss';
 
-interface EncounterObservationsProps {
-  observations: Array<Observation>;
-}
+type ObservationSummary = Pick<Observation, 'uuid' | 'display'> & {
+  concept: { display?: string };
+  groupMembers?: Array<ObservationSummary> | null;
+  value?: unknown;
+};
 
-const EncounterObservations: React.FC<EncounterObservationsProps> = ({ observations }) => {
-  const { t } = useTranslation();
-  const { obsConceptUuidsToHide = [] } = useConfig<{ obsConceptUuidsToHide?: Array<string> }>();
-
-  if (!observations) {
-    return <SkeletonText />;
-  }
-
-  const filteredObservations = obsConceptUuidsToHide.length
-    ? observations.filter((obs) => !obsConceptUuidsToHide.includes(obs?.concept?.uuid))
-    : observations;
-
-  if (!filteredObservations.length) {
-    return (
-      <div className={styles.observation}>
-        <p>{t('noObservationsFound', 'No observations found')}</p>
+const ObservationList: React.FC<{ observations: Array<ObservationSummary> }> = ({ observations }) => (
+  <dl className={styles.observations}>
+    {observations.map((observation) => (
+      <div key={observation.uuid}>
+        <dt>{observation.concept.display}</dt>
+        <dd>
+          {observation.groupMembers?.length ? (
+            <ObservationList observations={observation.groupMembers} />
+          ) : (
+            getObservationAnswer(observation)
+          )}
+        </dd>
       </div>
-    );
+    ))}
+  </dl>
+);
+
+const EncounterObservations: React.FC<{ encounterUuid: string }> = ({ encounterUuid }) => {
+  const { t } = useTranslation();
+  const { observations, error, isLoading } = useEncounterObservations(encounterUuid);
+
+  if (isLoading) {
+    return <SkeletonText lineCount={3} paragraph />;
   }
 
-  return (
-    <div className={styles.observation}>
-      {filteredObservations.map((obs) => {
-        if (obs.groupMembers) {
-          return (
-            <React.Fragment key={obs.uuid}>
-              <span className={styles.parentConcept}>{obs.concept.display}</span>
-              <span />
-              {obs.groupMembers.map((member) => (
-                <React.Fragment key={member.uuid}>
-                  <span className={styles.childConcept}>{member.concept.display}</span>
-                  <span>{getObservationAnswer(member)}</span>
-                </React.Fragment>
-              ))}
-            </React.Fragment>
-          );
-        }
+  if (error) {
+    return <p role="alert">{t('observationsNotLoaded', 'The details of this encounter could not be loaded.')}</p>;
+  }
 
-        return (
-          <React.Fragment key={obs.uuid}>
-            <span>{obs.concept.display}</span>
-            <span>{getObservationAnswer(obs)}</span>
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
+  if (!observations?.length) {
+    return <p>{t('noObservationsFound', 'No observations found')}</p>;
+  }
+
+  return <ObservationList observations={observations} />;
 };
 
 export default EncounterObservations;

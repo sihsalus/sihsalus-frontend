@@ -63,7 +63,7 @@ function getUnknownEncounterTypesDetail(error: unknown): UnknownEncounterTypesDe
 export function getIndicadorSaveErrorMessage(error: unknown, t: Translate, fallback: string): string {
   const detail = getUnknownEncounterTypesDetail(error);
   if (detail) {
-    return t('encounterTypesUnknownUuids', 'Hay tipos de encuentro que no existen: {{uuids}}.', {
+    return t('encounterTypesUnknownUuids', 'Hay tipos de atención que no existen: {{uuids}}.', {
       uuids: detail.unknown_uuids.join(', '),
     });
   }

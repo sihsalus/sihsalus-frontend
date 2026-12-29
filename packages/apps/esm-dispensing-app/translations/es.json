@@ -155,6 +155,7 @@
   "registeredMedicationOrders_many": "Órdenes de medicamentos registradas ({{count}})",
   "registeredMedicationOrders_other": "Órdenes de medicamentos registradas ({{count}})",
   "route": "Vía",
+  "saveChanges": "Guardar cambios",
   "schedule": "Programación",
   "search": "Buscar",
   "searchByPatientIdOrName": "Buscar por ID o nombre del paciente",

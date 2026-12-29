@@ -1,29 +1,25 @@
 import { useMemo } from 'react';
-import { useStockOperationTypes, useUserRoles } from '../../../stock-lookups/stock-lookups.resource';
+import { TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE } from '../../../constants';
+import { useStockOperationTypes, useStockPrivileges } from '../../../stock-lookups/stock-lookups.resource';
 
+/** The types of operation that the signed-in person may register in some place. */
 const useFilteredOperationTypesByRoles = () => {
-  const {
-    types: { results },
-    isLoading: isStockOperationTypesLoading,
-    error: stockOperationTypesError,
-  } = useStockOperationTypes();
-
-  const { userRoles, isLoading: isUserRolesLoading, error: userRolesError } = useUserRoles();
+  const { types, isLoading: isLoadingTypes, error: typesError } = useStockOperationTypes();
+  const { privileges, isLoading: isLoadingPrivileges, error: privilegesError } = useStockPrivileges();
 
   const operationTypes = useMemo(() => {
-    const applicablePrivilegeScopes = userRoles?.operationTypes?.map((p) => p.operationTypeUuid) || [];
-    const uniqueApplicablePrivilegeScopes = [...new Set(applicablePrivilegeScopes)];
-
-    return results?.filter((p) => uniqueApplicablePrivilegeScopes.includes(p.uuid)) || [];
-  }, [results, userRoles]);
-
-  const isLoading = isStockOperationTypesLoading || isUserRolesLoading;
-  const error = stockOperationTypesError || userRolesError;
+    const allowedUuids = new Set(
+      privileges
+        ?.filter(({ privilege }) => privilege === TASK_STOCKMANAGEMENT_STOCKOPERATIONS_MUTATE)
+        .map(({ operationTypeUuid }) => operationTypeUuid),
+    );
+    return types.results?.filter(({ uuid }) => allowedUuids.has(uuid)) ?? [];
+  }, [privileges, types]);
 
   return {
     operationTypes,
-    isLoading,
-    error,
+    isLoading: isLoadingTypes || isLoadingPrivileges,
+    error: typesError || privilegesError,
   };
 };
 

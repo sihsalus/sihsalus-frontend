@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
+import { getPasswordCharacters, hasRewrittenCharacters } from '../change-password/change-password.validation';
 import Logo from '../logo.component';
-import styles from './reset-password.scss';
 import { readRecoveryToken, recoveryErrorStatus, resetPassword } from './password-recovery.resource';
+import styles from './reset-password.scss';
 
 export default function ResetPassword() {
   const { t } = useTranslation();
@@ -17,7 +18,9 @@ export default function ResetPassword() {
   const [confirmation, setConfirmation] = useState('');
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<'required' | 'mismatch' | 'invalid' | 'policy' | 'unavailable' | null>(null);
+  const [error, setError] = useState<
+    'required' | 'mismatch' | 'characters' | 'invalid' | 'policy' | 'unavailable' | null
+  >(null);
   const submitting = useRef(false);
 
   useEffect(() => {
@@ -38,6 +41,10 @@ export default function ResetPassword() {
     }
     if (password !== confirmation) {
       setError('mismatch');
+      return;
+    }
+    if (hasRewrittenCharacters(password)) {
+      setError('characters');
       return;
     }
     submitting.current = true;
@@ -64,14 +71,19 @@ export default function ResetPassword() {
       ? t('resetPasswordRequired', 'Enter and confirm your new password.')
       : error === 'mismatch'
         ? t('passwordsDoNotMatch', 'Passwords do not match')
-        : error === 'policy'
-          ? t(
-              'resetPasswordPolicy',
-              'The password does not meet the facility requirements. Choose a stronger password.',
-            )
-          : error === 'unavailable'
-            ? t('resetPasswordUnconfirmed', 'Could not confirm the password change. Try signing in with the new password, or request a new recovery link.')
-            : t('resetPasswordInvalidLink', 'This recovery link is invalid or has expired. Request a new link.');
+        : error === 'characters'
+          ? getPasswordCharacters(t)
+          : error === 'policy'
+            ? t(
+                'resetPasswordPolicy',
+                'The password does not meet the facility requirements. Choose a stronger password.',
+              )
+            : error === 'unavailable'
+              ? t(
+                  'resetPasswordUnconfirmed',
+                  'Could not confirm the password change. Try signing in with the new password, or request a new recovery link.',
+                )
+              : t('resetPasswordInvalidLink', 'This recovery link is invalid or has expired. Request a new link.');
 
   return (
     <div className={styles.container}>

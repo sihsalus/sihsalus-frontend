@@ -12,6 +12,7 @@ import DyakuPatientsTable from './dyaku-patients-table.component';
 vi.mock('@openmrs/esm-framework', () => ({
   openmrsFetch: vi.fn(),
   omrsOfflineCachingStrategyHttpHeaderName: 'x-omrs-offline-caching-strategy',
+  TablePagination: () => null,
   useConfig: vi.fn(),
   useLayoutType: () => 'desktop',
   usePagination: (data: unknown[]) => ({ results: data, goTo: vi.fn(), currentPage: 1 }),

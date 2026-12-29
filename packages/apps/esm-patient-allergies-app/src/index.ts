@@ -9,6 +9,7 @@ import {
 import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
 import allergiesDetailedSummaryComponent from './allergies/allergies-detailed-summary.component';
 import allergiesListExtension from './allergies/allergies-list.extension';
+import allergiesOverviewComponent from './allergies/allergies-overview.component';
 import allergiesTileExtension from './allergies/allergies-tile.extension';
 import { configSchema } from './config-schema';
 import { dashboardMeta } from './dashboard.meta';
@@ -40,6 +41,8 @@ export function startupApp() {
 
   defineConfigSchema(moduleName, configSchema);
 }
+
+export const allergiesOverview = getSyncLifecycle(allergiesOverviewComponent, options);
 
 export const allergiesDetailedSummary = getSyncLifecycle(allergiesDetailedSummaryComponent, options);
 

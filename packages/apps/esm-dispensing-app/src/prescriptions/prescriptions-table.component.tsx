@@ -2,7 +2,6 @@ import {
   DataTable,
   DataTableSkeleton,
   Layer,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -16,7 +15,13 @@ import {
   Tag,
   Tile,
 } from '@carbon/react';
-import { formatDatetime, getUserFacingErrorMessage, parseDate, useConfig } from '@openmrs/esm-framework';
+import {
+  formatDatetime,
+  getUserFacingErrorMessage,
+  parseDate,
+  TablePagination,
+  useConfig,
+} from '@openmrs/esm-framework';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type PharmacyConfig } from '../config-schema';
@@ -201,7 +206,7 @@ const PrescriptionsTable: React.FC<PrescriptionsTableProps> = ({
           )}
           {prescriptionsTableRows?.length > 0 && (
             <div className={styles.paginationContainer}>
-              <Pagination
+              <TablePagination
                 page={page}
                 pageSize={pageSize}
                 pageSizes={[10, 20, 30, 40, 50, 100]}

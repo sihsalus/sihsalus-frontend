@@ -100,8 +100,8 @@ const SearchByEncounters: React.FC<SearchByProps> = ({ onSubmit }) => {
         label={t('selectLocations', 'Select locations')}
       />
       <div className={styles.column}>
-        <Column className={styles.encounterRange}>
-          <div className={styles.multipleInputs}>
+        <div className={styles.encounterRange}>
+          <div>
             <NumberInput
               hideSteppers
               id="atLeastCount"
@@ -113,7 +113,7 @@ const SearchByEncounters: React.FC<SearchByProps> = ({ onSubmit }) => {
               onChange={(_event, { value }) => setAtLeastCount(Number(value))}
             />
           </div>
-          <div className={styles.multipleInputs}>
+          <div>
             <NumberInput
               hideSteppers
               id="atMostCount"
@@ -125,7 +125,7 @@ const SearchByEncounters: React.FC<SearchByProps> = ({ onSubmit }) => {
               onChange={(_event, { value }) => setAtMostCount(Number(value))}
             />
           </div>
-        </Column>
+        </div>
       </div>
       <div className={styles.column}>
         <Column>

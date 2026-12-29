@@ -84,16 +84,16 @@
     display: block;
   }
 
+  // A long name takes two lines instead of being cut. The width is fixed so the
+  // lines do not change while the menu opens.
   :global(.sihsalus-side-nav__text) {
     display: block;
-    min-width: 0;
-    max-width: 12rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition:
-      opacity 300ms ease,
-      max-width 300ms ease;
+    flex: none;
+    inline-size: 12rem;
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    transition: opacity 300ms ease;
   }
 
   :global(.active-left-nav-link .sihsalus-side-nav__icon),
@@ -128,6 +128,7 @@
       overflow: hidden;
       pointer-events: none;
       visibility: hidden;
+      white-space: nowrap;
     }
 
     :global(.sihsalus-side-nav__icon),

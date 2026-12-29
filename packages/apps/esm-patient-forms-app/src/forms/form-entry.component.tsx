@@ -18,7 +18,7 @@ import { type ConfigObject } from '../config-schema';
 import HtmlFormEntryWrapper from '../htmlformentry/html-form-entry-wrapper.component';
 import { type Form } from '../types';
 
-import { toHtmlForm } from './form-entry.resources';
+import { getFormTitle, toHtmlForm } from './form-entry.resources';
 
 const encounterVisitRep = 'custom:(visit:(uuid,startDatetime,stopDatetime,visitType:(uuid,name)))';
 
@@ -233,7 +233,7 @@ const FormEntry: React.FC<FormEntryProps> = ({
   }
 
   return (
-    <Workspace2 title={form.display ?? t('clinicalForm', 'Clinical form')} hasUnsavedChanges={hasUnsavedChanges}>
+    <Workspace2 title={getFormTitle(form) ?? t('clinicalForm', 'Clinical form')} hasUnsavedChanges={hasUnsavedChanges}>
       {content}
     </Workspace2>
   );

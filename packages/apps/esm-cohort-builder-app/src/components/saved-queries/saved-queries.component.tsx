@@ -1,5 +1,5 @@
-import { DataTable, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
-import { showSnackbar, usePagination } from '@openmrs/esm-framework';
+import { DataTable, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
+import { getUserFacingErrorMessage, showSnackbar, TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mainStyles from '../../cohort-builder.scss';
@@ -43,7 +43,7 @@ const SavedQueries: React.FC<SavedQueriesProps> = ({ onViewQuery }) => {
         title: t('error', 'Error'),
         kind: 'error',
         isLowContrast: false,
-        subtitle: error?.message,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
       });
     }
   };
@@ -112,7 +112,7 @@ const SavedQueries: React.FC<SavedQueriesProps> = ({ onViewQuery }) => {
         )}
       </DataTable>
       {queries.length > 10 && (
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           itemsPerPageText={t('itemsPerPage', 'Items per page:')}

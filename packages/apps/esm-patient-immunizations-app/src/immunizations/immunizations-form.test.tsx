@@ -38,38 +38,38 @@ const mockToDateObjectStrict = vi.mocked(toDateObjectStrict);
 const mockResolveAmpathImmunizationForm = vi.mocked(resolveAmpathImmunizationForm);
 const defaultImmunizationConfig = getDefaultsFromConfigSchema(configSchema) as ImmunizationConfigObject;
 
-vi.mock('../hooks/useImmunizationsConceptSet', () => ({
-  useImmunizationsConceptSet: vi.fn(() => ({
-    immunizationsConceptSet: {
-      uuid: '984AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      display: 'Immunizations',
-      answers: [
-        { uuid: 'e1cb9975-7474-5d2c-ae81-0beb5235f26a', display: 'Synthetic bOPV' },
-        {
-          uuid: '886AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-          display: 'Bacillus Calmette–Guérin vaccine',
-        },
-        {
-          uuid: '783AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-          display: 'Polio vaccination, oral',
-        },
-        {
-          uuid: '781AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-          display: 'Diphtheria tetanus and pertussis vaccination',
-        },
-        {
-          uuid: '782AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-          display: 'Hepatitis B vaccination',
-        },
-        {
-          uuid: '5261AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-          display: 'Hemophilus influenza B vaccine',
-        },
-      ],
+vi.mock('../hooks/useImmunizationsConceptSet', () => {
+  const answers = [
+    { uuid: 'e1cb9975-7474-5d2c-ae81-0beb5235f26a', display: 'Synthetic bOPV' },
+    {
+      uuid: '886AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      display: 'Bacillus Calmette–Guérin vaccine',
     },
-    isLoading: false,
-  })),
-}));
+    {
+      uuid: '783AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      display: 'Polio vaccination, oral',
+    },
+    {
+      uuid: '781AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      display: 'Diphtheria tetanus and pertussis vaccination',
+    },
+    {
+      uuid: '782AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      display: 'Hepatitis B vaccination',
+    },
+    {
+      uuid: '5261AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      display: 'Hemophilus influenza B vaccine',
+    },
+  ];
+  return {
+    useImmunizationsConceptSet: vi.fn(() => ({
+      immunizationsConceptSet: { uuid: '984AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', display: 'Immunizations', answers },
+      selectableVaccines: answers,
+      isLoading: false,
+    })),
+  };
+});
 
 vi.mock('../hooks/useImmunizations', () => ({
   useImmunizations: vi.fn(() => ({

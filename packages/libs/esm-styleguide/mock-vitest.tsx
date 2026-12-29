@@ -181,11 +181,11 @@ export const PageHeaderContent = ({
 }) => (
   <div className={className}>
     {illustration}
-    <span>{title}</span>
+    <h1>{title}</h1>
   </div>
 );
 
-export { CardHeader, ErrorCard, Pagination } from '@openmrs/esm-styleguide/src/internal';
+export { CardHeader, ErrorCard, Pagination, TablePagination } from '@openmrs/esm-styleguide/src/internal';
 
 export const OpenmrsDatePicker = () => <span>OpenmrsDatePicker</span>;
 export const OpenmrsDateRangePicker = () => <span>OpenmrsDateRangePicker</span>;

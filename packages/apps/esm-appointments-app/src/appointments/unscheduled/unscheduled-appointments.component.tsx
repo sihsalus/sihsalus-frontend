@@ -2,7 +2,6 @@ import {
   Button,
   DataTable,
   DataTableSkeleton,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -15,7 +14,7 @@ import {
   TableToolbarSearch,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
-import { ConfigurableLink, useConfig, usePagination } from '@openmrs/esm-framework';
+import { ConfigurableLink, TablePagination, useConfig, usePagination } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -148,7 +147,7 @@ const UnscheduledAppointments: React.FC = () => {
         )}
       </DataTable>
 
-      <Pagination
+      <TablePagination
         backwardText={t('previousPage', 'Previous page')}
         forwardText={t('nextPage', 'Next page')}
         page={currentPage}

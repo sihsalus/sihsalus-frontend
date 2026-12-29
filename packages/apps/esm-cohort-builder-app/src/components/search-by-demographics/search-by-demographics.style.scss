@@ -1,41 +1,33 @@
-@use '@carbon/styles/scss/spacing';
+@use '@carbon/layout';
+@use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .contentSwitcher {
-  height: spacing.$spacing-08;
+  block-size: layout.$spacing-08;
 }
 
 .column {
-  padding-top: 1.5rem;
   display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
 }
 
 .text {
-  padding-right: 1rem;
-  font-size: 0.75rem;
-  color: #525252;
-}
-
-.switch {
-  width: 60%;
-  padding-right: 1rem;
+  @include type.type-style('label-01');
+  color: $text-02;
 }
 
 .genderContainer {
   display: flex;
-  align-items: end;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05;
 }
 
-.ageContainer {
-  display: flex;
-  justify-content: space-between;
-  width: 34%;
-}
-
-.age {
-  display: flex;
+.switch {
+  flex: 1 1 16rem;
 }
 
 .genderTitle {
-  padding-bottom: 0.5rem;
+  padding-bottom: layout.$spacing-03;
 }

@@ -1,15 +1,3 @@
 .container {
-  background: white;
-  padding: 1rem;
-}
-
-.searchContainer {
-  display: flex;
-  margin-bottom: 2rem;
-}
-
-.searchBtn {
-  :global(.cds--btn) {
-    min-height: 1rem;
-  }
+  overflow-x: auto;
 }

@@ -1,5 +1,5 @@
-import { DataTable, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
-import { usePagination } from '@openmrs/esm-framework';
+import { DataTable, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@carbon/react';
+import { TablePagination, usePagination } from '@openmrs/esm-framework';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import mainStyle from '../../cohort-builder.scss';
@@ -54,7 +54,7 @@ const SearchResultsTable: React.FC<SearchResultsTableProps> = ({ patients }) => 
 
   return (
     <div className={styles.container}>
-      <p className={mainStyle.heading}>{t('searchResults', 'Search Results')}</p>
+      <h2 className={mainStyle.heading}>{t('searchResults', 'Search Results')}</h2>
       <DataTable rows={paginatedPatients} headers={headers} useZebraStyles>
         {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
           <Table {...getTableProps()}>
@@ -83,7 +83,7 @@ const SearchResultsTable: React.FC<SearchResultsTableProps> = ({ patients }) => 
         )}
       </DataTable>
       {patients.length > 10 && (
-        <Pagination
+        <TablePagination
           backwardText={t('previousPage', 'Previous page')}
           forwardText={t('nextPage', 'Next page')}
           itemsPerPageText={t('itemsPerPage', 'Items per page:')}

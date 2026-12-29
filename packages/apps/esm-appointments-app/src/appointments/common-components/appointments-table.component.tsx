@@ -5,7 +5,6 @@ import {
   Layer,
   OverflowMenu,
   OverflowMenuItem,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -28,6 +27,7 @@ import {
   isDesktop,
   launchWorkspace2,
   showModal,
+  TablePagination,
   useConfig,
   useLayoutType,
   usePagination,
@@ -570,7 +570,7 @@ const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
           </>
         )}
       </DataTable>
-      <Pagination
+      <TablePagination
         backwardText={t('previousPage', 'Previous page')}
         forwardText={t('nextPage', 'Next page')}
         itemsPerPageText={t('itemsPerPage', 'Items per page') + ':'}

@@ -16,9 +16,9 @@ contar formularios. Las curvas reutilizan el lector y las referencias OMS del
 componente de crecimiento existente; sus límites y procedencia siguen vigentes.
 
 La entrada exige sesión autenticada, permisos para acceder a la hoja clínica y
-`app:hoja.clinica.crecimientoDesarrollo`. Ese permiso también habilita la tarjeta
+`app:hoja.clinica.cred.cursoVida`. Ese permiso también habilita la tarjeta
 de evaluación del crecimiento en el resumen del paciente. Las acciones de
-registro exigen además `app:hoja.clinica.crecimientoDesarrollo.editar`.
+registro exigen además `app:hoja.clinica.cred.cursoVida.editar`.
 Inmunizaciones conserva su autorización general independiente:
 `app:hoja.clinica.inmunizaciones` para lectura y su variante `.editar` para
 registro. Sin lectura general no se muestra ni monta la pestaña de inmunizaciones.
@@ -30,7 +30,7 @@ montar los lectores clínicos; carga incompleta o error no habilitan el panel.
 No se crea otro evaluador de programas.
 
 El resumen muestra **Madre vinculada** con acceso a la historia y lectura
-neonatal (`app:hoja.clinica.atencionNeonatal`), sin exigir edición de relaciones.
+neonatal (`app:hoja.clinica.cred.neonatal`), sin exigir edición de relaciones.
 El lector compartido consulta el vínculo explícito de EmrApi por el UUID del
 niño y abre la historia nativa de la madre. Carga todas las páginas; un error de
 consulta o configuración no se presenta como ausencia de madre. No deriva
@@ -45,7 +45,7 @@ El orden de los enlaces laterales pertenece a `config/frontend.json`. Las rutas,
 componentes y privilegios de los cinco dashboards anteriores se conservan para
 enlaces directos. **Atención neonatal** aparece junto a Crecimiento y desarrollo,
 reutiliza `neonatal-care-dashboard` y depende únicamente de
-`app:hoja.clinica.atencionNeonatal` para lectura y de su variante `.editar` para
+`app:hoja.clinica.cred.neonatal` para lectura y de su variante `.editar` para
 acciones clínicas. Tanto el enlace como la ruta directa comprueban primero el
 permiso y después la inscripción activa a Control de Niño Sano.
 También se conserva **Ver atención neonatal** desde Antecedentes y nacimiento.
@@ -54,7 +54,7 @@ no es un paso obligatorio del control ambulatorio.
 
 Dentro de CRED, **Datos del Nacimiento** y **Embarazo y Parto** forman parte de
 **Antecedentes y nacimiento**: su lectura depende de
-`app:hoja.clinica.crecimientoDesarrollo` y sus acciones de registro de la variante
+`app:hoja.clinica.cred.cursoVida` y sus acciones de registro de la variante
 `.editar`. El permiso independiente de Atención neonatal solo controla el enlace
 **Ver atención neonatal** y esas mismas tablas cuando se consumen desde la pantalla
 neonatal. Los indicadores de cabecera de Crecimiento y nutrición, Desarrollo y

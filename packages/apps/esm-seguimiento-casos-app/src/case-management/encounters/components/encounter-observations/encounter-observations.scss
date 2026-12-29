@@ -1,0 +1,29 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.observations {
+  display: grid;
+  gap: layout.$spacing-03;
+
+  > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0 layout.$spacing-05;
+  }
+
+  dt,
+  dd {
+    @include type.type-style('body-compact-01');
+    overflow-wrap: anywhere;
+  }
+
+  dt {
+    color: $text-02;
+  }
+
+  dd {
+    color: $ui-05;
+    white-space: pre-line;
+  }
+}

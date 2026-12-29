@@ -5,7 +5,6 @@ import {
   Dropdown,
   InlineLoading,
   Layer,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -21,6 +20,7 @@ import {
   isDesktop,
   launchWorkspace,
   showModal,
+  TablePagination,
   useConfig,
   useLayoutType,
   usePagination,
@@ -511,7 +511,7 @@ const EmergencyQueueTable: React.FC<EmergencyQueueTableProps> = ({ queueUuid }) 
                 </div>
               )}
               {paginated && (
-                <Pagination
+                <TablePagination
                   forwardText={t('nextPage', 'Next page')}
                   backwardText={t('previousPage', 'Previous page')}
                   page={currentPage}

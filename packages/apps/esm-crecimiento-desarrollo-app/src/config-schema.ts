@@ -1067,9 +1067,9 @@ export const configSchema = {
     _type: Type.Array,
     _description: 'Configuración de grupos etarios para CRED',
     _default: [
-      { label: 'RN - 3 a 6d', sublabel: 'CONTROL 1 (3 A 6 DÍAS)', minDays: 0, maxDays: 6, neonatalControl: 1 },
-      { label: 'RN - 7 a 13d', sublabel: 'CONTROL 2 (7 A 13 DÍAS)', minDays: 7, maxDays: 13, neonatalControl: 2 },
-      { label: 'RN - 14 a 21d', sublabel: 'CONTROL 3 (14 A 21 DÍAS)', minDays: 14, maxDays: 28, neonatalControl: 3 },
+      { label: 'RN - antes de 7d', sublabel: 'CONTROL 1', minDays: 0, maxDays: 6, neonatalControl: 1 },
+      { label: 'RN - 7 a 14d', sublabel: 'CONTROL 2', minDays: 7, maxDays: 13, neonatalControl: 2 },
+      { label: 'RN - 14 a 21d', sublabel: 'CONTROL 3', minDays: 14, maxDays: 28, neonatalControl: 3 },
       { label: '0 AÑOS', sublabel: '1 A 11 MESES', minMonths: 1, maxMonths: 12 },
       { label: '1 AÑO', sublabel: '12 A 23 MESES', minMonths: 12, maxMonths: 24 },
       { label: '2 AÑOS', sublabel: '24 A 35 MESES', minMonths: 24, maxMonths: 36 },

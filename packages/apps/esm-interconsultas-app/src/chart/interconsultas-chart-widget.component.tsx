@@ -1,4 +1,4 @@
-import { Accordion, AccordionItem, Button, DataTableSkeleton, InlineLoading, Tag } from '@carbon/react';
+import { Accordion, AccordionItem, Button, DataTableSkeleton, InlineLoading, InlineNotification, Tag } from '@carbon/react';
 import { Add } from '@carbon/react/icons';
 import { formatDate, formatDatetime, parseDate } from '@openmrs/esm-framework';
 import { CardHeader, EmptyState, ErrorState, useLaunchWorkspaceRequiringVisit } from '@openmrs/esm-patient-common-lib';
@@ -73,7 +73,7 @@ const InterconsultasChartWidget: React.FC<InterconsultasChartWidgetProps> = ({ p
 function InterconsultaAccordionItem({ order }: { order: InterconsultaOrder }) {
   const { t } = useTranslation();
   const status = deriveStatus(order);
-  const { responseObs, isLoading } = useInterconsultaResponse(order);
+  const { responseObs, isLoading, error } = useInterconsultaResponse(order);
 
   return (
     <AccordionItem
@@ -104,6 +104,14 @@ function InterconsultaAccordionItem({ order }: { order: InterconsultaOrder }) {
         )}
       </dl>
       {isLoading && <InlineLoading description={t('loadingResponse', 'Cargando respuesta...')} />}
+      {error && (
+        <InlineNotification
+          kind="warning"
+          lowContrast
+          hideCloseButton
+          title={t('responseNotLoaded', 'No se pudo cargar la respuesta. Vuelva a intentarlo')}
+        />
+      )}
       {!isLoading && responseObs.length > 0 && (
         <dl className={styles.detailList}>
           {responseObs.map((obs) => (

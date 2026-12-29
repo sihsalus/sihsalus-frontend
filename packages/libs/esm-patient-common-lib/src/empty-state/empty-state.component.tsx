@@ -12,10 +12,18 @@ export interface EmptyStateProps {
   readonly launchForm?: () => void;
 }
 
+/** Lowercases a title for use inside a sentence, keeping acronyms such as VIH or CRED. */
+function toSentenceText(text: string) {
+  return text.replace(/\p{L}+/gu, (word) =>
+    word.length > 1 && word === word.toUpperCase() ? word : word.toLowerCase(),
+  );
+}
+
 export const EmptyState: React.FC<EmptyStateProps> = (props) => {
   const { t } = useTranslation('@sihsalus/esm-patient-chart-app');
   const isTablet = useLayoutType() === 'tablet';
   const launchForm = props.launchForm;
+  const displayText = toSentenceText(props.displayText);
 
   return (
     <Layer className={styles.layer}>
@@ -26,7 +34,7 @@ export const EmptyState: React.FC<EmptyStateProps> = (props) => {
         <EmptyDataIllustration />
         <p className={styles.content}>
           {t('emptyStateText', 'There are no {{displayText}} to display for this patient', {
-            displayText: props.displayText.toLowerCase(),
+            displayText,
             // React escapes interpolated text when rendering it. Disabling the
             // i18next HTML escaping here prevents safe characters such as "/"
             // from being displayed as literal entities (for example &#x2F;).
@@ -36,7 +44,7 @@ export const EmptyState: React.FC<EmptyStateProps> = (props) => {
         <p className={styles.action}>
           {launchForm && (
             <Button onClick={launchForm} kind="ghost" size={isTablet ? 'lg' : 'sm'}>
-              {t('record', 'Record')} {props.displayText.toLowerCase()}
+              {t('record', 'Record')} {displayText}
             </Button>
           )}
         </p>

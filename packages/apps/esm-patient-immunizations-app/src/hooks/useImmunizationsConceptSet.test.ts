@@ -1,4 +1,4 @@
-import { getImmunizationConceptAnswers } from './useImmunizationsConceptSet';
+import { getImmunizationConceptAnswers, getSelectableVaccines } from './useImmunizationsConceptSet';
 
 describe('getImmunizationConceptAnswers', () => {
   it('uses concept set members as selectable vaccines when answers are empty', () => {
@@ -61,5 +61,21 @@ describe('getImmunizationConceptAnswers', () => {
       { uuid: 'vaccine-2', display: 'Second vaccine override' },
       { uuid: 'vaccine-3', display: 'Supplemental vaccine' },
     ]);
+  });
+});
+
+describe('getSelectableVaccines', () => {
+  const vaccine = { uuid: 'vaccine', display: 'Vacuna antirrábica humana' };
+  const product = { uuid: 'product', display: 'VACUNA ANTIRRABICA DE USO VETERINARIO' };
+  const extra = { uuid: 'extra', display: 'Nirsevimab' };
+
+  it('offers the content answers and leaves pharmacy products out', () => {
+    const conceptSet = { uuid: 'set', display: 'Vacuna administrada', answers: [vaccine], setMembers: [product] };
+    expect(getSelectableVaccines(conceptSet, [extra])).toEqual([vaccine, extra]);
+  });
+
+  it('uses the set members when the question has no answers', () => {
+    const conceptSet = { uuid: 'set', display: 'Vacuna administrada', answers: [], setMembers: [product] };
+    expect(getSelectableVaccines(conceptSet, [])).toEqual([product]);
   });
 });

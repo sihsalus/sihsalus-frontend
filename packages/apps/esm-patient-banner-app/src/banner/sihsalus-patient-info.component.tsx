@@ -81,10 +81,12 @@ function Identifier({ identifier, highlighted }: { identifier: fhir.Identifier; 
   );
 }
 
+function getVisibleIdentifiers(identifiers?: fhir.Identifier[]) {
+  return identifiers?.filter((identifier) => identifier.value && !isClinicalHistoryIdentifier(identifier)) ?? [];
+}
+
 function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }) {
-  const filteredIdentifiers = (
-    identifiers?.filter((identifier) => identifier.value && !isClinicalHistoryIdentifier(identifier)) ?? []
-  ).sort(
+  const filteredIdentifiers = getVisibleIdentifiers(identifiers).sort(
     (firstIdentifier, secondIdentifier) => getIdentifierOrder(firstIdentifier) - getIdentifierOrder(secondIdentifier),
   );
   const hasDniIdentifier = filteredIdentifiers.some(isDniIdentifier);
@@ -109,6 +111,7 @@ function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }
 
 export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientInfoProps) {
   const gender = getGenderDisplay(patient.gender);
+  const hasIdentifiers = getVisibleIdentifiers(patient.identifier).length > 0;
   const extensionState = useMemo(() => ({ patientUuid: patient.id, patient, renderedFrom }), [patient, renderedFrom]);
 
   return (
@@ -129,7 +132,7 @@ export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientIn
             <span>{age(patient.birthDate)}</span>
             <span className={styles.patientInfoSeparator}>&middot;</span>
             <span>{formatPartialDate(patient.birthDate, { time: false })}</span>
-            <span className={styles.patientInfoSeparator}>&middot;</span>
+            {hasIdentifiers ? <span className={styles.patientInfoSeparator}>&middot;</span> : null}
           </>
         ) : null}
         <PatientIdentifiers identifiers={patient.identifier} />

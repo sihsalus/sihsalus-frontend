@@ -12,6 +12,39 @@
       "privileges": "app:programacionTurnosRecursos",
       "online": true,
       "offline": false
+    },
+    {
+      "name": "staff-scheduling-roster-left-panel-link",
+      "slot": "staff-scheduling-left-panel-slot",
+      "component": "rosterLeftPanelLink",
+      "order": 0,
+      "privileges": "app:programacionTurnosRecursos"
+    },
+    {
+      "name": "staff-scheduling-slots-left-panel-link",
+      "slot": "staff-scheduling-left-panel-slot",
+      "component": "slotsLeftPanelLink",
+      "order": 1,
+      "privileges": "app:programacionTurnosRecursos"
+    },
+    {
+      "name": "staff-scheduling-rooms-left-panel-link",
+      "slot": "staff-scheduling-left-panel-slot",
+      "component": "roomsLeftPanelLink",
+      "order": 2,
+      "privileges": "app:programacionTurnosRecursos"
+    }
+  ],
+  "modals": [
+    {
+      "name": "publish-roster-modal",
+      "component": "publishRosterModal",
+      "privileges": ["app:programacionTurnosRecursos", "Manage Global Properties"]
+    },
+    {
+      "name": "staff-scheduling-removal-modal",
+      "component": "removalModal",
+      "privileges": ["app:programacionTurnosRecursos", "Manage Global Properties"]
     }
   ],
   "pages": [
@@ -19,8 +52,40 @@
       "name": "staff-scheduling-page",
       "component": "staffSchedulingPage",
       "route": "staff-scheduling",
+      "privileges": "app:programacionTurnosRecursos",
       "online": true,
       "offline": false
+    }
+  ],
+  "workspaceGroups2": [
+    {
+      "name": "staff-scheduling-group"
+    }
+  ],
+  "workspaceWindows2": [
+    {
+      "name": "staff-scheduling-window",
+      "group": "staff-scheduling-group"
+    }
+  ],
+  "workspaces2": [
+    {
+      "name": "person-shifts",
+      "component": "personShiftsWorkspace",
+      "window": "staff-scheduling-window",
+      "privileges": "app:programacionTurnosRecursos"
+    },
+    {
+      "name": "shift-form",
+      "component": "shiftFormWorkspace",
+      "window": "staff-scheduling-window",
+      "privileges": ["app:programacionTurnosRecursos", "Manage Global Properties"]
+    },
+    {
+      "name": "room-form",
+      "component": "roomFormWorkspace",
+      "window": "staff-scheduling-window",
+      "privileges": ["app:programacionTurnosRecursos", "Manage Global Properties"]
     }
   ]
 }

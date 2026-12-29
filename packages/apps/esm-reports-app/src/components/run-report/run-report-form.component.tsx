@@ -1,5 +1,5 @@
 import { Button, ButtonSet, Form, Select, SelectItem } from '@carbon/react';
-import { showSnackbar, useLayoutType } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, showSnackbar, useLayoutType } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -131,11 +131,10 @@ const RunReportForm: React.FC<RunReportFormProps> = ({ closePanel }) => {
             }, 500);
           },
           (error) => {
-            console.error(error);
             showSnackbar({
               kind: 'error',
               title: t('errorRunningReport', 'Error running report'),
-              subtitle: error?.message,
+              subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
             });
             setIsSubmitting(false);
           },

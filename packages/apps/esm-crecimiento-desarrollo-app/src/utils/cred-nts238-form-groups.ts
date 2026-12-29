@@ -38,14 +38,14 @@ function withCommonUnder30Months(...forms: string[]): string[] {
  */
 export const CRED_NTS238_FORM_GROUPS: CREDFormAgeGroup[] = [
   {
-    label: 'RN - 3 a 6 días',
+    label: 'RN - antes de 7 días',
     minDays: 0,
     maxDays: 6,
     neonatalControl: 1,
     forms: ['newbornNeuroEval', 'breastfeedingObservation', ...withCommonUnder30Months()],
   },
   {
-    label: 'RN - 7 a 13 días',
+    label: 'RN - 7 a 14 días',
     minDays: 7,
     maxDays: 13,
     neonatalControl: 2,

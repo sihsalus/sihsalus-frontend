@@ -3,7 +3,6 @@ import {
   DataTableSkeleton,
   InlineLoading,
   Layer,
-  Pagination,
   Search,
   Table,
   TableBody,
@@ -22,6 +21,7 @@ import {
   ErrorState,
   ExtensionSlot,
   isDesktop,
+  TablePagination,
   useConfig,
   useLayoutType,
   usePagination,
@@ -270,7 +270,7 @@ const ActiveVisitsTable = () => {
         </div>
       )}
       {paginated && (
-        <Pagination
+        <TablePagination
           forwardText="Next page"
           backwardText="Previous page"
           page={currentPage}

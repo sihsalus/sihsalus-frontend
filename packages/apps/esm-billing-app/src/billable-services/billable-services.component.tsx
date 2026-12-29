@@ -1,311 +1,167 @@
-import {
-  Button,
-  DataTable,
-  InlineLoading,
-  Layer,
-  OverflowMenu,
-  OverflowMenuItem,
-  Pagination,
-  Search,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tile,
-} from '@carbon/react';
-import { ArrowRight } from '@carbon/react/icons';
-import {
-  EmptyCard,
-  ErrorState,
-  getCoreTranslation,
-  isDesktop,
-  type LayoutType,
-  launchWorkspace2,
-  useConfig,
-  useLayoutType,
-  usePagination,
-  useSession,
-  userHasAccess,
-} from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { useCallback, useMemo, useState } from 'react';
+import { Tag } from '@carbon/react';
+import { launchWorkspace2, useConfig } from '@openmrs/esm-framework';
+import { ListFilter, ListPage, matchesSearch, RowNote, useLocalPages } from '@openmrs/esm-patient-common-lib';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type BillingConfig } from '../config-schema';
-import { billingEditPrivilege } from '../constants';
-import { type BillableService } from '../types';
+import { convertToCurrency } from '../helpers';
+import { type BillableService, type ServicePrice } from '../types';
 import { useBillableServices } from './billable-service.resource';
+import { type BillableServiceFormProps } from './billable-service-form/billable-service-form.workspace';
 import styles from './billable-services.scss';
+import { AddButton, EditableName } from './edit-access.component';
 
-interface FilterableTableHeaderProps {
-  layout: LayoutType;
-  handleSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  isValidating: boolean;
-  responsiveSize: 'sm' | 'md' | 'lg';
-  t: (key: string, fallback: string) => string;
+const openServiceForm = (props: BillableServiceFormProps) => launchWorkspace2('billable-service-form', props);
+
+/** The amounts of a service, each one with the payment methods that share it. */
+function groupPrices(prices: Array<ServicePrice>) {
+  const methods = new Map<number, Array<string>>();
+  for (const { name, paymentMode, price } of prices) {
+    const amount = Number(price);
+    methods.set(amount, [...(methods.get(amount) ?? []), paymentMode?.name ?? name ?? '']);
+  }
+  return [...methods]
+    .map(([amount, names]) => ({ amount, names: names.filter(Boolean).sort() }))
+    .sort((first, second) => first.amount - second.amount);
 }
 
-const BillableServices = () => {
+const BillableServices: React.FC = () => {
   const { t } = useTranslation();
-  const { billableServices, isLoading, isValidating, error, mutate } = useBillableServices();
-  const layout = useLayoutType();
-  const session = useSession();
-  const canEdit = userHasAccess(billingEditPrivilege, session?.user);
-  const { pageSize: configuredPageSize } = useConfig<BillingConfig>();
-  const [searchString, setSearchString] = useState('');
-  const responsiveSize = isDesktop(layout) ? 'lg' : 'sm';
-  const pageSizes = [10, 20, 30, 40, 50];
-  const [pageSize, setPageSize] = useState(configuredPageSize ?? 10);
+  const { defaultCurrency } = useConfig<BillingConfig>();
+  const { data: services = [], error, isLoading, refresh } = useBillableServices();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [price, setPrice] = useState('');
+  const [type, setType] = useState('');
 
-  const headerData = [
-    {
-      header: t('serviceName', 'Service name'),
-      key: 'serviceName',
-    },
-    {
-      header: t('shortName', 'Short name'),
-      key: 'shortName',
-    },
-    {
-      header: t('serviceType', 'Service type'),
-      key: 'serviceType',
-    },
-    {
-      header: t('serviceStatus', 'Service status'),
-      key: 'status',
-    },
-    {
-      header: t('prices', 'Prices'),
-      key: 'prices',
-    },
-  ];
-
-  const launchBillableServiceForm = useCallback(() => {
-    launchWorkspace2('billable-service-form');
-  }, []);
-
-  const searchResults: BillableService[] = useMemo(() => {
-    const flatBillableServices = Array.isArray(billableServices) ? billableServices.flat() : billableServices;
-
-    if (flatBillableServices !== undefined && flatBillableServices.length > 0) {
-      const trimmedSearch = searchString.trim();
-      if (trimmedSearch) {
-        const search = trimmedSearch.toLowerCase();
-        return flatBillableServices.filter((service: BillableService) =>
-          Object.entries(service).some(([header, value]) => {
-            return header === 'uuid' ? false : `${value}`.toLowerCase().includes(search);
-          }),
-        );
-      }
-    }
-    return flatBillableServices;
-  }, [searchString, billableServices]);
-
-  const { paginated, goTo, results, currentPage } = usePagination<BillableService>(searchResults, pageSize);
-  const rowData = [];
-
-  if (results) {
-    results.forEach((service) => {
-      const s = {
-        id: service.uuid,
-        uuid: service.uuid,
-        serviceName: service.name,
-        shortName: service.shortName,
-        serviceType: service?.serviceType?.display,
-        status: service.serviceStatus,
-        prices: service.servicePrices.map((price) => `${price.name} (${price.price})`).join(', ') || '--',
-      };
-      rowData.push(s);
-    });
-  }
-
-  const handleSearch = useCallback(
-    (e) => {
-      goTo(1);
-      setSearchString(e.target.value);
-    },
-    [goTo],
+  const types = [...new Set(services.flatMap(({ serviceType }) => serviceType?.display ?? []))].sort();
+  const found = services.filter(
+    ({ concept, name, servicePrices, serviceStatus, serviceType, shortName }) =>
+      (!status || serviceStatus === status) &&
+      (!price || servicePrices.length > 0 === (price === 'with')) &&
+      (!type || serviceType?.display === type) &&
+      matchesSearch([name, shortName, concept?.display].join(' '), search),
   );
-
-  const handleEditService = useCallback(
-    (service: BillableService) => {
-      launchWorkspace2('billable-service-form', {
-        serviceToEdit: service,
-        onWorkspaceClose: mutate,
-      });
-    },
-    [mutate],
-  );
-
-  if (isLoading) {
-    return (
-      <InlineLoading
-        status="active"
-        iconDescription={getCoreTranslation('loading')}
-        description={t('loading', 'Loading data') + '...'}
-      />
-    );
-  }
-
-  if (error) {
-    return <ErrorState headerTitle={t('billableService', 'Billable service')} error={error} />;
-  }
-
-  if (billableServices.length === 0) {
-    return (
-      <EmptyCard
-        displayText={t('billableServices__lower', 'billable services')}
-        headerTitle={t('billableService', 'Billable service')}
-        launchForm={canEdit ? launchBillableServiceForm : undefined}
-      />
-    );
-  }
+  const pages = useLocalPages(found, JSON.stringify([search, status, price, type]));
+  const missingPrices = services.filter(
+    ({ servicePrices, serviceStatus }) => serviceStatus === 'ENABLED' && !servicePrices.length,
+  ).length;
 
   return (
-    <div className={styles.serviceContainer}>
-      <FilterableTableHeader
-        handleSearch={handleSearch}
-        isValidating={isValidating}
-        layout={layout}
-        responsiveSize={responsiveSize}
-        t={t}
-        canEdit={canEdit}
-      />
-      <DataTable
-        isSortable
-        rows={rowData}
-        headers={headerData}
-        overflowMenuOnHover={isDesktop(layout)}
-        size={responsiveSize}
-        useZebraStyles={rowData?.length > 1}
-      >
-        {({ rows, headers, getHeaderProps, getRowProps, getTableProps }) => (
-          <TableContainer>
-            <Table {...getTableProps()} aria-label={t('serviceList', 'Service list')}>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => {
-                    const { key, ...headerProps } = getHeaderProps({ header });
-                    return (
-                      <TableHeader key={key} {...headerProps}>
-                        {header.header}
-                      </TableHeader>
-                    );
-                  })}
-                  <TableHeader aria-label={getCoreTranslation('actions')} />
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {rows.map((row) => {
-                  const { key, ...rowProps } = getRowProps({ row });
-                  return (
-                    <TableRow key={key} {...rowProps}>
-                      {row.cells.map((cell) => (
-                        <TableCell key={cell.id}>{cell.value}</TableCell>
-                      ))}
-                      <TableCell className="cds--table-column-menu">
-                        {canEdit ? (
-                          <OverflowMenu size="lg" flipped>
-                            <OverflowMenuItem
-                              className={styles.menuItem}
-                              itemText={t('editBillableService', 'Edit billable service')}
-                              onClick={() => handleEditService(results.find((service) => service.uuid === row.id))}
-                            />
-                          </OverflowMenu>
-                        ) : null}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </DataTable>
-      {searchResults?.length === 0 && (
-        <div className={styles.filterEmptyState}>
-          <Layer level={0}>
-            <Tile className={styles.filterEmptyStateTile}>
-              <p className={styles.filterEmptyStateContent}>
-                {t('noMatchingServicesToDisplay', 'No matching services to display')}
-              </p>
-              <p className={styles.filterEmptyStateHelper}>{t('checkFilters', 'Check the filters above')}</p>
-            </Tile>
-          </Layer>
-        </div>
-      )}
-      {paginated && (
-        <Pagination
-          forwardText={t('nextPage', 'Next page')}
-          backwardText={t('previousPage', 'Previous page')}
-          page={currentPage}
-          pageSize={pageSize}
-          pageSizes={pageSizes}
-          totalItems={searchResults?.length}
-          className={styles.pagination}
-          size={responsiveSize}
-          onChange={({ pageSize: newPageSize, page: newPage }) => {
-            if (newPageSize !== pageSize) {
-              setPageSize(newPageSize);
-            }
-            if (newPage !== currentPage) {
-              goTo(newPage);
-            }
-          }}
-        />
-      )}
-    </div>
+    <ListPage<BillableService>
+      {...pages}
+      actions={<AddButton onClick={() => openServiceForm({})}>{t('addService', 'Add service')}</AddButton>}
+      columns={[
+        {
+          header: t('service', 'Service'),
+          key: 'service',
+          render: ({ name, shortName, uuid }) => (
+            <>
+              <EditableName onClick={() => openServiceForm({ serviceUuid: uuid })}>{name}</EditableName>
+              {shortName ? <RowNote>{shortName}</RowNote> : null}
+            </>
+          ),
+        },
+        {
+          header: t('price', 'Price'),
+          key: 'price',
+          render: ({ servicePrices }) =>
+            servicePrices.length ? (
+              <ul className={styles.prices}>
+                {groupPrices(servicePrices).map(({ amount, names }) => (
+                  <li key={amount}>
+                    <span className={styles.amount}>{convertToCurrency(amount, defaultCurrency)}</span>
+                    <RowNote>{names.join(', ')}</RowNote>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <RowNote>{t('noPrice', 'No price')}</RowNote>
+            ),
+        },
+        {
+          header: t('status', 'Status'),
+          key: 'status',
+          render: ({ serviceStatus }) =>
+            serviceStatus === 'ENABLED' ? (
+              <Tag size="md" type="green">
+                {t('enabled', 'Enabled')}
+              </Tag>
+            ) : (
+              <Tag size="md" type="gray">
+                {t('disabled', 'Disabled')}
+              </Tag>
+            ),
+        },
+        ...(services.some(({ concept }) => concept)
+          ? [
+              {
+                header: t('chargedWithExam', 'Charged when ordering'),
+                key: 'concept',
+                render: ({ concept }: BillableService) => concept?.display,
+              },
+            ]
+          : []),
+        ...(types.length
+          ? [
+              {
+                header: t('type', 'Type'),
+                key: 'type',
+                render: ({ serviceType }: BillableService) => serviceType?.display,
+              },
+            ]
+          : []),
+      ]}
+      description={
+        missingPrices
+          ? t('servicesWithoutPrice', '{{count}} enabled services have no price', { count: missingPrices })
+          : undefined
+      }
+      emptyText={t('noServices', 'No services have been added yet.')}
+      error={error}
+      filters={
+        <>
+          <ListFilter
+            label={t('status', 'Status')}
+            onChange={setStatus}
+            options={[
+              { label: t('enabled', 'Enabled'), value: 'ENABLED' },
+              { label: t('disabled', 'Disabled'), value: 'DISABLED' },
+            ]}
+            value={status}
+          />
+          <ListFilter
+            label={t('price', 'Price')}
+            onChange={setPrice}
+            options={[
+              { label: t('withPrice', 'With a price'), value: 'with' },
+              { label: t('noPrice', 'No price'), value: 'without' },
+            ]}
+            value={price}
+          />
+          {types.length ? (
+            <ListFilter
+              label={t('type', 'Type')}
+              onChange={setType}
+              options={types.map((name) => ({ label: name, value: name }))}
+              value={type}
+            />
+          ) : null}
+        </>
+      }
+      isFiltered={services.length > 0}
+      isLoading={isLoading}
+      onClear={() => {
+        setSearch('');
+        setStatus('');
+        setPrice('');
+        setType('');
+      }}
+      onRefresh={refresh}
+      search={{ label: t('searchServices', 'Search services'), onChange: setSearch, value: search }}
+      title={t('services', 'Services')}
+    />
   );
 };
-
-function FilterableTableHeader({
-  layout,
-  handleSearch,
-  isValidating,
-  responsiveSize,
-  t,
-  canEdit,
-}: FilterableTableHeaderProps & { canEdit: boolean }) {
-  return (
-    <>
-      <div className={styles.headerContainer}>
-        <div
-          className={classNames({
-            [styles.tabletHeading]: !isDesktop(layout),
-            [styles.desktopHeading]: isDesktop(layout),
-          })}
-        >
-          <h4>{t('servicesList', 'Services list')}</h4>
-        </div>
-        <div className={styles.backgroundDataFetchingIndicator}>
-          <span>{isValidating ? <InlineLoading /> : null}</span>
-        </div>
-      </div>
-      <div className={styles.actionsContainer}>
-        <Search
-          labelText=""
-          placeholder={t('filterTable', 'Filter table')}
-          onChange={handleSearch}
-          size={responsiveSize}
-        />
-        {canEdit ? (
-          <Button
-            size={responsiveSize}
-            kind="primary"
-            renderIcon={(props) => <ArrowRight size={16} {...props} />}
-            onClick={() => {
-              launchWorkspace2('billable-service-form', {});
-            }}
-            iconDescription={t('addNewBillableService', 'Add new billable service')}
-          >
-            {t('addNewService', 'Add new service')}
-          </Button>
-        ) : null}
-      </div>
-    </>
-  );
-}
 
 export default BillableServices;

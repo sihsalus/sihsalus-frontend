@@ -23,7 +23,7 @@ import { BillLines, BillPayments } from '../bill-amounts/bill-amounts.component'
 import { BillStateTag } from '../bill-state/bill-state.component';
 import { type Bill, removeBill, removeBillLine, useBill } from '../billing.resource';
 import { type BillingFormProps } from '../billing-form/billing-form.workspace';
-import { billingEditPrivilege } from '../constants';
+import { billingEditPrivilege, billRemovalPrivilege } from '../constants';
 import styles from './bill-page.scss';
 import { ChargePanel } from './charge-panel.component';
 import { PrintableBill } from './printable-bill.component';
@@ -123,6 +123,10 @@ const BillDetails: React.FC<BillDetailsProps> = ({ bill, refresh }) => {
                 <Button kind="tertiary" onClick={editBill} renderIcon={Edit} size={size}>
                   {getCoreTranslation('edit')}
                 </Button>
+              </RequirePrivilege>
+            ) : null}
+            {isOpen ? (
+              <RequirePrivilege hideUnauthorized privilege={[billingEditPrivilege, billRemovalPrivilege]}>
                 <Button kind="danger--ghost" onClick={askToRemoveBill} renderIcon={TrashCan} size={size}>
                   {t('removeBill', 'Remove bill')}
                 </Button>

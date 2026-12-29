@@ -148,7 +148,7 @@
   "registerOnThisWard": "Registrar en esta sala",
   "requestAnotherWard": "Pedir otra sala",
   "requestedBy": "Pedido por",
-  "requestedOn": "Pedido el",
+  "requestedOn": "Fecha del pedido",
   "requestedWard": "Sala solicitada",
   "requestNotSent": "No se pudo enviar la solicitud de {{patientName}}",
   "requestReplacesPending": "Reemplaza la solicitud pendiente para {{location}}",

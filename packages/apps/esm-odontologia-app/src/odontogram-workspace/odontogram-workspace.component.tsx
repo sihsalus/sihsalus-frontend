@@ -1,5 +1,11 @@
 import { Button, ButtonSet, InlineLoading, Tag } from '@carbon/react';
-import { type DefaultWorkspaceProps, getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
+import {
+  type DefaultWorkspaceProps,
+  getUserFacingErrorMessage,
+  showSnackbar,
+  userHasAccess,
+  useSession,
+} from '@openmrs/esm-framework';
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,11 +45,14 @@ const OdontogramWorkspace: React.FC<OdontogramWorkspaceProps> = ({
   workspaceMode = 'base',
   baseEncounterUuid,
   initialData,
-  readOnly = false,
+  readOnly: onlyPreview = false,
   onSaved,
   closeWorkspace,
 }) => {
   const { t } = useTranslation();
+  const session = useSession();
+  // The panel also opens for whoever only reads the clinical record, to see an odontogram in the whole screen.
+  const readOnly = onlyPreview || !userHasAccess('app:hoja.clinica.odontologia.editar', session?.user);
   const { save, isSaving } = useOdontogramEncounter(patientUuid);
   const setPatient = useOdontogramDataStore((s) => s.setPatient);
   const resetData = useOdontogramDataStore((s) => s.resetData);

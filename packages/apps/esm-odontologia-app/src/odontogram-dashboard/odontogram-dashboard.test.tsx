@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 
 import { useOdontogramEncounter } from '../hooks/useOdontogramEncounter';
 import { useOdontogramHistory } from '../hooks/useOdontogramHistory';
-import OdontogramDashboard from './odontogram-dashboard.component';
 import { adultConfig } from '../odontogram/config/adultConfig';
 import { childConfig } from '../odontogram/config/childConfig';
 import { createEmptyOdontogramData } from '../odontogram/types/odontogram';
+import routes from '../routes.json';
 import useOdontogramDataStore from '../store/odontogramDataStore';
 import type { OdontogramRecord } from '../types/odontogram-record';
+import OdontogramDashboard from './odontogram-dashboard.component';
 
 vi.mock('../hooks/useOdontogramEncounter');
 vi.mock('../hooks/useOdontogramHistory');
@@ -213,6 +214,32 @@ describe('OdontogramDashboard', () => {
         data: createEmptyOdontogramData(childConfig),
       }),
     );
+  });
+
+  it('lets a reader see an odontogram in the whole screen without offering to change it', async () => {
+    mockUserHasAccess.mockReturnValue(false);
+    const base = {
+      encounterUuid: 'base',
+      type: 'base' as const,
+      date: '2026-09-22',
+      label: 'Initial',
+      data: createEmptyOdontogramData(adultConfig),
+    };
+    mockUseOdontogramHistory.mockReturnValue({
+      ...mockUseOdontogramHistory(),
+      baseRecords: [base],
+      groups: [{ base, attentions: [] }],
+    });
+    render(<OdontogramDashboard patientUuid="patient-uuid" />);
+    expect(screen.queryByTestId('edit-odontogram-btn')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ver en grande' }));
+    expect(mockLaunchWorkspace).toHaveBeenCalledWith(
+      'odontologia-odontogram-form-workspace',
+      expect.objectContaining({ patientUuid: 'patient-uuid', readOnly: true }),
+    );
+    // The panel asks for the same privilege as the page: with the one for editing, the button did nothing.
+    const [workspace] = routes.workspaces;
+    expect(workspace.privileges).toBe('app:hoja.clinica.odontologia');
   });
 
   it('does not offer initial-record creation without the existing edit privilege', () => {

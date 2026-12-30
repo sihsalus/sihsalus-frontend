@@ -22,5 +22,5 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: layout.$spacing-05;
+  gap: layout.$spacing-03 layout.$spacing-05;
 }

@@ -7,6 +7,7 @@ import { getQueueEntryDateCriteria } from '../../store/queue-entry-date';
 import { useServiceQueuesStore } from '../../store/store';
 import { useAverageWaitTime } from '../metrics.resource';
 import { MetricsCard, MetricsCardBody, MetricsCardHeader, MetricsCardItem } from './metrics-card.component';
+import styles from './metrics-card.scss';
 
 export default function AverageWaitTimeExtension() {
   const { t, i18n } = useTranslation();
@@ -27,7 +28,9 @@ export default function AverageWaitTimeExtension() {
             : t('averageQueueWaitAllUpss', 'Average queue wait · all UPSS')
         }
       />
-      <p>{t('averageWaitScope', 'UPSS filters the list and waiting count. This average includes all UPSS.')}</p>
+      <p className={styles.scope}>
+        {t('averageWaitScope', 'UPSS filters the list and waiting count. This average includes all UPSS.')}
+      </p>
       <MetricsCardBody>
         <MetricsCardItem
           label={t('minutes', 'Minutes')}

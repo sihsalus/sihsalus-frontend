@@ -1,201 +1,141 @@
-import { type FetchResponse, useConfig } from '@openmrs/esm-framework';
-import { render, screen } from '@testing-library/react';
+import {
+  type FetchResponse,
+  getDefaultsFromConfigSchema,
+  openmrsFetch,
+  showSnackbar,
+  useConfig,
+} from '@openmrs/esm-framework';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ComponentProps } from 'react';
+import { renderWithSwr } from 'test-utils';
+import { type ConfigObject, configSchema } from '../../config-schema';
 import { type StockSource } from '../../core/api/types/stockOperation/StockSource';
-import { createOrUpdateStockSource } from '../stock-sources.resource';
-import StockSourcesAddOrUpdate from './add-stock-sources.workspace';
+import StockSourceForm from './add-stock-sources.workspace';
 
-const mockCreateOrUpdateStockSource = vi.mocked(createOrUpdateStockSource);
-const mockUseConfig = vi.mocked(useConfig);
+const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
-vi.mock('../stock-sources.resource', () => ({
-  createOrUpdateStockSource: vi.fn(),
-}));
+const diris = {
+  uuid: 'diris',
+  acronym: 'DL',
+  name: 'DIRIS Loreto',
+  sourceType: { uuid: 'purchase', display: 'Compra' },
+} as StockSource;
 
-vi.mock('../../stock-lookups/stock-lookups.resource', () => ({
-  useConcept: vi.fn(() => ({
-    items: {
-      answers: [
-        { uuid: 'type1', display: 'Type 1' },
-        { uuid: 'type2', display: 'Type 2' },
-      ],
-    },
-  })),
-}));
+type FormProps = ComponentProps<typeof StockSourceForm>;
 
-describe('StockSourcesAddOrUpdate', () => {
+const renderForm = (extraProps: Partial<FormProps> = {}) => {
+  const props: FormProps = {
+    closeWorkspace: vi.fn(),
+    closeWorkspaceWithSavedChanges: vi.fn(),
+    promptBeforeClosing: vi.fn(),
+    setTitle: vi.fn(),
+    ...extraProps,
+  };
+  return { ...renderWithSwr(<StockSourceForm {...props} />), props };
+};
+
+const getSent = () =>
+  mockOpenmrsFetch.mock.calls
+    .filter(([, init]) => init?.method === 'POST')
+    .map(([url, init]) => ({ body: init.body, path: String(url).split('/stockmanagement/')[1] }));
+
+describe('StockSourceForm', () => {
   beforeEach(() => {
-    mockUseConfig.mockReturnValue({ stockSourceTypeUUID: 'mock-uuid' });
-  });
-
-  it('renders correctly without model prop', () => {
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
+    vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    mockOpenmrsFetch.mockImplementation(
+      async (url: string) =>
+        ({
+          data: url.includes('/concept/')
+            ? {
+                uuid: 'source-types',
+                setMembers: [
+                  { uuid: 'purchase', display: 'Compra' },
+                  { uuid: 'donation', display: 'Donación' },
+                ],
+              }
+            : { uuid: 'saved' },
+        }) as FetchResponse,
     );
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/acronym\/code/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/source type/i)).toBeInTheDocument();
   });
 
-  it('renders correctly with model prop', () => {
-    const model: StockSource = {
-      uuid: '123',
-      name: 'Test Source',
-      acronym: 'TS',
-      sourceType: {
-        uuid: 'type1',
-        display: 'Type 1',
-        conceptId: 0,
-        set: false,
-        version: '',
-        names: [],
-        name: undefined,
-        numeric: false,
-        complex: false,
-        shortNames: [],
-        indexTerms: [],
-        synonyms: [],
-        setMembers: [],
-        possibleValues: [],
-        preferredName: undefined,
-        shortName: undefined,
-        fullySpecifiedName: undefined,
-        answers: [],
-        creator: undefined,
-        dateCreated: undefined,
-        changedBy: undefined,
-        dateChanged: undefined,
-        retired: false,
-        dateRetired: undefined,
-        retiredBy: undefined,
-        retireReason: '',
-      },
-      creator: {
-        uuid: 'creator-uuid',
-        display: 'Creator Name',
-        givenName: '',
-        familyName: '',
-        firstName: '',
-        lastName: '',
-        privileges: [],
-      },
-      dateCreated: new Date(),
-      changedBy: null,
-      dateChanged: null,
-      voided: false,
-      voidedBy: null,
-      dateVoided: null,
-      voidReason: null,
-    };
-    render(
-      <StockSourcesAddOrUpdate
-        model={model}
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText(/full name/i)).toHaveValue('Test Source');
-    expect(screen.getByLabelText(/acronym\/code/i)).toHaveValue('TS');
-    expect(screen.getByLabelText(/source type/i)).toHaveValue('type1');
-  });
-
-  it('updates form fields correctly on user input', async () => {
+  it('registers a source without an acronym, which the server needs as an empty text', async () => {
     const user = userEvent.setup();
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
+    const { props } = renderForm();
 
-    await user.type(screen.getByLabelText(/full name/i), 'New Source');
-    await user.type(screen.getByLabelText(/acronym\/code/i), 'NS');
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), ' Vicariato Apostólico ');
+    await screen.findByRole('option', { name: 'Donación' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Source type' }), 'Donación');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(screen.getByLabelText(/full name/i)).toHaveValue('New Source');
-    expect(screen.getByLabelText(/acronym\/code/i)).toHaveValue('NS');
+    await waitFor(() => expect(props.closeWorkspaceWithSavedChanges).toHaveBeenCalled());
+    expect(getSent()).toEqual([
+      { body: { acronym: '', name: 'Vicariato Apostólico', sourceType: 'donation' }, path: 'stocksource' },
+    ]);
+    expect(showSnackbar).toHaveBeenCalledWith({
+      kind: 'success',
+      subtitle: 'Vicariato Apostólico',
+      title: 'Source saved',
+    });
   });
 
-  it('calls createOrUpdateStockSource with correct data on form submission', async () => {
+  it('changes a source in its place', async () => {
     const user = userEvent.setup();
-    mockCreateOrUpdateStockSource.mockResolvedValue({
-      data: {},
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-    } as unknown as FetchResponse);
+    const { props } = renderForm({ model: diris });
 
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
+    const name = screen.getByRole('textbox', { name: 'Full name' });
+    expect(name).toHaveValue('DIRIS Loreto');
+    expect(screen.getByRole('textbox', { name: 'Acronym or code (optional)' })).toHaveValue('DL');
+    // It is in sight even before the list of types arrives.
+    expect(screen.getByRole('combobox', { name: 'Source type' })).toHaveValue('purchase');
 
-    await user.type(screen.getByLabelText(/full name/i), 'New Source');
-    await user.type(screen.getByLabelText(/acronym\/code/i), 'NS');
-    await user.selectOptions(screen.getByLabelText(/source type/i), 'type2');
-    await user.click(screen.getByText('Save'));
+    await user.clear(name);
+    await user.type(name, 'DIRESA Loreto');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(props.closeWorkspaceWithSavedChanges).toHaveBeenCalled());
+    expect(getSent()).toEqual([
+      { body: { acronym: 'DL', name: 'DIRESA Loreto', sourceType: 'purchase' }, path: 'stocksource/diris' },
+    ]);
   });
 
-  it('shows success message and closes the workspace on successful submission', async () => {
+  it('asks for what is missing next to its field', async () => {
     const user = userEvent.setup();
-    mockCreateOrUpdateStockSource.mockResolvedValue({
-      data: {},
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-    } as unknown as FetchResponse);
+    renderForm();
 
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), '   ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await user.click(screen.getByText(/save/i));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Full name' })).toBeInvalid());
+    expect(screen.getByRole('combobox', { name: 'Source type' })).toBeInvalid();
+    expect(getSent()).toEqual([]);
   });
 
-  it('shows error message on failed submission', async () => {
+  it('keeps what was typed when the server refuses it', async () => {
     const user = userEvent.setup();
-    mockCreateOrUpdateStockSource.mockRejectedValue(new Error('API Error'));
+    const { props } = renderForm({ model: diris });
+    mockOpenmrsFetch.mockRejectedValue(new Error('Synthetic failure'));
 
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), ' y Alto Amazonas');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await user.click(screen.getByText(/save/i));
+    expect(await screen.findByText('The source could not be saved')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('DIRIS Loreto y Alto Amazonas');
+    expect(props.closeWorkspaceWithSavedChanges).not.toHaveBeenCalled();
+    expect(showSnackbar).not.toHaveBeenCalled();
   });
 
-  it('closes workspace when cancel button is clicked', async () => {
+  it('warns before losing what was typed, and starts again when another source is opened', async () => {
     const user = userEvent.setup();
-    render(
-      <StockSourcesAddOrUpdate
-        closeWorkspace={vi.fn()}
-        setTitle={vi.fn()}
-        closeWorkspaceWithSavedChanges={vi.fn()}
-        promptBeforeClosing={vi.fn()}
-      />,
-    );
+    const { props, rerender } = renderForm({ formKey: 1 });
+    const hasChanges = () => vi.mocked(props.promptBeforeClosing).mock.lastCall[0]();
 
-    await user.click(screen.getByText(/cancel/i));
+    expect(hasChanges()).toBe(false);
+    await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'CENARES');
+    expect(hasChanges()).toBe(true);
+
+    rerender(<StockSourceForm {...props} formKey={2} model={diris} />);
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('DIRIS Loreto');
+    expect(hasChanges()).toBe(false);
   });
 });

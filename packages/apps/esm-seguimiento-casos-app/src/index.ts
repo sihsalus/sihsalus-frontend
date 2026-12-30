@@ -1,7 +1,7 @@
 import { defineConfigSchema, getSyncLifecycle } from '@openmrs/esm-framework';
 import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
 
-import CaseEncounterOverviewComponent from './case-management/encounters/case-encounter-overview.component';
+import CaseEncounters from './case-management/encounters/case-encounters.component';
 import MissedFollowUp from './case-management/missed-follow-up/missed-follow-up.component';
 import CaseManagementForm from './case-management/workspace/case-management.workspace';
 import EndRelationshipWorkspace from './case-management/workspace/case-management-workspace.component';
@@ -61,7 +61,7 @@ export const missedFollowUpDashboardLink = getSyncLifecycle(
   options,
 );
 
-export const caseEncounterTable = getSyncLifecycle(CaseEncounterOverviewComponent, options);
+export const caseEncounterTable = getSyncLifecycle(CaseEncounters, options);
 export const missedFollowUpDashboard = getSyncLifecycle(MissedFollowUp, options);
 export const caseManagementForm = getSyncLifecycle(CaseManagementForm, options);
 export const endRelationshipWorkspace = getSyncLifecycle(EndRelationshipWorkspace, options);

@@ -28,10 +28,7 @@ export const terapiaFisicaDashboardLink = getSyncLifecycle(
   },
 );
 
-export const terapiaFisicaDashboard = getAsyncLifecycle(
-  () => import('./dashboard/physical-therapy-dashboard.component'),
-  {
-    featureName: 'terapia-fisica-dashboard',
-    moduleName,
-  },
-);
+export const terapiaFisicaDashboard = getAsyncLifecycle(() => import('./physical-therapy-encounters.component'), {
+  featureName: 'terapia-fisica-dashboard',
+  moduleName,
+});

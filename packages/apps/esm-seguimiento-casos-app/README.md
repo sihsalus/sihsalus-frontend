@@ -31,7 +31,7 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 
 ## Seguimiento en la hoja clínica
 - Los formularios se configuran por nombre (`caseManagementForms`), porque cada versión de un formulario tiene otro UUID. Solo se ofrecen los que el servidor tiene publicados y que corresponden a la edad del paciente.
-- La lista muestra las atenciones registradas con cualquier versión de esos formularios. Una atención se edita con la versión que la registró y sus observaciones se leen recién al abrirla.
+- La lista muestra las atenciones registradas con cualquier versión de esos formularios. Una atención se edita con la versión que la registró y sus observaciones se leen recién al abrirla. La lista es `FormEncounters`, de `@openmrs/esm-patient-common-lib`.
 - Registrar un seguimiento exige una consulta activa.
 - Si content no tiene el formulario, la página lo explica a quien puede registrar y no ofrece la acción. Es el caso actual de `Pérdida de seguimiento`: content no define su formulario ni su tipo de atención, y ambos se configuran con `formsList.defaulterTracingFormUuid` y `defaulterTracingEncounterUuid`.
 

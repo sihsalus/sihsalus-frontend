@@ -13,15 +13,13 @@ import {
   TableRow,
 } from '@carbon/react';
 import { Edit, TrashCan } from '@carbon/react/icons';
-import { isDesktop, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { getCoreTranslation, isDesktop, useLayoutType } from '@openmrs/esm-framework';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 
-import { caseMonitoringEditPrivilege } from '../../../utils/constants';
-import styles from '../case-encounters.scss';
-import EncounterObservations from './encounter-observations/encounter-observations.component';
+import { EncounterAnswers } from './encounter-answers.component';
+import styles from './form-encounters.scss';
 
-export interface CaseEncounterRow {
+export interface FormEncounterRow {
   id: string;
   date: string;
   title: string;
@@ -29,67 +27,72 @@ export interface CaseEncounterRow {
   visitType: string;
 }
 
-interface CaseEncounterTableProps {
-  rows: Array<CaseEncounterRow>;
+interface FormEncountersTableProps {
+  canEdit: boolean;
+  rows: Array<FormEncounterRow>;
   onEdit: (encounterUuid: string) => void;
   onDelete: (encounterUuid: string) => void;
+  title: string;
 }
 
-const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ onDelete, onEdit, rows }) => {
-  const { t } = useTranslation();
+// On a phone the professional goes under the form, and the rest is read in the visit.
+const columnStyles: Record<string, string> = { date: styles.noWrap, professional: styles.wide, visitType: styles.wide };
+
+export const FormEncountersTable: React.FC<FormEncountersTableProps> = ({ canEdit, onDelete, onEdit, rows, title }) => {
   const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
-  const session = useSession();
-  const canEdit = userHasAccess(caseMonitoringEditPrivilege, session?.user);
 
   const headers = [
-    { key: 'date', header: t('date', 'Date') },
-    { key: 'title', header: t('formName', 'Form') },
-    { key: 'professional', header: t('professional', 'Professional') },
-    { key: 'visitType', header: t('visitType', 'Visit type') },
+    { key: 'date', header: getCoreTranslation('date') },
+    { key: 'title', header: getCoreTranslation('form') },
+    { key: 'professional', header: getCoreTranslation('professional') },
+    { key: 'visitType', header: getCoreTranslation('visitType') },
   ];
 
   return (
     <DataTable headers={headers} rows={rows} size={size}>
       {({ rows, headers, getHeaderProps, getRowProps, getExpandedRowProps, getTableProps }) => (
         <TableContainer>
-          <Table {...getTableProps()} aria-label={t('caseEncounters', 'Case follow-up encounters')}>
+          <Table {...getTableProps()} aria-label={title}>
             <TableHead>
               <TableRow>
-                <TableExpandHeader aria-label={t('details', 'Details')} />
-                {headers.map((header) => (
-                  <TableHeader key={header.key} {...getHeaderProps({ header })}>
-                    {header.header}
-                  </TableHeader>
-                ))}
+                <TableExpandHeader aria-label={getCoreTranslation('details')} />
+                {headers.map((header) => {
+                  const { key, ...headerProps } = getHeaderProps({ header });
+                  return (
+                    <TableHeader key={key} {...headerProps} className={columnStyles[header.key]}>
+                      {header.header}
+                    </TableHeader>
+                  );
+                })}
               </TableRow>
             </TableHead>
             <TableBody>
               {rows.map((row) => {
-                const [date, title] = row.cells.map(({ value }) => value);
+                const [date, formTitle, professional] = row.cells.map(({ value }) => value);
                 return (
                   <React.Fragment key={row.id}>
                     <TableExpandRow
                       {...getRowProps({ row })}
-                      aria-label={t('detailsOf', 'Details of {{title}}, {{date}}', {
-                        date,
-                        title,
+                      aria-label={getCoreTranslation('detailsOf', undefined, {
+                        name: `${formTitle}, ${date}`,
                         interpolation: { escapeValue: false },
                       })}
                     >
                       {row.cells.map((cell) => (
-                        <TableCell className={cell.info.header === 'date' ? styles.noWrap : undefined} key={cell.id}>
+                        <TableCell className={columnStyles[cell.info.header]} key={cell.id}>
                           {cell.value}
+                          {cell.info.header === 'title' ? <p className={styles.narrow}>{professional}</p> : null}
                         </TableCell>
                       ))}
                     </TableExpandRow>
                     <TableExpandedRow colSpan={headers.length + 1} {...getExpandedRowProps({ row })}>
                       {row.isExpanded ? (
                         <div className={styles.details}>
-                          <EncounterObservations encounterUuid={row.id} />
+                          <EncounterAnswers encounterUuid={row.id} />
                           {canEdit ? (
                             <div className={styles.actions}>
                               <Button kind="tertiary" onClick={() => onEdit(row.id)} renderIcon={Edit} size={size}>
-                                {t('edit', 'Edit')}
+                                {getCoreTranslation('edit')}
                               </Button>
                               <Button
                                 kind="danger--ghost"
@@ -97,7 +100,7 @@ const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ onDelete, onEdi
                                 renderIcon={TrashCan}
                                 size={size}
                               >
-                                {t('delete', 'Delete')}
+                                {getCoreTranslation('delete')}
                               </Button>
                             </div>
                           ) : null}
@@ -114,5 +117,3 @@ const CaseEncounterTable: React.FC<CaseEncounterTableProps> = ({ onDelete, onEdi
     </DataTable>
   );
 };
-
-export default CaseEncounterTable;

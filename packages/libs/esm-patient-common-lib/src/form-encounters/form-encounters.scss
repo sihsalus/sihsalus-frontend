@@ -35,6 +35,22 @@
   white-space: nowrap;
 }
 
+.narrow {
+  @include type.type-style('helper-text-01');
+  display: none;
+  color: $text-02;
+}
+
+@container (max-inline-size: 34rem) {
+  .narrow {
+    display: block;
+  }
+
+  .wide:is(td, th) {
+    display: none;
+  }
+}
+
 .details {
   display: grid;
   gap: layout.$spacing-05;

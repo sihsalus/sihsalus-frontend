@@ -78,7 +78,7 @@ import { useOrderTypeLabel } from '../hooks/useOrderTypeLabel';
 import { orderBasketPrivileges } from '../order-basket-access';
 import PrintComponent from '../print/print.component';
 import { buildGeneralOrder, buildLabOrder, buildMedicationOrder, getPriorityConfig } from '../utils';
-import GeneralOrderTable from './general-order-table.component';
+import GeneralOrderDetails from './general-order-details.component';
 import MedicationRecord from './medication-record.component';
 import styles from './order-details-table.scss';
 import TestOrder from './test-order.component';
@@ -950,7 +950,7 @@ const OrderDetailsTable: React.FC<OrderDetailsProps> = ({ patientUuid, showAddBu
                                             ) : matchingOrder?.type === 'testorder' ? (
                                               <TestOrder testOrder={matchingOrder} />
                                             ) : matchingOrder?.type === 'order' ? (
-                                              <GeneralOrderTable order={matchingOrder} />
+                                              <GeneralOrderDetails order={matchingOrder} />
                                             ) : matchingOrder ? (
                                               <ExtensionSlot
                                                 name={`${matchingOrder.type}-detail-slot`}

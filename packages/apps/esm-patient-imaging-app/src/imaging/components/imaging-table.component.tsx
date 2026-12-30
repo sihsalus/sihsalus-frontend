@@ -59,9 +59,11 @@ export function ImagingTable<Item>({
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set());
   const { results, currentPage, totalPages, goTo } = usePagination(items, imagingPageSize);
   usePaginationBounds({ currentPage, totalPages, goTo });
-  // On a phone the other columns do not fit: their values go below the name of the row.
-  const visibleColumns = layout === 'phone' ? columns.slice(0, 1) : columns;
-  const stackedColumns = layout === 'phone' ? columns.slice(1).filter(({ collapsible }) => !collapsible) : [];
+  // On a phone the other columns do not fit: their values go below the name of the row. On a tablet
+  // the row details can take some of them, unless the table has no details.
+  const isStacked = layout === 'phone' || (layout === 'tablet' && !renderDetails);
+  const visibleColumns = isStacked ? columns.slice(0, 1) : columns;
+  const stackedColumns = isStacked ? columns.slice(1).filter(({ collapsible }) => !collapsible) : [];
 
   const toggleDetails = (id: string) =>
     setExpandedIds((previous) => {

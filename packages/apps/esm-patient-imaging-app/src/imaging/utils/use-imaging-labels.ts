@@ -1,3 +1,4 @@
+import { getOrderPriority, type OrderPriority } from '@openmrs/esm-patient-common-lib';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DicomStudy, RequestProcedure, Series } from '../../types';
@@ -35,6 +36,13 @@ export function useImagingLabels() {
       medium: t('priorityMedium', 'Medium'),
       routine: t('priorityRoutine', 'Routine'),
       stat: t('priorityEmergency', 'Emergency'),
+    };
+    const orderPriorities: Record<OrderPriority, string> = {
+      emergency: priorities.stat,
+      urgent: priorities.high,
+      minorUrgency: t('priorityMinorUrgency', 'Minor urgency'),
+      routine: priorities.routine,
+      scheduled: t('priorityScheduled', 'Scheduled'),
     };
     const requestStatuses: Record<string, string> = {
       completed: t('requestCompleted', 'Completed'),
@@ -74,6 +82,7 @@ export function useImagingLabels() {
           : (value ?? '').trim();
       },
       modality,
+      orderPriority: (order: Parameters<typeof getOrderPriority>[0]) => orderPriorities[getOrderPriority(order)],
       priority: (value?: string | null) => priorities[(value ?? '').trim().toLowerCase()] ?? (value ?? '').trim(),
       requestStatus: (value?: string | null) => requestStatuses[normalizeRequestStatus(value)] ?? (value ?? '').trim(),
       stepStatus: (value?: string | null) => stepStatuses[(value ?? '').trim().toLowerCase()] ?? (value ?? '').trim(),

@@ -7,6 +7,24 @@
   },
   "extensions": [
     {
+      "name": "imaging-dashboard",
+      "component": "imagingService",
+      "slot": "imaging-dashboard-slot",
+      "privileges": "app:home.imagenes"
+    },
+    {
+      "name": "imaging-dashboard-link",
+      "component": "imagingServiceDashboardLink",
+      "slot": "homepage-dashboard-slot",
+      "privileges": "app:home.imagenes",
+      "order": 35,
+      "meta": {
+        "name": "imaging",
+        "slot": "imaging-dashboard-slot",
+        "title": "Medical Imaging"
+      }
+    },
+    {
       "name": "imaging-details-widget",
       "component": "imagingDetailedSummary",
       "slot": "patient-chart-imaging-dashboard-slot",
@@ -77,7 +95,40 @@
       "privileges": "app:hoja.clinica.imagenes"
     }
   ],
-
+  "modals": [
+    {
+      "name": "reject-imaging-exam-modal",
+      "component": "rejectExamModal",
+      "privileges": "app:home.imagenes.editar"
+    },
+    {
+      "name": "imaging-report-modal",
+      "component": "imagingReportModal",
+      "privileges": "app:home.imagenes"
+    }
+  ],
+  "workspaces2": [
+    {
+      "name": "imaging-report-workspace",
+      "component": "imagingReportWorkspace",
+      "window": "imaging-report-window",
+      "privileges": "app:home.imagenes.editar"
+    }
+  ],
+  "workspaceWindows2": [
+    {
+      "name": "imaging-report-window",
+      "group": "imaging-service-group",
+      "width": "wider",
+      "canMaximize": true
+    }
+  ],
+  "workspaceGroups2": [
+    {
+      "name": "imaging-service-group",
+      "scopePattern": "/home/imaging"
+    }
+  ],
   "workspaces": [
     {
       "name": "upload-studies-form-workspace",

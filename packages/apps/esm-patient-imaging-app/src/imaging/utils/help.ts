@@ -202,3 +202,8 @@ export function openInNewWindow(url: string): void {
 
   globalThis.open(url, '_blank', 'noopener,noreferrer');
 }
+
+/** Name of a tab with the number of items that it lists. */
+export function withCount(label: string, items?: Array<unknown>): string {
+  return items?.length ? `${label} (${items.length})` : label;
+}

@@ -1,6 +1,6 @@
-import { useConnectivity, useSession, userHasAccess } from '@openmrs/esm-framework';
+import { useConnectivity, userHasAccess, useSession } from '@openmrs/esm-framework';
 import { renderHook } from '@testing-library/react';
-import { imagingEditPrivilege } from '../constants';
+import { imagingEditPrivilege, imagingServiceEditPrivilege } from '../constants';
 import { useImagingAccess } from './use-imaging-access';
 
 vi.mock('@openmrs/esm-framework', () => ({
@@ -23,6 +23,11 @@ describe('imaging action availability', () => {
     const { result } = renderHook(useImagingAccess);
     expect(result.current.canWrite).toBe(true);
     expect(userHasAccess).toHaveBeenCalledWith(imagingEditPrivilege, user);
+  });
+
+  it('asks for the privilege of the imaging service in its own page', () => {
+    renderHook(() => useImagingAccess(imagingServiceEditPrivilege));
+    expect(userHasAccess).toHaveBeenCalledWith(imagingServiceEditPrivilege, user);
   });
 
   it.each([

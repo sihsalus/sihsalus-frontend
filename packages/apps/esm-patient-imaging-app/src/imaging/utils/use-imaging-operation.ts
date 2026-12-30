@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useImagingAccess } from './use-imaging-access';
 
 /** One write at a time, bound to the patient/resource that started it. */
-export function useImagingOperation(context: string) {
-  const { canWrite, userUuid } = useImagingAccess();
+export function useImagingOperation(context: string, editPrivilege?: string) {
+  const { canWrite, userUuid } = useImagingAccess(editPrivilege);
   const operationContext = `${userUuid ?? ''}:${context}`;
   const writeAccess = useRef(canWrite);
   writeAccess.current = canWrite;

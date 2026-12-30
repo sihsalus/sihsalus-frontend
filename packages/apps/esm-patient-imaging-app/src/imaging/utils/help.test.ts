@@ -17,6 +17,7 @@ import {
   parseDicomDate,
   toDicomDate,
   toDicomTime,
+  withCount,
 } from './help';
 
 describe('DICOM worklist values', () => {
@@ -157,6 +158,14 @@ describe('explicit imaging server mapping', () => {
       'https://synthetic.example/orthanc/ui/app/#/filtered-studies?StudyInstanceUID=1.2.3%26other%3D1&expand=series',
     );
     expect(buildOrthancStudyUrl({ ...config, orthancProxyUrl: undefined }, '1.2.3')).toBe('');
+  });
+});
+
+describe('withCount', () => {
+  it('says how many items a tab has, once they are known and there is some', () => {
+    expect(withCount('To report', ['first', 'second'])).toBe('To report (2)');
+    expect(withCount('To report', [])).toBe('To report');
+    expect(withCount('To report', undefined)).toBe('To report');
   });
 });
 

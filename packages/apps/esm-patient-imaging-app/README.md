@@ -2,8 +2,9 @@
 
 The patient imaging app manages DICOM study metadata and procedure requests through
 OpenMRS `imaging`. Orthanc stores DICOM files; the SIHSALUS OHIF viewer reads them
-through the distribution's authenticated DICOMweb proxy. This app has no FTP
-importer and does not implement clinical reporting, PACS backup or modality setup.
+through the distribution's authenticated DICOMweb proxy. The app also gives the imaging
+service its worklist and the reports of the exams, which do not need Orthanc. It has no
+FTP importer and does not implement PACS backup or modality setup.
 
 Read the root [CONTRIBUTING.md](../../../CONTRIBUTING.md) before changing this app.
 The SIHSALUS backend implementation is maintained in
@@ -97,9 +98,35 @@ Reading studies, series, instances or steps distinguishes loading, empty and err
 states. Metadata reads request fresh network data; imaging writes are not queued
 for offline replay. User errors are translated and do not expose backend messages.
 
+## Worklist and reports of the imaging service
+
+**Medical Imaging**, in the menu of the home page (`/home/imaging`), lists the imaging
+exams that clinicians order in the patient chart. It uses OpenMRS orders and observations:
+neither the `imaging` module nor Orthanc takes part.
+
+| List       | Status of the order (`fulfillerStatus`) | What the service does                 |
+| ---------- | --------------------------------------- | ------------------------------------- |
+| To perform | none or `RECEIVED`                      | mark as performed, report or reject   |
+| To report  | `IN_PROGRESS`                           | write the report, return or reject    |
+| Finished   | `COMPLETED` or `DECLINED`               | read, print or correct, or return     |
+
+- The two pending lists cover a year and read every page. Finished exams are read only
+  when somebody opens that tab, for the chosen period.
+- Before any change the app reads the order again, so that two people do not attend the
+  same exam.
+- A report is one group of observations tied to the order, in its encounter, with the
+  concepts `findingsConceptUuid` and `diagnosisConceptUuid`. It is written through `/obs`
+  because posting `obs` through the encounter replaces its other observations. A
+  correction creates a new version, and the server keeps the previous one.
+- The printed sheet has the data of NTS 139-MINSA/2018 (14.2). It leaves the signature
+  line to be filled in by hand when the professional has no registration number.
+
+Settings: `imagingOrderTypeUuid`, `findingsConceptUuid`, `diagnosisConceptUuid`,
+`medicalRecordIdentifierTypeUuid` and `professionalRegistrationProviderAttributeTypeUuid`.
+
 ## Forms
 
-The five workspaces share `imaging-form.scss`: their content scrolls while the
+The five workspaces of the patient chart share `imaging-form.scss`: their content scrolls while the
 actions stay visible. A new request asks first for the exam, its priority and who
 requests it. The server and the request number are under **Technical details**, which
 opens when there are several servers or one of those values has an error. The only
@@ -136,6 +163,11 @@ server answers 403 and the tab says that the user cannot see the information:
 | Delete image data        | `Task: Delete Image Data`       |
 | Read or edit worklist    | `Task: Edit Worklist`           |
 | Receive Orthanc callback | `Task: Receive Orthanc Updates` |
+
+The worklist of the service requires `app:home.imagenes`, and `app:home.imagenes.editar` to
+attend and report exams. On the server it needs `Get Orders`, `Get Encounters`,
+`Get Observations`, `Get Providers`, `Edit Orders`, `Add Observations` and
+`Edit Observations`. Until a role has these privileges, only a superuser sees the page.
 
 ## Validation and remaining operational gates
 

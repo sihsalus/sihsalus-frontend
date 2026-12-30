@@ -23,6 +23,11 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - UI especializada para la vista dental.
 - Rutas y configuración del módulo odontológico.
 
+La página `/odontologia` se abre fuera de la hoja clínica y por eso no tiene paciente.
+Solo muestra un aviso (`EmptyState`) y el buscador compartido
+(`patient-search-bar-slot`); al elegir a un paciente abre su hoja clínica en Atención
+odontológica. No dibuja un odontograma, no pide datos clínicos ni ofrece guardar.
+
 El odontograma completo también se muestra en CRED → Cuidado del niño sano →
 Servicios adicionales mediante la extensión `cred-odontogram-dashboard`.
 Reutiliza `odontologiaDashboard`, el mismo paciente, historial, editor, workspace

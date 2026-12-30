@@ -26,6 +26,18 @@ El flujo de emergencia puede registrar o seleccionar un paciente y luego crear v
 - vínculo o tipo de responsable cuando se conoce,
 - servicio/ubicación y contexto operativo de ingreso.
 
+Al registrar:
+
+- La condición de comunicación, el estado de identificación y el tipo de responsable se guardan
+  con los conceptos de `sihsalus-content` (`src/emergency-workflow/emergency-intake-concepts.ts`).
+  Las alertas del paciente y la tabla de emergencia los leen de ahí.
+- El responsable se guarda como `Person` vinculada con `Relationship` (madre, padre, apoderado o
+  acompañante), igual que en Admisión. Requiere `Add People` y `Add Relationships`. Sin esos
+  permisos, o si el servidor falla, el registro continúa y el dato pasa a las observaciones de la
+  visita.
+- Si el paciente llegó solo, se elige `Llegó sin acompañante` y no se pide un nombre.
+- De un paciente no identificado no se guarda dirección, documento ni seguro.
+
 La tabla de emergencia debe permitir ubicar al paciente por HCE/código temporal, responsable, estado de identificación, condición de comunicación, servicio, ubicación y estado de cola. No debe depender del DNI como identificador principal.
 
 ## Búsqueda y filtros de la cola

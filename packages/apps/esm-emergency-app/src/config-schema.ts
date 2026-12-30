@@ -359,11 +359,6 @@ export const configSchema = {
       _default: '05a29f94-c0ed-11e2-94be-8c13b969e334',
       _description: 'UUID del identifier type "N° Historia Clínica"',
     },
-    unknownPatientAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '8b56eac7-5c76-4b9c-8c6f-1deab8d3fc47',
-      _description: 'UUID del person attribute type para marcar pacientes desconocidos (booleano)',
-    },
     nationalityAttributeTypeUuid: {
       _type: Type.UUID,
       _default: '9b3df0a1-0c58-4f55-9868-9c38f1db1007',
@@ -388,21 +383,6 @@ export const configSchema = {
       _type: Type.UUID,
       _default: INSURANCE_CODE_PERSON_ATTRIBUTE_TYPE_UUID,
       _description: 'UUID del person attribute type Código de Seguro (Text)',
-    },
-    companionNameAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '4697d0e6-5b24-416b-aee6-708cd9a3a1db',
-      _description: 'UUID del person attribute type Nombre del Acompañante (Text)',
-    },
-    companionAgeAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: '70ce4571-2e2e-44da-a39f-9dae2a658606',
-      _description: 'UUID del person attribute type Edad del Acompañante (Text)',
-    },
-    companionRelationshipAttributeTypeUuid: {
-      _type: Type.UUID,
-      _default: 'a180fa5f-c44e-4490-a981-d7196b70c6ac',
-      _description: 'UUID del person attribute type Parentesco del Acompañante (Text)',
     },
     responsibleTypeAttributeTypeUuid: {
       _type: Type.UUID,
@@ -517,15 +497,11 @@ export interface Config {
     defaultLocationUuid: string;
     identifierSourceUuid: string;
     openMrsIdIdentifierTypeUuid: string;
-    unknownPatientAttributeTypeUuid: string;
     nationalityAttributeTypeUuid: string;
     nationalityConceptSetUuid: string;
     peruNationalityConceptUuid: string;
     insuranceTypeAttributeTypeUuid: string;
     insuranceCodeAttributeTypeUuid: string;
-    companionNameAttributeTypeUuid: string;
-    companionAgeAttributeTypeUuid: string;
-    companionRelationshipAttributeTypeUuid: string;
     responsibleTypeAttributeTypeUuid: string | null;
     communicationConditionAttributeTypeUuid: string | null;
     identificationStatusAttributeTypeUuid: string | null;

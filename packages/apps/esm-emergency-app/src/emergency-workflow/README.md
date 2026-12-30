@@ -51,6 +51,6 @@ El cálculo es **asesor**: la enfermera de triaje mantiene la decisión final. L
 
 Este modo se usa cuando el paciente está inconsciente, comatoso, desorientado, no verbal, es menor sin datos o no puede dar datos confiables.
 
-Campos esperados: estado de identificación (pendiente/parcial/confirmado/fusionado), condición de comunicación, responsable o acompañante, tipo de responsable, parentesco/vínculo cuando se conoce, observaciones administrativas cuando apliquen.
+Campos esperados: estado de identificación (pendiente/parcial/confirmado/fusionado), condición de comunicación, tipo de responsable (incluye el vínculo y `Llegó sin acompañante`), nombre y edad del responsable, observaciones administrativas cuando apliquen.
 
 El flujo no exige DNI, teléfono, dirección ni edad exacta para iniciar atención. Esos datos se actualizan después en registro de pacientes cuando el paciente se identifique o aparezca documentación confiable.

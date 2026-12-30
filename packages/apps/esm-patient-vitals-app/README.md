@@ -12,6 +12,15 @@ fallback. A normal interval with a missing bound is displayed as unavailable.
 This keeps the explanation consistent with the displayed flag; it does not
 introduce clinical thresholds or approve the ranges supplied by the backend.
 
+## Header age of the vital signs
+
+During an active visit, the header shows a red tag when the latest record is at
+least `vitalsOverdueThresholdHours` old (12 by default). Its text counts only
+the time that has already passed: "less than 1 hour", then whole hours up to 24,
+then whole days, "over one week" from day 7 and "out of date" from day 15. It
+never rounds up, so 13 hours is not shown as 1 day; 47 hours is still 1 day. The
+exact date and time of the record are next to the tag.
+
 ## Clinical write contract
 
 - When launched from a queue with `expectedVisitUuid`, the form requires that

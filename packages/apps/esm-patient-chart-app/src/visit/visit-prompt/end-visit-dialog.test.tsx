@@ -1,8 +1,9 @@
 import {
   type FetchResponse,
-  getConfig,
+  getDefaultsFromConfigSchema,
   openmrsFetch,
   showSnackbar,
+  useConfig,
   useVisit,
   type Visit,
 } from '@openmrs/esm-framework';
@@ -16,6 +17,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockCurrentVisit } from 'test-utils';
 
+import { type ChartConfig, esmPatientChartSchema } from '../../config-schema';
 import EndVisitDialog from './end-visit-dialog.component';
 
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
@@ -29,12 +31,12 @@ vi.mock('@openmrs/esm-patient-common-lib', async () => ({
 const mockCloseModal = vi.fn();
 const mockFetchVisitInsurance = vi.mocked(fetchVisitInsurance);
 const mockGetAppointmentStatus = vi.mocked(getAppointmentStatus);
-const mockGetConfig = vi.mocked(getConfig);
 const mockGetSisFinancingState = vi.mocked(getSisFinancingState);
 const mockLaunchPatientWorkspace = vi.mocked(launchPatientWorkspace);
 const mockMutate = vi.fn();
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const mockShowSnackbar = vi.mocked(showSnackbar);
+const mockUseConfig = vi.mocked(useConfig<ChartConfig>);
 const mockUseVisit = vi.mocked(useVisit);
 const primaryDiagnosisWithCie10 = {
   rank: 1,
@@ -442,9 +444,20 @@ describe('End visit dialog', () => {
       expect(screen.queryByText('The visit was not ended')).not.toBeInTheDocument();
     }
 
+    function useLinkAttributeType(appointmentVisitAttributeTypeUuid: string) {
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema(esmPatientChartSchema),
+        appointmentVisitAttributeTypeUuid,
+      });
+    }
+
     beforeEach(() => {
       mockGetSisFinancingState.mockReturnValue('notApplicable');
-      mockGetConfig.mockResolvedValueOnce({ appointmentVisitAttributeTypeUuid: linkTypeUuid });
+      useLinkAttributeType(linkTypeUuid);
+    });
+
+    afterEach(() => {
+      mockUseConfig.mockReset();
     });
 
     test('ends a visit linked to a single appointment without reading appointment statuses', async () => {
@@ -501,18 +514,17 @@ describe('End visit dialog', () => {
       expectVisitNotEnded();
     });
 
-    test('does not end the visit when the appointment link configuration cannot be read', async () => {
+    test('ends the visit as usual when no link attribute type is configured', async () => {
       const user = userEvent.setup();
+      useLinkAttributeType('');
       useVisitLinkedTo(firstAppointmentUuid, secondAppointmentUuid);
-      mockGetConfig.mockReset();
-      mockGetConfig.mockRejectedValueOnce(new Error('synthetic configuration failure'));
+      mockOpenmrsFetch.mockResolvedValueOnce({ status: 200, data: {} } as FetchResponse);
 
       render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
       await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
 
-      expect(await screen.findByText(checkFailedMessage)).toBeInTheDocument();
+      await expectVisitEnded();
       expect(mockGetAppointmentStatus).not.toHaveBeenCalled();
-      expectVisitNotEnded();
     });
   });
 });

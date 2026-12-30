@@ -1,11 +1,11 @@
 import { Button, InlineLoading, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import {
-  getConfig,
   getUserFacingErrorMessage,
   openmrsFetch,
   restBaseUrl,
   showSnackbar,
   toOmrsIsoString,
+  useConfig,
   useVisit,
   type Visit,
 } from '@openmrs/esm-framework';
@@ -19,6 +19,7 @@ import {
 } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChartConfig } from '../../config-schema';
 import { useInfiniteVisits2 } from '../visits-widget/visit.resource';
 
 import styles from './end-visit-dialog.scss';
@@ -163,8 +164,6 @@ async function validateRequiredVisitSummaryFields(
   };
 }
 
-const appointmentsModuleName = '@sihsalus/esm-appointments-app';
-
 interface ClosureNotice {
   kind: 'error' | 'warning';
   message: string;
@@ -176,20 +175,14 @@ interface ClosureNotice {
  * kept open while any of its appointments is still in progress, and care is finished from Appointments.
  * A visit with a single linked appointment is not shared and ends as usual.
  *
- * Rejects when the link configuration or an appointment status cannot be read: when in doubt, the
- * visit must not be closed.
+ * Rejects when an appointment status cannot be read: when in doubt, the visit must not be closed.
+ * Without a configured link attribute type no appointment can be found, and the visit ends as usual.
  */
-async function isSharedVisitWithAppointmentInProgress(visit: Visit): Promise<boolean> {
-  if (!visit.attributes?.length) {
-    return false;
-  }
-
-  // Appointments owns the attribute type that links an appointment to its visit.
-  const appointmentsConfig = await getConfig<{ appointmentVisitAttributeTypeUuid?: string }>(appointmentsModuleName);
-  const linkedAppointmentUuids = getLinkedAppointmentUuids(
-    visit,
-    appointmentsConfig?.appointmentVisitAttributeTypeUuid ?? '',
-  );
+async function isSharedVisitWithAppointmentInProgress(
+  visit: Visit,
+  appointmentVisitAttributeTypeUuid: string | undefined,
+): Promise<boolean> {
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(visit, appointmentVisitAttributeTypeUuid);
   if (linkedAppointmentUuids.length < 2) {
     return false;
   }
@@ -205,6 +198,7 @@ async function isSharedVisitWithAppointmentInProgress(visit: Visit): Promise<boo
  */
 const EndVisitDialog: React.FC<EndVisitDialogProps> = ({ patientUuid, closeModal }) => {
   const { t } = useTranslation();
+  const config = useConfig<ChartConfig>();
   const { activeVisit, mutate } = useVisit(patientUuid);
   const { mutate: mutateInfiniteVisits } = useInfiniteVisits2(patientUuid);
   const [isFinalizing, setIsFinalizing] = React.useState(false);
@@ -232,7 +226,10 @@ const EndVisitDialog: React.FC<EndVisitDialogProps> = ({ patientUuid, closeModal
 
       let hasAppointmentInProgress: boolean;
       try {
-        hasAppointmentInProgress = await isSharedVisitWithAppointmentInProgress(activeVisit);
+        hasAppointmentInProgress = await isSharedVisitWithAppointmentInProgress(
+          activeVisit,
+          config?.appointmentVisitAttributeTypeUuid,
+        );
       } catch (error: unknown) {
         setClosureNotice({
           kind: 'error',

@@ -453,6 +453,7 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
     clearErrors,
     control,
     formState: { errors, dirtyFields, isSubmitting },
+    getValues,
     handleSubmit,
     setValue,
     watch,
@@ -468,6 +469,7 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
         ? getEncounterObsValue(therapeuticIndicationsConceptUuid, 'therapeutic-indications')
         : '',
       clinicalNote: isEditing ? getEncounterObsValue(encounterNoteTextConceptUuid) : '',
+      images: [],
     },
   });
 
@@ -836,31 +838,19 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
 
   const showImageCaptureModal = useCallback(() => {
     const close = showModal('capture-photo-modal', {
-      saveFile: (file: UploadedFile) => {
-        if (file.capturedFromWebcam && !file.fileName.includes('.')) {
-          file.fileName = `${file.fileName}.png`;
-        }
-
-        setValue('images', currentImages ? [...currentImages, file] : [file]);
-        close();
-        return;
-      },
-      closeModal: () => {
-        close();
-      },
-      allowedExtensions:
-        allowedFileExtensions && Array.isArray(allowedFileExtensions)
-          ? allowedFileExtensions.filter((ext) => !/pdf/i.test(ext))
-          : [],
+      onFilesReady: (files: Array<UploadedFile>) =>
+        setValue('images', [...(getValues('images') ?? []), ...files], { shouldDirty: true }),
+      closeModal: () => close(),
+      allowedExtensions: allowedFileExtensions?.filter((ext) => !/pdf/i.test(ext)) ?? [],
       collectDescription: true,
       multipleFiles: true,
     });
-  }, [allowedFileExtensions, currentImages, setValue]);
+  }, [allowedFileExtensions, getValues, setValue]);
 
   const handleRemoveImage = (index: number) => {
     const updatedImages = [...currentImages];
     updatedImages.splice(index, 1);
-    setValue('images', updatedImages);
+    setValue('images', updatedImages, { shouldDirty: true });
 
     showSnackbar({
       title: t('imageRemoved', 'Image removed'),
@@ -1039,7 +1029,7 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
           createErrorHandler()(callbackError);
         }
 
-        let hasAttachmentFailures = false;
+        const imagesNotSaved: Array<string> = [];
         if (images?.length) {
           const attachmentResults = await Promise.allSettled(
             images.map((image) => {
@@ -1053,9 +1043,11 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
               return createAttachment(patientUuid, imageToUpload);
             }),
           );
-          hasAttachmentFailures = attachmentResults.some((result) => result.status === 'rejected');
-          attachmentResults.forEach((result) => {
-            if (result.status === 'rejected') createErrorHandler()(result.reason);
+          attachmentResults.forEach((result, index) => {
+            if (result.status === 'rejected') {
+              imagesNotSaved.push(images[index].fileName);
+              createErrorHandler()(result.reason);
+            }
           });
         }
 
@@ -1064,12 +1056,13 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
         if (images?.length) mutateAttachments();
         closeWorkspace({ discardUnsavedChanges: true });
         showSnackbar(
-          hasAttachmentFailures
+          imagesNotSaved.length
             ? {
                 isLowContrast: false,
                 subtitle: t(
-                  'visitNoteAttachmentSaveWarning',
-                  'The visit note was saved, but one or more attachments could not be uploaded.',
+                  'visitNoteImagesNotSaved',
+                  'These images were not saved: {{files}}. Add them again from the attachments of the patient.',
+                  { files: imagesNotSaved.join(', ') },
                 ),
                 kind: 'warning',
                 title: t('visitNoteSaved', 'Visit note saved'),
@@ -1519,12 +1512,12 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
             </Row>
             <Row className={styles.row}>
               <Column sm={1}>
-                <span className={styles.columnLabel}>{t('image', 'Image')}</span>
+                <span className={styles.columnLabel}>{t('images', 'Images')}</span>
               </Column>
               <Column sm={3}>
                 <FormGroup legendText="">
                   <p className={styles.imgUploadHelperText}>
-                    {t('imageUploadHelperText', "Upload images or use this device's camera to capture images")}
+                    {t('imageUploadHelperText', "Upload images or use this device's camera")}
                   </p>
                   <Button
                     className={styles.uploadButton}
@@ -1534,22 +1527,27 @@ const VisitNotesFormContent: React.FC<PatientWorkspace2DefinitionProps<VisitNote
                   >
                     {t('addImage', 'Add image')}
                   </Button>
-                  <div className={styles.imgThumbnailGrid}>
-                    {currentImages?.map((image, index) => (
-                      <div key={index} className={styles.imgThumbnailItem}>
-                        <div className={styles.imgThumbnailContainer}>
+                  {currentImages?.length ? (
+                    <ul className={styles.imgThumbnailGrid}>
+                      {currentImages.map((image, index) => (
+                        <li key={`${image.fileName}-${index}`} className={styles.imgThumbnailItem}>
                           <img
                             className={styles.imgThumbnail}
                             src={image.base64Content}
-                            alt={image.fileDescription ?? image.fileName}
+                            alt={image.fileDescription || image.fileName}
                           />
-                        </div>
-                        <Button kind="ghost" className={styles.removeButton} onClick={() => handleRemoveImage(index)}>
-                          <CloseFilled size={16} className={styles.closeIcon} />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
+                          <button
+                            aria-label={t('removeImage', 'Remove image: {{name}}', { name: image.fileName })}
+                            className={styles.removeButton}
+                            onClick={() => handleRemoveImage(index)}
+                            type="button"
+                          >
+                            <CloseFilled size={20} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </FormGroup>
               </Column>
             </Row>

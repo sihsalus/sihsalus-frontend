@@ -4,6 +4,17 @@ export type PersistRegistrationTransaction = () => Promise<void>;
 
 const registrationSynchronizationError = 'The queued patient registration requires reconciliation.';
 
+const explicitRejectionStatuses = new Set([400, 401, 403, 404, 409, 413, 415, 422]);
+
+/**
+ * True when the server answered that it did not store the write. A transport
+ * error, 5xx, or cancellation may have happened after commit and needs reconciliation.
+ */
+export function isExplicitRejection(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return status !== undefined && explicitRejectionStatuses.has(status);
+}
+
 export function assertRegistrationTransactionCanResume(
   transaction: SavePatientTransactionManager,
   persist?: PersistRegistrationTransaction,
@@ -40,10 +51,7 @@ export async function runRegistrationWrite<T>(
   try {
     result = await write();
   } catch (error) {
-    // These responses explicitly reject the operation. A transport error, 5xx,
-    // or cancellation may have happened after commit and needs reconciliation.
-    const status = (error as { response?: { status?: number } })?.response?.status;
-    if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422) {
+    if (isExplicitRejection(error)) {
       delete transaction.pendingWrites[key];
       await persist();
     }

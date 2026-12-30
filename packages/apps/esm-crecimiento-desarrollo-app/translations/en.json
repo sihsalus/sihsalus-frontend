@@ -1,6 +1,6 @@
 {
   "childImmunizationSchedule": "Child immunization schedule",
-  "credFormsShort": "Growth",
+  "editOrDeleteAntecedent": "Edit or delete antecedent",
   "requiredFieldsHint": "Fields marked with * are required.",
   "chartExportCSV": "Export as CSV",
   "chartExportPNG": "Export as PNG",
@@ -240,6 +240,7 @@
   "credFormNotConfigured": "Growth and development form not configured",
   "credFormNotConfiguredSubtitle": "No form is configured for this section. Contact the administrator.",
   "credForms": "Growth and development forms",
+  "credFormsShort": "Growth",
   "credFormsInstructions": "Select the forms you want to complete for this growth and development control.",
   "credFormsSelection": "Growth and development form selection",
   "culturalContext": "Cultural context",
@@ -731,6 +732,5 @@
   "esaviReportTimeRequired": "Enter the report time in 24-hour format (HH:mm).",
   "esaviReportOutsideVisit": "The report date and time must be within the open visit and cannot be in the future.",
   "esaviRecordedDate": "Recorded date",
-  "esaviNarrativeTimingHelp": "Describe when the event began and the symptom timeline. The report date is recorded separately.",
-  "editOrDeleteAntecedent": "Edit or delete antecedent"
+  "esaviNarrativeTimingHelp": "Describe when the event began and the symptom timeline. The report date is recorded separately."
 }

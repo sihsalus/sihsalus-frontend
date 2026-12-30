@@ -1,11 +1,11 @@
 import { type FetchResponse, openmrsFetch } from '@openmrs/esm-framework';
+import { useMemo } from 'react';
 import useSWR from 'swr';
-import type { ImmunizationSequenceDefinition } from '../types/fhir-immunization-domain';
+import type { ImmunizationSequenceDefinition, ImmunizationWidgetConfigObject } from '../types/fhir-immunization-domain';
 
 const SETTING_PROPERTY = 'vaccinationschedule.schedule.PE';
-const SETTING_DESCRIPTION = 'Esquema nacional de vacunación Perú (NIS)';
 
-export const AGE_PERIODS = [
+const AGE_PERIODS = [
   { id: 'rn', label: 'RN', ageRange: '0 días', minAgeInDays: 0 },
   { id: '2m', label: '2m', ageRange: '2 meses', minAgeInDays: 60 },
   { id: '4m', label: '4m', ageRange: '4 meses', minAgeInDays: 120 },
@@ -21,13 +21,13 @@ export const AGE_PERIODS = [
 type AgePeriodId = (typeof AGE_PERIODS)[number]['id'];
 type DoseStatus = 'required' | 'optional' | 'empty';
 
-export interface ScheduleEntry {
+interface ScheduleEntry {
   conceptUuid: string;
   name: string;
   schedule: Partial<Record<AgePeriodId, DoseStatus>>;
 }
 
-export interface ScheduleVersion {
+interface ScheduleVersion {
   version: number;
   status: 'published' | 'retired';
   updatedAt: string;
@@ -35,18 +35,16 @@ export interface ScheduleVersion {
   entries: ScheduleEntry[];
 }
 
-export interface VersionedScheduleData {
+interface VersionedScheduleData {
   activeVersion: number | null;
   versions: ScheduleVersion[];
 }
 
-export type ScheduleData = ScheduleVersion;
+type ScheduleData = ScheduleVersion;
 
 interface SystemSetting {
-  uuid: string;
   property: string;
   value: string;
-  description: string;
 }
 
 interface SystemSettingResults {
@@ -71,7 +69,7 @@ function isVersionedScheduleData(value: unknown): value is VersionedScheduleData
   );
 }
 
-export function normalizeScheduleData(value: unknown): VersionedScheduleData | null {
+function normalizeScheduleData(value: unknown): VersionedScheduleData | null {
   if (isVersionedScheduleData(value)) {
     return {
       activeVersion:
@@ -106,7 +104,7 @@ function parseScheduleData(value: string): VersionedScheduleData | null {
   }
 }
 
-export function getActiveScheduleVersion(scheduleStore: VersionedScheduleData | null | undefined) {
+function getActiveScheduleVersion(scheduleStore: VersionedScheduleData | null | undefined) {
   if (!scheduleStore?.versions.length) {
     return null;
   }
@@ -119,91 +117,25 @@ export function getActiveScheduleVersion(scheduleStore: VersionedScheduleData | 
   );
 }
 
-export function useVaccinationSchedule() {
+function useVaccinationSchedule() {
   const url = `/ws/rest/v1/systemsetting?q=${SETTING_PROPERTY}&v=default`;
-  const { data, error, isLoading, mutate } = useSWR<FetchResponse<SystemSettingResults>, Error>(url, openmrsFetch);
+  const { data, isLoading } = useSWR<FetchResponse<SystemSettingResults>, Error>(url, openmrsFetch);
 
-  const setting = data?.data?.results?.find((s) => s.property === SETTING_PROPERTY);
-  const scheduleStore = setting?.value ? parseScheduleData(setting.value) : null;
-  const scheduleData = getActiveScheduleVersion(scheduleStore);
+  const value = data?.data?.results?.find((s) => s.property === SETTING_PROPERTY)?.value;
+  const scheduleData = useMemo(() => (value ? getActiveScheduleVersion(parseScheduleData(value)) : null), [value]);
 
-  return {
-    scheduleData,
-    scheduleStore,
-    versions: scheduleStore?.versions ?? [],
-    settingUuid: setting?.uuid ?? null,
-    isLoading,
-    error,
-    mutate,
-  };
+  return { isLoading, scheduleData };
 }
 
-interface SaveScheduleInput {
-  entries: ScheduleEntry[];
-  updatedBy?: string;
-}
+// The old editor saved names such as "hvb" instead of concepts: with them no dose of the norm would reach the chart.
+const isConceptUuid = (value: string) => /^[0-9a-z-]{36}$/i.test(value);
 
-export function createNextScheduleStore(
-  currentStore: VersionedScheduleData | null | undefined,
-  { entries, updatedBy }: SaveScheduleInput,
-): VersionedScheduleData {
-  const versions = currentStore?.versions ?? [];
-  const nextVersion = Math.max(0, ...versions.map((version) => version.version)) + 1;
-  const nextScheduleVersion: ScheduleVersion = {
-    version: nextVersion,
-    status: 'published',
-    updatedAt: new Date().toISOString(),
-    updatedBy,
-    entries,
-  };
-
-  return {
-    activeVersion: nextVersion,
-    versions: [
-      ...versions.map((version) =>
-        version.status === 'published'
-          ? {
-              ...version,
-              status: 'retired' as const,
-            }
-          : version,
-      ),
-      nextScheduleVersion,
-    ],
-  };
-}
-
-export async function saveScheduleData(
-  settingUuid: string | null,
-  currentStore: VersionedScheduleData | null | undefined,
-  input: SaveScheduleInput,
-): Promise<void> {
-  const value = JSON.stringify(createNextScheduleStore(currentStore, input));
-
-  if (settingUuid) {
-    await openmrsFetch(`/ws/rest/v1/systemsetting/${settingUuid}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value }),
-    });
-  } else {
-    await openmrsFetch('/ws/rest/v1/systemsetting', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        property: SETTING_PROPERTY,
-        description: SETTING_DESCRIPTION,
-        value,
-      }),
-    });
-  }
-}
-
-export function scheduleEntriesToSequenceDefinitions(
+function scheduleEntriesToSequenceDefinitions(
   scheduleData: ScheduleData | null | undefined,
 ): Array<ImmunizationSequenceDefinition> {
   return (
     scheduleData?.entries
+      .filter((entry) => isConceptUuid(entry.conceptUuid))
       .map((entry) => {
         const scheduledPeriods = AGE_PERIODS.filter((period) => entry.schedule[period.id] !== undefined);
 
@@ -227,4 +159,16 @@ export function scheduleEntriesToSequenceDefinitions(
       })
       .filter((definition) => definition.sequences.length > 0) ?? []
   );
+}
+
+/** The calendar in force: the one the facility published, when it names real vaccines, or else the one of the norm. */
+export function useActiveCalendar(config: Pick<ImmunizationWidgetConfigObject, 'sequenceDefinitions'>) {
+  const { isLoading, scheduleData } = useVaccinationSchedule();
+  const published = useMemo(() => scheduleEntriesToSequenceDefinitions(scheduleData), [scheduleData]);
+
+  return {
+    isLoading,
+    publishedVersion: published.length > 0 ? scheduleData : null,
+    sequenceDefinitions: published.length > 0 ? published : config.sequenceDefinitions,
+  };
 }

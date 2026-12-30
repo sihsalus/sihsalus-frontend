@@ -76,4 +76,5 @@ it.each([
     recordType,
     baseEncounterUuid: expected.baseEncounterUuid,
   });
-});
+  // It draws the whole odontogram several times, which takes about five seconds when main runs every check.
+}, 20_000);

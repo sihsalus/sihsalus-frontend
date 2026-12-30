@@ -1,7 +1,7 @@
 import { getDefaultsFromConfigSchema, showSnackbar, useConfig, type Visit } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Config, configSchema } from '../config-schema';
 import AddTaskForm from './add-task-form.component';
 import { saveTask, type Task, updateTask, useFetchProviders, useProviderRoles, useTask } from './task-list.resource';
@@ -604,6 +604,102 @@ describe('AddTaskForm', () => {
           }),
         );
       });
+    });
+  });
+
+  describe('Due date in the time zone of the hospital', () => {
+    beforeEach(() => {
+      vi.stubEnv('TZ', 'America/Lima');
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // Both instants are 31 December in Lima. In UTC the second one is already the next day.
+    it.each([
+      ['2026-12-31T05:00:00.000Z', 'first'],
+      ['2027-01-01T04:59:59.000Z', 'last'],
+    ])('shows and keeps the day of a task that is due at %s, the %s second of the day', async (instant) => {
+      const user = userEvent.setup();
+      expect(new Date(instant).getTimezoneOffset()).toBe(300);
+      mockUseTask.mockReturnValue({
+        task: { ...baseTask, dueDate: { type: 'DATE', date: new Date(instant) } },
+        isLoading: false,
+        error: null,
+        mutate: vi.fn(),
+      });
+
+      render(<AddTaskForm patientUuid={patientUuid} onClose={mockOnClose} editTaskUuid="task-uuid-456" />);
+
+      expect(await screen.findByLabelText(/due date/i)).toHaveValue('31/12/2026');
+
+      await user.click(screen.getByRole('button', { name: /save task/i }));
+
+      await waitFor(() => {
+        expect(mockUpdateTask).toHaveBeenCalledWith(
+          patientUuid,
+          expect.objectContaining({ dueDate: { type: 'DATE', date: new Date(instant) } }),
+        );
+      });
+    });
+  });
+
+  describe('What the person has written and not saved', () => {
+    const onUnsavedChanges = vi.fn();
+    const makeForm = () => (
+      <AddTaskForm
+        patientUuid={patientUuid}
+        activeVisit={mockActiveVisit}
+        onClose={mockOnClose}
+        onUnsavedChanges={onUnsavedChanges}
+        editTaskUuid="task-uuid-456"
+      />
+    );
+    const serverSends = (task: Task) =>
+      mockUseTask.mockReturnValue({ task, isLoading: false, error: null, mutate: vi.fn() });
+
+    beforeEach(() => {
+      serverSends(baseTask);
+    });
+
+    it('stays when the server sends the task again', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(makeForm());
+      const rationale = screen.getByPlaceholderText(/add a note here/i);
+      await waitFor(() => expect(rationale).toHaveValue('Test rationale'));
+
+      await user.clear(rationale);
+      await user.type(rationale, 'Synthetic new reason');
+      serverSends({ ...baseTask });
+      rerender(makeForm());
+
+      expect(rationale).toHaveValue('Synthetic new reason');
+    });
+
+    it('does not stop a newer answer of the server when nothing was written', async () => {
+      const { rerender } = render(makeForm());
+      const rationale = screen.getByPlaceholderText(/add a note here/i);
+      await waitFor(() => expect(rationale).toHaveValue('Test rationale'));
+
+      serverSends({ ...baseTask, rationale: 'Synthetic reason of somebody else' });
+      rerender(makeForm());
+
+      await waitFor(() => expect(rationale).toHaveValue('Synthetic reason of somebody else'));
+    });
+
+    it('is announced only while it is on the screen', async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(makeForm());
+      const rationale = screen.getByPlaceholderText(/add a note here/i);
+      await waitFor(() => expect(rationale).toHaveValue('Test rationale'));
+      expect(onUnsavedChanges).not.toHaveBeenCalledWith(true);
+
+      await user.type(rationale, '!');
+      await waitFor(() => expect(onUnsavedChanges).toHaveBeenLastCalledWith(true));
+
+      unmount();
+      expect(onUnsavedChanges).toHaveBeenLastCalledWith(false);
     });
   });
 });

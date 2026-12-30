@@ -203,6 +203,7 @@ const SchemaEditor: React.FC<SchemaEditorProps> = ({
       onActionButtonClick={() =>
         globalThis.open('https://json.openmrs.org/form.schema.json', '_blank', 'noopener,noreferrer')
       }
+      role="status"
     />
   );
 

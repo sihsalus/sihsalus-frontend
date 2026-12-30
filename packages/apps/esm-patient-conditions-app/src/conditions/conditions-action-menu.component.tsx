@@ -44,6 +44,7 @@ export const ConditionsActionMenu = ({ condition, patientUuid }: conditionsActio
     <Layer className={styles.layer}>
       <OverflowMenu
         aria-label={t('editOrDeleteAntecedent', 'Edit or delete antecedent')}
+        iconDescription={t('editOrDeleteAntecedent', 'Edit or delete antecedent')}
         align="left"
         size={isTablet ? 'lg' : 'sm'}
         flipped

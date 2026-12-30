@@ -1,9 +1,8 @@
 import { Layer, OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import { launchWorkspace2, showModal, useLayoutType } from '@openmrs/esm-framework';
+import { PatientAppointmentContext, PatientAppointmentContextTypes } from '@openmrs/esm-patient-common-lib';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { PatientAppointmentContext, PatientAppointmentContextTypes } from '@openmrs/esm-patient-common-lib';
 
 import type { Appointment } from '../../types';
 
@@ -46,6 +45,7 @@ export const PatientAppointmentsActionMenu = ({ appointment, patientUuid }: appo
     <Layer className={styles.layer}>
       <OverflowMenu
         aria-label={t('editOrDeleteAppointment', 'Edit or delete appointment')}
+        iconDescription={t('editOrDeleteAppointment', 'Edit or delete appointment')}
         size={isTablet ? 'lg' : 'sm'}
         flipped
         align="left"

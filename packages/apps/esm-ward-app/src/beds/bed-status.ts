@@ -14,5 +14,5 @@ export function useBedStatusText() {
 }
 
 /** An empty bed that is ready for a patient. */
-export const isFreeBed = ({ patients, status }: BedLayout) =>
+export const isFreeBed = ({ patients, status }: Pick<BedLayout, 'patients' | 'status'>) =>
   !patients?.length && !['CLEANING', 'ISOLATION', 'MAINTENANCE'].includes(status);

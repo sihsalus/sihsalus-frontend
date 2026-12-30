@@ -1,5 +1,5 @@
 import { InlineLoading, InlineNotification, Tile } from '@carbon/react';
-import { getUserFacingErrorMessage } from '@openmrs/esm-framework';
+import { getCoreTranslation, getUserFacingErrorMessage } from '@openmrs/esm-framework';
 import { type Order } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ const LabResults: React.FC<LabResultsProps> = ({ order, hideObservations }) => {
     return (
       <InlineLoading
         status="active"
-        iconDescription="Loading"
+        iconDescription={getCoreTranslation('loading')}
         description={t('loadinglabresults', 'Loading lab results') + '...'}
       />
     );

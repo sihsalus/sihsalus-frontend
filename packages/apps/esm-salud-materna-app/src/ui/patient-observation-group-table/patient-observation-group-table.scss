@@ -20,6 +20,19 @@
     margin-right: layout.$spacing-05;
   }
 }
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+
+  // The card is narrow beside an open form: a long text takes two lines instead of leaving the card.
+  .addAnother {
+    inline-size: auto;
+    max-inline-size: 100%;
+  }
+}
+
 .tile {
   text-align: center;
 }

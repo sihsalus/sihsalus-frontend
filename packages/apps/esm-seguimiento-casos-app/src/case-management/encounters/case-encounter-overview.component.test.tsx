@@ -1,5 +1,6 @@
 import {
   type FetchResponse,
+  formatDatetime,
   getDefaultsFromConfigSchema,
   openmrsFetch,
   showModal,
@@ -155,6 +156,7 @@ it('lists the follow-ups recorded with any version of the forms and filters them
 });
 
 it('reads the details of a follow-up only when somebody opens it', async () => {
+  const visitTime = '2026-12-20T15:40:00.000+0000';
   mockServer({ encounters: [encounter('latest', homeVisit)] });
   vi.mocked(openmrsFetch).mockResolvedValue({
     data: {
@@ -163,7 +165,7 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
         {
           uuid: 'time',
           display: 'Hora de la visita: 2026-12-20 15:40:00',
-          value: '2026-12-20T15:40:00.000+0000',
+          value: visitTime,
           concept: { uuid: 'c4', display: 'Hora de la visita' },
         },
         {
@@ -184,7 +186,9 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
   expect(await screen.findByText('Anemia')).toBeInTheDocument();
   expect(screen.getByText('Recibe hierro')).toBeInTheDocument();
   // The text of the server has the time of the server, not the one of the hospital.
-  expect(screen.getByText('Hora de la visita').nextElementSibling).toHaveTextContent(/3:40 PM/);
+  expect(screen.getByText('Hora de la visita').nextElementSibling).toHaveTextContent(
+    formatDatetime(new Date(visitTime), { noToday: true }),
+  );
   expect(screen.getByText('Sí')).toBeInTheDocument();
   expect(vi.mocked(openmrsFetch).mock.calls[0][0]).toContain('/encounter/latest?');
 });

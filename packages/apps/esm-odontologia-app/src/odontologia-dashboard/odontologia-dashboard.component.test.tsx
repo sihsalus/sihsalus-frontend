@@ -50,31 +50,35 @@ beforeEach(() => {
 it.each([
   { recordType: 'base', add: 'add-base-btn', baseEncounterUuid: undefined },
   { recordType: 'attention', add: 'add-attention-btn', baseEncounterUuid: 'initial-of-patient-b' },
-])('does not pass an unsaved $recordType odontogram to the next patient', async ({ recordType, add, ...expected }) => {
-  const user = userEvent.setup();
-  const { rerender } = render(<OdontologiaDashboard patientUuid="patient-a" />);
-  await user.click(screen.getByTestId(add));
-  // Every key redraws all the teeth, and a search by role reads each of them, so the note is pasted at once.
-  await user.click(screen.getByLabelText(/Observaciones/, { selector: 'textarea' }));
-  await user.paste('Draft A');
-  expect(screen.getByDisplayValue('Draft A')).toBeInTheDocument();
+])(
+  'does not pass an unsaved $recordType odontogram to the next patient',
+  async ({ recordType, add, ...expected }) => {
+    const user = userEvent.setup();
+    const { rerender } = render(<OdontologiaDashboard patientUuid="patient-a" />);
+    await user.click(screen.getByTestId(add));
+    // Every key redraws all the teeth, and a search by role reads each of them, so the note is pasted at once.
+    await user.click(screen.getByLabelText(/Observaciones/, { selector: 'textarea' }));
+    await user.paste('Draft A');
+    expect(screen.getByDisplayValue('Draft A')).toBeInTheDocument();
 
-  rerender(<OdontologiaDashboard patientUuid="patient-b" />);
+    rerender(<OdontologiaDashboard patientUuid="patient-b" />);
 
-  expect(screen.getByDisplayValue('Saved note of patient-b')).toBeInTheDocument();
-  expect(screen.queryByDisplayValue('Draft A')).not.toBeInTheDocument();
-  expect(screen.queryByTestId('save-edit-btn')).not.toBeInTheDocument();
-  expect(screen.queryByTestId('continue-edit-btn')).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue('Saved note of patient-b')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Draft A')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('save-edit-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('continue-edit-btn')).not.toBeInTheDocument();
 
-  await user.click(screen.getByTestId(add));
-  await user.click(screen.getByTestId('save-edit-btn'));
+    await user.click(screen.getByTestId(add));
+    await user.click(screen.getByTestId('save-edit-btn'));
 
-  expect(save).toHaveBeenCalledExactlyOnceWith({
-    patientUuid: 'patient-b',
-    encounterUuid: undefined,
-    data: createEmptyOdontogramData(adultConfig),
-    recordType,
-    baseEncounterUuid: expected.baseEncounterUuid,
-  });
-  // It draws the whole odontogram several times, which takes about five seconds when main runs every check.
-}, 20_000);
+    expect(save).toHaveBeenCalledExactlyOnceWith({
+      patientUuid: 'patient-b',
+      encounterUuid: undefined,
+      data: createEmptyOdontogramData(adultConfig),
+      recordType,
+      baseEncounterUuid: expected.baseEncounterUuid,
+    });
+    // It draws the whole odontogram several times, which takes about five seconds when main runs every check.
+  },
+  20_000,
+);

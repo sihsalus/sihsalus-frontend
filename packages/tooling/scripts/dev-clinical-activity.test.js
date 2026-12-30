@@ -23,7 +23,7 @@ async function listen(t, handler) {
 
 async function proxy(t, backend, options = {}) {
   const app = express();
-  app.all('*', createClinicalActivityHandler({ backend, ...options }));
+  app.all('/{*path}', createClinicalActivityHandler({ backend, ...options }));
   return listen(t, app);
 }
 

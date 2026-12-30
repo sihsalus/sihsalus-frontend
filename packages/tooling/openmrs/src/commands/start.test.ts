@@ -12,7 +12,7 @@ const compiledStart = ts.transpileModule(readFileSync(new URL('./start.ts', impo
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
 }).outputText;
 
-async function createRuntime(open: boolean, importFailure = false) {
+async function createRuntime(open: boolean, importFailure = false, host = 'localhost') {
   const openBrowser = vi.fn().mockResolvedValue(undefined);
   const logWarn = vi.fn();
   const listen = vi.fn();
@@ -58,7 +58,7 @@ async function createRuntime(open: boolean, importFailure = false) {
   void exports
     .runStart({
       backend: 'https://synthetic.invalid',
-      host: 'localhost',
+      host,
       port: 8080,
       open,
       addCookie: '',
@@ -68,7 +68,7 @@ async function createRuntime(open: boolean, importFailure = false) {
   expect(startupErrors).toEqual([]);
   logWarn.mockClear();
   const onListening = listen.mock.calls[0][2] as () => void;
-  return { openBrowser, logWarn, requireModule, onListening };
+  return { openBrowser, logWarn, requireModule, onListening, listen };
 }
 
 describe('CommonJS CLI browser launch', () => {
@@ -87,6 +87,15 @@ describe('CommonJS CLI browser launch', () => {
     runtime.onListening();
     expect(runtime.requireModule).not.toHaveBeenCalledWith('open');
     expect(runtime.openBrowser).not.toHaveBeenCalled();
+  });
+
+  it('binds to the raw IPv6 host and opens its bracketed browser URL', async () => {
+    const runtime = await createRuntime(true, false, '::1');
+    expect(runtime.listen).toHaveBeenCalledWith(8080, '::1', expect.any(Function));
+    runtime.onListening();
+    await vi.waitFor(() =>
+      expect(runtime.openBrowser).toHaveBeenCalledWith('http://[::1]:8080/openmrs/spa', { wait: false }),
+    );
   });
 
   it('keeps serving and reports a safe warning when launching the browser fails', async () => {

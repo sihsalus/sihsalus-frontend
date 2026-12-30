@@ -61,17 +61,21 @@ describe('CommonJS CLI argument parsing', () => {
     expect(result.stdout).not.toContain('CLI_DISPATCH:');
   });
 
-  it.each([['start'], []].map((command) => ({ command })))('parses explicit and default start arguments ($command)', ({
-    command,
-  }) => {
-    const result = runCli([...command, '--port', '8123', '--backend', 'https://synthetic.invalid', '--open']);
+  it.each([
+    { command: [], host: undefined },
+    { command: ['start'], host: '127.0.0.1' },
+    { command: ['start'], host: 'synthetic.invalid' },
+    { command: ['start'], host: '::1' },
+  ])('dispatches the start arguments with host $host', ({ command, host }) => {
+    const hostArgs = host ? ['--host', host] : [];
+    const result = runCli([...command, ...hostArgs, '--port', '8123', '--backend', 'https://synthetic.invalid', '--open']);
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
     const line = result.stdout.split('\n').find((value) => value.startsWith('CLI_DISPATCH:'));
     expect(line).toBeDefined();
     expect(JSON.parse(line.slice('CLI_DISPATCH:'.length))).toMatchObject({
       type: 'runStart',
-      args: { port: 8123, backend: 'https://synthetic.invalid', open: true },
+      args: { host: host ?? 'localhost', port: 8123, backend: 'https://synthetic.invalid', open: true },
     });
   });
 });

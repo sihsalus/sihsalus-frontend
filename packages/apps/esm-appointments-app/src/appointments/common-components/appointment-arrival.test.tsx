@@ -1366,4 +1366,74 @@ describe('AppointmentArrivalModal', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(closeModal).not.toHaveBeenCalled();
   });
+
+  describe('single submission of the arrival', () => {
+    it('registers the arrival once when direct care is confirmed twice in the same tick', async () => {
+      configureDirectArrivalRule();
+      mockGetActiveVisitsForPatient.mockResolvedValue(visitsResponse([activeVisit]));
+      renderModal();
+      const directButton = getDirectButton();
+
+      // Los dos clics llegan antes de que React renderice el botón deshabilitado.
+      act(() => {
+        directButton.click();
+        directButton.click();
+      });
+
+      await waitFor(() => expect(closeModal).toHaveBeenCalled());
+      expect(mockFetchPersonInsurance).toHaveBeenCalledTimes(1);
+      expect(mockEnsureAppointmentVisitLink).toHaveBeenCalledTimes(1);
+      expect(mockChangeAppointmentStatus).toHaveBeenCalledTimes(1);
+      expect(mockChangeAppointmentStatus).toHaveBeenCalledWith(AppointmentStatus.CHECKEDIN, appointment.uuid);
+      expect(closeModal).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens one arrival form when the triage route is confirmed twice in the same tick', async () => {
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema(configSchema),
+        appointmentArrivalRules: [{ ...appointmentArrivalRule, requiresTriage: true }],
+        triageRouting: {
+          enabled: true,
+          encounterTypeUuid: 'triage-encounter-type-uuid',
+          queueLocationUuid: 'triage-location-uuid',
+          queueUuid: 'triage-queue-uuid',
+        },
+        checkInButton: { enabled: true, showIfActiveVisit: true, customUrl: '' },
+      });
+      renderModal();
+      const triageButton = getTriageButton();
+
+      act(() => {
+        triageButton.click();
+        triageButton.click();
+      });
+
+      await waitFor(() => expect(closeModal).toHaveBeenCalled());
+      expect(mockFetchPersonInsurance).toHaveBeenCalledTimes(1);
+      expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(1);
+      expect(closeModal).toHaveBeenCalledTimes(1);
+    });
+
+    it('allows a retry after a failed attempt and after one that leaves the modal open', async () => {
+      mockFetchFreshPatientVitalStatus.mockRejectedValueOnce(new Error('Synthetic network failure'));
+      mockLaunchWorkspace2.mockResolvedValue(false);
+      renderModal();
+
+      await userEvent.click(getQueueButton());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/no se pudo registrar la llegada/i);
+      expect(mockLaunchWorkspace2).not.toHaveBeenCalled();
+
+      await waitFor(() => expect(getQueueButton()).toBeEnabled());
+      await userEvent.click(getQueueButton());
+
+      await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(1));
+
+      await waitFor(() => expect(getQueueButton()).toBeEnabled());
+      await userEvent.click(getQueueButton());
+
+      await waitFor(() => expect(mockLaunchWorkspace2).toHaveBeenCalledTimes(2));
+      expect(closeModal).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -16,7 +16,7 @@ import {
   fetchFreshPatientVitalStatus,
   isTriageFinancingEligible,
 } from '@openmrs/esm-patient-common-lib';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../../config-schema';
 import { serviceQueuesPatientVitalsWorkspace } from '../../constants';
@@ -57,9 +57,18 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
   const canPerformTriage =
     isTriageQueue && !isDeceasedPatient && !requiresCashier && canTriage && Boolean(queueEntry.visit?.uuid);
   const [isSubmittingTriage, setIsSubmittingTriage] = useState(false);
+  // El estado deshabilita el botón recién en el siguiente render. Estas refs
+  // se marcan antes del primer `await` y frenan, en el mismo tick, un segundo
+  // clic y un segundo pase del mismo paciente.
+  const submittingTriage = useRef(false);
+  const routingTriage = useRef(false);
   const { mutateQueueEntries } = useMutateQueueEntries();
 
   const transitionAfterTriage = async () => {
+    if (routingTriage.current) {
+      return;
+    }
+    routingTriage.current = true;
     try {
       const vitalStatus = await fetchFreshPatientVitalStatus(queueEntry.patient.uuid);
       if (vitalStatus.isDeceased) {
@@ -84,10 +93,24 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
           { logContext: `Route triaged queue entry ${queueEntry.uuid}` },
         ),
       });
+      // El triaje ya quedó guardado aunque el pase falle. Sin este refresco la
+      // fila seguiría ofreciendo abrir signos vitales para quien ya los tiene.
+      try {
+        await mutateQueueEntries();
+      } catch {
+        // Un refresco fallido no debe tapar el aviso del pase ni salir de aquí
+        // como un segundo error.
+      }
+    } finally {
+      routingTriage.current = false;
     }
   };
 
   const handleTriage = async () => {
+    if (submittingTriage.current) {
+      return;
+    }
+    submittingTriage.current = true;
     setIsSubmittingTriage(true);
     try {
       const freshSisState = await revalidateCurrentSisState(queueEntry, canCopyFinanciadorToVisit(session?.user));
@@ -159,6 +182,7 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
         ),
       });
     } finally {
+      submittingTriage.current = false;
       setIsSubmittingTriage(false);
     }
   };

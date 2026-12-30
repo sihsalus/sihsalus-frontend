@@ -1,5 +1,5 @@
 import type { i18n } from 'i18next';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { useConfig } from '@openmrs/esm-react-utils/mock';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -164,6 +164,19 @@ describe('OpenmrsDatePicker', () => {
   });
 
   describe('a date left incomplete', () => {
+    // Focusing a part collapses the selection, and React Aria collapses it again each time the selection changes. A browser
+    // reports no change the second time; happy-dom always does, which never ends.
+    let collapse: { mockRestore: () => void };
+
+    beforeEach(() => {
+      const selection = Object.getPrototypeOf(window.getSelection()) as Selection;
+      collapse = vi.spyOn(selection, 'collapse').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      collapse.mockRestore();
+    });
+
     function deleteFrom(type: 'day' | 'month' | 'year', times = 1) {
       const input = screen.getByLabelText('datepicker');
       const part = input.querySelector<HTMLElement>(`[data-type="${type}"]`);

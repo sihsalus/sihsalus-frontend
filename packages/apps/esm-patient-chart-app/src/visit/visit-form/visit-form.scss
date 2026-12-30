@@ -185,6 +185,11 @@
 .timePicker {
   align-items: stretch;
 
+  // The message below takes the whole row, but the hour and its AM or PM stay together.
+  :global(.cds--time-picker) {
+    align-self: flex-start;
+  }
+
   :global(.cds--form-requirement) {
     max-width: none;
   }

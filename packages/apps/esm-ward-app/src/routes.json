@@ -41,18 +41,6 @@
       "privileges": "app:home.hospitalizacion"
     },
     {
-      "component": "wardPatientActionButtonExtension",
-      "name": "ward-patient-action-button",
-      "slot": "action-menu-ward-patient-items-slot",
-      "privileges": "app:home.hospitalizacion.editar"
-    },
-    {
-      "component": "coloredObsTagCardRowExtension",
-      "name": "colored-obs-tags-card-row",
-      "slot": "ward-patient-card-slot",
-      "privileges": "app:home.hospitalizacion"
-    },
-    {
       "component": "defaultWardView",
       "name": "default-ward",
       "slot": "default-ward",
@@ -119,6 +107,18 @@
       "component": "@sihsalus/esm-patient-chart-app#startVisitWorkspace",
       "window": "ward-manage-admissions-window",
       "privileges": "app:home.hospitalizacion.editar"
+    },
+    {
+      "name": "ward-app-visit-companion-search-workspace",
+      "component": "@sihsalus/esm-patient-chart-app#companionPersonSearchWorkspace",
+      "window": "ward-manage-admissions-window",
+      "privileges": ["app:home.hospitalizacion.editar", "Get People"]
+    },
+    {
+      "name": "ward-app-visit-companion-registration-workspace",
+      "component": "@sihsalus/esm-patient-chart-app#companionPersonRegistrationWorkspace",
+      "window": "ward-manage-admissions-window",
+      "privileges": ["app:home.hospitalizacion.editar", "app:opciones.registrarAcompanante", "Add People"]
     },
     {
       "name": "create-admission-encounter-workspace",
@@ -244,12 +244,12 @@
   "workspaceGroups2": [
     {
       "name": "ward-manage-admissions",
-      "scopePattern": "/home/ward",
+      "scopePattern": "^.*?/home/ward/([^/]+)",
       "overlay": true
     },
     {
       "name": "ward-patient",
-      "scopePattern": "/home/ward",
+      "scopePattern": "^.*?/home/ward/([^/]+)",
       "overlay": true,
       "persistence": "closable"
     }

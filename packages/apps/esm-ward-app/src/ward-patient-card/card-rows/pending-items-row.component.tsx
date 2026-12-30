@@ -1,5 +1,5 @@
-import { Hourglass } from '@carbon/react/icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import classNames from 'classnames';
+import React from 'react';
 import { type WardPatient } from '../../types';
 import { useElementConfig } from '../../ward-view/ward-view.resource';
 import { WardPatientPendingOrder } from '../row-elements/ward-patient-pending-order.component';
@@ -12,42 +12,16 @@ export interface PendingItemsRowProps {
 }
 
 const PendingItemsRow: React.FC<PendingItemsRowProps> = ({ id, wardPatient }) => {
-  const { orders, showPendingItems } = useElementConfig('pendingItems', id) || {};
-  const [hasPendingOrders, setHasPendingOrders] = useState(false);
+  const { orders, showPendingItems } = useElementConfig('pendingItems', id) ?? {};
 
-  const hasPendingItems = !!wardPatient?.inpatientRequest || hasPendingOrders;
-
-  const handlePendingOrderCount = useCallback((count: number) => {
-    if (count > 0) {
-      setHasPendingOrders(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!orders?.orderTypes?.length) {
-      setHasPendingOrders(false);
-    }
-  }, [orders]);
-
-  return (
-    <div className={styles.wardPatientCardPendingItemsRow}>
-      {showPendingItems && hasPendingItems ? (
-        <>
-          <Hourglass className={styles.hourGlassIcon} size="16" />:
-        </>
-      ) : null}
-      {orders?.orderTypes.map(({ uuid, label }) => (
-        <WardPatientPendingOrder
-          key={`pending-order-type-${uuid}`}
-          wardPatient={wardPatient}
-          orderUuid={uuid}
-          label={label}
-          onOrderCount={handlePendingOrderCount}
-        />
+  return showPendingItems ? (
+    <ul className={classNames(styles.wardPatientCardRow, styles.pendingItems)}>
+      <WardPatientPendingTransfer wardPatient={wardPatient} />
+      {orders?.orderTypes?.map(({ label, uuid }) => (
+        <WardPatientPendingOrder key={uuid} label={label} orderTypeUuid={uuid} wardPatient={wardPatient} />
       ))}
-      {wardPatient?.inpatientRequest ? <WardPatientPendingTransfer wardPatient={wardPatient} /> : null}
-    </div>
-  );
+    </ul>
+  ) : null;
 };
 
 export default PendingItemsRow;

@@ -1,18 +1,8 @@
 import { openmrsFetch, restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import { useMemo } from 'react';
-import { type EncounterPayload } from '../../types';
 import { type NoteObsData, type PatientNote, type RESTPatientNote, type UsePatientNotes } from './types';
 
-export function createPatientNote(payload: EncounterPayload, abortController: AbortController = new AbortController()) {
-  return openmrsFetch(`${restBaseUrl}/encounter`, {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    method: 'POST',
-    body: payload,
-    signal: abortController.signal,
-  });
-}
+export const maxNoteLength = 10_000;
 
 export function editPatientNote(obsUuid: string, note: string) {
   return openmrsFetch(`${restBaseUrl}/obs/${obsUuid}`, {
@@ -31,7 +21,7 @@ export function usePatientNotes(patientUuid: string, visitUuid: string, conceptU
   const encountersApiUrl = `${restBaseUrl}/encounter?patient=${patientUuid}&visit=${visitUuid}&v=${customRepresentation}`;
 
   const { data, error, isLoading, isValidating, mutate } = useOpenmrsFetchAll<RESTPatientNote>(
-    patientUuid ? encountersApiUrl : null,
+    patientUuid && visitUuid ? encountersApiUrl : null,
   );
 
   const patientNotes: Array<PatientNote> | null = useMemo(

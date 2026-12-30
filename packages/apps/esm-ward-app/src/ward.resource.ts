@@ -1,7 +1,7 @@
 import { type OpenmrsResource, openmrsFetch, type Patient, restBaseUrl, useSession } from '@openmrs/esm-framework';
-import useEmrConfiguration from './hooks/useEmrConfiguration';
+import useEmrConfiguration, { type EmrApiConfigurationResponse } from './hooks/useEmrConfiguration';
 import useWardLocation from './hooks/useWardLocation';
-import type { DispositionType, Encounter, ObsPayload } from './types';
+import type { BedDetail, Encounter, ObsPayload } from './types';
 
 export function useCreateEncounter() {
   const { location } = useWardLocation();
@@ -18,53 +18,46 @@ export function useCreateEncounter() {
       return Promise.reject(new Error('An operational ward location is required'));
     }
 
-    const encounterPayload = {
-      patient: patient.uuid,
-      encounterType,
-      location: location.uuid,
-      encounterProviders: [
-        {
-          provider: currentProvider?.uuid,
-          encounterRole: emrConfiguration?.clinicianEncounterRole?.uuid,
-        },
-      ],
-      obs,
-      visit: visitUuid,
-    };
-
     return openmrsFetch<Encounter>(`${restBaseUrl}/encounter`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
       },
-      body: encounterPayload,
+      body: {
+        patient: patient.uuid,
+        encounterType: encounterType.uuid,
+        location: location.uuid,
+        encounterProviders: [
+          {
+            provider: currentProvider.uuid,
+            encounterRole: emrConfiguration.clinicianEncounterRole?.uuid,
+          },
+        ],
+        obs,
+        visit: visitUuid,
+      },
     });
   };
 
   return { createEncounter, emrConfiguration, isLoadingEmrConfiguration, errorFetchingEmrConfiguration };
 }
 
+/** Where a patient goes next, in the only shape in which EMRAPI finds it. */
+export const getDispositionObs = (
+  { dispositionConcept, dispositionSetConcept }: EmrApiConfigurationResponse['dispositionDescriptor'],
+  { conceptCode }: EmrApiConfigurationResponse['dispositions'][number],
+  details: Array<ObsPayload>,
+): Array<ObsPayload> => [
+  {
+    concept: dispositionSetConcept.uuid,
+    groupMembers: [{ concept: dispositionConcept.uuid, value: conceptCode }, ...details],
+  },
+];
+
 export function deleteEncounter(encounterUuid: string) {
   return openmrsFetch(`${restBaseUrl}/encounter/${encounterUuid}`, {
     method: 'DELETE',
   });
-}
-
-export function useAdmitPatient() {
-  const { createEncounter, emrConfiguration, isLoadingEmrConfiguration, errorFetchingEmrConfiguration } =
-    useCreateEncounter();
-
-  const admitPatient = (patient: Patient, dispositionType: DispositionType, visitUuid: string) => {
-    const encounterType =
-      dispositionType === 'ADMIT'
-        ? emrConfiguration.admissionEncounterType
-        : dispositionType === 'TRANSFER'
-          ? emrConfiguration.transferWithinHospitalEncounterType
-          : null;
-    return createEncounter(patient, encounterType, visitUuid);
-  };
-
-  return { admitPatient, isLoadingEmrConfiguration, errorFetchingEmrConfiguration };
 }
 
 export function assignPatientToBed(bedId: number, patientUuid: string, encounterUuid: string) {
@@ -80,12 +73,11 @@ export function assignPatientToBed(bedId: number, patientUuid: string, encounter
   });
 }
 
-export function removePatientFromBed(bedId: number, patientUuid: string) {
-  return openmrsFetch(`${restBaseUrl}/beds/${bedId}?patientUuid=${patientUuid}`, {
-    method: 'DELETE',
-  });
-}
+/** Leaves free the bed of a patient, if they have one, in whatever ward it is. */
+export async function freeBedOf(patientUuid: string) {
+  const { data } = await openmrsFetch<{ results: Array<BedDetail> }>(`${restBaseUrl}/beds?patientUuid=${patientUuid}`);
 
-export function getAssignedBedByPatient(patientUuid: string) {
-  return openmrsFetch<{ results: Array<{ bedId: number }> }>(`${restBaseUrl}/beds?patientUuid=${patientUuid}`);
+  for (const { bedId } of data?.results ?? []) {
+    await openmrsFetch(`${restBaseUrl}/beds/${bedId}?patientUuid=${patientUuid}`, { method: 'DELETE' });
+  }
 }

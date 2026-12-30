@@ -37,10 +37,12 @@ export function getObservationAnswer(observation: AnsweredObservation): string {
   const { value } = observation;
   const answer = getAnswerInDisplay(observation);
 
-  if (typeof value !== 'string' || !serverDateTime.test(value) || value === answer) return answer;
-
   // A day without time is the same day everywhere: moving it to another time zone would change it.
-  return plainDate.test(answer)
-    ? formatDate(parseDate(answer), { noToday: true, time: false })
-    : formatDatetime(parseDate(value), { noToday: true });
+  if (typeof value === 'string' && plainDate.test(answer)) {
+    return formatDate(parseDate(answer), { noToday: true, time: false });
+  }
+
+  return typeof value === 'string' && serverDateTime.test(value) && value !== answer
+    ? formatDatetime(parseDate(value), { noToday: true })
+    : answer;
 }

@@ -23,6 +23,7 @@ import { AirlineManageGates } from '@carbon/react/icons';
 import {
   Assessment1Pictogram,
   ConfigurableLink,
+  EmptyCardIllustration,
   ErrorState,
   ExtensionSlot,
   formatDate,
@@ -112,8 +113,8 @@ const ReferralsList: React.FC = () => {
   };
 
   const viewLabels: Record<View, string> = {
-    pending: t('pending', 'Awaiting counter-referral'),
-    answered: t('answered', 'With counter-referral'),
+    pending: t('pending', 'Pending'),
+    answered: t('answered', 'Answered'),
     all: t('allReferrals', 'All'),
   };
   const headers = [
@@ -130,6 +131,7 @@ const ReferralsList: React.FC = () => {
     <div className={styles.serviceContainer}>
       <div className={styles.filters}>
         <ContentSwitcher
+          aria-label={t('counterReferral', 'Counter-referral')}
           className={styles.views}
           selectedIndex={views.indexOf(view)}
           onChange={({ index }) => {
@@ -154,6 +156,7 @@ const ReferralsList: React.FC = () => {
             value={search}
           />
           <Select
+            className={styles.period}
             id="referrals-period"
             hideLabel
             labelText={t('period', 'Period')}
@@ -196,68 +199,75 @@ const ReferralsList: React.FC = () => {
               })}
             />
           ) : null}
-          <TableContainer>
-            <Table aria-label={t('referralsAndCounterReferrals', 'Referrals and counter-referrals')}>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => (
-                    <TableHeader key={header}>{header}</TableHeader>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {results.map((referral) => (
-                  <TableRow key={referral.uuid}>
-                    <TableCell className={styles.date}>
-                      {referral.date ? formatDate(new Date(referral.date)) : '—'}
-                    </TableCell>
-                    <TableCell>
-                      <PatientName referral={referral} />
-                      <span className={styles.secondary}>{referral.patientIdentifier}</span>
-                    </TableCell>
-                    <TableCell>
-                      {referral.destination ?? '—'}
-                      <span className={styles.secondary}>{referral.destinationCode}</span>
-                    </TableCell>
-                    <TableCell>{referral.specialty ?? '—'}</TableCell>
-                    <TableCell>{referral.type ?? '—'}</TableCell>
-                    <TableCell className={styles.longText}>{referral.reason ?? '—'}</TableCell>
-                    <TableCell className={styles.longText}>
-                      {isAnswered(referral) ? (
-                        <>
-                          {referral.counterReferralCondition ? (
-                            <Tag size="sm">{referral.counterReferralCondition}</Tag>
-                          ) : null}
-                          <span className={styles.secondary}>{referral.counterReferralResponse}</span>
-                        </>
-                      ) : (
-                        <RequirePrivilege fallback="—" privilege={counterReferralPrivilege}>
-                          <Button kind="ghost" onClick={() => recordCounterReferral(referral)} size="sm">
-                            {t('recordCounterReferral', 'Record counter-referral')}
-                          </Button>
-                        </RequirePrivilege>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
           {visible.length === 0 ? (
-            <Tile className={styles.emptyState}>
-              <p>{t('noReferralsToDisplay', 'There are no referrals to display')}</p>
-            </Tile>
+            <div className={styles.emptyState}>
+              <EmptyCardIllustration />
+              <p>
+                {search.trim()
+                  ? t('noReferralMatches', 'No referral matches the search')
+                  : t('noReferralsToDisplay', 'There are no referrals to display')}
+              </p>
+            </div>
           ) : (
-            <TablePagination
-              onChange={({ page, pageSize: newPageSize }) => {
-                setPageSize(newPageSize);
-                goTo(newPageSize === pageSize ? page : 1);
-              }}
-              page={currentPage}
-              pageSize={pageSize}
-              pageSizes={pageSizes}
-              totalItems={visible.length}
-            />
+            <>
+              <TableContainer>
+                <Table aria-label={t('referralsAndCounterReferrals', 'Referrals and counter-referrals')}>
+                  <TableHead>
+                    <TableRow>
+                      {headers.map((header) => (
+                        <TableHeader key={header}>{header}</TableHeader>
+                      ))}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {results.map((referral) => (
+                      <TableRow key={referral.uuid}>
+                        <TableCell className={styles.date}>
+                          {referral.date ? formatDate(new Date(referral.date)) : '—'}
+                        </TableCell>
+                        <TableCell className={styles.name}>
+                          <PatientName referral={referral} />
+                          <span className={styles.secondary}>{referral.patientIdentifier}</span>
+                        </TableCell>
+                        <TableCell className={styles.name}>
+                          {referral.destination ?? '—'}
+                          <span className={styles.secondary}>{referral.destinationCode}</span>
+                        </TableCell>
+                        <TableCell>{referral.specialty ?? '—'}</TableCell>
+                        <TableCell>{referral.type ?? '—'}</TableCell>
+                        <TableCell className={styles.longText}>{referral.reason ?? '—'}</TableCell>
+                        <TableCell className={styles.longText}>
+                          {isAnswered(referral) ? (
+                            <>
+                              {referral.counterReferralCondition ? (
+                                <Tag size="sm">{referral.counterReferralCondition}</Tag>
+                              ) : null}
+                              <span className={styles.secondary}>{referral.counterReferralResponse}</span>
+                            </>
+                          ) : (
+                            <RequirePrivilege fallback="—" privilege={counterReferralPrivilege}>
+                              <Button kind="ghost" onClick={() => recordCounterReferral(referral)} size="sm">
+                                {t('recordCounterReferral', 'Record counter-referral')}
+                              </Button>
+                            </RequirePrivilege>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <TablePagination
+                onChange={({ page, pageSize: newPageSize }) => {
+                  setPageSize(newPageSize);
+                  goTo(newPageSize === pageSize ? page : 1);
+                }}
+                page={currentPage}
+                pageSize={pageSize}
+                pageSizes={pageSizes}
+                totalItems={visible.length}
+              />
+            </>
           )}
           {isValidating ? <InlineLoading className={styles.updating} /> : null}
         </>
@@ -273,23 +283,20 @@ const ReferralsRoot: React.FC = () => {
   return (
     <RequireModulePrivilege privilege={modulePrivileges.referrals}>
       <main className={styles.page}>
-        <PageHeader className={styles.header}>
+        <PageHeader>
           <PageHeaderContent
             title={t('referralsAndCounterReferrals', 'Referrals and counter-referrals')}
             illustration={<Assessment1Pictogram />}
           />
           <RequirePrivilege hideUnauthorized privilege={referPrivilege}>
-            <div className={styles.headerActions}>
-              <Button
-                aria-expanded={isChoosingPatient}
-                kind={isChoosingPatient ? 'secondary' : 'primary'}
-                onClick={() => setIsChoosingPatient((current) => !current)}
-                renderIcon={isChoosingPatient ? undefined : AirlineManageGates}
-                size="md"
-              >
-                {isChoosingPatient ? t('cancel', 'Cancel') : t('referPatient', 'Refer patient')}
-              </Button>
-            </div>
+            <Button
+              aria-expanded={isChoosingPatient}
+              kind={isChoosingPatient ? 'secondary' : 'primary'}
+              onClick={() => setIsChoosingPatient((current) => !current)}
+              renderIcon={isChoosingPatient ? undefined : AirlineManageGates}
+            >
+              {isChoosingPatient ? t('cancel', 'Cancel') : t('referPatient', 'Refer patient')}
+            </Button>
           </RequirePrivilege>
         </PageHeader>
         <section className={styles.content}>

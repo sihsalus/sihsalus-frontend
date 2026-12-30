@@ -83,28 +83,25 @@
       "order": 0
     },
     {
-      "name": "billing-settings-left-panel-menu",
-      "component": "billingSettingsLeftPanelMenu",
+      "name": "cash-points-left-panel-link",
+      "component": "cashPointsLeftPanelLink",
       "slot": "billable-services-left-panel-slot",
       "privileges": "app:serviciosFacturables",
       "order": 1
+    },
+    {
+      "name": "payment-methods-left-panel-link",
+      "component": "paymentMethodsLeftPanelLink",
+      "slot": "billable-services-left-panel-slot",
+      "privileges": "app:serviciosFacturables",
+      "order": 2
     }
   ],
   "modals": [
     {
-      "name": "add-cash-point-modal",
-      "component": "addCashPointModal",
-      "privileges": "app:serviciosFacturables"
-    },
-    {
-      "name": "payment-mode-form-modal",
-      "component": "paymentModeFormModal",
-      "privileges": "app:serviciosFacturables"
-    },
-    {
-      "name": "delete-payment-mode-modal",
-      "component": "deletePaymentModeModal",
-      "privileges": "app:serviciosFacturables"
+      "name": "billing-removal-modal",
+      "component": "removalModal",
+      "privileges": ["app:serviciosFacturables", "app:home.facturacion.editar"]
     },
     {
       "name": "edit-bill-item-modal",
@@ -137,8 +134,20 @@
     {
       "name": "billable-service-form",
       "component": "billableServiceFormWorkspace",
-      "window": "billable-service-form-window",
-      "privileges": "app:serviciosFacturables"
+      "window": "billable-services-window",
+      "privileges": ["app:serviciosFacturables", "app:home.facturacion.editar"]
+    },
+    {
+      "name": "cash-point-form",
+      "component": "cashPointFormWorkspace",
+      "window": "billable-services-window",
+      "privileges": ["app:serviciosFacturables", "app:home.facturacion.editar"]
+    },
+    {
+      "name": "payment-method-form",
+      "component": "paymentMethodFormWorkspace",
+      "window": "billable-services-window",
+      "privileges": ["app:serviciosFacturables", "app:home.facturacion.editar"]
     }
   ],
   "workspaceWindows2": [
@@ -147,15 +156,17 @@
       "group": "billingFormWorkspaceGroup"
     },
     {
-      "name": "billable-service-form-window",
-      "group": "billingFormWorkspaceGroup",
-      "width": "wider"
+      "name": "billable-services-window",
+      "group": "billable-services-group"
     }
   ],
   "workspaceGroups2": [
     {
       "name": "billingFormWorkspaceGroup",
       "overlay": false
+    },
+    {
+      "name": "billable-services-group"
     }
   ]
 }

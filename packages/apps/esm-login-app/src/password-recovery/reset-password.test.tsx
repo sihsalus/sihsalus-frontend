@@ -88,6 +88,16 @@ it.each([400, 422, 503])('handles rejection %i without exposing raw errors or cl
   expect(screen.getByLabelText('New password')).toHaveValue('SyntheticPassword123');
 });
 
+it('refuses the characters that the server would change', async () => {
+  const user = userEvent.setup();
+  mount();
+  await user.type(screen.getByLabelText('New password'), 'Synthetic&Password123');
+  await user.type(screen.getByLabelText('Confirm password'), 'Synthetic&Password123');
+  await user.click(screen.getByRole('button', { name: 'Save new password' }));
+  expect(await screen.findByText('The password cannot contain &, < or >')).toBeInTheDocument();
+  expect(resetMock).not.toHaveBeenCalled();
+});
+
 it('does not submit offline', () => {
   vi.mocked(useConnectivity).mockReturnValue(false);
   mount();

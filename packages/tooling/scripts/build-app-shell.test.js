@@ -132,7 +132,9 @@ test('repository worker retains the controlled upstream lifecycle entry', () => 
   const source = fs.readFileSync(assertRepoOwnedServiceWorkerSource(), 'utf8');
 
   assert.ok(
-    source.startsWith("import './offline-profile';\nimport '@openmrs/esm-app-shell/default-service-worker';\n"),
+    source.startsWith(
+      "import './offline-profile';\nimport './precache-limit';\nimport '@openmrs/esm-app-shell/default-service-worker';\n",
+    ),
   );
 });
 

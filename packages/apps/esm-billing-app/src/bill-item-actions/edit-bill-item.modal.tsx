@@ -39,7 +39,7 @@ interface EditBillLineItemModalProps {
 const EditBillLineItemModal: React.FC<EditBillLineItemModalProps> = ({ bill, closeModal, item, onMutate }) => {
   const { t } = useTranslation();
   const { defaultCurrency } = useConfig<BillingConfig>();
-  const { billableServices } = useBillableServices();
+  const { data: billableServices = [] } = useBillableServices();
   const [total, setTotal] = useState(0);
 
   const schema = useMemo(

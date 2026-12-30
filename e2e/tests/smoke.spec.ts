@@ -1,15 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { isSignedIn, NO_SECOND_CONTEXT, onBrowserStack, onRealDevice, restoreSession } from '../utils/browserstack';
 import { describeE2EHttpFailure } from '../utils/e2e-http-failures';
 import { getSpaUrl } from '../utils/e2e-urls';
-
-// On BrowserStack (playwright.browserstack.config.ts) each project is named
-// after its platform: "…-browserstack" on desktops, "…-browserstack-mobile" on
-// real devices. What those devices cannot do through Playwright is skipped
-// there and nowhere else.
-const NO_SECOND_CONTEXT = "BrowserStack's real devices do not support a second browser context.";
-const NO_REQUEST_API = "Playwright's request API does not reliably reach the runner from BrowserStack's real devices.";
-const onBrowserStack = (project: string) => project.includes('-browserstack');
-const onRealDevice = (project: string) => project.endsWith('-browserstack-mobile');
 
 test.describe('SPA Smoke Tests', () => {
   test('shell loads and renders the login page when unauthenticated', async ({ browser }, testInfo) => {
@@ -23,19 +15,23 @@ test.describe('SPA Smoke Tests', () => {
     await ctx.close();
   });
 
-  test('authenticated user reaches the home page', async ({ page }) => {
+  test('authenticated user reaches the home page', async ({ page }, testInfo) => {
+    await restoreSession(page, testInfo.project.name);
     await page.goto('home');
 
     // The home page should render without crashing — check for the main content area
     await expect(page.locator('main, [data-testid="home-page"]')).toBeVisible({ timeout: 30_000 });
 
+    // The login page has a main area too, and the SPA may take a moment to send
+    // an unknown visitor there: the server says whether this browser is signed in.
+    await expect.poll(() => isSignedIn(page), { message: 'The browser must hold the saved session' }).toBe(true);
+
     // Should NOT be redirected back to login
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test('importmap is served and contains expected modules', async ({ page }, testInfo) => {
-    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
-    const res = await page.request.get(getSpaUrl('importmap.json'));
+  test('importmap is served and contains expected modules', { tag: '@http' }, async ({ request }) => {
+    const res = await request.get(getSpaUrl('importmap.json'));
     expect(res.ok()).toBeTruthy();
 
     const importmap = await res.json();
@@ -43,9 +39,8 @@ test.describe('SPA Smoke Tests', () => {
     expect(Object.keys(importmap.imports).length).toBeGreaterThan(0);
   });
 
-  test('routes registry is served', async ({ page }, testInfo) => {
-    test.skip(onRealDevice(testInfo.project.name), NO_REQUEST_API);
-    const res = await page.request.get(getSpaUrl('routes.registry.json'));
+  test('routes registry is served', { tag: '@http' }, async ({ request }) => {
+    const res = await request.get(getSpaUrl('routes.registry.json'));
     expect(res.ok()).toBeTruthy();
 
     const routes = await res.json();
@@ -53,6 +48,7 @@ test.describe('SPA Smoke Tests', () => {
   });
 
   test('no console errors on home page load', async ({ page }, testInfo) => {
+    await restoreSession(page, testInfo.project.name);
     const errors: string[] = [];
     const httpFailures: Array<NonNullable<ReturnType<typeof describeE2EHttpFailure>>> = [];
     page.on('response', (response) => {
@@ -84,7 +80,8 @@ test.describe('SPA Smoke Tests', () => {
     expect(critical.length, `Home console errors; HTTP failures: ${JSON.stringify(httpFailures)}`).toBe(0);
   });
 
-  test('navigation between pages works', async ({ page }) => {
+  test('navigation between pages works', async ({ page }, testInfo) => {
+    await restoreSession(page, testInfo.project.name);
     await page.goto('home');
     await page.waitForLoadState('networkidle');
 

@@ -1,13 +1,13 @@
 import { Button } from '@carbon/react';
-import { launchWorkspace } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openStockForm } from '../../core/utils/open-form';
 
 const NewReportActionButton: React.FC = () => {
   const { t } = useTranslation();
 
   const handleClick = useCallback(() => {
-    launchWorkspace('stock-reports-form-workspace', {
+    openStockForm('stock-reports-form-workspace', {
       workspaceTitle: t('newReport', 'New Report'),
     });
   }, [t]);

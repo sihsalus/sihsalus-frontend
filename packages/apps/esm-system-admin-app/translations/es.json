@@ -1,5 +1,5 @@
 {
-  "config": "Configuraciones",
-  "legacyAdmin": "Panel de administración legado",
-  "systemAdmin": "Administración del Sistema"
+  "config": "Configuración",
+  "legacyAdmin": "Administración clásica de OpenMRS",
+  "systemAdmin": "Administración del sistema"
 }

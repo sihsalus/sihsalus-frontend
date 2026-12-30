@@ -1,49 +1,57 @@
-import { InlineNotification } from '@carbon/react';
+import { WarningAltFilled } from '@carbon/react/icons';
+import { launchWorkspace2, useAppContext } from '@openmrs/esm-framework';
+import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import useWardLocation from '../../hooks/useWardLocation';
-import { type WardPatient } from '../../types';
+import { asWritten } from '../../constant';
+import { useIsOnThisWard } from '../../hooks/useIsOnThisWard';
+import { useStartVisitWindowProps } from '../../hooks/useStartVisitWindowProps';
+import { type WardPatient, type WardViewContext } from '../../types';
+import { CardItem } from '../row-elements/card-item.component';
+import styles from '../ward-patient-card.scss';
 
 interface IncorrectAdmissionWarningRowProps {
   wardPatient: WardPatient;
 }
 
 /**
- * This row appears in the patient card when the patient either has no active visit,
- * or has no inpatient admission, or their inpatient admission is not for the current ward.
- * This is unlikely an inconsistent data state, and this component shows a warning to indicate that.
+ * Somebody can have a bed of the ward without being admitted to it. It says so once that is known for sure, and lets
+ * whoever can do it put it right.
  */
-const IncorrectAdmissionWarningRow: React.FC<IncorrectAdmissionWarningRowProps> = ({ wardPatient }) => {
-  const { location } = useWardLocation();
+const IncorrectAdmissionWarningRow: React.FC<IncorrectAdmissionWarningRowProps> = ({
+  wardPatient: { inpatientAdmission, patient },
+}) => {
   const { t } = useTranslation();
+  const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
+  const isOnThisWard = useIsOnThisWard(inpatientAdmission);
+  const startVisitWindowProps = useStartVisitWindowProps();
 
-  const { visit, inpatientAdmission } = wardPatient;
-
-  if (!visit) {
-    return (
-      <InlineNotification hideCloseButton kind="warning" lowContrast title={t('noActiveVisit', 'No active visit')} />
-    );
-  }
-  if (!inpatientAdmission) {
-    return (
-      <InlineNotification hideCloseButton kind="warning" lowContrast title={t('noAdmission', 'No admission found')} />
-    );
+  if (isOnThisWard || !wardPatientGroupDetails?.areAdmissionsKnown) {
+    return null;
   }
 
-  if (inpatientAdmission.currentInpatientLocation.uuid !== location?.uuid) {
-    return (
-      <InlineNotification
-        hideCloseButton
-        kind="warning"
-        lowContrast
-        title={t('admittedTo', 'Admitted to {{locationName}}', {
-          locationName: inpatientAdmission.currentInpatientLocation.display,
-        })}
-      />
-    );
-  }
+  const otherWard = inpatientAdmission?.currentInpatientLocation?.display;
 
-  return null;
+  return (
+    <div className={classNames(styles.wardPatientCardRow, styles.pendingItem, styles.warning)}>
+      <CardItem
+        action={{
+          label: t('registerOnThisWard', 'Register on this ward'),
+          onClick: () =>
+            void launchWorkspace2(
+              'create-admission-encounter-workspace',
+              { selectedPatientUuid: patient.uuid },
+              startVisitWindowProps,
+            ),
+        }}
+        icon={WarningAltFilled}
+      >
+        {otherWard
+          ? t('admittedTo', 'Admitted to {{locationName}}', { locationName: otherWard, ...asWritten })
+          : t('noAdmission', 'No admission found')}
+      </CardItem>
+    </div>
+  );
 };
 
 export default IncorrectAdmissionWarningRow;

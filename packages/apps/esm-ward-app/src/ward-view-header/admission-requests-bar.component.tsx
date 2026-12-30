@@ -1,65 +1,34 @@
-import { Button, InlineNotification } from '@carbon/react';
-import { Movement } from '@carbon/react/icons';
-import { ArrowRightIcon, isDesktop, launchWorkspace2, useAppContext, useLayoutType } from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { type ReactNode } from 'react';
+import { Button } from '@carbon/react';
+import { ArrowRight, Movement } from '@carbon/react/icons';
+import { isDesktop, launchWorkspace2, useAppContext, useLayoutType } from '@openmrs/esm-framework';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useStartVisitWindowProps } from '../hooks/useStartVisitWindowProps';
 import { type WardViewContext } from '../types';
-import styles from './admission-requests.scss';
+import styles from './ward-view-header.scss';
 
-interface AdmissionRequestsBarProps {
-  wardPendingPatients: ReactNode;
-}
-
-const AdmissionRequestsBar: React.FC<AdmissionRequestsBarProps> = ({ wardPendingPatients }) => {
-  const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
-  const { inpatientRequests, isLoading, error } = wardPatientGroupDetails?.inpatientRequestResponse ?? {};
+/** Somebody is waiting for a place on the ward. */
+const AdmissionRequestsBar: React.FC = () => {
   const { t } = useTranslation();
   const layout = useLayoutType();
+  const startVisitWindowProps = useStartVisitWindowProps();
+  const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
+  const count = wardPatientGroupDetails?.inpatientRequests?.length;
 
-  if (error) {
-    return (
-      <InlineNotification
-        kind="error"
-        title={t('errorLoadingPatientAdmissionRequests', 'Error loading patient admission requests')}
-      />
-    );
-  }
-
-  if (isLoading || !inpatientRequests) {
-    return null;
-  }
-
-  return (
-    <div
-      className={classNames(styles.admissionRequestsContainer, {
-        [styles.blackBackground]: inpatientRequests?.length,
-        [styles.lightBlueBackground]: !inpatientRequests?.length,
-      })}
-    >
-      <Movement className={styles.movementIcon} size="24" />
-      <span className={styles.content}>
-        {t('admissionRequestsCount', '{{count}} admission request', {
-          count: inpatientRequests.length,
-        })}
-      </span>
+  return count ? (
+    <div className={styles.requests}>
+      <Movement aria-hidden="true" size={20} />
+      <p>{t('admissionRequestsCount', '{{count}} admission request', { count })}</p>
       <Button
-        className={styles.manageButton}
-        onClick={() => {
-          launchWorkspace2(
-            'admission-requests-workspace',
-            { wardPendingPatients },
-            { startVisitWorkspaceName: 'ward-app-start-visit-workspace' },
-          );
-        }}
-        renderIcon={ArrowRightIcon}
-        kind="ghost"
+        kind="tertiary"
+        onClick={() => void launchWorkspace2('admission-requests-workspace', {}, startVisitWindowProps)}
+        renderIcon={ArrowRight}
         size={isDesktop(layout) ? 'sm' : 'lg'}
       >
-        {t('manage', 'Manage')}
+        {t('reviewRequests', 'Review requests')}
       </Button>
     </div>
-  );
+  ) : null;
 };
 
 export default AdmissionRequestsBar;

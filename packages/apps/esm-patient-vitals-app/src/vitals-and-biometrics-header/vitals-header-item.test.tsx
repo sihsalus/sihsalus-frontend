@@ -29,6 +29,14 @@ describe('VitalsHeaderItem', () => {
     expect(screen.getByText('36.5')).toBeInTheDocument();
   });
 
+  it('tells when an earlier value was measured', () => {
+    const { rerender } = render(<VitalsHeaderItem {...testProps} />);
+    expect(screen.queryByRole('time')).not.toBeInTheDocument();
+
+    rerender(<VitalsHeaderItem {...testProps} recordedAt="2026-12-23T13:40:00.000Z" />);
+    expect(screen.getByRole('time')).toHaveAttribute('datetime', '2026-12-23T13:40:00.000Z');
+  });
+
   it('renders zero as a valid value instead of not available', () => {
     render(<VitalsHeaderItem unitName="Pulse" value={0} unitSymbol="beats/min" />);
 

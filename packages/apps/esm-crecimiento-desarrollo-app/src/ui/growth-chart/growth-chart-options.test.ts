@@ -27,6 +27,29 @@ describe('growth-chart-options', () => {
     expect(options.zoomBar?.top?.enabled).toBe(false);
   });
 
+  it('shows only the measurements of the child as points and keeps the color of lines and legend', () => {
+    const { getFillColor, getStrokeColor, getIsFilled, points } = buildGrowthChartOptions({
+      t: i18n.getFixedT('en'),
+      chartTitle: 'Weight for age',
+      colorScale: { P50: '#198038', Patient: '#2b6693' },
+      translatedXAxisLabel: 'Months',
+      translatedYAxisLabel: 'Weight (kg)',
+      tooltipHtml: () => '',
+      yDomain: [0, 20],
+    });
+    const reference = { group: 'P50', date: 6, value: 7.3 };
+    const measurement = { group: 'Patient', date: 6, value: 7.4, isPatientMeasurement: true };
+
+    expect(points?.enabled).toBe(true);
+    for (const getColor of [getFillColor, getStrokeColor]) {
+      expect(getColor?.('P50', '6', reference, '#198038')).toBe('transparent');
+      expect(getColor?.('Patient', '6', measurement, '#2b6693')).toBe('#2b6693');
+      expect(getColor?.('P50', undefined, [reference], '#198038')).toBe('#198038');
+      expect(getColor?.('P50', undefined, undefined, '#198038')).toBe('#198038');
+    }
+    expect(getIsFilled?.('Patient', '6', measurement, false)).toBe(true);
+  });
+
   it('delegates tooltip HTML generation to the selected datum', () => {
     const options = buildGrowthChartOptions({
       t: i18n.getFixedT('en'),

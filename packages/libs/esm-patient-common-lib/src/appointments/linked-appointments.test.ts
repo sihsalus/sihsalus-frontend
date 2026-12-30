@@ -1,6 +1,13 @@
-import { type Visit } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl, type Visit } from '@openmrs/esm-framework';
 
-import { getLinkedAppointmentUuids, terminalAppointmentStatuses } from './linked-appointments';
+import { getAppointmentStatus, getLinkedAppointmentUuids, terminalAppointmentStatuses } from './linked-appointments';
+
+vi.mock('@openmrs/esm-framework', async () => ({
+  ...(await vi.importActual('@openmrs/esm-framework')),
+  openmrsFetch: vi.fn(),
+}));
+
+const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 
 const linkTypeUuid = 'synthetic-appointment-link-type-uuid';
 const otherTypeUuid = 'synthetic-other-attribute-type-uuid';
@@ -13,6 +20,10 @@ function visitWith(attributes: Array<{ typeUuid?: string; value?: unknown }> | u
       value,
     })),
   } as unknown as Pick<Visit, 'attributes'>;
+}
+
+function response(data: unknown) {
+  return { data } as Awaited<ReturnType<typeof openmrsFetch>>;
 }
 
 describe('getLinkedAppointmentUuids', () => {
@@ -76,5 +87,31 @@ describe('terminalAppointmentStatuses', () => {
   it('does not treat an unknown or differently cased status as finished', () => {
     expect(terminalAppointmentStatuses.has('completed')).toBe(false);
     expect(terminalAppointmentStatuses.has('')).toBe(false);
+  });
+});
+
+describe('getAppointmentStatus', () => {
+  beforeEach(() => {
+    mockOpenmrsFetch.mockReset();
+  });
+
+  it('reads the status of the appointment from the server', async () => {
+    mockOpenmrsFetch.mockResolvedValueOnce(response({ status: 'CheckedIn' }));
+
+    await expect(getAppointmentStatus('synthetic-appointment-1')).resolves.toBe('CheckedIn');
+
+    expect(mockOpenmrsFetch).toHaveBeenCalledWith(`${restBaseUrl}/appointment?uuid=synthetic-appointment-1`);
+  });
+
+  it('reports no status when the server answers without one', async () => {
+    mockOpenmrsFetch.mockResolvedValueOnce(response({}));
+
+    await expect(getAppointmentStatus('synthetic-appointment-1')).resolves.toBeUndefined();
+  });
+
+  it('fails instead of reporting a status when the read fails', async () => {
+    mockOpenmrsFetch.mockRejectedValueOnce(new Error('synthetic network failure'));
+
+    await expect(getAppointmentStatus('synthetic-appointment-1')).rejects.toThrow('synthetic network failure');
   });
 });

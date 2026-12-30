@@ -1,4 +1,4 @@
-import { type Visit } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl, type Visit } from '@openmrs/esm-framework';
 
 /**
  * Appointment statuses that no longer expect care. A visit shared by several
@@ -23,3 +23,13 @@ export function getLinkedAppointmentUuids(visit: Pick<Visit, 'attributes'>, attr
     ),
   ];
 }
+
+/**
+ * Reads the current status of one appointment. A failed read is thrown, never
+ * reported as a status, so callers can tell "unknown" from "finished".
+ */
+export const getAppointmentStatus = async (appointmentUuid: string) => {
+  const url = `${restBaseUrl}/appointment?uuid=${appointmentUuid}`;
+  const { data } = await openmrsFetch<{ status?: string }>(url);
+  return data?.status;
+};

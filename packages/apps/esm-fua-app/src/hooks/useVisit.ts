@@ -167,7 +167,7 @@ const visitsUrl = `${restBaseUrl}/visit?v=custom:(uuid,patient:(person:(names:(d
 export function useVisits() {
   // El servidor pagina de la visita más reciente a la más antigua. Se leen todas las páginas: una
   // visita SIS cerrada sin FUA debe seguir en la lista aunque haya muchas más nuevas.
-  const { data, error, isLoading, isValidating, mutate } = useSWR(
+  const { data, error, isLoading, isValidating, mutate } = useSWR<Array<VisitSummary>>(
     visitsUrl,
     fetchAllOrders<VisitSummary & { uuid: string }>,
   );

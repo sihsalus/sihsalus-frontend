@@ -532,6 +532,10 @@ test('arrival instructions fit above the patient even in a short workspace', asy
     node.innerHTML = html;
     node.style.height = '200px';
   }, markup);
+  const containment = await page
+    .locator('fieldset .cds--stack-vertical')
+    .evaluate((node) => getComputedStyle(node).containerType);
+  assert.equal(containment, 'normal', 'a size container left this form empty when it was opened from the pharmacy');
   for (const [viewport, width] of [
     [1728, 515],
     [768, 768],

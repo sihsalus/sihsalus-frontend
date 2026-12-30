@@ -117,6 +117,28 @@ describe('AddTaskForm', () => {
       expect(mockOnClose).toHaveBeenCalled();
     });
 
+    it('adds the task once when the button is pressed again while it is being saved', async () => {
+      const user = userEvent.setup();
+      let finishSaving: () => void = () => undefined;
+      mockSaveTask.mockReturnValue(
+        new Promise((resolve) => {
+          finishSaving = () => resolve({} as Awaited<ReturnType<typeof saveTask>>);
+        }),
+      );
+
+      render(<AddTaskForm patientUuid={patientUuid} activeVisit={mockActiveVisit} onClose={mockOnClose} />);
+      await user.type(screen.getByLabelText(/task name/i), 'New Task');
+
+      const addButton = screen.getByRole('button', { name: /add task/i });
+      await user.dblClick(addButton);
+      await waitFor(() => expect(mockSaveTask).toHaveBeenCalledTimes(1));
+      expect(addButton).toBeDisabled();
+
+      finishSaving();
+      await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+      expect(mockSaveTask).toHaveBeenCalledTimes(1);
+    });
+
     it('should default to "None" due date and submit without a dueDate', async () => {
       const user = userEvent.setup();
 

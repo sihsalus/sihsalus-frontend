@@ -114,11 +114,16 @@ El parche y la resolución local se complementan al instalar el plugin.
 - El parche de 5.6.6 usa la función `render`, conserva la ubicación cuando la
   traza la incluye y escapa el texto al generar HTML. La opción
   `showErrors: false` sigue ocultando el detalle.
+- El plugin también pide `html-minifier-terser` para achicar `index.html`. Ninguna
+  versión publicada corrige sus avisos (por ejemplo,
+  [GHSA-fqqw-8w82-9whr](https://github.com/advisories/GHSA-fqqw-8w82-9whr)), así que
+  la solicitud `^6.0.2` se resuelve a un [módulo local](../../packages/tooling/scripts/webpack-html-minifier/index.js)
+  que deja la página como está.
 
 Al actualizar el shell o el plugin, revisar ambas resoluciones, sus archivos
 y la copia en el Dockerfile. Retirarlos cuando se adopte la [generación de HTML de OpenMRS](https://github.com/openmrs/openmrs-esm-core/pull/2042)
 o el plugin [prescinda de ese formateador](https://github.com/jantimon/html-webpack-plugin/issues/1905).
-Comprobar que `yarn why -R domutils` siga vacío y ejecutar `yarn test:tooling`,
+Comprobar que `yarn why -R domutils` y `yarn why -R clean-css` sigan vacíos y ejecutar `yarn test:tooling`,
 `yarn build`, `yarn assemble` y `yarn test:e2e:suite offline-local`.
 
 `braces` 3.0.3 conserva el parche local para

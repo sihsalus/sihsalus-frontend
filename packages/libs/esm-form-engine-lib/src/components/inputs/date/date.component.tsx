@@ -127,7 +127,8 @@ const DateField: React.FC<FormFieldInputProps<DateFieldValue>> = ({
             <Layer>
               <TimePicker
                 className={classNames(styles.boldedLabel, styles.timeInput)}
-                id={field.id}
+                // The date beside it already has the identifier of the field, and its label would name the date.
+                id={field.datePickerFormat === 'both' ? `${field.id}-time` : field.id}
                 labelText={timePickerLabel}
                 placeholder="HH:MM"
                 pattern="(1[012]|[1-9]):[0-5][0-9]$"

@@ -1,11 +1,12 @@
+// A container that needs another size sets --omrs-patient-photo-size.
 .skeleton {
-  height: 3.5rem;
-  width: 3.5rem;
+  height: var(--omrs-patient-photo-size, 3.5rem);
+  width: var(--omrs-patient-photo-size, 3.5rem);
 }
 
 .avatar {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: var(--omrs-patient-photo-size, 3.5rem);
+  height: var(--omrs-patient-photo-size, 3.5rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,7 +15,7 @@
 }
 
 .initials {
-  font-size: 1.75rem;
+  font-size: calc(var(--omrs-patient-photo-size, 3.5rem) / 2);
   color: #fff;
   line-height: 1;
   user-select: none;

@@ -27,7 +27,7 @@ import classNames from 'classnames';
 import React, { type ComponentProps, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../config-schema';
-import { getProgramNavigationHref } from './program-navigation';
+import { ProgramName } from './program-name.component';
 import { findLastState, usePrograms } from './programs.resource';
 import { ProgramsActionMenu } from './programs-action-menu.component';
 import styles from './programs-detailed-summary.scss';
@@ -42,7 +42,6 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
   const session = useSession();
   const canAdd = userHasAccess(['app:hoja.clinica.programas.editar', 'Add Patient Programs'], session?.user);
   const hideAddProgramButton = !canAdd || (config?.hideAddProgramButton ?? false);
-  const programNavigationTargets = config?.programNavigationTargets ?? [];
   const showProgramStatusField = config?.showProgramStatusField ?? false;
   const layout = useLayoutType();
   const isTablet = layout === 'tablet';
@@ -77,10 +76,6 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
         header: t('programStatus', 'Program status'),
       });
     }
-    headers.push({
-      key: 'goTo',
-      header: t('goTo', 'Go to'),
-    });
     return headers;
   }, [t, showProgramStatusField]);
 
@@ -97,7 +92,6 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
             ? `${t('completedOn', 'Completed On')} ${formatDate(new Date(program.dateCompleted))}`
             : t('active', 'Active'),
           state: state ? state.state.concept.display : '--',
-          goTo: '',
         };
       }),
     [enrollments, t],
@@ -109,15 +103,6 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
   );
 
   const launchProgramsForm = useCallback(() => launchPatientWorkspace('programs-form-workspace'), []);
-
-  const renderProgramNavigationLink = useCallback(
-    (programUuid: string | null | undefined, dateCompleted?: string | null) => {
-      const href = getProgramNavigationHref(patientUuid, programUuid, programNavigationTargets, dateCompleted);
-
-      return href ? <a href={href}>{t('goTo', 'Go to')}</a> : '--';
-    },
-    [patientUuid, programNavigationTargets, t],
-  );
 
   const hasNoEligiblePrograms = useMemo(() => {
     if (!availablePrograms?.length) {
@@ -188,9 +173,11 @@ const ProgramsDetailedSummary: React.FC<ProgramsDetailedSummaryProps> = ({ patie
                       <TableRow key={row.id} {...getRowProps({ row })}>
                         {row.cells.map((cell) => (
                           <TableCell key={cell.id}>
-                            {cell.info.header === 'goTo'
-                              ? renderProgramNavigationLink(enrollment?.program?.uuid, enrollment?.dateCompleted)
-                              : (cell.value?.content ?? cell.value)}
+                            {cell.info.header === 'display' && enrollment ? (
+                              <ProgramName enrollment={enrollment} patientUuid={patientUuid} />
+                            ) : (
+                              (cell.value?.content ?? cell.value)
+                            )}
                           </TableCell>
                         ))}
                         {enrollment && (

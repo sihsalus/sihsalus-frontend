@@ -10,11 +10,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
 } from '@carbon/react';
 import { Add, Edit, TrashCan } from '@carbon/react/icons';
-import { formatDate, isDesktop, parseDate, useConfig, useLayoutType, usePagination } from '@openmrs/esm-framework';
-import { CardHeader, EmptyDataIllustration, ErrorState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
+import { formatDate, parseDate, useConfig, usePagination } from '@openmrs/esm-framework';
+import { CardHeader, EmptyState, ErrorState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,7 +57,6 @@ const FamilyHistory: React.FC<FamilyHistoryProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
   const config = useConfig<ConfigObject>();
   const { concepts, familyRelationshipsTypeList } = config;
-  const layout = useLayoutType();
   const [pageSize, setPageSize] = useState(10);
   const { relationships, error, isLoading, isValidating } = usePatientRelationships(patientUuid);
 
@@ -193,20 +191,11 @@ const FamilyHistory: React.FC<FamilyHistoryProps> = ({ patientUuid }) => {
 
   if (familyRelationships.length === 0) {
     return (
-      <div className={styles.widgetCard}>
-        <Tile className={styles.tile}>
-          <div className={!isDesktop(layout) ? styles.tabletHeading : styles.desktopHeading}>
-            <h4>{headerTitle}</h4>
-          </div>
-          <EmptyDataIllustration />
-          <p className={styles.content}>
-            {t('noFamilyHistoryData', 'There is no family history data to display for this patient.')}
-          </p>
-          <Button onClick={handleAddHistory} renderIcon={Add} kind="ghost">
-            {t('addRelationship', 'Add relationship')}
-          </Button>
-        </Tile>
-      </div>
+      <EmptyState
+        displayText={t('familyContacts', 'Family contacts')}
+        headerTitle={headerTitle}
+        launchForm={handleAddHistory}
+      />
     );
   }
 

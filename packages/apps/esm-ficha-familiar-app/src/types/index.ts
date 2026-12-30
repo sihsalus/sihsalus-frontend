@@ -1,85 +1,72 @@
 export interface Relationship {
-  display: string;
   uuid: string;
   personA: Person;
   personB: Person;
   relationshipType: {
     uuid: string;
-    display: string;
     aIsToB: string;
     bIsToA: string;
     /** In sihsalus-content the relationship type weight encodes the consanguinity degree (0 = none). */
     weight?: number | null;
   };
-  startDate: string;
+  startDate: string | null;
   endDate: string | null;
 }
 
+/** Somebody who may need care because of the patient, with what was written about them. */
 export interface Contact {
   uuid: string;
-  name: string;
-  display: string;
-  relativeAge: number;
+  /** Age in years, or the one at death. */
+  age: number | null;
+  baselineHIVStatus: string | null;
+  /** Consanguinity degree from the relationship type weight (0 = no consanguinity). */
+  consanguinityDegree: number;
+  contact: string | null;
+  /** Null when nobody asked for it. */
+  dataConsent: boolean | null;
   dead: boolean;
-  causeOfDeath: string;
-  relativeUuid: string;
-  relationshipType: string;
+  endDate: string | null;
+  gender: string;
+  ipvOutcome: string | null;
+  /** Whether the related person is a Patient (has a clinical record) or only a Person. */
+  isPatient: boolean;
+  livingWithClient: string | null;
+  name: string;
   /**
    * UUID usable against patient-only APIs (chart links, FHIR Observation, programs).
    * Null when the relative is a plain Person without a patient record — a Person uuid
    * must never be passed to patient endpoints as if it were a patient.
    */
   patientUuid: string | null;
-  /** Whether the related person is a Patient (has a clinical record) or only a Person. */
-  isPatient: boolean;
-  /** Consanguinity degree from the relationship type weight (0 = no consanguinity). */
-  consanguinityDegree: number;
-  gender: string;
-  contact: string | null;
-  startDate: string | null;
-  endDate: string | null;
-  baselineHIVStatus: string | null;
   personContactCreated: string | null;
-  livingWithClient: string | null;
   pnsAproach: string | null;
-  ipvOutcome: string | null;
-  age: number | null;
-  dataConsent: boolean | null;
+  relationshipType: string;
+  relativeUuid: string;
+  startDate: string | null;
 }
 
 export interface Person {
   uuid: string;
-  age: number;
+  age: number | null;
   dead: boolean;
   display: string;
-  causeOfDeath: string;
   gender: string;
-  deathDate: string;
   /** Exposed by the REST custom representation; distinguishes Patient from plain Person. */
   isPatient?: boolean;
-  attributes: {
+  attributes: Array<{
     uuid: string;
     display: string;
-    value: string;
-    attributeType: {
-      uuid: string;
-      display: string;
-    };
-  }[];
-}
-
-export interface Patient {
-  uuid: string;
-  person: Person;
-  identifiers: {
-    uuid: string;
-  }[];
+    /** The server gives the concept itself when the answer is coded. */
+    value: string | { display?: string; uuid: string } | null;
+    attributeType: { uuid: string };
+  }>;
 }
 
 export interface RelationShipType {
   uuid: string;
   displayAIsToB: string;
   displayBIsToA: string;
+  weight?: number | null;
 }
 
 export interface Enrollment {
@@ -94,12 +81,12 @@ export interface HTSEncounter {
   uuid: string;
   display: string;
   encounterDatetime: string;
-  obs: {
+  obs: Array<{
     uuid: string;
     display: string;
     value: {
       uuid: string;
       display: string;
     };
-  }[];
+  }>;
 }

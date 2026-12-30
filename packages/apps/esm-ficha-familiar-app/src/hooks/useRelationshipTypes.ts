@@ -1,19 +1,15 @@
-import { openmrsFetch } from '@openmrs/esm-framework';
-import useSWR from 'swr';
+import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import useSWRImmutable from 'swr/immutable';
 
 import type { RelationShipType } from '../types';
 
 const useRelationshipTypes = () => {
-  const customeRepresentation = 'custom:(uuid,displayAIsToB,displayBIsToA)';
-  const url = `/ws/rest/v1/relationshiptype?v=${customeRepresentation}`;
+  const { data, error } = useSWRImmutable<FetchResponse<{ results: Array<RelationShipType> }>, Error>(
+    `${restBaseUrl}/relationshiptype?v=custom:(uuid,displayAIsToB,displayBIsToA,weight)&limit=100`,
+    openmrsFetch,
+  );
 
-  const { data, error, isLoading, mutate } = useSWR<{ data: { results: RelationShipType[] } }>(url, openmrsFetch);
-  return {
-    error,
-    isLoading,
-    relationshipTypes: data?.data?.results ?? [],
-    mutate,
-  };
+  return { error, relationshipTypes: data?.data?.results };
 };
 
 export default useRelationshipTypes;

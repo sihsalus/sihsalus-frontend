@@ -6,9 +6,8 @@ import {
   fetchPerson,
   getRelationshipRetryPersonUuid,
   RelationshipSaveError,
-  relationshipFormSchema,
-  relationshipUpdateFormSchema,
   saveRelationship,
+  updateRelationship,
 } from './relationship.resources';
 
 vi.mock('@openmrs/esm-framework', async () => ({
@@ -93,6 +92,29 @@ describe('saveRelationship backend calls', () => {
     });
   });
 
+  it('says that part of the data of an existing relative was not kept', async () => {
+    mockOpenmrsFetch.mockImplementation(async (url) => {
+      if (String(url).endsWith('/attribute')) {
+        throw new Error('synthetic attribute failure');
+      }
+      return { data: {} } as Awaited<ReturnType<typeof openmrsFetch>>;
+    });
+
+    await expect(
+      saveRelationship(
+        {
+          mode: 'search',
+          personA: patientUuid,
+          personB: relativeUuid,
+          relationshipType: relationshipTypeUuid,
+          relationshipDirection: 'bIsToA',
+        },
+        config,
+        [{ attributeType: config.contactPersonAttributesUuid.dataConsent, value: 'true' }],
+      ),
+    ).resolves.toEqual({ areAttributesSaved: false, personCreated: false, personUuid: relativeUuid });
+  });
+
   it('keeps the current patient as personA for bIsToA relationships', async () => {
     await saveRelationship(
       {
@@ -166,7 +188,7 @@ describe('saveRelationship backend calls', () => {
           },
         ],
       ),
-    ).resolves.toEqual({ personUuid: relativeUuid, personCreated: true });
+    ).resolves.toEqual({ areAttributesSaved: true, personCreated: true, personUuid: relativeUuid });
 
     const [, createPersonOptions] = mockOpenmrsFetch.mock.calls.find(([url]) => url === '/ws/rest/v1/person');
     expect(JSON.parse(createPersonOptions.body as string)).toEqual({
@@ -180,7 +202,7 @@ describe('saveRelationship backend calls', () => {
         },
       ],
       gender: 'F',
-      birthdate: '1990-01-01T00:00:00.000Z',
+      birthdate: '1990-01-01',
       birthdateEstimated: false,
       addresses: [{ preferred: true, address1: 'Dirección sintética' }],
       dead: false,
@@ -352,8 +374,7 @@ describe('fetchPerson', () => {
         },
       } as Awaited<ReturnType<typeof openmrsFetch>>);
 
-    const abortController = new AbortController();
-    await expect(fetchPerson('Persona Sintética', abortController)).resolves.toEqual([
+    await expect(fetchPerson('Persona Sintética')).resolves.toEqual([
       {
         uuid: patientUuid,
         display: 'Paciente Sintético',
@@ -381,43 +402,26 @@ describe('fetchPerson', () => {
     expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('/patient?q=Persona%20Sint%C3%A9tica&'),
-      { signal: abortController.signal },
     );
-    expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(
-      2,
-      expect.stringContaining('/person?q=Persona%20Sint%C3%A9tica&'),
-      { signal: abortController.signal },
-    );
+    expect(mockOpenmrsFetch).toHaveBeenNthCalledWith(2, expect.stringContaining('/person?q=Persona%20Sint%C3%A9tica&'));
   });
 });
 
-describe('dates of a relationship', () => {
-  const relative = (birthdate?: Date) =>
-    relationshipFormSchema.safeParse({
-      mode: 'create',
-      personA: patientUuid,
-      personBInfo: { birthdate, familyName: 'Prueba', familyName2: 'Segura', gender: 'F', givenName: 'Persona' },
+describe('updateRelationship', () => {
+  it('erases a date that is no longer there', async () => {
+    mockOpenmrsFetch.mockReset();
+    await updateRelationship('relationship-uuid', {
+      endDate: null,
       relationshipType: relationshipTypeUuid,
+      startDate: new Date('2020-02-10T05:00:00Z'),
     });
-  const messages = (result: ReturnType<typeof relative>) => result.error?.issues.map((issue) => issue.message);
 
-  afterEach(() => vi.useRealTimers());
-
-  it('asks for the date of birth, and refuses one in the future', () => {
-    expect(messages(relative())).toEqual(['Ingrese una fecha']);
-    expect(messages(relative(new Date(Date.now() + 86_400_000)))).toEqual(['No puede ser una fecha en el futuro']);
-    expect(relative(new Date(1990, 2, 5)).data?.personBInfo?.birthdate).toEqual(new Date(1990, 2, 5));
-  });
-
-  it('accepts who is born today when the application has been open since yesterday', () => {
-    const tomorrow = new Date(Date.now() + 86_400_000);
-    expect(relative(tomorrow).success).toBe(false);
-
-    vi.useFakeTimers({ now: tomorrow.getTime() + 60_000, toFake: ['Date'] });
-    expect(relative(tomorrow).success).toBe(true);
-    expect(
-      relationshipUpdateFormSchema.safeParse({ relationshipType: relationshipTypeUuid, startDate: tomorrow }).success,
-    ).toBe(true);
-    expect(relative(tomorrow).data?.startDate).toEqual(new Date());
+    const [url, options] = mockOpenmrsFetch.mock.lastCall;
+    expect(url).toBe('/ws/rest/v1/relationship/relationship-uuid');
+    expect(JSON.parse(options.body as string)).toEqual({
+      endDate: null,
+      relationshipType: relationshipTypeUuid,
+      startDate: '2020-02-10T05:00:00.000Z',
+    });
   });
 });

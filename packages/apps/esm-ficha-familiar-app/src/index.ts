@@ -1,5 +1,5 @@
 import { defineConfigSchema, getSyncLifecycle } from '@openmrs/esm-framework';
-import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
+import { createDashboardLink, RemovalModal } from '@openmrs/esm-patient-common-lib';
 
 import { configSchema } from './config-schema';
 
@@ -11,12 +11,9 @@ import {
   relationshipsDashboardMeta,
 } from './dashboard.meta';
 import FamilyHistory from './family-partner-history/family-history.component';
-import FamilyRelationshipForm from './family-partner-history/family-relationship.workspace';
 import { OtherRelationships } from './other-relationships/other-relationships.component';
-import { OtherRelationshipsForm } from './other-relationships/other-relationships.workspace';
+import { FamilyRelationshipForm, OtherRelationshipForm } from './relationships/forms/relationship-form.workspace';
 import RelationshipUpdateForm from './relationships/forms/relationships-update-form.workspace';
-import BirthDateCalculator from './relationships/modals/birthdate-calculator.modal';
-import DeleteRelationshipConfirmDialog from './relationships/modals/delete-relationship-dialog.modal';
 import Relationships from './relationships/relationships.component';
 
 export const importTranslation = require.context('../translations', false, /.json$/, 'lazy');
@@ -45,7 +42,7 @@ export const familyRelationshipForm = getSyncLifecycle(FamilyRelationshipForm, o
 // OTHER RELATIONSHIPS EXPORTS
 // ================================================================================
 export const otherRelationships = getSyncLifecycle(OtherRelationships, options);
-export const otherRelationshipsForm = getSyncLifecycle(OtherRelationshipsForm, options);
+export const otherRelationshipsForm = getSyncLifecycle(OtherRelationshipForm, options);
 export const otherRelationshipsLink = getSyncLifecycle(
   createDashboardLink({ ...otherRelationshipsDashboardMeta, moduleName }),
   options,
@@ -54,8 +51,7 @@ export const otherRelationshipsLink = getSyncLifecycle(
 // ================================================================================
 // RELATIONSHIPS EXPORTS
 // ================================================================================
-export const birthDateCalculator = getSyncLifecycle(BirthDateCalculator, options);
-export const relationshipDeleteConfirmDialog = getSyncLifecycle(DeleteRelationshipConfirmDialog, options);
+export const removalModal = getSyncLifecycle(RemovalModal, options);
 export const relationships = getSyncLifecycle(Relationships, options);
 export const relationshipUpdateForm = getSyncLifecycle(RelationshipUpdateForm, options);
 // t('familyRecordTooltip', 'Ficha Familiar')

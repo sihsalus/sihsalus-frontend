@@ -37,6 +37,30 @@
   overflow-y: auto;
   padding: 0;
 }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: layout.$spacing-05;
+  margin-block-start: layout.$spacing-03;
+  padding: layout.$spacing-05;
+  background: $ui-02;
+  border: 1px solid $ui-03;
+}
+.fact {
+  dt {
+    @include type.type-style("label-01");
+    color: $text-02;
+  }
+}
+.factValue {
+  @include type.type-style("heading-compact-02");
+  display: block;
+}
+.factNote {
+  @include type.type-style("label-01");
+  display: block;
+  color: $text-02;
+}
 .relatedLinks {
   display: flex;
   flex-wrap: wrap;

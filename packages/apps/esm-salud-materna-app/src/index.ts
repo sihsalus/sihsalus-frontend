@@ -15,7 +15,6 @@ import FpFollowup from './maternal-and-child-health/components/family-planning/f
 import DeliveryOrAbortionTable from './maternal-and-child-health/components/labour-delivery/deliveryOrAbortion.component';
 import SummaryOfLaborAndPostpartumTable from './maternal-and-child-health/components/labour-delivery/summaryOfLaborAndPostpartum.component';
 import ImmediatePostpartumTable from './maternal-and-child-health/components/postnatal-care/immediatePostpartum.component';
-import PostpartumTrackingWidget from './maternal-and-child-health/components/postnatal-care/postpartum-tracking.component';
 import PostpartumControlTable from './maternal-and-child-health/components/postnatal-care/postpartumControl.component';
 import BirthPlanWidget from './maternal-and-child-health/components/prenatal-care/birth-plan/birth-plan.component';
 import CurrentPregnancyTable from './maternal-and-child-health/components/prenatal-care/currentPregnancy.component';
@@ -104,7 +103,6 @@ export const obstetricHistoryChart = getSyncLifecycle(ObstetricHistoryBase, opti
 // Postnatal Care Components
 export const immediatePostpartumTable = getSyncLifecycle(ImmediatePostpartumTable, options);
 export const postpartumControlTable = getSyncLifecycle(PostpartumControlTable, options);
-export const postpartumTracking = getSyncLifecycle(PostpartumTrackingWidget, options);
 
 // Prenatal Care Components
 export const currentPregnancyTable = getSyncLifecycle(CurrentPregnancyTable, options);

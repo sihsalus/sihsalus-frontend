@@ -141,13 +141,6 @@
       "order": 1
     },
     {
-      "name": "postpartum-tracking-widget",
-      "component": "postpartumTracking",
-      "slot": "postnatal-care-controls-slot",
-      "privileges": "app:hoja.clinica.atencionPostnatal",
-      "order": 2
-    },
-    {
       "name": "prenatal-care-dashboard",
       "slot": "patient-chart-prenatal-care-dashboard-slot",
       "component": "prenatalCare",

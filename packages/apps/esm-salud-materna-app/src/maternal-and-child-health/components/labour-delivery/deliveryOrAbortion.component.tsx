@@ -26,6 +26,7 @@ const DeliveryOrAbortion: React.FC<DeliveryOrAbortionProps> = ({ patientUuid }) 
       formUuid={config.formsList.deliveryOrAbortion}
       editPrivilege={labourDeliveryEditPrivilege}
       formWorkspace={formWorkspace}
+      addAnotherText={t('recordAnotherDelivery', 'Record another delivery')}
     />
   );
 };

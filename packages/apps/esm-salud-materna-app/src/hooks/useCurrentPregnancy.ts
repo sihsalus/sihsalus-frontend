@@ -1,28 +1,19 @@
-import { openmrsFetch, restBaseUrl, useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { useConfig } from '@openmrs/esm-framework';
+import dayjs from 'dayjs';
 import { useMemo } from 'react';
 
 import type { ConfigObject } from '../config-schema';
-import {
-  encounterMatchesForm,
-  getObservationValue,
-  type MaternalEncounter,
-  toDateString,
-} from '../utils/pregnancy-episode-utils';
+import { encounterMatchesForm, getObservationValue, toDateString } from '../utils/pregnancy-episode-utils';
 
-const representation =
-  'custom:(uuid,encounterDatetime,form:(uuid,name,display),obs:(uuid,concept:(uuid),value,groupMembers:(uuid,concept:(uuid),value,groupMembers:(uuid,concept:(uuid),value))))';
+import { useMaternalEncounters } from './useMaternalEncounters';
 
 export function useCurrentPregnancy(patientUuid: string) {
   const config = useConfig<ConfigObject>();
   const encounterTypeUuid = config.encounterTypes.prenatalControl;
   const currentPregnancyForm = config.formsList.currentPregnancy;
   const lastMenstrualPeriodConceptUuid = config.pregnancyEpisode.lastMenstrualPeriodConceptUuid;
-  const url =
-    patientUuid && encounterTypeUuid
-      ? `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}`
-      : null;
 
-  const { data, error, isLoading, mutate } = useOpenmrsFetchAll<MaternalEncounter>(url, { fetcher: openmrsFetch });
+  const { data, error, isLoading, mutate } = useMaternalEncounters(patientUuid, encounterTypeUuid);
 
   const currentPregnancyEncounter = useMemo(
     () =>
@@ -37,9 +28,14 @@ export function useCurrentPregnancy(patientUuid: string) {
     getObservationValue(currentPregnancyEncounter?.obs, lastMenstrualPeriodConceptUuid),
   );
 
+  // Without a last menstrual period, the care given on the day of the record also belongs to the pregnancy.
+  const recordDay = currentPregnancyEncounter
+    ? dayjs(currentPregnancyEncounter.encounterDatetime).startOf('day').toISOString()
+    : undefined;
+
   return {
     currentPregnancyEncounter,
-    pregnancyStartDate: lastMenstrualPeriod ?? currentPregnancyEncounter?.encounterDatetime,
+    pregnancyStartDate: lastMenstrualPeriod ?? recordDay,
     isLoading,
     error: error ?? null,
     mutate,

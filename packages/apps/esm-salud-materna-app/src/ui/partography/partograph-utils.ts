@@ -1,3 +1,5 @@
+import type { MaternalObservation } from '../../utils/pregnancy-episode-utils';
+
 export interface PartographConcepts {
   timeRecordedUuid: string;
   fetalHeartRateUuid: string;
@@ -14,19 +16,6 @@ export interface PartographConcepts {
   urineOutputUuid?: string;
   fetalDeathUuid?: string;
   observationsUuid?: string;
-}
-
-export interface PartographGroupMember {
-  concept?: {
-    uuid?: string;
-  };
-  value?: string | number | { uuid?: string; display?: string; name?: string } | null;
-}
-
-export interface PartographProgressObservation {
-  uuid: string;
-  obsDatetime?: string;
-  groupMembers?: PartographGroupMember[] | null;
 }
 
 export interface PartographRecord {
@@ -65,12 +54,12 @@ export interface PartographChartPoint {
 }
 
 export function buildPartographRecords(
-  observations: PartographProgressObservation[],
+  observations: MaternalObservation[],
   concepts: PartographConcepts,
   descentOfHeadAnswerLabels: Record<string, string>,
 ) {
   return observations
-    .map((observation) => buildPartographRecord(observation, concepts, descentOfHeadAnswerLabels))
+    .map((observation, index) => buildPartographRecord(observation, concepts, descentOfHeadAnswerLabels, index))
     .filter((record): record is PartographRecord => Boolean(record))
     .sort((left, right) => new Date(left.date).getTime() - new Date(right.date).getTime());
 }
@@ -122,9 +111,10 @@ export function toFiniteNumber(value: unknown) {
 }
 
 function buildPartographRecord(
-  observation: PartographProgressObservation,
+  observation: MaternalObservation,
   concepts: PartographConcepts,
   descentOfHeadAnswerLabels: Record<string, string>,
+  index: number,
 ): PartographRecord | null {
   const groupMembers = observation.groupMembers ?? [];
   if (!groupMembers.length) {
@@ -154,7 +144,7 @@ function buildPartographRecord(
     : undefined;
 
   return {
-    id: observation.uuid,
+    id: observation.uuid ?? `record-${index}`,
     date: recordDate,
     timeRecorded: getValidDateString(timeRecorded),
     fetalHeartRate: toFiniteNumber(getConceptValue(valuesByConcept, concepts.fetalHeartRateUuid)) ?? undefined,
@@ -185,13 +175,14 @@ function getConceptValue(valuesByConcept: Record<string, string | number | undef
   return conceptUuid ? valuesByConcept[conceptUuid] : undefined;
 }
 
-function getObservationValue(value: PartographGroupMember['value']) {
+function getObservationValue(value: unknown): string | number | undefined {
   if (typeof value === 'string' || typeof value === 'number') {
     return value;
   }
 
   if (value && typeof value === 'object') {
-    return value.display ?? value.name ?? value.uuid;
+    const answer = value as { uuid?: string; display?: string; name?: string };
+    return answer.display ?? answer.name ?? answer.uuid;
   }
 
   return undefined;

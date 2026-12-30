@@ -13,8 +13,8 @@ import { launchPatientWorkspace, useClinicalEncounter } from '@openmrs/esm-patie
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PropsWithChildren, ReactNode } from 'react';
-import ConditionsDetailedSummary from '../../../esm-patient-conditions-app/src/conditions/conditions-detailed-summary.component';
 import { useConditions } from '../../../esm-patient-conditions-app/src/conditions/conditions.resource';
+import ConditionsDetailedSummary from '../../../esm-patient-conditions-app/src/conditions/conditions-detailed-summary.component';
 import { configSchema } from '../config-schema';
 import type { OpenmrsEncounter } from '../types';
 import ConsultaExternaAntecedents from './consulta-externa-antecedents.component';
@@ -206,7 +206,7 @@ describe('Consulta Externa integration with Antecedents', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Add\b/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Options' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit or delete antecedent' })).not.toBeInTheDocument();
     expect(launchPatientWorkspace).not.toHaveBeenCalled();
   });
 });

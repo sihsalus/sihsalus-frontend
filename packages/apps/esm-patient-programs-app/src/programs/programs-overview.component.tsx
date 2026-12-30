@@ -155,7 +155,7 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
         <DataTable rows={tableRows} headers={tableHeaders} isSortable size={isTablet ? 'lg' : 'sm'} useZebraStyles>
           {({ rows, headers, getHeaderProps, getRowProps, getTableProps }) => (
             <TableContainer>
-              <Table aria-label="programs overview" {...getTableProps()}>
+              <Table aria-label={headerTitle} {...getTableProps()}>
                 <TableHead>
                   <TableRow>
                     {headers.map((header) => (

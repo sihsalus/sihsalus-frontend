@@ -121,14 +121,14 @@ export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientU
               renderIcon={Edit}
               hasIconOnly
               kind="ghost"
-              iconDescription="Edit"
+              iconDescription={t('edit', 'Edit')}
               onClick={() => handleEditRelationship(relation.uuid)}
             />
             <Button
               renderIcon={TrashCan}
               hasIconOnly
               kind="ghost"
-              iconDescription="Delete"
+              iconDescription={t('delete', 'Delete')}
               onClick={() => deleteRelationship(relation.uuid)}
             />
           </>
@@ -140,7 +140,7 @@ export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientU
     return (
       <DataTableSkeleton
         headers={headers}
-        aria-label="patient bills table"
+        aria-label={headerTitle}
         showToolbar={false}
         showHeader={false}
         rowCount={3}

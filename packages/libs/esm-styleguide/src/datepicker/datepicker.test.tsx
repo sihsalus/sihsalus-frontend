@@ -1,5 +1,5 @@
 import type { i18n } from 'i18next';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { useConfig } from '@openmrs/esm-react-utils/mock';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -164,34 +164,75 @@ describe('OpenmrsDatePicker', () => {
   });
 
   describe('a date left incomplete', () => {
-    function deleteMonth() {
+    // Focusing a part collapses the selection, and React Aria collapses it again each time the selection changes. A browser
+    // reports no change the second time; happy-dom always does, which never ends.
+    let collapse: { mockRestore: () => void };
+
+    beforeEach(() => {
+      const selection = Object.getPrototypeOf(window.getSelection()) as Selection;
+      collapse = vi.spyOn(selection, 'collapse').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      collapse.mockRestore();
+    });
+
+    function deleteFrom(type: 'day' | 'month' | 'year', times = 1) {
       const input = screen.getByLabelText('datepicker');
-      const month = input.querySelector<HTMLElement>('[data-type="month"]');
-      if (!month) {
-        throw new Error('Expected the month of the date to be rendered');
+      const part = input.querySelector<HTMLElement>(`[data-type="${type}"]`);
+      if (!part) {
+        throw new Error(`Expected the ${type} of the date to be rendered`);
       }
-      act(() => month.focus());
-      fireEvent.keyDown(month, { key: 'Backspace' });
-      return { input, month };
+      act(() => part.focus());
+      for (let count = 0; count < times; count++) {
+        fireEvent.keyDown(part, { key: 'Backspace' });
+      }
+      return { input, part };
     }
 
     it('shows again the date that the form still holds', () => {
       const onChange = vi.fn();
       render(<OpenmrsDatePicker aria-label="datepicker" value={new Date(2025, 6, 31)} onChange={onChange} />);
 
-      const { input, month } = deleteMonth();
+      const { input, part } = deleteFrom('month');
       expect(input).toHaveTextContent('31/mm/2025');
 
-      act(() => month.blur());
+      act(() => part.blur());
       expect(input).toHaveTextContent('31/07/2025');
       expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the first date, not to the one that existed between two deleted digits', () => {
+      const onChange = vi.fn();
+      render(<OpenmrsDatePicker aria-label="datepicker" defaultValue={new Date(2025, 6, 21)} onChange={onChange} />);
+
+      const { input, part } = deleteFrom('day', 2);
+      expect(input).toHaveTextContent('dd/07/2025');
+      expect(onChange.mock.lastCall?.[0].getDate()).toBe(2);
+
+      act(() => part.blur());
+      expect(input).toHaveTextContent('21/07/2025');
+      expect(onChange.mock.lastCall?.[0].getDate()).toBe(21);
+    });
+
+    it('stays empty when the whole date is deleted', () => {
+      const onChange = vi.fn();
+      render(<OpenmrsDatePicker aria-label="datepicker" defaultValue={new Date(2025, 6, 21)} onChange={onChange} />);
+
+      deleteFrom('day', 2);
+      deleteFrom('month');
+      const { input, part } = deleteFrom('year', 4);
+      act(() => part.blur());
+
+      expect(input).toHaveTextContent('dd/mm/yyyy');
+      expect(onChange).toHaveBeenLastCalledWith(null);
     });
 
     it('keeps what was typed when only the window loses focus', () => {
       render(<OpenmrsDatePicker aria-label="datepicker" value={new Date(2025, 6, 31)} />);
 
-      const { input, month } = deleteMonth();
-      fireEvent.blur(month);
+      const { input, part } = deleteFrom('month');
+      fireEvent.blur(part);
       expect(input).toHaveTextContent('31/mm/2025');
     });
   });

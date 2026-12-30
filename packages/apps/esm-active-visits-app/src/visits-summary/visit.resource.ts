@@ -10,7 +10,7 @@ export function useVisit(visitUuid: string) {
     'duration,durationUnits:(uuid,display),numRefills,' +
     'orderType:(uuid,display),orderer:(uuid,person:(uuid,display))),' +
     'obs:(uuid,concept:(uuid,display,conceptClass:(uuid,display)),' +
-    'display,groupMembers:(uuid,concept:(uuid,display),' +
+    'display,groupMembers:(uuid,display,concept:(uuid,display),' +
     'value:(uuid,display)),value),encounterType:(uuid,display),' +
     'encounterProviders:(uuid,display,encounterRole:(uuid,display),' +
     'provider:(uuid,person:(uuid,display)))),visitType:(uuid,name,display),startDatetime';

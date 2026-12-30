@@ -8,6 +8,24 @@ For more information, please refer to the [O3 Frontend Documentation](https://o3
 
 ![Laboratory dashboard](assets/screenshots/labs_general_dashboard.png)
 
+## Worklist dates and pending orders
+
+The dashboard opens with the orders of today: those requested today and those scheduled for today.
+Orders that were due during the previous 30 days and that nobody has completed, declined or marked
+as an exception are listed after them, with a "Since" tag, because a sample ordered in the evening is
+usually taken the next morning. The checkbox above the table leaves them out. Dates that ended before
+today are a query about the past and show exactly the chosen days.
+
+- A list is read completely, in pages of 500 orders. `webservices.rest.maxResultsAbsolute` must allow
+  that size (`sihsalus-content` sets 1000); with a lower value OpenMRS rejects the request and the
+  table shows its error state, never a partial list.
+- New, in-progress and pending-review lists refresh every minute without notifications. A screen left
+  open moves to the new day at midnight.
+- The tiles show a dash instead of a number while a count is unknown. A zero always means that the
+  server confirmed that there are no orders.
+- OpenMRS does not store when an order was completed, so the completed list and its report use the
+  date on which the test was requested.
+
 ## Adding results
 
 Lab technicians can enter test results by expanding an in-progress order and clicking "Add lab results". This opens a workspace where results can be recorded for each test.

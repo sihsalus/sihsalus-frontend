@@ -32,7 +32,7 @@ const encounterRepresentation =
   'encounterProviders:(provider:(person:(display))))';
 
 const observationRepresentation =
-  'custom:(uuid,obs:(uuid,display,concept:(uuid,display),groupMembers:(uuid,display,concept:(uuid,display))))';
+  'custom:(uuid,obs:(uuid,display,value,concept:(uuid,display),groupMembers:(uuid,display,value,concept:(uuid,display))))';
 
 export const getObservationsUrl = (encounterUuid: string) =>
   `${restBaseUrl}/encounter/${encounterUuid}?v=${observationRepresentation}`;

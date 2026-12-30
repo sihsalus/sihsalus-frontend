@@ -35,16 +35,28 @@ export const DatePickerInput = /*#__PURE__*/ forwardRef<HTMLDivElement, DateInpu
     });
 
     const inputRef = useRef<HTMLInputElement>(null);
-    // React Aria keeps the last full date while part of it is deleted, so the field would show 31/mm/2025 and the form
-    // would still hold 31/07/2025. Leaving the field puts back what the form holds: the last full date, or nothing.
+    // React Aria keeps the last full date while part of it is deleted: the field would show 31/mm/2025 and the form would
+    // still hold 31/07/2025, or the 2 of July after deleting both digits of the 21. Leaving a date incomplete puts back
+    // the one that was there on entering the field, if any, so what is shown is always what the form holds.
+    const valueOnEntering = useRef<{ value: typeof state.value } | null>(null);
+    const onFocus = () => {
+      valueOnEntering.current ??= { value: state.value };
+    };
     const onBlur = () => {
       // Switching to another window also fires blur, but the field stays active and what was typed is still useful.
-      const isStillActive = fieldRef.current?.contains(document.activeElement);
-      if (!isStillActive && state.segments.some((segment) => segment.isEditable && segment.isPlaceholder)) {
-        state.setValue(state.value);
+      if (fieldRef.current?.contains(document.activeElement)) {
+        return;
+      }
+      const previous = valueOnEntering.current?.value ?? null;
+      valueOnEntering.current = null;
+      const parts = state.segments.filter((segment) => segment.isEditable);
+      // A date deleted whole stays empty.
+      if (parts.some((part) => part.isPlaceholder) && parts.some((part) => !part.isPlaceholder)) {
+        const isUnchanged = previous && state.value?.compare(previous) === 0;
+        state.setValue(isUnchanged ? state.value : previous);
       }
     };
-    const { fieldProps, inputProps } = useDateField({ ...dateFieldProps, inputRef, onBlur }, state, fieldRef);
+    const { fieldProps, inputProps } = useDateField({ ...dateFieldProps, inputRef, onFocus, onBlur }, state, fieldRef);
 
     const onClick = useCallback(
       (event: ReactMouseEvent<HTMLDivElement>) => {

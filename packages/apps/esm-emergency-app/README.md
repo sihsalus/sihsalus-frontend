@@ -7,8 +7,9 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 ## Marco normativo
 
 - Ley N.° 26842, Ley General de Salud (Perú).
-- NT 042-MINSA/DGSP-V.01, Norma Técnica de Salud de los Servicios de Emergencia (RM 386-2006/MINSA):
-  prioridades I a IV, tiempos de espera y permanencia. Las reglas están en
+- NTS 042-MINSA/DGSP-V.01, Norma Técnica de Salud de los Servicios de Emergencia (RM 386-2006/MINSA), con las
+  definiciones y los anexos 1, 4 y 7 que reemplazó la RM 625-2026/MINSA en julio de 2026: prioridades I a V,
+  tiempos de espera y permanencia. Las reglas están en
   [`src/emergency-workflow/README.md`](src/emergency-workflow/README.md).
 - NTS 139-MINSA/2018/DGAIN, Gestión de la Historia Clínica (RM 214-2018/MINSA): contenido mínimo de la
   historia breve de emergencia (Anexo 7) y del libro de emergencias.
@@ -53,7 +54,7 @@ incluida la general que ofrece Colas de servicio. Lee todas las páginas que ent
 sigue los filtros elegidos en Colas de servicio; solo los siguen las mismas piezas cuando se muestran
 dentro de esa página.
 
-- **Etapas.** Triaje reúne a quien aún no tiene prioridad de I a IV y Atención a quien ya está en su
+- **Etapas.** Triaje reúne a quien aún no tiene prioridad de I a V y Atención a quien ya está en su
   cola. `src/utils/stage.ts` decide la etapa por la cola y su estado.
 - **Orden.** Primero lo más urgente y, con la misma prioridad, quien llegó antes. Antes del triaje, quien
   ingresó como Emergencia cuenta como Prioridad I y los demás como Prioridad II. A los demás se los muestra

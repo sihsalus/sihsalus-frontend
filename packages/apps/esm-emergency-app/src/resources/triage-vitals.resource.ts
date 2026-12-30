@@ -4,6 +4,8 @@ import useSWR from 'swr';
 import type { Config } from '../config-schema';
 import type { TriageVitals } from '../emergency-workflow/utils';
 
+export type MeasuredSign = Exclude<keyof TriageVitals, 'onSupplementalOxygen' | 'consciousness'>;
+
 interface VisitWithObservations {
   encounters?: Array<{
     encounterDatetime: string;
@@ -16,7 +18,10 @@ interface VisitWithObservations {
 const representation =
   'custom:(encounters:(encounterDatetime,voided,encounterType:(uuid),obs:(voided,value,concept:(uuid))))';
 
-/** The last value of each vital sign recorded at triage during a visit, and when the last record was made. */
+/**
+ * The last value of each vital sign recorded at triage during a visit, and when the last record was made.
+ * A sign that was not measured then keeps its previous value, and `earlierTimes` says when it is from.
+ */
 export function useTriageVitals(visitUuid: string | undefined) {
   const { triageEncounter } = useConfig<Config>();
   const { data, error, isLoading, isValidating } = useSWR<FetchResponse<VisitWithObservations>, Error>(
@@ -30,28 +35,38 @@ export function useTriageVitals(visitUuid: string | undefined) {
   const isReading = isLoading || isValidating;
   const visit = isReading || error ? undefined : data?.data;
 
-  const { recordedAt, vitals } = useMemo(() => {
+  const { earlierTimes, recordedAt, vitals } = useMemo(() => {
     const { concepts, encounterTypeUuid } = triageEncounter;
     const encounters = (visit?.encounters ?? [])
       .filter(({ encounterType, voided }) => encounterType?.uuid === encounterTypeUuid && !voided)
       .sort((a, b) => new Date(b.encounterDatetime).valueOf() - new Date(a.encounterDatetime).valueOf());
-    const observations = encounters.flatMap(({ obs }) => obs ?? []).filter(({ voided }) => !voided);
-    const getValue = (conceptUuid: string) => {
-      const value = observations.find(({ concept }) => concept?.uuid === conceptUuid)?.value;
-      return typeof value === 'number' ? value : undefined;
-    };
+    const recordedAt = encounters[0]?.encounterDatetime ?? null;
+    const observations = encounters
+      .flatMap(({ encounterDatetime, obs }) => (obs ?? []).map((observation) => ({ ...observation, encounterDatetime })))
+      .filter(({ voided }) => !voided);
+    const getObservation = (conceptUuid: string) =>
+      observations.find(({ concept, value }) => concept?.uuid === conceptUuid && typeof value === 'number');
 
-    const vitals: TriageVitals = {
-      systolicBp: getValue(concepts.systolicBloodPressureUuid),
-      diastolicBp: getValue(concepts.diastolicBloodPressureUuid),
-      heartRate: getValue(concepts.pulseUuid),
-      respiratoryRate: getValue(concepts.respiratoryRateUuid),
-      oxygenSaturation: getValue(concepts.oxygenSaturationUuid),
-      temperature: getValue(concepts.temperatureUuid),
-      glasgowComaScale: getValue(concepts.glasgowTotalUuid),
-    };
-    return { recordedAt: encounters[0]?.encounterDatetime ?? null, vitals };
+    const signs: Array<[sign: MeasuredSign, conceptUuid: string]> = [
+      ['systolicBp', concepts.systolicBloodPressureUuid],
+      ['diastolicBp', concepts.diastolicBloodPressureUuid],
+      ['heartRate', concepts.pulseUuid],
+      ['respiratoryRate', concepts.respiratoryRateUuid],
+      ['oxygenSaturation', concepts.oxygenSaturationUuid],
+      ['temperature', concepts.temperatureUuid],
+      ['glasgowComaScale', concepts.glasgowTotalUuid],
+    ];
+
+    const vitals: TriageVitals = {};
+    const earlierTimes: Partial<Record<MeasuredSign, string>> = {};
+    for (const [sign, conceptUuid] of signs) {
+      const observation = getObservation(conceptUuid);
+      if (!observation) continue;
+      vitals[sign] = Number(observation.value);
+      if (observation.encounterDatetime !== recordedAt) earlierTimes[sign] = observation.encounterDatetime;
+    }
+    return { earlierTimes, recordedAt, vitals };
   }, [triageEncounter, visit]);
 
-  return { hasFailed: Boolean(error), isLoading: isReading, recordedAt, vitals };
+  return { earlierTimes, hasFailed: Boolean(error), isLoading: isReading, recordedAt, vitals };
 }

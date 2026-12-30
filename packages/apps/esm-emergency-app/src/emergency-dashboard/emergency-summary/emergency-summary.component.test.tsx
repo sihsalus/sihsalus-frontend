@@ -36,7 +36,7 @@ describe('EmergencySummary', () => {
       }),
     ]);
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
     expect(getGroup('Triaje').getByText('2')).toBeInTheDocument();
     expect(getGroup('Triaje').getByText('Mayor espera: 8 min')).toBeInTheDocument();
     expect(getGroup('Prioridad II').getByText('1')).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('EmergencySummary', () => {
     renderSummary([
       mockQueueEntry('ANA', { minutesInEmergency: 9, priorityUuid: priorityIIConceptUuid, stage: 'waitingAttention' }),
       mockQueueEntry('LUIS', {
-        minutesInEmergency: 21,
+        minutesInEmergency: 31,
         priorityUuid: priorityIIIConceptUuid,
         stage: 'waitingAttention',
       }),
@@ -82,7 +82,7 @@ describe('EmergencySummary', () => {
 
   it('does not say that there is nobody before reading the list', () => {
     renderSummary(undefined);
-    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getAllByRole('listitem')).toHaveLength(6);
     expect(screen.queryByText('0')).not.toBeInTheDocument();
   });
 

@@ -40,9 +40,7 @@ const VisitReasonField: React.FC<VisitReasonFieldProps> = ({ invalid, onChange, 
         autoComplete="off"
         // The list of problems goes right under the field.
         helperText={
-          matches.length > 0
-            ? undefined
-            : t('visitReasonHelp', 'Escríbalo o elija un problema de la lista de la norma.')
+          matches.length > 0 ? undefined : t('visitReasonHelp', 'Escríbalo o elija un problema de la lista.')
         }
         id={id}
         invalid={invalid}

@@ -5,7 +5,7 @@ import type { Config } from '../config-schema';
 import type { EmergencyQueueEntry } from '../resources/emergency.resource';
 import { getAssignedPriority, getPriorityConfigByLevel } from '../utils/priority-helpers';
 
-/** The name and the color of a patient's priority: from I to IV or, before triage, only whether it is an emergency. */
+/** The name and the color of a patient's priority: from I to V or, before triage, only whether it is an emergency. */
 export function usePriorityDisplay() {
   const { t } = useTranslation();
   const config = useConfig<Config>();

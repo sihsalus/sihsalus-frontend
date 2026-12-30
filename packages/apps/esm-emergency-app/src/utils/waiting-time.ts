@@ -1,8 +1,9 @@
 /**
  * How long a patient has been in the emergency service, and whether that is too long.
  *
- * The Peruvian standard (NT 042-MINSA/DGSP-V.01) counts the wait "desde la recepción hasta la
- * atención del paciente" and sets its limit by priority. It also limits the stay to 12 hours.
+ * The Peruvian standard (NTS 042-MINSA/DGSP-V.01, with the Anexo 1 of RM 625-2026) counts the wait
+ * "desde la recepción hasta la atención del paciente" and sets its limit by priority. Its definitions
+ * count it from triage, which is less strict. It also limits the stay to 12 hours.
  */
 import dayjs, { type Dayjs } from 'dayjs';
 import type { Config } from '../config-schema';

@@ -63,7 +63,7 @@ describe('useTriageVitals', () => {
   });
 
   it('takes the last value of each sign when triage is recorded more than once', async () => {
-    const { recordedAt, vitals } = await readVitals(
+    const { earlierTimes, recordedAt, vitals } = await readVitals(
       'two-records',
       getTriage('2026-08-12T14:00:00.000Z', [
         [concepts.pulseUuid, 130],
@@ -74,6 +74,8 @@ describe('useTriageVitals', () => {
 
     expect(recordedAt).toBe('2026-08-12T14:20:00.000Z');
     expect(vitals).toMatchObject({ heartRate: 96, temperature: 39.4 });
+    // It was not measured again.
+    expect(earlierTimes).toEqual({ temperature: '2026-08-12T14:00:00.000Z' });
   });
 
   it('ignores what was deleted and what is not triage', async () => {

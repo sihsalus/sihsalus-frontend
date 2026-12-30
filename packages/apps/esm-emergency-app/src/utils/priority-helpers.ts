@@ -1,4 +1,4 @@
-/** The priorities from I to IV of the Peruvian standard (NT 042-MINSA/DGSP-V.01), as they are configured. */
+/** The priorities from I to V of the Peruvian standard (NTS 042-MINSA/DGSP-V.01), as they are configured. */
 import type { Config, PriorityConfig } from '../config-schema';
 import { type TriagePriority, triagePriorities } from '../emergency-workflow/utils/priority-calculator';
 import type { EmergencyQueueEntry } from '../resources/emergency.resource';
@@ -15,7 +15,7 @@ export function getPriorityConfigByLevel(level: TriagePriority, priorityConfigs:
 }
 
 /**
- * The priority from I to IV that triage gave to the patient, or null before that. The other queues
+ * The priority from I to V that triage gave to the patient, or null before that. The other queues
  * share a concept with Priority IV, "Urgencia menor", which is not the result of a triage.
  */
 export function getAssignedPriority(patient: QueuedPatient, config: Config): TriagePriority | null {

@@ -2,7 +2,7 @@
  * First classification of a patient, before triage:
  *
  * - "Emergencia" -> straight to the attention, as Priority I
- * - "Urgencia" -> to the triage queue, where the priority from I to IV is assigned
+ * - "Urgencia" -> to the triage queue, where the priority from I to V is assigned
  */
 
 import { RadioButton, RadioButtonGroup, Tag } from '@carbon/react';

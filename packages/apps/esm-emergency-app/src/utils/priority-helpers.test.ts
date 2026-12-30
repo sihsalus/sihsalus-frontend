@@ -8,7 +8,7 @@ import {
 
 const { concepts, priorityConfigs } = mockConfig;
 
-/** The general queue of the service, whose priorities are not the ones from I to IV. */
+/** The general queue of the service, whose priorities are not the ones from I to V. */
 const generalQueue = { uuid: 'general-queue', display: 'Cola de Emergencia' };
 
 describe('the configured priorities', () => {
@@ -31,7 +31,7 @@ describe('getAssignedPriority', () => {
     expect(getAssignedPriority(mockQueueEntry('LUIS'), mockConfig)).toBeNull();
   });
 
-  it('does not guess a priority that is not from I to IV', () => {
+  it('does not guess a priority that is not from I to V', () => {
     const patient = mockQueueEntry('ANA', { priorityUuid: 'another-concept', stage: 'waitingAttention' });
     expect(getAssignedPriority(patient, mockConfig)).toBeNull();
   });

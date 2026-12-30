@@ -109,7 +109,7 @@ const AddTaskForm: React.FC<AddTaskFormProps> = ({
     setValue,
     watch,
     reset,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -498,7 +498,7 @@ const AddTaskForm: React.FC<AddTaskFormProps> = ({
         <Button kind="secondary" onClick={onClose} size="xl">
           {isEditMode ? getCoreTranslation('cancel') : t('discard', 'Discard')}
         </Button>
-        <Button kind="primary" size="xl" onClick={handleSubmit(handleFormSubmission)}>
+        <Button kind="primary" size="xl" disabled={isSubmitting} onClick={handleSubmit(handleFormSubmission)}>
           {isEditMode ? t('saveTask', 'Save task') : t('addTaskButton', 'Add Task')}
         </Button>
       </ButtonSet>

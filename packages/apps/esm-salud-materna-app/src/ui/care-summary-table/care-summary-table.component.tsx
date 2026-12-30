@@ -37,6 +37,8 @@ interface CareSummaryTableProps extends RecordedControls {
   emptyStateText: string;
   formUuid: string;
   editPrivilege: string;
+  /** What each column is, in singular. */
+  recordName?: string;
   rows: ControlRow[];
 }
 
@@ -73,10 +75,12 @@ const CareSummaryTable: React.FC<CareSummaryTableProps> = ({
   isValidating,
   mutate,
   patientUuid,
+  recordName,
   rows,
   title,
 }) => {
   const { t } = useTranslation('@sihsalus/esm-salud-materna-app');
+  const columnName = recordName ?? t('control', 'Control');
   const { launchForm } = useMaternalFormIdentifierLauncher(formUuid, title, patientUuid);
   const addControl = () => launchForm('', mutate);
   const scrollArea = useRef<HTMLElement>(null);
@@ -117,7 +121,7 @@ const CareSummaryTable: React.FC<CareSummaryTableProps> = ({
         </RequirePrivilege>
       </CardHeader>
       {help ? <p className={styles.help}>{help}</p> : null}
-      {hasPregnancyRecord ? null : (
+      {hasPregnancyRecord === false ? (
         <InlineNotification
           className={styles.notice}
           hideCloseButton
@@ -129,18 +133,16 @@ const CareSummaryTable: React.FC<CareSummaryTableProps> = ({
             'All the controls of this patient are shown, including those of other pregnancies.',
           )}
         />
-      )}
+      ) : null}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table has to be scrollable with the keyboard */}
       <section className={styles.tableContainer} aria-label={title} ref={scrollArea} tabIndex={0}>
         <Table className={styles.table} aria-label={title} size="sm" useZebraStyles>
           <TableHead>
             <TableRow>
-              <TableHeader className={styles.rowHeading}>{t('control', 'Control')}</TableHeader>
+              <TableHeader className={styles.rowHeading}>{columnName}</TableHeader>
               {controls.map(({ date, id }, index) => (
                 <TableHeader key={id}>
-                  <span className={styles.controlNumber}>
-                    {t('controlNumber', 'Control {{number}}', { number: index + 1 })}
-                  </span>
+                  <span className={styles.controlNumber}>{`${columnName} ${index + 1}`}</span>
                   <span className={styles.controlDate}>
                     {formatDate(parseDate(date), { noToday: true, time: false })}
                   </span>

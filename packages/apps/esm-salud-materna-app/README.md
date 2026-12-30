@@ -47,6 +47,11 @@ Se muestran todos los controles y la tabla se abre en el último.
 - Los botones Agregar abren el formulario sin registro previo. En antecedentes y en
   parto, «Registrar otro» evita escribir encima del embarazo o parto anterior.
 
+Prevención de cáncer (CANCER-001 y CANCER-002) y Planificación familiar (PF-001 y PF-002)
+usan la misma tabla, con todos los registros de la paciente y no solo los del embarazo
+actual. Cada fila lee sus conceptos de `followUpConcepts`. Se muestra lo que se anotó: el
+resultado, el plan y la próxima fecha, sin avisar si falta un tamizaje o si ya le toca.
+
 El plan de parto reconoce también las fichas por consulta (`birthPlan.consultationForms`)
 y se edita con el formulario con el que se registró. La clasificación de riesgo solo
 aparece si está registrada: hoy ningún formulario publicado la pregunta. El partograma
@@ -201,7 +206,6 @@ Vacíos conocidos:
   hora de consulta, número de control y conjunto de riesgo perinatal. Validar
   cualquier override del ambiente antes de usarlo en un flujo clínico.
 - Completar `legendConceptSetUuid` cuando exista el set real en OCL/content.
-- Conectar los componentes placeholder de prevención de cáncer y planificación familiar a hooks SWR reales cuando estén definidos los conceptos clínicos.
 - Probar formularios de salud materna contra backend actualizado: prenatal, postnatal, partograma, planificación familiar y prevención de cáncer.
 - Validar en QLTY con pacientes sintéticos el registro previo del recién nacido, el vínculo madre-hijo, la prevención de duplicados y su lectura en la sala materna. Confirmar que la configuración frontend y el mapeo EmrApi usan el mismo UUID.
 
@@ -220,7 +224,7 @@ para validar las aserciones de comportamiento.
 - Validar prenatal: historia materna, embarazo actual, atención prenatal, suplementación, plan de parto, psicoprofilaxis y clasificación de riesgo.
 - Validar parto: resumen de labor y puerperio, parto/aborto y partograma con datos sintéticos en DEV/QLTY autorizado y coordinado.
 - Validar puerperio: puerperio inmediato, controles postnatales y seguimiento.
-- Validar planificación familiar y prevención de cáncer cuando los conceptos clínicos y formularios reales estén completos en content.
+- Validar planificación familiar y prevención de cáncer: registrar con cada formulario y confirmar que la tabla lo muestra.
 - Confirmar permisos de usuario para crear y editar formularios de salud materna en QLTY, no solo para visualizar dashboards.
 
 ## TODO i18n/UI

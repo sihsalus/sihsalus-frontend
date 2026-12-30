@@ -48,7 +48,7 @@ it('targets the visible page two record and recovers after deletion refresh', as
     const view = render(element());
     await user.click(screen.getByRole('button', { name: /next page/i }));
     expect(screen.getByRole('cell', { name: 'Echo' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Options' }));
+    await user.click(screen.getByRole('button', { name: 'Edit or delete antecedent' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(launchWorkspace2).toHaveBeenLastCalledWith(
       'maternal-health-maternal-conditions-form-workspace',
@@ -56,7 +56,7 @@ it('targets the visible page two record and recovers after deletion refresh', as
         condition: expect.objectContaining({ id: 'condition-2', source: conditions[2].source }),
       }),
     );
-    await user.click(screen.getByRole('button', { name: 'Options' }));
+    await user.click(screen.getByRole('button', { name: 'Edit or delete antecedent' }));
     await user.click(await screen.findByRole('menuitem', { name: /^Delete\b/ }));
     expect(showModal).toHaveBeenLastCalledWith(
       'maternal-health-condition-delete-confirmation-dialog',

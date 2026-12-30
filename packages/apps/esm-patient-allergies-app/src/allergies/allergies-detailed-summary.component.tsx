@@ -89,7 +89,7 @@ const AllergiesDetailedSummary: React.FC<AllergiesDetailedSummaryProps> = ({ pat
         <DataTable rows={tableRows} headers={tableHeaders} isSortable useZebraStyles size={isTablet ? 'lg' : 'sm'}>
           {({ rows, headers, getHeaderProps, getTableProps }) => (
             <TableContainer className={styles.tableContainer}>
-              <Table className={styles.table} aria-label="allergies summary" {...getTableProps()}>
+              <Table className={styles.table} aria-label={headerTitle} {...getTableProps()}>
                 <TableHead>
                   <TableRow>
                     {headers.map((header) => (

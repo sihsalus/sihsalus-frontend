@@ -5,6 +5,7 @@ import {
   openmrsFetch,
   showSnackbar,
   useConfig,
+  Workspace2,
 } from '@openmrs/esm-framework';
 import type { PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -141,14 +142,18 @@ const mockExistingProcedure: Procedure = {
   voided: false,
 };
 
-const renderEditForm = () => {
-  render(
-    <ProceduresFormWorkspace
-      {...defaultProps}
-      workspaceProps={{ procedure: mockExistingProcedure, formContext: 'editing' }}
-    />,
-  );
+// The server fills startDateTime with the first day of the estimated year.
+const mockEstimatedProcedure: Procedure = {
+  ...mockExistingProcedure,
+  startDateTime: '2023-01-01T00:00:00.000+0000',
+  estimatedStartDate: '2023',
 };
+
+const renderEditForm = (procedure = mockExistingProcedure) => {
+  render(<ProceduresFormWorkspace {...defaultProps} workspaceProps={{ procedure, formContext: 'editing' }} />);
+};
+
+const asksBeforeClosing = () => vi.mocked(Workspace2).mock.lastCall[0].hasUnsavedChanges;
 
 const formatDateInputValue = (date: unknown) => {
   if (!(date instanceof Date) && typeof date !== 'string' && typeof date !== 'number') {
@@ -1037,4 +1042,78 @@ it('prevents an edit from saving the last valid hour while its visible time is e
   expect(input).toHaveValue('');
   expect(input).toHaveAttribute('aria-invalid', 'true');
   expect(within(startGroup).getByText('Enter a valid time in hh:mm format')).toBeInTheDocument();
+});
+
+describe('estimated start date of an existing procedure', () => {
+  beforeEach(() => {
+    mockUseConceptSearch.mockReturnValue({ searchResults: searchedProcedure, isSearching: false, error: undefined });
+    mockUpdateProcedure.mockResolvedValue({ status: 200 } as FetchResponse);
+  });
+
+  it('asks for the exact date instead of offering the first day of the year', async () => {
+    const user = userEvent.setup();
+    renderEditForm(mockEstimatedProcedure);
+
+    await user.click(screen.getByRole('tab', { name: /^yes$/i }));
+
+    const startGroup = screen.getByRole('group', { name: /start date and time/i });
+    expect(within(startGroup).getByLabelText(/^date$/i)).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+    expect(await screen.findByText(/start date is required/i)).toBeInTheDocument();
+    expect(mockUpdateProcedure).not.toHaveBeenCalled();
+  });
+
+  it('compares the end date with the corrected year, not with the previous one', async () => {
+    const user = userEvent.setup();
+    renderEditForm({ ...mockEstimatedProcedure, endDateTime: '2023-06-01T15:00:00.000+0000' });
+
+    await user.click(screen.getByRole('combobox', { name: /year/i }));
+    await user.click(screen.getByRole('option', { name: '2024' }));
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    expect(await screen.findByText(/end date must be on or after start date/i)).toBeInTheDocument();
+    expect(mockUpdateProcedure).not.toHaveBeenCalled();
+  });
+
+  it('keeps sending the recorded estimate and its derived start when neither changes', async () => {
+    const user = userEvent.setup();
+    renderEditForm(mockEstimatedProcedure);
+    expect(asksBeforeClosing()).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    await waitFor(() => expect(mockUpdateProcedure).toHaveBeenCalledTimes(1));
+    const payload = mockUpdateProcedure.mock.calls[0][1];
+    expect(payload.estimatedStartDate).toBe('2023');
+    expect(new Date(payload.startDateTime)).toEqual(new Date('2023-01-01T00:00:00.000Z'));
+  });
+});
+
+describe('unsaved changes', () => {
+  beforeEach(() => {
+    mockUseConceptSearch.mockReturnValue({ searchResults: searchedProcedure, isSearching: false, error: undefined });
+  });
+
+  it.each([/enter procedure/i, /enter body site/i])('asks before discarding a concept chosen in %s', async (field) => {
+    const user = userEvent.setup();
+    renderProceduresForm();
+    expect(asksBeforeClosing()).toBe(false);
+
+    await user.type(screen.getByRole('searchbox', { name: field }), 'App');
+    await user.click(screen.getByRole('option', { name: /appendectomy/i }));
+
+    await waitFor(() => expect(asksBeforeClosing()).toBe(true));
+  });
+
+  it('asks before discarding an estimated start date', async () => {
+    const user = userEvent.setup();
+    renderProceduresForm();
+
+    await user.click(screen.getByRole('tab', { name: /^no$/i }));
+    expect(asksBeforeClosing()).toBe(false);
+    await user.click(screen.getByRole('combobox', { name: /year/i }));
+    await user.click(screen.getByRole('option', { name: '2023' }));
+
+    await waitFor(() => expect(asksBeforeClosing()).toBe(true));
+  });
 });

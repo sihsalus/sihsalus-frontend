@@ -1,7 +1,8 @@
 import { openmrsFetch } from '@openmrs/esm-framework';
 import { type PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import React from 'react';
+import { renderWithSwr } from 'test-utils';
 import type { Mock } from 'vitest';
 import PatientListDetailsWorkspace, { type PatientListDetailsWorkspaceProps } from './patient-list-details.workspace';
 
@@ -125,11 +126,22 @@ const mockPatientListData = [
 it('renders the patient list details workspace', async () => {
   mockOpenmrsFetch.mockResolvedValue({ data: { results: mockPatientListData } });
 
-  render(<PatientListDetailsWorkspace {...defaultProps} />);
+  renderWithSwr(<PatientListDetailsWorkspace {...defaultProps} />);
 
   await screen.findByRole('heading', { name: defaultProps.workspaceProps.list.description });
 
   expect(screen.getByRole('button', { name: /back to patient lists/i })).toBeInTheDocument();
   expect(screen.getByText(/2 patients/i)).toBeInTheDocument();
   expect(screen.getByText(/created on/i)).toBeInTheDocument();
+});
+
+it('says that the patients could not be loaded, and not that the list has none', async () => {
+  mockOpenmrsFetch.mockRejectedValue(new Error('Synthetic failure of the server'));
+
+  renderWithSwr(<PatientListDetailsWorkspace {...defaultProps} />);
+
+  expect(await screen.findByText(/there was a problem displaying this information/i)).toBeInTheDocument();
+  expect(screen.queryByText(/there are no patients in this list/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/synthetic failure/i)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /back to patient lists/i })).toBeInTheDocument();
 });

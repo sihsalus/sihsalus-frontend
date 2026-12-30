@@ -1,14 +1,11 @@
 import {
-  type FetchResponse,
   formatDate,
   getPreferredIdentifier,
   openmrsFetch,
   parseDate,
   restBaseUrl,
+  useOpenmrsFetchAll,
 } from '@openmrs/esm-framework';
-import { useEffect } from 'react';
-import useSWR from 'swr';
-import useSWRInfinite from 'swr/infinite';
 
 /**
  * Represents a cohort object returned by the OpenMRS Cohort resource https://github.com/openmrs/openmrs-module-cohort#readme.
@@ -34,12 +31,6 @@ export interface Cohort {
   uuid: string;
   voided: boolean;
   voidReason: string | null;
-}
-
-export interface CohortResponse<T> {
-  results: Array<T>;
-  error: unknown;
-  totalCount: number;
 }
 
 export interface CohortMember {
@@ -113,11 +104,11 @@ export interface OpenmrsCohort {
   cohortType?: CohortType;
 }
 
-interface PatientListResponse {
-  results: CohortResponse<OpenmrsCohort>;
-  links: Array<{ rel: 'prev' | 'next' }>;
-  totalCount: number;
-}
+/**
+ * The server cuts every answer to a page, whose size is one of its settings. The lists are read until the last page, and
+ * all the pages are read again each time, because another module adds and removes patients.
+ */
+const allPages = { fetcher: openmrsFetch, swrInfiniteConfig: { revalidateAll: true } };
 
 /**
  * Fetches patient lists from the OpenMRS Cohort resource.
@@ -126,42 +117,10 @@ interface PatientListResponse {
 
 export function usePatientLists() {
   const custom = 'custom:(uuid,name,description,display,size,attributes,cohortType,startDate,endDate)';
-  const query: Array<[string, string]> = [
-    ['v', custom],
-    ['totalCount', 'true'],
-  ];
-
-  const params = query.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
-
-  const getUrl = (pageIndex, previousPageData: FetchResponse<PatientListResponse>) => {
-    if (pageIndex && !previousPageData?.data?.links?.some((link) => link.rel === 'next')) {
-      return null;
-    }
-
-    let url = `${restBaseUrl}/cohortm/cohort?${params}`;
-
-    if (pageIndex) {
-      url += `&startIndex=${pageIndex * 50}`;
-    }
-
-    return url;
-  };
-
-  const {
-    data,
-    error,
-    mutate,
-    isValidating,
-    isLoading,
-    size: pageNumber,
-    setSize,
-  } = useSWRInfinite<FetchResponse<PatientListResponse>, Error>(getUrl, openmrsFetch);
-
-  useEffect(() => {
-    if (data && data?.[pageNumber - 1]?.data?.links?.some((link) => link.rel === 'next')) {
-      setSize((currentSize) => currentSize + 1);
-    }
-  }, [data, pageNumber, setSize]);
+  const { data, error, mutate, isValidating, isLoading } = useOpenmrsFetchAll<OpenmrsCohort>(
+    `${restBaseUrl}/cohortm/cohort?v=${encodeURIComponent(custom)}`,
+    allPages,
+  );
 
   // Map the properties to match the MappedList interface
   const mapProperties = (cohort: OpenmrsCohort) => ({
@@ -174,7 +133,7 @@ export function usePatientLists() {
     type: cohort.cohortType?.display || '',
   });
 
-  const patientLists = (data?.flatMap((res) => res?.data?.results ?? []) ?? []).map(mapProperties);
+  const patientLists = (data ?? []).map(mapProperties);
 
   return {
     patientLists,
@@ -186,27 +145,14 @@ export function usePatientLists() {
 }
 
 /**
- * Fetches members of a patient list from the OpenMRS Cohort resource.
+ * Fetches all the members of a patient list from the OpenMRS Cohort resource.
  * @param listUuid - The UUID of the patient list to fetch members for.
- * @param searchQuery - The search query to filter the members by.
- * @param startIndex - The index of the first member to fetch.
- * @param pageSize - The number of members to fetch.
  * @returns An object containing the members of the patient list, loading state, and error state.
  */
-export function usePatientListMembers(listUuid: string, searchQuery = '', startIndex = '', pageSize = '') {
-  const listMembersUrl = `${restBaseUrl}/cohortm/cohortmember?`;
-
-  const urlSearchParams = new URLSearchParams({
-    cohort: listUuid,
-    startIndex,
-    limit: pageSize,
-    q: searchQuery,
-    v: 'full',
-  });
-
-  const { data, error, isLoading } = useSWR<{ data: { results: Array<CohortMember> } }, Error>(
-    listUuid ? listMembersUrl + urlSearchParams : null,
-    openmrsFetch,
+export function usePatientListMembers(listUuid: string) {
+  const { data, error, isLoading } = useOpenmrsFetchAll<CohortMember>(
+    listUuid ? `${restBaseUrl}/cohortm/cohortmember?${new URLSearchParams({ cohort: listUuid, v: 'full' })}` : null,
+    allPages,
   );
 
   // Map the properties of the fetched members to a simpler object.
@@ -219,7 +165,7 @@ export function usePatientListMembers(listUuid: string, searchQuery = '', startI
     patientUuid: `${listMember?.patient?.uuid}`,
   });
 
-  const listMembers: Array<MappedListMembers> = data?.data?.results ? data.data.results.map(mapProperties) : [];
+  const listMembers: Array<MappedListMembers> = (data ?? []).map(mapProperties);
 
   return {
     listMembers,

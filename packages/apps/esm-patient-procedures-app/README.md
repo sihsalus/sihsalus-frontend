@@ -8,7 +8,7 @@ Jira: [O3-5077](https://openmrs.atlassian.net/browse/O3-5077)
 
 ## Features
 
-- **Procedure overview widget** — compact table in the patient summary that lists each procedure with its date, paginated according to the configured page size.
+- **Procedure overview widget** — compact table in the patient summary that lists each procedure with its date and status, paginated according to the configured page size.
 - **Procedures detailed summary** — full-page table that adds procedure type, body site, start/end timestamps, status, and inline notes. Rows are expandable to show additional detail without leaving the page.
 - **Record & edit form** — a side-panel workspace for creating and updating procedures. Supports:
   - Fuzzy concept search for procedure name, body site, status, and duration unit — all driven by configurable concept UUIDs.
@@ -97,7 +97,7 @@ Procedure types are OpenMRS metadata, not concepts. The backend must also seed a
 
 ## Estimated start date
 
-When the exact start date of a procedure is not known — common for historical procedures — clinicians can switch the start date toggle to **No** and enter a year (required) and month (optional). The stored value is an ISO partial date string (`YYYY` or `YYYY-MM`). In the UI, estimated dates are shown with a trailing `*` to distinguish them from precise timestamps.
+When the exact start date of a procedure is not known — common for historical procedures — clinicians can switch the start date toggle to **No** and enter a year (required) and month (optional). The stored value is an ISO partial date string (`YYYY` or `YYYY-MM`). In the UI, an estimated date shows only the recorded year or month, also when it is the current one. EmrApi derives `startDateTime` from the estimate for ordering; the edit form never offers that derived day as an exact date.
 
 ---
 
@@ -141,8 +141,10 @@ A confirmed write followed by a failed list refresh is reported as saved,
 updated, or voided with a refresh warning; it must not invite a duplicate write.
 An unconfirmed write retains the entry and asks the user to check the record
 before retrying. Backend errors are normalized with the shared safe helper.
-Pagination restarts at the first page when the patient changes, including the
-first request for the new patient.
+Both lists read every REST page before showing the history, so sorting by date
+covers all of it and a malformed or incomplete response is an error, never an
+empty history. Pagination restarts at the first page when the patient changes,
+including the first request for the new patient.
 
 Local regressions cover required reason, 254/255/256 code points, accented text,
 combining marks, emoji, newlines, unmodified encoding, patient mismatch, missing

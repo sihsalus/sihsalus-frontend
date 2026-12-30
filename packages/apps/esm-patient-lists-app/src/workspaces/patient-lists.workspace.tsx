@@ -16,7 +16,11 @@ import {
   Tile,
 } from '@carbon/react';
 import { useLayoutType, Workspace2 } from '@openmrs/esm-framework';
-import { EmptyDataIllustration, type PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
+import {
+  EmptyDataIllustration,
+  ErrorState,
+  type PatientWorkspace2DefinitionProps,
+} from '@openmrs/esm-patient-common-lib';
 import fuzzy from 'fuzzy';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +32,7 @@ function PatientListsWorkspace({ launchChildWorkspace }: PatientWorkspace2Defini
   const layout = useLayoutType();
   const responsiveSize = layout === 'tablet' ? 'lg' : 'sm';
   const [searchTerm, setSearchTerm] = useState('');
-  const { patientLists, isLoading } = usePatientLists();
+  const { patientLists, isLoading, error } = usePatientLists();
 
   const launchListDetailsWorkspace = useCallback(
     (list) => {
@@ -66,6 +70,16 @@ function PatientListsWorkspace({ launchChildWorkspace }: PatientWorkspace2Defini
   }, [searchTerm, patientLists]);
 
   const handleSearchTermChange = (e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value);
+
+  if (error) {
+    return (
+      <Workspace2 title={t('patientListsWorkspaceTitle', 'Patient Lists')} hasUnsavedChanges={false}>
+        <div className={styles.emptyStateContainer}>
+          <ErrorState error={error} headerTitle={t('patientLists', 'Patient lists')} />
+        </div>
+      </Workspace2>
+    );
+  }
 
   if (isLoading)
     return (

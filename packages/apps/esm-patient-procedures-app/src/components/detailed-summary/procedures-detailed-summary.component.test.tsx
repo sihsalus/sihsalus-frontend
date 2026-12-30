@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { mockPatient, mockProceduresResponse, renderWithSwr, waitForLoadingToFinish } from 'test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { type ConfigObject, configSchema } from '../../config-schema';
+import { useMutatePatientProcedures } from '../../procedures.resource';
 import ProceduresDetailedSummary from './procedures-detailed-summary.component';
 
 vi.mock('../action-menu/procedures-action-menu.component', () => ({
@@ -166,4 +167,72 @@ it('restarts detailed pagination on the first request after the patient changes'
       'startIndex=0',
     ),
   );
+});
+
+describe('procedure history longer than one page', () => {
+  const procedureOn = (display: string, startDateTime: string) => ({
+    ...mockProceduresResponse.results[0],
+    uuid: display,
+    display,
+    startDateTime,
+    endDateTime: null,
+  });
+  const newest = procedureOn('Synthetic newest', '2022-01-10T15:00:00.000+0000');
+  const middle = procedureOn('Synthetic middle', '2021-12-05T15:00:00.000+0000');
+  const oldest = procedureOn('Synthetic oldest', '2020-03-20T15:00:00.000+0000');
+  const visibleProcedures = () => screen.getAllByText(/^synthetic /i).map((cell) => cell.textContent);
+  let history: Array<ReturnType<typeof procedureOn>>;
+
+  beforeEach(() => {
+    history = [newest, middle, oldest];
+    mockUseConfig.mockReturnValue({ ...getDefaultsFromConfigSchema(configSchema), detailedViewPageSize: 2 });
+    mockOpenmrsFetch.mockImplementation(async (url) => {
+      const params = new URL(url, 'https://example.test').searchParams;
+      const start = Number(params.get('startIndex'));
+      return {
+        data: {
+          results: history.slice(start, start + Number(params.get('limit'))),
+          links: [],
+          totalCount: history.length,
+        },
+      } as FetchResponse;
+    });
+  });
+
+  it('sorts the whole history by date, not the visible page by its text', async () => {
+    const user = userEvent.setup();
+    renderWithSwr(<ProceduresDetailedSummary patient={mockFhirPatient} />);
+    await waitForLoadingToFinish();
+    expect(visibleProcedures()).toEqual(['Synthetic newest', 'Synthetic middle']);
+
+    await user.click(screen.getByRole('button', { name: 'Start date' }));
+
+    expect(visibleProcedures()).toEqual(['Synthetic oldest', 'Synthetic middle']);
+  });
+
+  it('shows the remaining procedures after the only one on the last page is voided', async () => {
+    const user = userEvent.setup();
+    const RefreshHistory = () => {
+      const refresh = useMutatePatientProcedures(mockPatient.id);
+      return (
+        <button type="button" onClick={() => refresh()}>
+          Refresh history
+        </button>
+      );
+    };
+    renderWithSwr(
+      <>
+        <ProceduresDetailedSummary patient={mockFhirPatient} />
+        <RefreshHistory />
+      </>,
+    );
+    await waitForLoadingToFinish();
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    await waitFor(() => expect(visibleProcedures()).toEqual(['Synthetic oldest']));
+
+    history = [newest, middle];
+    await user.click(screen.getByRole('button', { name: 'Refresh history' }));
+
+    await waitFor(() => expect(visibleProcedures()).toEqual(['Synthetic newest', 'Synthetic middle']));
+  });
 });

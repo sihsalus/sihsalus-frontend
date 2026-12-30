@@ -482,3 +482,64 @@ it('reports when the selected clinical record disappeared before navigation', ()
   expect(screen.getByRole('status')).toHaveTextContent('This clinical record is no longer available.');
   clearClinicalSearchTarget(target);
 });
+
+const antecedentWithOnset = (display: string, onsetDateTime?: string): Condition => ({
+  id: display,
+  conceptId: 'synthetic-concept',
+  display,
+  clinicalStatus: 'Active',
+  antecedentType: 'other',
+  onsetDateTime,
+  source: {
+    uuid: display,
+    patient: { uuid: mockPatient.id },
+    clinicalStatus: 'ACTIVE',
+    condition: { coded: { uuid: 'synthetic-concept', display } },
+    onsetDate: onsetDateTime,
+    voided: false,
+  },
+});
+
+it('sorts by onset date when some antecedents have none', async () => {
+  const user = userEvent.setup();
+  mockUseConditions.mockReturnValue({
+    conditions: [
+      antecedentWithOnset('Synthetic recent', '2020-03-01T05:00:00.000+0000'),
+      antecedentWithOnset('Synthetic undated'),
+      antecedentWithOnset('Synthetic old', '2010-03-01T05:00:00.000+0000'),
+    ],
+    error: null,
+    isLoading: false,
+    isValidating: false,
+    mutate: vi.fn(),
+  });
+  render(<ConditionsDetailedSummary patient={fhirMockPatient} />);
+
+  await user.click(screen.getByRole('button', { name: /date of onset/i }));
+
+  expect(screen.getAllByText(/^synthetic /i).map((cell) => cell.textContent)).toEqual([
+    'Synthetic undated',
+    'Synthetic old',
+    'Synthetic recent',
+  ]);
+});
+
+it('shows an onset with the recorded precision and on the local day', () => {
+  const currentYear = String(new Date().getFullYear());
+  mockUseConditions.mockReturnValue({
+    conditions: [
+      antecedentWithOnset('Synthetic onset today', new Date().toISOString()),
+      antecedentWithOnset('Synthetic onset this year', currentYear),
+      antecedentWithOnset('Synthetic onset with another offset', '2020-07-14T01:00:00.000+14:00'),
+    ],
+    error: null,
+    isLoading: false,
+    isValidating: false,
+    mutate: vi.fn(),
+  });
+  render(<ConditionsDetailedSummary patient={fhirMockPatient} />);
+
+  expect(screen.getByRole('cell', { name: 'Today' })).toBeInTheDocument();
+  expect(screen.getByRole('cell', { name: currentYear })).toBeInTheDocument();
+  expect(screen.getByRole('cell', { name: '13 — Jul — 2020' })).toBeInTheDocument();
+});

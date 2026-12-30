@@ -16,20 +16,19 @@ import {
   CardHeader,
   EmptyCard,
   ErrorState,
-  formatDate,
-  formatPartialDate,
   isDesktop as isDesktopLayout,
   launchWorkspace2,
-  parseDate,
   useConfig,
   useLayoutType,
+  usePagination,
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
 import { PatientChartPagination } from '@openmrs/esm-patient-common-lib';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../../config-schema';
+import { formatStartDate } from '../../format-start-date';
 import { useProcedures } from '../../procedures.resource';
 import styles from './procedures-overview.scss';
 
@@ -37,7 +36,7 @@ type ProceduresOverviewProps = {
   patientUuid: string;
 };
 
-const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) => {
+const ProceduresOverviewTable: React.FC<ProceduresOverviewProps> = ({ patientUuid }) => {
   const { overviewPageSize } = useConfig<ConfigObject>();
   const { t } = useTranslation();
   const session = useSession();
@@ -53,23 +52,13 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
   const layout = useLayoutType();
   const isDesktop = isDesktopLayout(layout);
 
-  const [pagination, setPagination] = useState({ patientUuid: patientUuid, page: 1 });
-  const currentPage = pagination.patientUuid === patientUuid ? pagination.page : 1;
-  useEffect(() => {
-    setPagination({ patientUuid: patientUuid, page: 1 });
-  }, [patientUuid]);
-  const startIndex = (currentPage - 1) * overviewPageSize;
-
-  const { procedures, totalCount, error, isLoading, isValidating } = useProcedures(
-    patientUuid,
-    startIndex,
-    overviewPageSize,
-  );
+  const { procedures, error, isLoading, isValidating } = useProcedures(patientUuid);
 
   const headers = useMemo(
     () => [
       { key: 'display', header: t('procedure', 'Procedure') },
       { key: 'startDateTimeRender', header: t('date', 'Date') },
+      { key: 'status', header: t('status', 'Status') },
     ],
     [t],
   );
@@ -79,14 +68,12 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
       procedures?.map((p) => ({
         id: p.uuid,
         display: p.display ?? p.procedureNonCoded ?? '',
-        startDateTimeRender: p.estimatedStartDate
-          ? `${formatPartialDate(p.estimatedStartDate, { mode: 'wide' })}`
-          : p.startDateTime
-            ? formatDate(parseDate(p.startDateTime), { mode: 'wide', time: true })
-            : '--',
+        startDateTimeRender: formatStartDate(p),
+        status: p.status?.display ?? '--',
       })),
     [procedures],
   );
+  const { results: paginatedRows, currentPage, goTo } = usePagination(tableRows, overviewPageSize);
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" zebra />;
@@ -96,7 +83,7 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
     return <ErrorState error={error} headerTitle={headerTitle} />;
   }
 
-  if (totalCount > 0 || procedures?.length) {
+  if (procedures?.length) {
     return (
       <div className={styles.widgetCard}>
         <CardHeader title={headerTitle}>
@@ -115,7 +102,7 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
         <DataTable
           headers={headers}
           overflowMenuOnHover={isDesktop}
-          rows={tableRows ?? []}
+          rows={paginatedRows}
           size={isDesktop ? 'sm' : 'lg'}
           useZebraStyles
         >
@@ -151,11 +138,11 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
           )}
         </DataTable>
         <PatientChartPagination
-          currentItems={tableRows?.length ?? 0}
-          onPageNumberChange={({ page }) => setPagination({ patientUuid: patientUuid, page })}
+          currentItems={paginatedRows.length}
+          onPageNumberChange={({ page }) => goTo(page)}
           pageNumber={currentPage}
           pageSize={overviewPageSize}
-          totalItems={totalCount}
+          totalItems={procedures.length}
           dashboardLinkUrl={pageUrl}
           dashboardLinkLabel={urlLabel}
         />
@@ -171,5 +158,9 @@ const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) 
     />
   );
 };
+
+const ProceduresOverview: React.FC<ProceduresOverviewProps> = ({ patientUuid }) => (
+  <ProceduresOverviewTable key={patientUuid} patientUuid={patientUuid} />
+);
 
 export default ProceduresOverview;

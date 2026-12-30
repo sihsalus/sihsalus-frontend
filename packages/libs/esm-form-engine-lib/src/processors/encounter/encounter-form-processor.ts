@@ -15,6 +15,7 @@ import {
   type FormSection,
   type OpenmrsEncounter,
   type PatientProgram,
+  type SessionMode,
   type ValueAndDisplay,
 } from '../../types';
 import { hasRendering, isPlainObject, isStringValue } from '../../utils/common-utils';
@@ -396,6 +397,7 @@ export class EncounterFormProcessor extends FormProcessor {
     const formFieldAdapters = context.formFieldAdapters ?? {};
     const encounter = isOpenmrsEncounter(context.domainObjectValue) ? context.domainObjectValue : null;
     const initialValues: FormValues = {};
+    const calculatedFields: FormField[] = [];
     const repeatableFields: FormField[] = [];
     if (encounter) {
       await Promise.all(
@@ -419,19 +421,16 @@ export class EncounterFormProcessor extends FormProcessor {
             if (field.type === 'obsGroup') {
               return;
             }
+            const isSavedValueOnly = showsSavedValueOnly(field, context.sessionMode);
             if (!isEmpty(value)) {
               initialValues[field.id] = value;
-            } else if (!isEmpty(field.questionOptions.defaultValue)) {
+            } else if (!isSavedValueOnly && !isEmpty(field.questionOptions.defaultValue)) {
               initialValues[field.id] = inferInitialValueFromDefaultFieldValue(field);
             } else {
               initialValues[field.id] = emptyValues[field.questionOptions.rendering] ?? '';
             }
-            if (field.questionOptions.calculate?.calculateExpression) {
-              try {
-                await evaluateCalculateExpression(field, initialValues, context);
-              } catch (error) {
-                console.error(error);
-              }
+            if (!isSavedValueOnly && field.questionOptions.calculate?.calculateExpression) {
+              calculatedFields.push(field);
             }
           } else {
             console.warn(`No adapter found for field type ${field.type}`);
@@ -446,7 +445,6 @@ export class EncounterFormProcessor extends FormProcessor {
       const filteredFields = formFields.filter(
         (field) => field.questionOptions.rendering !== 'group' && field.type !== 'obsGroup',
       );
-      const fieldsWithCalculateExpressions: FormField[] = [];
       await Promise.all(
         filteredFields.map(async (field) => {
           const adapter = formFieldAdapters[field.type];
@@ -463,20 +461,12 @@ export class EncounterFormProcessor extends FormProcessor {
             initialValues[field.id] = inferInitialValueFromDefaultFieldValue(field);
           }
           if (field.questionOptions.calculate?.calculateExpression) {
-            fieldsWithCalculateExpressions.push(field);
-          }
-        }),
-      );
-      await Promise.all(
-        fieldsWithCalculateExpressions.map(async (field) => {
-          try {
-            await evaluateCalculateExpression(field, initialValues, context);
-          } catch (error) {
-            console.error(error);
+            calculatedFields.push(field);
           }
         }),
       );
     }
+    await evaluateInitialCalculations(calculatedFields, initialValues, context);
     return initialValues;
   }
 
@@ -547,22 +537,61 @@ export class EncounterFormProcessor extends FormProcessor {
   }
 }
 
-async function evaluateCalculateExpression(
+/** A record opened for reading shows what was saved, without default or recalculated values. */
+function showsSavedValueOnly(field: FormField, sessionMode: SessionMode): boolean {
+  const isSaved = field.type !== 'control' && !field.questionOptions.isTransient;
+  return isSaved && (sessionMode === 'view' || sessionMode === 'embedded-view');
+}
+
+/** Repeats the calculations that read another calculated field until every one uses its final value. */
+async function evaluateInitialCalculations(
+  fields: FormField[],
+  values: FormValues,
+  context: FormProcessorContextProps,
+): Promise<void> {
+  const uncalculatedValues = { ...values };
+  let pendingFields = fields;
+
+  // A chain needs at most one pass per field; the limit also ends circular calculations.
+  for (let pass = 0; pass < fields.length && pendingFields.length; pass++) {
+    const changedFields: FormField[] = [];
+    await Promise.all(
+      pendingFields.map(async (field) => {
+        const value = await evaluateInitialCalculation(
+          field,
+          { ...values, [field.id]: uncalculatedValues[field.id] },
+          context,
+        );
+        if (!Object.is(values[field.id], value)) {
+          values[field.id] = value;
+          changedFields.push(field);
+        }
+      }),
+    );
+    pendingFields = fields.filter((field) =>
+      changedFields.some(({ fieldDependents }) => fieldDependents?.has(field.id)),
+    );
+  }
+}
+
+/** Returns the calculated value, or the current one when there is no result. */
+async function evaluateInitialCalculation(
   field: FormField,
   values: FormValues,
-  formContext: FormProcessorContextProps,
-): Promise<void> {
-  const { formFields, sessionMode, patient, visit } = formContext;
-  const expression = field.questionOptions.calculate.calculateExpression;
-  const node: FormNode = { value: field, type: 'field' };
-  const context = {
-    mode: sessionMode,
-    patient: patient,
-    visit,
-  };
-  const value: unknown = await evaluateAsyncExpression(expression, node, formFields, values, context);
-  if (!isEmpty(value)) {
-    values[field.id] = value;
+  { formFields, sessionMode, patient, visit }: FormProcessorContextProps,
+): Promise<unknown> {
+  try {
+    const value: unknown = await evaluateAsyncExpression(
+      field.questionOptions.calculate.calculateExpression,
+      { value: field, type: 'field' },
+      formFields,
+      values,
+      { mode: sessionMode, patient, visit },
+    );
+    return isEmpty(value) ? values[field.id] : value;
+  } catch (error) {
+    console.error(error);
+    return values[field.id];
   }
 }
 

@@ -21,7 +21,6 @@ import {
 } from '@carbon/react';
 import { Filter, OverflowMenuVertical } from '@carbon/react/icons';
 import {
-  ConfigurableLink,
   ExtensionSlot,
   formatDate,
   formatDatetime,
@@ -37,29 +36,13 @@ import { type ConfigObject } from '../config-schema';
 import { getGender } from '../helpers/functions';
 import { ALL_APPOINTMENT_STATUSES, updateSelectedAppointmentStatus, useServiceQueuesStore } from '../store/store';
 import { useAppointments } from './queue-linelist.resource';
+import { filterQueueRows, patientNameCell, queueCellContent } from './queue-table-search';
 import styles from './queue-linelist-base-table.scss';
-
-/**
- * FIXME Temporarily moved here
- */
-interface ScheduledAppointmentsDataTableHeader {
-  key: string;
-  header: React.ReactNode;
-}
 
 interface AppointmentStatusOption {
   id: string;
   label: string;
 }
-
-type FilterProps = {
-  rowIds: Array<string>;
-  headers: Array<ScheduledAppointmentsDataTableHeader>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  cellsById: any;
-  inputValue: string;
-  getCellId: (row, key) => string;
-};
 
 const AppointmentsTable: React.FC = () => {
   const { t } = useTranslation();
@@ -84,32 +67,6 @@ const AppointmentsTable: React.FC = () => {
   );
   const { results, currentPage, goTo } = usePagination(filteredRows ?? [], 20);
   const searchClassName = typeof styles.search === 'string' ? styles.search : undefined;
-
-  const handleFilter = ({ rowIds, headers, cellsById, inputValue, getCellId }: FilterProps): Array<string> => {
-    return rowIds.filter((rowId) =>
-      headers.some(({ key }) => {
-        const cellId = getCellId(rowId, key);
-        const filterableValue = cellsById[cellId].value;
-        const filterTerm = inputValue.toLowerCase();
-
-        if (typeof filterableValue === 'boolean') {
-          return false;
-        }
-        if (Object.hasOwn(filterableValue, 'content')) {
-          if (Array.isArray(filterableValue.content.props.children)) {
-            return ('' + filterableValue.content.props.children[1].props.children).toLowerCase().includes(filterTerm);
-          }
-          if (typeof filterableValue.content.props.children === 'object') {
-            return ('' + filterableValue.content.props.children.props.children.props.children)
-              .toLowerCase()
-              .includes(filterTerm);
-          }
-          return ('' + filterableValue.content.props.children).toLowerCase().includes(filterTerm);
-        }
-        return ('' + filterableValue).toLowerCase().includes(filterTerm);
-      }),
-    );
-  };
 
   const tableHeaders = useMemo(
     () => [
@@ -155,13 +112,7 @@ const AppointmentsTable: React.FC = () => {
   const tableRows = useMemo(() => {
     return results?.map((appointment) => ({
       id: appointment.uuid,
-      name: {
-        content: (
-          <ConfigurableLink to={`${globalThis.spaBase}/patient/${appointment.patient.uuid}/chart`}>
-            {formatPersonName(appointment.patient.name)}
-          </ConfigurableLink>
-        ),
-      },
+      name: patientNameCell(appointment.patient.uuid, formatPersonName(appointment.patient.name)),
       returnDate: formatDate(new Date(appointment.startDateTime), {
         mode: 'wide',
       }),
@@ -230,7 +181,7 @@ const AppointmentsTable: React.FC = () => {
 
       <DataTable
         data-floating-menu-container
-        filterRows={handleFilter}
+        filterRows={filterQueueRows}
         headers={tableHeaders}
         overflowMenuOnHover={false}
         rows={tableRows}
@@ -293,7 +244,7 @@ const AppointmentsTable: React.FC = () => {
                         return (
                           <TableRow key={key} {...rowProps}>
                             {row.cells.map((cell) => (
-                              <TableCell key={cell.id}>{cell.value?.content ?? cell.value}</TableCell>
+                              <TableCell key={cell.id}>{queueCellContent(cell.value)}</TableCell>
                             ))}
                           </TableRow>
                         );

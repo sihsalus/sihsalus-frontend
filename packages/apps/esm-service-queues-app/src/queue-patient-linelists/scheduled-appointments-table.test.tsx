@@ -67,6 +67,23 @@ describe('AppointmentsTable', () => {
     expect(appointmentName).toBeInTheDocument();
   });
 
+  it('keeps scheduled appointments searchable when the phone number is missing', async () => {
+    const user = userEvent.setup();
+    const [appointment] = mockAppointmentsData.data;
+    mockUseAppointments.mockReturnValue({
+      appointmentQueueEntries: [{ ...appointment, patient: { ...appointment.patient, phoneNumber: null } }],
+      isLoading: false,
+    });
+    render(<AppointmentsTable />);
+    const search = screen.getByRole('searchbox');
+    expect(screen.getByText(appointment.patient.name)).toBeVisible();
+    await user.type(search, 'zzz');
+    expect(screen.queryByText(appointment.patient.name)).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, appointment.patient.name.toLowerCase());
+    expect(screen.getByText(appointment.patient.name)).toBeVisible();
+  });
+
   it('filters by status in Spanish and restores every appointment when Todo is selected', async () => {
     const user = userEvent.setup();
     translationMock.setValues(spanishTranslations);

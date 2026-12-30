@@ -99,6 +99,25 @@ describe('QueuePatientBaseTable', () => {
     },
   );
 
+  it('filters by name and clears the search when queue entries have no phone or visit type', async () => {
+    const user = userEvent.setup();
+    const patientData = mockMappedAppointmentsData.data.map((row) => ({
+      ...row,
+      phoneNumber: undefined,
+      visitType: null,
+    }));
+    renderQueueBaseTable({ patientData });
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'wilson');
+    expect(screen.getByText(/john wilson/i)).toBeVisible();
+    expect(screen.queryByText(/eric test ric/i)).not.toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, 'undefined');
+    expect(screen.queryByText(/john wilson/i)).not.toBeInTheDocument();
+    await user.clear(search);
+    expect(screen.getByText(/eric test ric/i)).toBeVisible();
+  });
+
   it('renders an empty state view if data is unavailable', async () => {
     renderQueueBaseTable({ patientData: [] });
 

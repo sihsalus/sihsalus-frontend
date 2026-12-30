@@ -225,7 +225,9 @@ const defaultOptions: FormatDateOptions = {
  *  - noToday: false
  *
  * If the date is today then "Today" is produced (in the locale language).
- * This behavior can be disabled with `noToday: true`.
+ * This behavior can be disabled with `noToday: true`. A string without its
+ * day, its month or its year is never "Today", and a string without a time
+ * never shows one.
  *
  * When time is included, it is appended with a comma and a space. This
  * agrees with the output of `Date.prototype.toLocaleString` for *most*
@@ -263,21 +265,32 @@ export function formatPartialDate(dateString: string, options: Partial<FormatDat
     parsed = Object.assign({}, omit(parsed, 'day'), { date: parsed.day });
   }
 
+  // Whatever the string does not say is taken from the current moment, so it must not reach the reader:
+  // a month or a year alone is never "Today", and a date without a time has no hour to show.
   const date = dayjs().set(parsed).toDate();
+  const formatOptions = { ...options };
 
   if (isNil(parsed.year)) {
-    options.year = false;
+    formatOptions.year = false;
   }
 
   if (isNil(parsed.month)) {
-    options.month = false;
+    formatOptions.month = false;
   }
 
   if (isNil(parsed.date)) {
-    options.day = false;
+    formatOptions.day = false;
   }
 
-  return formatDate(date, options);
+  if (isNil(parsed.year) || isNil(parsed.month) || isNil(parsed.date)) {
+    formatOptions.noToday = true;
+  }
+
+  if (isNil(parsed.hour)) {
+    formatOptions.time = false;
+  }
+
+  return formatDate(date, formatOptions);
 }
 
 /**

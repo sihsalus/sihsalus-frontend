@@ -33,10 +33,10 @@ describe('DeleteStudyModal', () => {
   it('renders modal with default selected radio button', () => {
     render(<DeleteStudyModal closeDeleteModal={closeDeleteModal} studyId={studyId} patientUuid={patientUuid} />);
 
-    expect(screen.getByText(/Delete the image study/i)).toBeInTheDocument();
-    expect(screen.getByText(/Are you sure you want to delete this study?/i)).toBeInTheDocument();
-    const openmrsRadio = screen.getByLabelText(/From SIHSALUS/i) as HTMLInputElement;
-    const bothRadio = screen.getByLabelText(/From Orthanc & SIHSALUS/i) as HTMLInputElement;
+    expect(screen.getByRole('heading', { name: 'Delete study' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Where do you want to delete it from?' })).toBeInTheDocument();
+    const openmrsRadio = screen.getByLabelText(/Only from SIHSALUS/) as HTMLInputElement;
+    const bothRadio = screen.getByLabelText(/cannot be recovered/) as HTMLInputElement;
 
     expect(openmrsRadio.checked).toBe(true);
     expect(bothRadio.checked).toBe(false);
@@ -85,7 +85,7 @@ describe('DeleteStudyModal', () => {
   it('updates selectedOption when radio button is changed', async () => {
     (api.deleteStudy as Mock).mockResolvedValue({ ok: true });
     render(<DeleteStudyModal closeDeleteModal={closeDeleteModal} studyId={studyId} patientUuid={patientUuid} />);
-    const bothRadio = screen.getByLabelText(/From Orthanc & SIHSALUS/i) as HTMLInputElement;
+    const bothRadio = screen.getByLabelText(/cannot be recovered/) as HTMLInputElement;
     fireEvent.click(bothRadio);
     expect(bothRadio.checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /Delete/i }));

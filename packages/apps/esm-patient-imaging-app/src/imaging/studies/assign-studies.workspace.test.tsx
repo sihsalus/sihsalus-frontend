@@ -10,7 +10,6 @@ type ErrorStateProps = { error?: { message?: string }; headerTitle?: string };
 type NameOnlyProps = { name: string };
 type ChildrenOnlyProps = { children: React.ReactNode };
 type StudiesTableDataProps = { data?: { studies?: Array<unknown> } | null };
-type EmptyStateProps = { displayText?: string; headerTitle?: string };
 type AssignStudiesTableMockProps = {
   assignStudyFunction: (study: DicomStudy, isAssign: boolean) => Promise<boolean>;
 };
@@ -20,19 +19,8 @@ vi.mock('@openmrs/esm-framework', async () => ({
   useLayoutType: vi.fn(() => 'desktop'),
   launchWorkspace: vi.fn(),
   showSnackbar: vi.fn(),
-  usePagination: vi.fn((items, pageSize) => ({
-    results: items?.slice(0, pageSize) || [],
-    goTo: vi.fn(),
-    currentPage: 1,
-  })),
-  ErrorState: ({ error, headerTitle }: ErrorStateProps) => (
-    <div role="alert">
-      {headerTitle}: {error?.message}
-    </div>
-  ),
   ExtensionSlot: ({ name }: NameOnlyProps) => <div data-testid={`extension-slot-${name}`} />,
   ResponsiveWrapper: ({ children }: ChildrenOnlyProps) => <div data-testid="responsive-wrapper">{children}</div>,
-  AddIcon: () => <span>AddIcon</span>,
 }));
 
 vi.mock('../../api');
@@ -47,9 +35,9 @@ vi.mock('../components/assign-studies-table.component', () => ({
 }));
 
 vi.mock('@openmrs/esm-patient-common-lib', () => ({
-  EmptyState: ({ displayText, headerTitle }: EmptyStateProps) => (
-    <div>
-      {headerTitle}: {displayText}
+  ErrorState: ({ error, headerTitle }: ErrorStateProps) => (
+    <div role="alert">
+      {headerTitle}: {error?.message}
     </div>
   ),
 }));
@@ -149,7 +137,7 @@ describe('AssignStudiesWorkspace', () => {
         }}
       />,
     );
-    expect(screen.getByText(/API error/i)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Studies: API error');
   });
 
   it('renders AssignStudiesTable when studies are available', () => {

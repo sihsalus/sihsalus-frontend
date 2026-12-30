@@ -12,11 +12,15 @@ import {
   deleteIdentifierType,
   isIdentityDocumentIdentifier,
   setIdentifierSource,
-} from '../../../field/id/id-field.component';
+} from '../../../field/id/identifier-utils';
 import { type PatientIdentifierValue } from '../../../patient-registration.types';
 import { PatientRegistrationContext } from '../../../patient-registration-context';
 import { getPeruIdentifierRule } from '../../../peru-identifier-validation';
-import { getEffectiveRegistrationConfig, peruDiePatientIdentifierTypeUuid } from '../../../peru-registration-config';
+import {
+  getEffectiveRegistrationConfig,
+  peruDiePatientIdentifierTypeUuid,
+  peruMedicalRecordPatientIdentifierTypeUuid,
+} from '../../../peru-registration-config';
 import { Input } from '../../basic-input/input/input.component';
 import styles from '../../input.scss';
 import { shouldBlockPatientIdentifierInOfflineMode } from './utils';
@@ -25,8 +29,6 @@ interface IdentifierInputProps {
   patientIdentifier: PatientIdentifierValue;
   fieldName: string;
 }
-
-const openmrsMedicalRecordIdentifierTypeUuid = '05a29f94-c0ed-11e2-94be-8c13b969e334';
 
 const IdentifierInput: React.FC<IdentifierInputProps> = ({ patientIdentifier, fieldName }) => {
   const { t } = useTranslation(moduleName);
@@ -48,7 +50,7 @@ const IdentifierInput: React.FC<IdentifierInputProps> = ({ patientIdentifier, fi
   // Formik can request a number from the backend instead of treating a blank,
   // disabled required field as invalid.
   const isSystemManagedMedicalRecord =
-    patientIdentifier.identifierTypeUuid === openmrsMedicalRecordIdentifierTypeUuid && Boolean(initialValue);
+    patientIdentifier.identifierTypeUuid === peruMedicalRecordPatientIdentifierTypeUuid && Boolean(initialValue);
   const requiredForRegistration =
     required || defaultPatientIdentifierTypes?.includes(patientIdentifier.identifierTypeUuid);
   const [hideInputField, setHideInputField] = useState(
@@ -148,7 +150,7 @@ const IdentifierInput: React.FC<IdentifierInputProps> = ({ patientIdentifier, fi
         <div className={styles.textID}>
           <p
             data-testid="identifier-label"
-            className={`${styles.label} ${requiredForRegistration ? styles.requiredInlineLabel : ''}`}
+            className={`${styles.label} ${requiredForRegistration && !autoGeneration ? styles.requiredInlineLabel : ''}`}
           >
             {requiredForRegistration
               ? displayIdentifierName

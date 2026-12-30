@@ -26,8 +26,8 @@ const SearchResultsTable: React.FC<SearchResultsTableProps> = ({ patients }) => 
 
   const headers = [
     {
-      key: 'id',
-      header: t('openmrsId', 'OpenMRS ID'),
+      key: 'identifier',
+      header: t('historyOrDocument', 'History number or document'),
     },
     {
       key: 'name',

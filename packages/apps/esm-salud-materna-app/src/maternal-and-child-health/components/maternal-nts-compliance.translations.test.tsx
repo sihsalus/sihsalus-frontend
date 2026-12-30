@@ -77,7 +77,7 @@ it.each([
   const history = screen.getByText(messages['maternal-historyLabel']).closest('li');
   expect(within(history!).getByText(messages.maternalRecordAvailable)).toBeVisible();
   expect(screen.getByText(messages.maternalRecordsHelp)).toBeVisible();
-  expect(screen.queryByText(messages.completed, { exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByText(/^(completed?|complet[oa]s?|completad[oa]s?)$/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument();
   expect(screen.getAllByText(messages.maternalFormNotConfigured)).toHaveLength(20);
 });

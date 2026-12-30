@@ -1,7 +1,5 @@
-import { openmrsFetch } from '@openmrs/esm-framework';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Mock } from 'vitest';
 import { useLocations } from '../../cohort-builder.resources';
 import SearchByEnrollments from './search-by-enrollments.component';
 import { usePrograms } from './search-by-enrollments.resources';
@@ -65,6 +63,11 @@ const expectedQuery = {
         name: 'patientId',
         type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
       },
+      {
+        key: 'reporting.library.patientDataDefinition.builtIn.preferredIdentifier.identifier',
+        name: 'identifier',
+        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
+      },
     ],
     customRowFilterCombination: '1',
     rowFilters: [
@@ -72,7 +75,7 @@ const expectedQuery = {
         key: 'reporting.library.cohortDefinition.builtIn.patientsWithEnrollment',
         parameterValues: {
           programs: [mockPrograms[0].value],
-          locationList: [mockLocations[2].value],
+          locations: [mockLocations[2].value],
         },
         type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
       },
@@ -81,7 +84,6 @@ const expectedQuery = {
   },
 };
 
-const mockOpenmrsFetch = openmrsFetch as Mock;
 const mockUseLocations = vi.mocked(useLocations);
 const mockUsePrograms = vi.mocked(usePrograms);
 
@@ -90,7 +92,6 @@ vi.mock('./search-by-enrollments.resources', async () => {
   return {
     ...original,
     usePrograms: vi.fn(),
-    useLocations: vi.fn(),
   };
 });
 
@@ -103,40 +104,39 @@ vi.mock('../../cohort-builder.resources', async () => {
 });
 
 describe('Test the search by enrollments component', () => {
+  beforeEach(() => {
+    mockUseLocations.mockReturnValue(mockLocations);
+    mockUsePrograms.mockReturnValue(mockPrograms);
+  });
+
   it('should be able to select input values', async () => {
     const user = userEvent.setup();
-
-    mockUseLocations.mockImplementation(() => ({
-      locations: mockLocations,
-      isLoading: false,
-      locationsError: undefined,
-    }));
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: { results: mockLocations },
-    });
-
-    mockUsePrograms.mockImplementation(() => ({
-      programs: mockPrograms,
-      isLoading: false,
-      programsError: undefined,
-    }));
-
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: { results: mockPrograms },
-    });
-
     const mockSubmit = vi.fn();
     render(<SearchByEnrollments onSubmit={mockSubmit} />);
 
-    await user.click(screen.getByText(/select locations/i));
-    await user.click(screen.getByText(mockLocations[2].label));
-    await user.click(screen.getByText(/select programs/i));
-    await user.click(screen.getByText(mockPrograms[0].label));
+    await user.click(screen.getByRole('combobox', { name: /^Location/ }));
+    await user.click(screen.getByRole('option', { name: mockLocations[2].label }));
+    expect(await screen.findByText(mockLocations[2].label, { selector: 'p' })).toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: /^Programs/ }));
+    await user.click(screen.getByRole('option', { name: mockPrograms[0].label }));
+    expect(await screen.findByText(mockPrograms[0].label, { selector: 'p' })).toBeInTheDocument();
     await user.click(screen.getByTestId('search-btn'));
 
-    expect(mockSubmit).toBeCalledWith(
-      expectedQuery,
-      `Patients enrolled in ${mockPrograms[0].label} at ${mockLocations[2].label}`,
-    );
+    expect(mockSubmit).toHaveBeenCalledWith(expectedQuery, 'Programs: HIV Care and Treatment; Location: Pharmacy');
+  });
+
+  it('searches with only one of the two dates, up to the end of that day', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+    render(<SearchByEnrollments onSubmit={mockSubmit} />);
+
+    fireEvent.change(screen.getAllByLabelText('and')[0], { target: { value: '2026-11-15' } });
+    await user.click(screen.getByTestId('search-btn'));
+
+    const [{ query }, description] = mockSubmit.mock.calls[0];
+    expect(query.rowFilters).toHaveLength(1);
+    expect(Object.keys(query.rowFilters[0].parameterValues)).toEqual(['enrolledOnOrBefore']);
+    expect(query.rowFilters[0].parameterValues.enrolledOnOrBefore).toMatch(/^2026-11-15T23:59:59/);
+    expect(description).toBe('Enrolled: up to 15/11/2026');
   });
 });

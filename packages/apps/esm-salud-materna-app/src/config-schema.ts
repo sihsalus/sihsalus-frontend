@@ -747,7 +747,12 @@ export const configSchema = {
       formUuid: '',
       indicatorConceptUuid: '47bb64cf-f63c-46a0-839a-9573bcedf9be',
       transportConceptUuid: '830ecf86-edd6-41dd-9211-7785a930e995',
-      referenceHospitalConceptUuid: 'fb3f4592-1ec5-4bb0-a7ea-4864df29afd1',
+      deliveryPlaceConceptUuid: 'ca5e5cb7-0f56-4f46-a93a-ff78396dd612',
+      consultationForms: [
+        'OBST-004-FICHA PLAN DE PARTO-PRIMERA CONSULTA',
+        'OBST-004-FICHA PLAN DE PARTO-SEGUNDA CONSULTA',
+        'OBST-004-FICHA PLAN DE PARTO-TERCERA CONSULTA',
+      ],
     },
     encounterTypeUuid: {
       _type: Type.UUID,
@@ -770,10 +775,20 @@ export const configSchema = {
         'Concept UUID de transporte planificado al parto — OCL: Transporte planificado al parto #1053 (Coded)',
       _default: '830ecf86-edd6-41dd-9211-7785a930e995',
     },
-    referenceHospitalConceptUuid: {
+    deliveryPlaceConceptUuid: {
       _type: Type.ConceptUuid,
-      _description: 'Concept UUID del establecimiento de referencia — OCL: Establecimiento de referencia #1103 (Text)',
-      _default: 'fb3f4592-1ec5-4bb0-a7ea-4864df29afd1',
+      _description: 'Concept UUID de la pregunta «¿Ha decidido dónde atenderá su parto?» de OBST-004',
+      _default: 'ca5e5cb7-0f56-4f46-a93a-ff78396dd612',
+    },
+    consultationForms: {
+      _type: Type.Array,
+      _elements: { _type: Type.String },
+      _description: 'Formularios que registran el plan de parto por consultas, además de formsList.birthPlanForm',
+      _default: [
+        'OBST-004-FICHA PLAN DE PARTO-PRIMERA CONSULTA',
+        'OBST-004-FICHA PLAN DE PARTO-SEGUNDA CONSULTA',
+        'OBST-004-FICHA PLAN DE PARTO-TERCERA CONSULTA',
+      ],
     },
   },
 
@@ -808,11 +823,134 @@ export const configSchema = {
     _description: 'Concepts used to identify and bound the latest pregnancy episode',
     _default: {
       lastMenstrualPeriodConceptUuid: '57634c13-00a8-4764-93ec-dab90b6d20ce',
+      lastMenstrualPeriodDoubtConceptUuid: 'ba4ec6b5-352f-425c-ae8f-fa8538022695',
+      yesConceptUuid: 'f7e458ef-8dea-4e53-b429-81664cbeda49',
+      dueDateConceptUuid: '124a33ca-47ca-4bb9-bece-39a0e1303cb5',
+      terminationDateConceptUuid: '43bdd458-565e-4093-90ce-c3fbfbee1bfe',
+      deliveryDateConceptUuid: '924f5d2e-7f51-4999-ac0d-87e9db969efb',
     },
     lastMenstrualPeriodConceptUuid: {
       _type: Type.ConceptUuid,
       _description: 'FUM concept recorded by OBST-002-EMBARAZO ACTUAL',
       _default: '57634c13-00a8-4764-93ec-dab90b6d20ce',
+    },
+    lastMenstrualPeriodDoubtConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Whether the last menstrual period is in doubt, recorded by OBST-002-EMBARAZO ACTUAL',
+      _default: 'ba4ec6b5-352f-425c-ae8f-fa8538022695',
+    },
+    yesConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Answer that means yes in the question about that doubt',
+      _default: 'f7e458ef-8dea-4e53-b429-81664cbeda49',
+    },
+    dueDateConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Probable date of delivery recorded by OBST-002-EMBARAZO ACTUAL',
+      _default: '124a33ca-47ca-4bb9-bece-39a0e1303cb5',
+    },
+    terminationDateConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Date and time of the end of the pregnancy recorded by OBST-005-PARTO O ABORTO',
+      _default: '43bdd458-565e-4093-90ce-c3fbfbee1bfe',
+    },
+    deliveryDateConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Date and time of the delivery recorded by HOSP-007-RESUMEN DE PARTO-POSTPARTO',
+      _default: '924f5d2e-7f51-4999-ac0d-87e9db969efb',
+    },
+  },
+
+  immediatePostpartum: {
+    _type: Type.Object,
+    _description: 'Group of answers that OBST-006 and HOSP-007 record for each control of the immediate postpartum',
+    _default: {
+      groupConceptUuid: '2e6e4656-56c5-5718-83a1-0643e1a367d6',
+      timeConceptUuid: 'b1c5577c-8cd9-4994-aa4c-da7eb1ed8adf',
+    },
+    groupConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Concept of the group of answers of a control',
+      _default: '2e6e4656-56c5-5718-83a1-0643e1a367d6',
+    },
+    timeConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Date and time of the control, inside the group',
+      _default: 'b1c5577c-8cd9-4994-aa4c-da7eb1ed8adf',
+    },
+  },
+
+  controlConcepts: {
+    _type: Type.Object,
+    _description:
+      'Concepts of the answers shown in the tables of prenatal controls (OBST-003), immediate postpartum (OBST-006, HOSP-007) and postpartum controls (OBST-009)',
+    _default: {
+      gestationalAge: '1e35f0dd-3bbb-4b45-96fd-2fc590c1b385',
+      weight: '5089AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      weightGain: '98a61b6b-15d3-4064-893c-96e4d8e90bbd',
+      height: '5090AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      bodyMassIndex: '5b877648-ae50-4d45-ad36-0196042baa1a',
+      systolicBloodPressure: '5085AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      diastolicBloodPressure: '5086AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      pulse: '5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      temperature: '5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      respiratoryRate: '5242AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      uterineHeight: '4bcdcee3-54c2-4368-a5cf-733e9c25fe50',
+      fetalHeartRate: 'b1fb2d14-92ec-4fda-90e5-40f3227c9c65',
+      fetalMovement: '4f7db321-59bf-483c-adfd-96a96eb6c5c1',
+      fetalLie: '6a3d594b-c4f6-4066-b304-aa5229102e1f',
+      fetalPresentation: 'b966aaa2-260c-4092-8a80-14337f877019',
+      fetalPosition: '7cf115cb-da62-4a09-8f38-5e2cc726cacb',
+      proteinuria: 'dd87f34a-e5cd-45f6-9b98-2e18b2bc3b7d',
+      edema: '2deff4c2-9518-477b-9fbc-c4205a794159',
+      tendonReflexes: '8e1b7181-5f8d-4f63-bd5e-e08aa9ee1425',
+      nippleExam: '3c64d70b-29d8-4a4d-bc44-b1b023e81132',
+      ironFolicAcidTablets: '03a4f101-bf46-4923-97a1-759d926dee00',
+      folicAcidTablets: '7418c3a3-4c2a-4943-91db-ae2b561d6ded',
+      calciumTablets: '15df7b2b-ad43-410e-9edb-d1f40320faf4',
+      counseling: '796b0766-aa88-4233-a1fa-0f0b4dc37213',
+      controlUltrasound: 'e357dc20-3fe7-4a77-8fc7-f1f5becbe678',
+      ultrasoundGestationalAge: '15d48477-1095-4822-8283-a83ffe350e25',
+      biophysicalProfile: '3fdf13aa-c0d3-4b34-962a-79573035ee80',
+      homeVisit: 'b0e281a7-2ae7-4b0c-b3fe-5d42dd2ce4b1',
+      birthPlan: '47bb64cf-f63c-46a0-839a-9573bcedf9be',
+      nextAppointment: 'efc8d765-bcf8-490c-9483-04dc803fdce6',
+      uterineInvolution: 'ccae6e1b-9997-4d62-824a-e9214bf0695d',
+      lochia: 'c2549a7f-dad7-463f-b28c-c9b9604dbea2',
+      surgicalWound: 'e6b52f83-2a0d-4730-81f5-6e3913ddff4c',
+      fluids: 'eded35f2-aba5-497a-9f55-90634511a282',
+      observations: 'f947a4ad-3d8d-4516-8e6b-67b3dca4e227',
+      anamnesis: '6d99603e-ae9d-4838-8a09-ba75e27ff1e9',
+      mainSymptoms: '2eed3ae0-0a0f-4280-af03-9ca293948893',
+      generalState: 'b564fd45-c5e8-4889-ba05-e878b485cdd1',
+      skinAndMucosa: '08571d9e-c759-4dba-9d91-5da6a6861d50',
+      chest: 'aa5bcbf8-6f83-468d-9dc2-77775d9a9d96',
+      abdomen: 'e7daf833-3c73-4151-b581-90646bd93fc5',
+      externalGenitalia: 'fbea64e9-a660-43de-8117-6aa3894055be',
+      vaginalExam: 'e11ad041-ea9c-4920-a686-c692d735a0f1',
+      lowerLimbs: '29deaac2-cb84-49f7-98a4-3e69c7c98a33',
+      diagnosis: 'c093c0ec-d1fd-406f-8c65-eeb079665853',
+      vitaminA: 'ec65a455-79ed-4c66-a38b-8272ecf663c1',
+      effectiveBirthPlan: '5c21bb85-74b5-4929-8746-d2dfd533c51a',
+      ferrousSulfateDoses: 'bea765a6-f3ed-428d-bf3e-88e02f373701',
+      signature: '84a9cc40-b229-4760-bb3f-abeaf95c2439',
+    },
+  },
+
+  followUpConcepts: {
+    _type: Type.Object,
+    _description:
+      'Concepts of the answers shown in the tables of cancer screening (CANCER-001, CANCER-002) and family planning (PF-001, PF-002)',
+    _default: {
+      screeningMethod: 'f0000020-0000-4000-8000-000000000020',
+      screeningResult: 'f0000001-0000-4000-8000-000000000001',
+      counselingGiven: 'f0000011-0000-4000-8000-000000000011',
+      contraceptiveMethod: 'f0000014-0000-4000-8000-000000000014',
+      adherence: 'f0000016-0000-4000-8000-000000000016',
+      adverseEffects: 'f0000015-0000-4000-8000-000000000015',
+      remarks: 'f0000002-0000-4000-8000-000000000002',
+      plan: 'f0000003-0000-4000-8000-000000000003',
+      nextDate: 'f0000004-0000-4000-8000-000000000004',
     },
   },
 
@@ -1169,7 +1307,7 @@ export const configSchema = {
       concepts: {
         timeRecordedUuid: '2c67cd3d-407c-4f4d-bdf7-0f32b42ccfb4',
         fetalHeartRateUuid: 'b1fb2d14-92ec-4fda-90e5-40f3227c9c65',
-        cervicalDilationUuid: '',
+        cervicalDilationUuid: 'edc3bfa6-649c-4c61-9fc4-bf898c833e2b',
         descentOfHeadUuid: '',
         contractionFrequencyUuid: '20eb9478-2ab2-48bd-8dca-3b563b0c7c47',
         contractionIntensityUuid: 'ba6099d8-f7ce-41de-b9ec-6e8b42252911',
@@ -1212,7 +1350,7 @@ export const configSchema = {
       _default: {
         timeRecordedUuid: '2c67cd3d-407c-4f4d-bdf7-0f32b42ccfb4',
         fetalHeartRateUuid: 'b1fb2d14-92ec-4fda-90e5-40f3227c9c65',
-        cervicalDilationUuid: '',
+        cervicalDilationUuid: 'edc3bfa6-649c-4c61-9fc4-bf898c833e2b',
         descentOfHeadUuid: '',
         contractionFrequencyUuid: '20eb9478-2ab2-48bd-8dca-3b563b0c7c47',
         contractionIntensityUuid: 'ba6099d8-f7ce-41de-b9ec-6e8b42252911',
@@ -1610,7 +1748,8 @@ export interface ConfigObject {
     formUuid: string;
     indicatorConceptUuid: string;
     transportConceptUuid: string;
-    referenceHospitalConceptUuid: string;
+    deliveryPlaceConceptUuid: string;
+    consultationForms: string[];
   };
   prenatalScreening: {
     vihResultConceptUuid: string;
@@ -1619,7 +1758,18 @@ export interface ConfigObject {
   };
   pregnancyEpisode: {
     lastMenstrualPeriodConceptUuid: string;
+    lastMenstrualPeriodDoubtConceptUuid: string;
+    yesConceptUuid: string;
+    dueDateConceptUuid: string;
+    terminationDateConceptUuid: string;
+    deliveryDateConceptUuid: string;
   };
+  immediatePostpartum: {
+    groupConceptUuid: string;
+    timeConceptUuid: string;
+  };
+  controlConcepts: Record<string, string>;
+  followUpConcepts: Record<string, string>;
   prenatalMeasurements: {
     gestationalAgeConceptUuid: string;
     uterineHeightConceptUuid: string;

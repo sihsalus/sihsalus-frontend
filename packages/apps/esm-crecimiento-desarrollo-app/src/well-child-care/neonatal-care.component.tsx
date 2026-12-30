@@ -7,7 +7,7 @@ import {
   UserFollow,
   WatsonHealthCobbAngle,
 } from '@carbon/react/icons';
-import { InlineLoading, InlineNotification } from '@carbon/react';
+import { InlineLoading } from '@carbon/react';
 import { usePatient, userHasAccess, useSession } from '@openmrs/esm-framework';
 import {
   ErrorState,
@@ -21,6 +21,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { neonatalCarePrivilege, neonatalFluidBalanceSlot } from '../constants';
 import { wellChildCareNavGroup } from '../dashboard.meta';
+import ProgramNotActive from './program-not-active.component';
 
 export interface NeonatalCareProps {
   patient?: fhir.Patient | null;
@@ -92,15 +93,7 @@ function EnrolledNeonatalCare({ patient, patientUuid }: { patient: fhir.Patient;
   if (isLoading) return <InlineLoading description={t('credLoadingProgram')} />;
   if (error) return <ErrorState error={error} headerTitle={t('neonatalCare')} />;
   if (!evaluateShowWhenExpression(wellChildCareNavGroup.showWhenExpression, patient, activePatientEnrollment)) {
-    return (
-      <InlineNotification
-        kind="info"
-        lowContrast
-        hideCloseButton
-        title={t('credProgramNotActive')}
-        subtitle={t('credProgramNotActiveDescription')}
-      />
-    );
+    return <ProgramNotActive />;
   }
 
   return <NeonatalCareTabs patient={patient} patientUuid={patientUuid} />;

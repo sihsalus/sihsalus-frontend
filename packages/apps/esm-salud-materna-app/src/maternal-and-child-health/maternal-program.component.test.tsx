@@ -46,12 +46,17 @@ vi.mock('./maternal-form-history.component', () => ({
     return <div>Recorded forms {patientUuid}</div>;
   },
 }));
-vi.mock('../hooks/useCurrentPregnancy', () => ({ useCurrentPregnancy: () => ({ isLoading: false, error: null }) }));
-vi.mock('../hooks/usePrenatalMeasurements', () => ({
-  usePrenatalMeasurements: (patientUuid) => {
+vi.mock('./maternal-episode-summary.component', () => ({
+  default: ({ patientUuid }) => {
     readers.measurements(patientUuid);
-    return { data: [], isLoading: false, error: null };
+    return <div>Pregnancy summary {patientUuid}</div>;
   },
+}));
+vi.mock('./components/postnatal-care/immediatePostpartum.component', () => ({
+  default: () => <div>Immediate postpartum reader</div>,
+}));
+vi.mock('./components/postnatal-care/postpartumControl.component', () => ({
+  default: () => <div>Postpartum control reader</div>,
 }));
 
 const patient: fhir.Patient = { resourceType: 'Patient', id: 'synthetic-mother-a', gender: 'female' };
@@ -90,6 +95,8 @@ it('supports postpartum-only access without loading prenatal information', async
   expect(readers.measurements).not.toHaveBeenCalled();
   await user.click(screen.getByRole('tab', { name: 'maternalPostpartumTab' }));
   expect(readers.postpartum).toHaveBeenCalledWith(patient.id);
+  expect(screen.getByText('Immediate postpartum reader')).toBeInTheDocument();
+  expect(screen.getByText('Postpartum control reader')).toBeInTheDocument();
   expect(readers.prenatal).not.toHaveBeenCalled();
 });
 

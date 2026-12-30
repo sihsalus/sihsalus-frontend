@@ -4,16 +4,14 @@ import {
   MAX_PATIENT_AGE_YEARS,
   parsePatientBirthdate,
 } from '@openmrs/esm-utils';
-
-import { type PatientIdentifier, type PatientIdentifierType } from '../patient-registration.types';
 import { getIdentifierLocationPayload } from '../identifier-location-behavior';
+import { type PatientIdentifier, type PatientIdentifierType } from '../patient-registration.types';
 import { RegistrationDomainError, registrationErrorCodes } from '../registration-errors';
 import {
   getDocumentTypeDefinitionByConcept,
+  getPersonDocument,
   isValidDocumentNumber,
   normalizeDocumentNumber,
-  personDocumentNumberAttributeTypeUuid,
-  personDocumentTypeAttributeTypeUuid,
 } from './identity-documents';
 import { type PersonForPromotion } from './identity-search.resource';
 
@@ -53,20 +51,6 @@ export function getPreferredName(person: PersonForPromotion) {
 
 export function getPreferredAddress(person: PersonForPromotion) {
   return person.addresses?.find((address) => address.preferred) ?? person.addresses?.[0];
-}
-
-export function getPersonDocument(person: PersonForPromotion) {
-  const documentTypeValue = person.attributes?.find(
-    (attribute) => attribute.attributeType.uuid === personDocumentTypeAttributeTypeUuid,
-  )?.value;
-  const documentNumberValue = person.attributes?.find(
-    (attribute) => attribute.attributeType.uuid === personDocumentNumberAttributeTypeUuid,
-  )?.value;
-
-  return {
-    documentTypeConceptUuid: typeof documentTypeValue === 'object' ? documentTypeValue?.uuid : undefined,
-    documentNumber: typeof documentNumberValue === 'string' ? documentNumberValue : undefined,
-  };
 }
 
 /**

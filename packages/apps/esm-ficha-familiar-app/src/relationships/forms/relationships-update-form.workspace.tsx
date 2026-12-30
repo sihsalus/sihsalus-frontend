@@ -1,219 +1,140 @@
+import { getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
 import {
-  Button,
-  ButtonSet,
-  Column,
-  DatePicker,
-  DatePickerInput,
-  Dropdown,
-  Form,
-  InlineLoading,
-  Stack,
-  Tile,
-} from '@carbon/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { DefaultWorkspaceProps } from '@openmrs/esm-framework';
-import { showSnackbar, Workspace2 } from '@openmrs/esm-framework';
-import React, { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+  FieldGrid,
+  FormLayout,
+  type FormNotice,
+  FormPanel,
+  FormSection,
+  SaveButtons,
+  SelectField,
+  withCurrent,
+} from '@openmrs/esm-patient-common-lib';
+import React, { useEffect, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { mutate } from 'swr';
-import type { z } from 'zod';
-import useRelationship from '../../hooks/useRelationship';
+
+import useRelationship, { type RelatedPerson, type StoredRelationship } from '../../hooks/useRelationship';
 import useRelationshipTypes from '../../hooks/useRelationshipTypes';
-import type { FichaFamiliarWorkspaceProps } from '../../workspace-utils';
-import PatientInfo from '../patient-info.component';
-import { relationshipUpdateFormSchema, updateRelationship } from '../relationship.resources';
+import type { RelationShipType } from '../../types';
+import { type FichaFamiliarWorkspaceComponentProps, getPatientUuid } from '../../workspace-utils';
+import { type RelationshipDirection, updateRelationship } from '../relationship.resources';
+import { useRelationshipOptions } from '../relationship-options';
+import { PeriodFields, type PeriodValues } from './relationship-section.component';
 
-import styles from './form.scss';
-
-interface RelationshipUpdateFormProps extends DefaultWorkspaceProps {
-  groupProps?: { patientUuid?: string } | null;
-  relationShipUuid?: string;
-  patientUuid?: string;
-  workspaceProps?: FichaFamiliarWorkspaceProps | null;
+interface RelationshipUpdateEditorProps extends Pick<FichaFamiliarWorkspaceComponentProps, 'closeWorkspace'> {
+  direction: RelationshipDirection;
+  onDirtyChange: (isDirty: boolean) => void;
+  relationship: StoredRelationship;
+  relative: RelatedPerson;
+  types: Array<RelationShipType>;
 }
 
-type RelationshipUpdateFormType = z.infer<typeof relationshipUpdateFormSchema>;
+interface RelationshipUpdateValues extends PeriodValues {
+  relationship: string;
+}
 
-const RelationshipUpdateForm: React.FC<RelationshipUpdateFormProps> = ({
+const toDate = (date: string | null) => (date ? new Date(date) : null);
+
+const RelationshipUpdateEditor: React.FC<RelationshipUpdateEditorProps> = ({
   closeWorkspace,
-  groupProps,
-  relationShipUuid,
-  patientUuid,
-  workspaceProps,
+  direction,
+  onDirtyChange,
+  relationship,
+  relative,
+  types,
 }) => {
-  const resolvedRelationShipUuid = workspaceProps?.relationShipUuid ?? relationShipUuid ?? '';
-  const resolvedPatientUuid = workspaceProps?.patientUuid ?? groupProps?.patientUuid ?? patientUuid;
-  const { error, isLoading, relationship } = useRelationship(resolvedRelationShipUuid);
-  const { isLoading: typesLoading, error: typesError, relationshipTypes } = useRelationshipTypes();
   const { t } = useTranslation();
-  const form = useForm<RelationshipUpdateFormType>({
+  const [notice, setNotice] = useState<FormNotice | null>(null);
+  const { relationshipType } = relationship;
+  const form = useForm<RelationshipUpdateValues>({
     defaultValues: {
-      endDate: relationship?.endDate ? new Date(relationship.endDate) : undefined,
-      startDate: relationship?.startDate ? new Date(relationship.startDate) : undefined,
-      relationshipType: relationship?.relationshipType?.uuid,
+      endDate: toDate(relationship.endDate),
+      relationship: `${relationshipType.uuid}:${direction}`,
+      startDate: toDate(relationship.startDate),
     },
-    resolver: zodResolver(relationshipUpdateFormSchema),
   });
+  const { isDirty, isSubmitting } = form.formState;
+  const options = useRelationshipOptions(types, direction);
 
-  useEffect(() => {
-    if (relationship && !form.watch('endDate')) {
-      if (relationship.endDate) {
-        form.setValue('endDate', new Date(relationship.endDate));
-      }
-      if (relationship.startDate) {
-        form.setValue('startDate', new Date(relationship.startDate));
-      }
-      if (relationship.relationshipType) {
-        form.setValue('relationshipType', relationship.relationshipType.uuid);
-      }
-    }
-  }, [form, relationship]);
+  useEffect(() => onDirtyChange(isDirty), [isDirty, onDirtyChange]);
 
-  const onSubmit = async (values: RelationshipUpdateFormType) => {
+  const save = async ({ endDate, relationship: chosen, startDate }: RelationshipUpdateValues) => {
+    setNotice(null);
     try {
-      await updateRelationship(resolvedRelationShipUuid, values);
-      closeWorkspace();
-      showSnackbar({
-        title: t('success', 'Success'),
-        subtitle: t('relationshipUpdatedSuccessfully', 'Relationship updated successfully'),
-        kind: 'success',
+      await updateRelationship(relationship.uuid, {
+        endDate,
+        relationshipType: options.find(({ value }) => value === chosen)?.typeUuid ?? relationshipType.uuid,
+        startDate,
       });
-      mutate((key) => {
-        return typeof key === 'string' && key.startsWith('/ws/rest/v1/relationship');
+    } catch (refusal) {
+      setNotice({
+        reason: getUserFacingErrorMessage(refusal, t('checkAndTryAgain', 'Check the data and try again.')),
+        title: t('relationshipNotSaved', 'The relationship could not be saved'),
       });
-    } catch {
-      showSnackbar({
-        title: t('error', 'Error'),
-        subtitle: t('failedUpdatingRelationship', 'Failed to update relationship'),
-        kind: 'error',
-      });
+      return;
     }
+    showSnackbar({ kind: 'success', subtitle: relative.display, title: t('relationshipSaved', 'Relationship saved') });
+    closeWorkspace({ discardUnsavedChanges: true });
   };
 
-  if (isLoading || typesLoading) {
-    return (
-      <div className={styles.loading}>
-        <InlineLoading
-          status="active"
-          iconDescription={t('loading', 'Loading...')}
-          description={t('loadingForm', 'Loading form...')}
-          style={{ justifyContent: 'center' }}
-        />
-      </div>
-    );
-  }
-
-  if (error || typesError) {
-    return (
-      <div className={styles.error}>
-        <Tile id="error">
-          <strong>{t('errorWithColon', 'Error:')}</strong>
-          <p>{error?.message ?? typesError?.message}</p>
-        </Tile>
-      </div>
-    );
-  }
-
-  const relativeUuid =
-    resolvedPatientUuid && relationship.personA?.uuid === resolvedPatientUuid
-      ? relationship.personB?.uuid
-      : relationship.personA?.uuid;
-
-  const content = (
-    <Form onSubmit={form.handleSubmit(onSubmit)}>
-      <Stack gap={4} className={styles.grid}>
-        <Column>
-          <PatientInfo patientUuid={relativeUuid ?? relationship.personB.uuid} />
-        </Column>
-        <Column>
-          <Controller
-            control={form.control}
-            name="startDate"
-            render={({ field }) => (
-              <DatePicker
-                value={field.value}
-                onChange={field.onChange}
-                dateFormat="d/m/Y"
-                datePickerType="single"
-                invalid={!!form.formState.errors[field.name]?.message}
-              >
-                <DatePickerInput
-                  id="startDate"
-                  invalid={!!form.formState.errors[field.name]?.message}
-                  invalidText={form.formState.errors[field.name]?.message}
-                  placeholder="mm/dd/yyyy"
-                  labelText={t('startDate', 'Start Date')}
-                  size="lg"
-                />
-              </DatePicker>
-            )}
-          />
-        </Column>
-        <Column>
-          <Controller
-            control={form.control}
-            name="endDate"
-            render={({ field }) => (
-              <DatePicker
-                value={field.value}
-                onChange={field.onChange}
-                dateFormat="d/m/Y"
-                datePickerType="single"
-                invalid={!!form.formState.errors[field.name]?.message}
-              >
-                <DatePickerInput
-                  id="endDate"
-                  invalid={!!form.formState.errors[field.name]?.message}
-                  invalidText={form.formState.errors[field.name]?.message}
-                  placeholder="mm/dd/yyyy"
-                  labelText={t('endDate', 'End Date')}
-                  size="lg"
-                />
-              </DatePicker>
-            )}
-          />
-        </Column>
-        <Column>
-          <Controller
-            control={form.control}
-            name="relationshipType"
-            render={({ field }) => (
-              <Dropdown
-                ref={field.ref}
-                invalid={!!form.formState.errors[field.name]?.message}
-                invalidText={form.formState.errors[field.name]?.message}
-                id="relationship"
-                titleText={t('relationshipType', 'Relationship Type')}
-                onChange={(e) => {
-                  field.onChange(e.selectedItem);
-                }}
-                selectedItem={field.value}
-                label={t('chooseOption', 'Choose option')}
-                items={relationshipTypes.map((r) => r.uuid)}
-                itemToString={(item) => relationshipTypes.find((r) => r.uuid === item)?.displayBIsToA ?? ''}
-              />
-            )}
-          />
-        </Column>
-      </Stack>
-      <ButtonSet className={styles.buttonSet}>
-        <Button className={styles.button} kind="secondary" onClick={() => closeWorkspace()} type="button">
-          {t('discard', 'Discard')}
-        </Button>
-        <Button className={styles.button} kind="primary" type="submit" disabled={form.formState.isSubmitting}>
-          {t('submit', 'Submit')}
-        </Button>
-      </ButtonSet>
-    </Form>
+  return (
+    <FormProvider {...form}>
+      <FormLayout
+        buttons={<SaveButtons isSaving={isSubmitting} onCancel={() => closeWorkspace()} />}
+        notice={notice}
+        onSubmit={form.handleSubmit(save)}
+      >
+        <FormSection
+          description={
+            typeof relative.age === 'number' ? t('years', '{{count}} years', { count: relative.age }) : undefined
+          }
+          title={relative.display}
+        >
+          <FieldGrid>
+            <SelectField
+              control={form.control}
+              emptyText={null}
+              label={t('relationToPatient', 'Relationship with the patient')}
+              name="relationship"
+              options={withCurrent(options, relationshipType[direction], `${relationshipType.uuid}:${direction}`)}
+            />
+            <PeriodFields />
+          </FieldGrid>
+        </FormSection>
+      </FormLayout>
+    </FormProvider>
   );
+};
 
-  return workspaceProps ? (
-    <Workspace2 title={workspaceProps.workspaceTitle ?? t('relationshipUpdateFormTitle', 'Editar relación')}>
-      {content}
-    </Workspace2>
-  ) : (
-    content
+/** Corrects what somebody is to the patient, and since when or until when. */
+const RelationshipUpdateForm: React.FC<FichaFamiliarWorkspaceComponentProps> = ({
+  closeWorkspace,
+  groupProps,
+  workspaceProps,
+}) => {
+  const { t } = useTranslation();
+  const { error, relationship } = useRelationship(workspaceProps?.relationShipUuid);
+  const { error: typesError, relationshipTypes } = useRelationshipTypes();
+  const isPatientA = relationship?.personA.uuid === getPatientUuid({ groupProps, workspaceProps });
+
+  return (
+    <FormPanel
+      closeWorkspace={closeWorkspace}
+      error={error ?? typesError}
+      isLoading={!relationship || !relationshipTypes}
+      title={t('relationshipUpdateFormTitle', 'Edit relationship')}
+    >
+      {(onDirtyChange) => (
+        <RelationshipUpdateEditor
+          closeWorkspace={closeWorkspace}
+          direction={isPatientA ? 'bIsToA' : 'aIsToB'}
+          onDirtyChange={onDirtyChange}
+          relationship={relationship}
+          relative={isPatientA ? relationship.personB : relationship.personA}
+          types={relationshipTypes}
+        />
+      )}
+    </FormPanel>
   );
 };
 

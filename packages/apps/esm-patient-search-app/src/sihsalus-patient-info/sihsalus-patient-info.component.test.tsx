@@ -43,6 +43,17 @@ describe('SihsalusPatientInfo', () => {
     expect(screen.queryByText('100005I')).not.toBeInTheDocument();
   });
 
+  it('shows the clinical history number of a patient without documents', () => {
+    render(
+      <SihsalusPatientInfo
+        patient={{ ...patient, identifier: patient.identifier?.slice(0, 1) }}
+        renderedFrom="patient-search"
+      />,
+    );
+
+    expect(screen.getByText('100005I').tagName).toBe('STRONG');
+  });
+
   it('does not classify an eight-digit clinical history number as DNI', () => {
     const patientWithoutDni = {
       ...patient,

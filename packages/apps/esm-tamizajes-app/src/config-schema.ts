@@ -1,89 +1,39 @@
 import { Type } from '@openmrs/esm-framework';
-import { hivScreeningConceptMap } from './hiv-testing-services/views/hiv-testing/hiv-screening-constants';
-import { hivTestingConceptMap } from './hiv-testing-services/views/hiv-testing/hiv-testing-constants';
+import type { FormEncountersEntry } from '@openmrs/esm-patient-common-lib';
 
 export const configSchema = {
-  encounterTypes: {
-    _type: Type.Object,
-    _description: 'Encounter type UUIDs used by screening workflows.',
-    _default: {
-      hivTestingServices: '5cbb797f-bed5-4301-a3ce-6cc7eb7c687b',
-    },
-  },
-  formsList: {
-    _type: Type.Object,
-    _description: 'Form UUIDs used by screening workflows.',
-    _default: {
-      htsScreening: '04295648-7606-11e8-adc0-fa7ae01bbebc',
-      htsInitialTest: '402dc5d7-46da-42d4-b2be-f43ea4ad87b0',
-      htsRetest: 'b08471f6-0892-4bf7-ab2b-bf79797b8ea4',
-    },
-  },
-  hivScreeningConcepts: {
-    _type: Type.Object,
-    _description: 'Concept UUIDs used by the HIV screening summary columns.',
-    _default: {
-      populationTypeConcept: 'cf543666-ce76-4e91-8b8d-c0b54a436a2e',
-      disabilityListConcept: '162558AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      departmentConcept: '159936AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      eligibilityConcept: '162699AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      testingRecommendedConcept: '167229AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-    },
-  },
-  hivTestingConcepts: {
-    _type: Type.Object,
-    _description: 'Concept UUIDs used by the HIV testing summary columns.',
-    _default: {
-      testApproachConcept: '163556AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      testStrategyConcept: 'd85ff219-0f5a-408d-8df0-96bcc9be5071',
-      entryPointConcept: '160540AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      finalResultConcept: '159427AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-      tbScreeningConcept: '1659AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
-    },
-  },
-  hivScreeningConceptMap: {
-    _type: Type.Object,
-    _description: 'Concept display and answer labels used by the HIV screening form summary.',
-    _default: hivScreeningConceptMap,
-  },
-  hivTestingConceptMap: {
-    _type: Type.Object,
-    _description: 'Concept display and answer labels used by the HIV testing form summary.',
-    _default: hivTestingConceptMap,
+  forms: {
+    _type: Type.Array,
+    _description:
+      'Forms whose records are listed in the page of screenings. `formUuid` accepts the name of the published form, ' +
+      'which is preferred because each version has another UUID. `sex`, `minAgeYears` and `maxAgeYears` limit who is ' +
+      'offered the form. `listedOnly` is for the forms that are filled in from the page of their own programme.',
+    _default: [
+      { title: 'Cáncer de cuello uterino', formUuid: 'CANCER-001-TAMIZAJE CERVICAL', sex: 'female' },
+      { title: 'Cáncer de mama', formUuid: 'CANCER-002-TAMIZAJE MAMA', sex: 'female' },
+      { title: 'Salud mental', formUuid: 'PSIC-004-TAMIZAJE DE SALUD MENTAL' },
+      { title: 'VIH, sífilis y hepatitis B en gestantes', formUuid: 'OBST-013-TAMIZAJE PRENATAL', listedOnly: true },
+      { title: 'Salud mental perinatal', formUuid: 'OBST-014-SALUD MENTAL PERINATAL', listedOnly: true },
+      { title: 'Violencia en gestantes', formUuid: 'OBST-015-TAMIZAJE VIOLENCIA GESTANTE', listedOnly: true },
+      { title: 'Anemia infantil', formUuid: 'CRED-001-TAMIZAJE DE ANEMIA', listedOnly: true },
+      { title: 'Autismo (M-CHAT-R/F)', formUuid: 'CRED-010-TAMIZAJE TEA', listedOnly: true },
+      { title: 'Salud mental infantil', formUuid: 'CRED-011-SALUD MENTAL NIÑO Y CUIDADOR', listedOnly: true },
+      { title: 'Agudeza visual infantil', formUuid: 'CRED-017-TAMIZAJE VISUAL', listedOnly: true },
+      { title: 'Metales pesados', formUuid: 'CRED-020-EXPOSICIÓN A METALES PESADOS', listedOnly: true },
+      {
+        title: 'Violencia y castigo físico infantil',
+        formUuid: 'CRED-021-VIOLENCIA DISCIPLINA Y CASTIGO FÍSICO',
+        listedOnly: true,
+      },
+      {
+        title: 'Violencia y maltrato infantil',
+        formUuid: '(Página 37) Ficha de Tamizaje Violencia y maltrato infantil',
+        listedOnly: true,
+      },
+    ],
   },
 };
 
-type ConceptDisplayMap = Record<
-  string,
-  {
-    display: string;
-    answers: Record<string, string>;
-  }
->;
-
 export interface ConfigObject {
-  encounterTypes: {
-    hivTestingServices: string;
-  };
-  formsList: {
-    htsScreening: string;
-    htsInitialTest: string;
-    htsRetest: string;
-  };
-  hivScreeningConcepts: {
-    populationTypeConcept: string;
-    disabilityListConcept: string;
-    departmentConcept: string;
-    eligibilityConcept: string;
-    testingRecommendedConcept: string;
-  };
-  hivTestingConcepts: {
-    testApproachConcept: string;
-    testStrategyConcept: string;
-    entryPointConcept: string;
-    finalResultConcept: string;
-    tbScreeningConcept: string;
-  };
-  hivScreeningConceptMap: ConceptDisplayMap;
-  hivTestingConceptMap: ConceptDisplayMap;
+  forms: Array<FormEncountersEntry>;
 }

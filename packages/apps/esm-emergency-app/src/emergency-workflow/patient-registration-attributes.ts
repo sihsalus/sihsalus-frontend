@@ -1,4 +1,5 @@
 import type { Config } from '../config-schema';
+import { getCommunicationConditionConceptUuid, getResponsibleType } from './emergency-intake-concepts';
 import { buildNationalityAttribute } from './patient-nationality';
 import type { QuickRegistrationFormData } from './patient-search-registration.validation';
 
@@ -40,12 +41,6 @@ export function buildEmergencyPatientAttributes(
 ): Array<PersonAttributePayload> {
   const attributes: Array<PersonAttributePayload> = [];
 
-  if (data.isUnknown) {
-    attributes.push({
-      attributeType: config.unknownPatientAttributeTypeUuid,
-      value: 'true',
-    });
-  }
   if (data.insuranceType) {
     attributes.push({
       attributeType: config.insuranceTypeAttributeTypeUuid,
@@ -69,31 +64,21 @@ export function buildEmergencyPatientAttributes(
       value: data.insuranceCode,
     });
   }
-  if (data.companionName) {
-    attributes.push({
-      attributeType: config.companionNameAttributeTypeUuid,
-      value: data.companionName,
-    });
-  }
-  if (data.companionAge) {
-    attributes.push({
-      attributeType: config.companionAgeAttributeTypeUuid,
-      value: data.companionAge,
-    });
-  }
-  if (data.companionRelationship) {
-    attributes.push({
-      attributeType: config.companionRelationshipAttributeTypeUuid,
-      value: data.companionRelationship,
-    });
-  }
-  addOptionalAttribute(attributes, config.communicationConditionAttributeTypeUuid, data.communicationCondition);
+  addOptionalAttribute(
+    attributes,
+    config.communicationConditionAttributeTypeUuid,
+    getCommunicationConditionConceptUuid(data.communicationCondition),
+  );
   addOptionalAttribute(
     attributes,
     config.identificationStatusAttributeTypeUuid,
     data.identificationStatus ? getIdentificationStatusAttributeValue(config, data.identificationStatus) : undefined,
   );
-  addOptionalAttribute(attributes, config.responsibleTypeAttributeTypeUuid, data.responsibleType);
+  addOptionalAttribute(
+    attributes,
+    config.responsibleTypeAttributeTypeUuid,
+    getResponsibleType(data.responsibleType)?.conceptUuid,
+  );
 
   return attributes;
 }

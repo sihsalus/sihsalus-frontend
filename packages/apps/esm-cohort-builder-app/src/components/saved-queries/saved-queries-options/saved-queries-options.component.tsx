@@ -73,7 +73,13 @@ const SavedQueriesOptions: React.FC<SavedQueriesOptionsProps> = ({ query, onView
   };
 
   return (
-    <OverflowMenu aria-label={t('savedQueriesOptions', 'Saved queries options')} size="md" flipped direction="bottom">
+    <OverflowMenu
+      aria-label={t('savedQueriesOptions', 'Saved queries options')}
+      iconDescription={t('savedQueriesOptions', 'Saved queries options')}
+      size="md"
+      flipped
+      direction="bottom"
+    >
       <OverflowMenuItem
         className={styles.menuItem}
         data-testid="view"

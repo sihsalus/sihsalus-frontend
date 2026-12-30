@@ -1,5 +1,5 @@
-import { Tag } from '@carbon/react';
 import { ConfigurableLink } from '@openmrs/esm-framework';
+import { RowNote } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +15,7 @@ interface RelativeNameCellProps {
 /**
  * Name of a related person in the relationship tables. Links to the patient chart only
  * when the relative actually is a Patient; a plain Person (e.g. a responsible adult
- * registered during admission) has no chart to open, so it renders as text with a tag
+ * registered during admission) has no chart to open, so it renders as text with a note
  * and, while alive, a link to register them as a patient reusing their record
  * (promotion via `patient-registration?promotePerson=<uuid>`).
  */
@@ -24,10 +24,7 @@ const RelativeNameCell: React.FC<RelativeNameCellProps> = ({ name, isPatient, pa
 
   if (isPatient && patientUuid) {
     return (
-      <ConfigurableLink
-        style={{ textDecoration: 'none' }}
-        to={globalThis.getOpenmrsSpaBase() + `patient/${patientUuid}/chart/Patient Summary`}
-      >
+      <ConfigurableLink to={`${globalThis.getOpenmrsSpaBase()}patient/${patientUuid}/chart/Patient Summary`}>
         {name}
       </ConfigurableLink>
     );
@@ -35,15 +32,20 @@ const RelativeNameCell: React.FC<RelativeNameCellProps> = ({ name, isPatient, pa
 
   return (
     <>
-      {name}{' '}
-      <Tag type="cool-gray" size="sm">
-        {t('personWithoutRecord', 'Sin historia clínica')}
-      </Tag>
-      {relativeUuid && !dead ? (
-        <ConfigurableLink to={globalThis.getOpenmrsSpaBase() + `patient-registration?promotePerson=${relativeUuid}`}>
-          {t('registerRelativeAsPatient', 'Registrar como paciente')}
-        </ConfigurableLink>
-      ) : null}
+      {name}
+      <RowNote>
+        {t('personWithoutRecord', 'No clinical record')}
+        {relativeUuid && !dead ? (
+          <>
+            {' · '}
+            <ConfigurableLink
+              to={`${globalThis.getOpenmrsSpaBase()}patient-registration?promotePerson=${relativeUuid}`}
+            >
+              {t('registerRelativeAsPatient', 'Register as patient')}
+            </ConfigurableLink>
+          </>
+        ) : null}
+      </RowNote>
     </>
   );
 };

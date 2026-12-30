@@ -1,26 +1,3 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWRImmutable from 'swr/immutable';
-import { type DropdownValue, type Response } from '../../types';
+import { useOptions } from '../../use-options';
 
-/**
- * @returns PersonAttributes
- */
-export function usePersonAttributes() {
-  const { data, error } = useSWRImmutable<{
-    data: { results: Response[] };
-  }>(`${restBaseUrl}/personattributetype`, openmrsFetch);
-
-  const personAttributes: DropdownValue[] = [];
-  data?.data.results.forEach((personAttribute: Response, index: number) => {
-    personAttributes.push({
-      id: index,
-      label: personAttribute.display,
-      value: personAttribute.uuid,
-    });
-  });
-  return {
-    isLoading: !data && !error,
-    personAttributes,
-    personAttributesError: error,
-  };
-}
+export const usePersonAttributes = () => useOptions('personattributetype');

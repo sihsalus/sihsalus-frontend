@@ -1,43 +1,41 @@
+import { isBlank, type SearchValue } from './search-criteria';
 import { addStoredSearchHistory } from './search-history-store';
-import type { Column, Patient, Query } from './types';
+import type { Column, Patient, Query, RowFilters } from './types';
 
-export const composeJson = (searchParameters) => {
+/**
+ * The query of the server. Only what was filled in takes part: the server ignores without a word a value that it does
+ * not know, and a criterion without its values finds everybody.
+ */
+export const composeJson = (criteria: Record<string, string | Array<SearchValue>>) => {
+  const rowFilters: Array<RowFilters> = [];
+
+  for (const [field, criterion] of Object.entries(criteria)) {
+    if (Array.isArray(criterion)) {
+      const values = criterion.filter(({ value }) => !isBlank(value));
+      if (criterion.length && !values.length) {
+        continue;
+      }
+      rowFilters.push({
+        key: getDefinitionLibraryKey(field, ''),
+        parameterValues: getParameterValues(values),
+        ...(values[0]?.livingStatus === 'alive' ? { livingStatus: 'alive' } : {}),
+        type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
+      });
+    } else if (criterion && criterion !== 'all') {
+      rowFilters.push({
+        key: getDefinitionLibraryKey(field, criterion),
+        type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
+      });
+    }
+  }
+
   const query: Query = {
     type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
-    columns: [],
-    rowFilters: [],
-    customRowFilterCombination: '',
+    columns: addColumnsToDisplay(),
+    rowFilters,
+    customRowFilterCombination: composeFilterCombination(rowFilters),
   };
-  query.columns = addColumnsToDisplay();
-  let counter = 0;
-  query.rowFilters = [];
-  for (const field in searchParameters) {
-    if (isNullValues(searchParameters[field])) {
-      delete searchParameters[field];
-      continue;
-    }
-    if (searchParameters[field] !== 'all' && searchParameters !== '') {
-      query.rowFilters[counter] = {};
-      query.rowFilters[counter].key = getDefinitionLibraryKey(field, searchParameters[field]);
-    }
-    if (Array.isArray(searchParameters[field])) {
-      query.rowFilters[counter].parameterValues = getParameterValues(searchParameters[field]);
-    }
-    if (searchParameters[field].length >= 1 && searchParameters[field][0].livingStatus === 'alive') {
-      query.rowFilters[counter].livingStatus = 'alive';
-    }
-    query.rowFilters[counter].type = 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition';
-    counter += 1;
-  }
-  query.customRowFilterCombination = composeFilterCombination(query.rowFilters);
   return { query };
-};
-
-export const isNullValues = (fieldValues) => {
-  if (Array.isArray(fieldValues) && fieldValues.length >= 1) {
-    return !fieldValues[0].value;
-  }
-  return fieldValues === 'all' || !fieldValues;
 };
 
 export const getDefinitionLibraryKey = (field: string, value: string) => {
@@ -52,7 +50,7 @@ export const getDefinitionLibraryKey = (field: string, value: string) => {
   return definitionLibraryKey;
 };
 
-export const getParameterValues = (parameterFields) => {
+export const getParameterValues = (parameterFields: Array<SearchValue>) => {
   const parameter = {};
   parameterFields.forEach((eachParam) => {
     parameter[eachParam.name] = eachParam.value;
@@ -97,6 +95,10 @@ export const addColumnsToDisplay = () => {
       name: 'patientId',
       key: 'patientId',
     },
+    {
+      name: 'identifier',
+      key: 'preferredIdentifier.identifier',
+    },
   ];
 
   const columnValues = columns.map((aColumn: Column) => {
@@ -111,35 +113,12 @@ export const addToHistory = (description: string, patients: Patient[], parameter
   addStoredSearchHistory(description, patients, parameters);
 };
 
-export const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  const day = date.getDate();
-  const month = date.getMonth() + 1;
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
-};
-
-/**
- * builds a query description based on query input
- * @param {object} state the current state
- * @param {string} conceptName the concept name
- * @returns {string} date in the required format
- */
-export const queryDescriptionBuilder = (state, conceptName: string) => {
-  const { timeModifier, onOrAfter, onOrBefore } = state;
-
-  const onOrAfterDescription = onOrAfter ? `since ${formatDate(onOrAfter)}` : '';
-  const onOrBeforeDescription = onOrBefore ? `until ${formatDate(onOrBefore)}` : '';
-
-  return `Patients with ${timeModifier} ${conceptName} ${onOrAfterDescription} ${onOrBeforeDescription}`.trim();
-};
-
 export const convertToCSV = (patients: Patient[]) => {
   const csv =
-    'patient_id, full_name, age, gender\n' +
+    'identifier, full_name, age, gender\n' +
     patients
       .map((patient) => {
-        return [patient.patientId ?? patient.id, patient.name, patient.age, patient.gender]
+        return [patient.identifier ?? patient.id, patient.name, patient.age, patient.gender]
           .map((value) => {
             const text = String(value ?? '');
             const safeText = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;
@@ -161,7 +140,8 @@ export const downloadCSV = (data: Patient[], filename: string) => {
   const pom = document.createElement('a');
   try {
     pom.href = url;
-    pom.setAttribute('download', filename);
+    // The name is what was searched, and it may have signs that a file does not accept.
+    pom.setAttribute('download', `${filename.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120)}.csv`);
     pom.click();
   } finally {
     URL.revokeObjectURL(url);

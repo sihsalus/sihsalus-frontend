@@ -42,7 +42,6 @@ export interface SearchedPatient {
     identificationStatus?: string;
     responsibleType?: string;
     companionName?: string;
-    companionRelationship?: string;
     administrativeNotes?: string;
   };
 }
@@ -53,10 +52,6 @@ export type InitialClassification = 'emergency' | 'urgency';
 /** Internal state of the emergency workflow workspace across all steps. */
 export interface WorkflowState {
   currentStep: WorkflowStep;
-  patientUuid?: string;
   patientData?: SearchedPatient;
-  visitUuid?: string;
-  priorityUuid?: string;
-  queueEntryUuid?: string;
   initialClassification?: InitialClassification;
 }

@@ -1,0 +1,118 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.form {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.header {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.container {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: layout.$spacing-06;
+  min-block-size: 0;
+  padding: layout.$spacing-05;
+  overflow-y: auto;
+
+  /* Notices use the width of the form, like its fields. */
+  :global(.cds--inline-notification) {
+    max-inline-size: none;
+  }
+
+  :global(.cds--radio-button__label) {
+    min-block-size: layout.$spacing-07;
+  }
+}
+
+@media (pointer: coarse) {
+  .container :global(.cds--radio-button__label) {
+    min-block-size: 2.75rem;
+  }
+}
+
+.fields {
+  display: grid;
+  gap: layout.$spacing-06;
+  min-inline-size: 0;
+
+  :global(.cds--form-item),
+  :global(.cds--select-input) {
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.fieldPair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: start;
+  gap: inherit;
+}
+
+.accessionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: layout.$spacing-03;
+}
+
+.generateButton {
+  margin-block-start: layout.$spacing-06;
+  padding-inline: layout.$spacing-05;
+  white-space: nowrap;
+}
+
+.fileHelp {
+  @include type.type-style('body-compact-01');
+
+  margin-block-end: layout.$spacing-05;
+  color: $text-02;
+  overflow-wrap: anywhere;
+}
+
+.files {
+  margin-block-start: layout.$spacing-05;
+
+  :global(.cds--file__selected-file) {
+    max-inline-size: 100%;
+  }
+}
+
+.buttonSet {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  background-color: $ui-02;
+  border-block-start: 1px solid $ui-03;
+}
+
+.buttonSet .button {
+  flex: 0 1 50%;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding-inline: layout.$spacing-05;
+}
+
+@container (max-width: 24rem) {
+  .accessionRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .generateButton {
+    justify-self: end;
+    margin-block-start: 0;
+  }
+}

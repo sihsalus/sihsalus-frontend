@@ -1,4 +1,11 @@
+@use "@carbon/layout";
 @use "@openmrs/esm-styleguide/src/vars" as *;
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-05;
+}
 
 .widgetCard {
   border: 1px solid $ui-03;

@@ -9,6 +9,7 @@ const mockPatients = [
     age: 81,
     lastname: 'Hornblower',
     id: '2',
+    identifier: '41000002',
     name: 'Horatio Hornblower',
   },
   {
@@ -18,6 +19,7 @@ const mockPatients = [
     age: 47,
     lastname: 'Patient',
     id: '3',
+    identifier: '41000003',
     name: 'John Patient',
   },
 ];
@@ -35,9 +37,10 @@ describe('Test the search results component', () => {
     const rows = screen.getAllByRole('row');
     const cells = screen.getAllByRole('cell');
     expect(rows).toHaveLength(mockPatients.length + 1);
+    expect(screen.getByRole('columnheader', { name: 'History number or document' })).toBeInTheDocument();
     expect(cells[1]).toHaveTextContent(mockPatients[0].name);
     expect(cells[5]).toHaveTextContent(mockPatients[1].name);
-    expect(cells[0]).toHaveTextContent(mockPatients[0].id);
-    expect(cells[4]).toHaveTextContent(mockPatients[1].id);
+    expect(cells[0]).toHaveTextContent('41000002');
+    expect(cells[4]).toHaveTextContent('41000003');
   });
 });

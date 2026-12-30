@@ -1,5 +1,8 @@
 export interface MaternalObservation {
-  concept?: { uuid?: string };
+  uuid?: string;
+  concept?: { uuid?: string; display?: string };
+  display?: string;
+  obsDatetime?: string;
   value?: unknown;
   groupMembers?: MaternalObservation[];
 }

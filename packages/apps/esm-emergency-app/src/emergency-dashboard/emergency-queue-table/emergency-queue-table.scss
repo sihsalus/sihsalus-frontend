@@ -1,103 +1,67 @@
-@use "@carbon/styles/scss/theme";
-@use "@carbon/colors";
-@use "@carbon/layout";
-@use "@carbon/type";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.defaultQueueTable {
-  margin: layout.$spacing-05;
-  min-width: 0;
+.card {
+  container-type: inline-size;
+  min-inline-size: 0;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
-.tableSection {
-  background: colors.$white-0;
-  border: 1px solid colors.$gray-20;
-}
-
-.headerContainer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: layout.$spacing-05;
-  padding: layout.$spacing-05;
-  border-bottom: 1px solid colors.$gray-20;
-}
-
-.heading {
-  @include type.type-style("heading-compact-02");
-  color: $text-02;
-}
-
-.headerButtons {
-  display: flex;
-}
-
-.tableContainer {
-  padding: 0;
-
-  a {
-    text-decoration: none;
-  }
-
-  th {
-    color: $text-02;
-  }
-}
-
-.controls {
-  display: grid;
-  gap: layout.$spacing-05;
-  padding: layout.$spacing-05;
-}
-
-.searchRow {
+.header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: layout.$spacing-03 layout.$spacing-05;
+  padding: layout.$spacing-05;
 }
 
-.queueSearch {
-  flex: 1 1 20rem;
-  min-width: 0;
+.title {
+  @include type.type-style('heading-03');
+
+  flex: 1;
+  // The button that appears beside it moves nothing.
+  line-height: layout.$spacing-09;
 }
 
-.controlActions {
+.tabs {
+  flex: 0 1 26rem;
+}
+
+.filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: layout.$spacing-03;
-
-  &:empty {
-    display: none;
-  }
-
-  :global(.cds--inline-loading) {
-    width: auto;
-  }
+  align-items: flex-end;
+  gap: layout.$spacing-05;
+  padding-inline: layout.$spacing-05;
+  padding-block-end: layout.$spacing-05;
 }
 
-.filtersGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  align-items: end;
+.search {
+  flex: 1 1 14rem;
+}
+
+.lists {
+  display: flex;
+  align-items: flex-end;
   gap: layout.$spacing-05;
 }
 
-.filterContainer {
-  min-width: 0;
+.filter {
+  flex: 0 1 9.5rem;
+  min-inline-size: 0;
 
-  :global(.cds--dropdown__wrapper),
-  :global(.cds--list-box) {
-    width: 100%;
-    max-width: none;
+  select {
+    min-inline-size: 0;
   }
 }
 
-.clearQueueButton,
-.clearQueueButton:hover {
-  color: $danger;
+.outdated {
+  inline-size: auto;
+  max-inline-size: none;
+  margin-inline: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
 }
 
 .tableScroll {
@@ -109,34 +73,93 @@
   }
 
   &:focus-visible {
-    outline: 2px solid theme.$focus;
+    outline: 2px solid $interactive-01;
     outline-offset: -2px;
   }
 }
 
-.queueTable {
-  width: 100%;
-  min-width: 64rem;
+.table {
+  inline-size: 100%;
+  min-inline-size: 60rem;
+
+  a {
+    text-decoration: none;
+  }
 
   th,
   td {
     vertical-align: middle;
     overflow-wrap: break-word;
   }
+
+  // Carbon and the shared styles set these cells too: this needs more specificity than theirs.
+  &:global(.cds--data-table) th:global(.cds--table-column-menu),
+  &:global(.cds--data-table) td:global(.cds--table-column-menu) {
+    vertical-align: middle;
+
+    // What to do with the patient stays in sight while the rest scrolls. A phone has no room for it.
+    @media (min-width: $breakpoint-tablet-min) {
+      position: sticky;
+      inset-inline-end: 0;
+      box-shadow: inset 1px 0 0 $ui-03;
+    }
+  }
+
+  &:global(.cds--data-table) th:global(.cds--table-column-menu) {
+    background-color: $ui-03;
+
+    :global(.cds--table-header-label) {
+      text-align: end;
+    }
+  }
 }
 
-.emptyState {
+.empty {
+  @include type.type-style('body-01');
+
   padding: layout.$spacing-09 layout.$spacing-05;
   text-align: center;
+  color: $text-02;
 }
 
-.content {
-  @include type.type-style("heading-compact-01");
-  color: $text-02;
-  margin-bottom: layout.$spacing-03;
+.removal {
+  max-inline-size: none;
 }
 
-.helper {
-  @include type.type-style("body-01");
-  color: $text-02;
+@container (max-width: 56rem) {
+  .search,
+  .lists {
+    flex-basis: 100%;
+  }
+
+  .filter {
+    flex-grow: 1;
+  }
+}
+
+@container (max-width: 36rem) {
+  .tabs {
+    flex-basis: 100%;
+
+    // Carbon leaves less than half of a tab for its text: this needs more specificity than its rule.
+    &:global(.cds--content-switcher) button:global(.cds--content-switcher-btn) {
+      justify-content: center;
+      padding-inline: layout.$spacing-02;
+    }
+
+    // Two lines, if the text and the number do not fit in one.
+    span {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  // All in one row that scrolls, so that the patients are not left at the end of the page.
+  .lists {
+    overflow-x: auto;
+  }
+
+  .filter {
+    flex-shrink: 0;
+  }
 }

@@ -86,6 +86,7 @@
   "responseText": "Response / report",
   "retry": "Retry",
   "scheduledDate": "Scheduled date",
+  "scheduledDateInPast": "This date has already passed",
   "searchProvider": "Search professional...",
   "searchService": "Search consulting room or service...",
   "searchThisList": "Patient, order, requester or reason",

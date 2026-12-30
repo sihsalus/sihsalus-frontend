@@ -31,10 +31,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {
-    "classnames": "^2.5.1",
-    "lodash-es": "^4.17.21"
-  },
   "peerDependencies": {
     "@carbon/react": "1.x",
     "@carbon/styles": "1.x",

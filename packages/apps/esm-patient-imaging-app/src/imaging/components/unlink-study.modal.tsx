@@ -2,8 +2,8 @@ import { Button, InlineLoading, ModalBody, ModalFooter, ModalHeader } from '@car
 import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useImagingOperation } from '../utils/use-imaging-operation';
 import { assignStudy, useStudiesByPatient } from '../../api';
+import { useImagingOperation } from '../utils/use-imaging-operation';
 
 interface UnlinkStudyModalProps {
   closeUnlinkModal: () => void;
@@ -34,13 +34,17 @@ const UnlinkStudyModal: React.FC<UnlinkStudyModalProps> = ({ closeUnlinkModal, s
           /* The read hook displays revalidation errors. */
         });
       closeUnlinkModal();
-      showSnackbar({ isLowContrast: true, kind: 'success', title: t('studyUnlinked', 'Study is unlinked') });
+      showSnackbar({
+        isLowContrast: true,
+        kind: 'success',
+        title: t('studyUnlinked', 'Study unlinked from this patient'),
+      });
     } catch {
       if (!isCurrent(controller)) return;
       showSnackbar({
         isLowContrast: false,
         kind: 'error',
-        title: t('errorUnlinkingStudy', 'An error occurred while unlinking the study'),
+        title: t('errorUnlinkingStudy', 'The study could not be unlinked'),
         subtitle: t(
           'imagingOperationFailed',
           'The operation could not be completed. Refresh and check the result before trying again.',

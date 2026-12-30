@@ -26,6 +26,7 @@ const SummaryOfLaborAndPostpartum: React.FC<SummaryOfLaborAndPostpartumProps> = 
       formUuid={config.formsList.SummaryOfLaborAndPostpartum}
       editPrivilege={labourDeliveryEditPrivilege}
       formWorkspace={formWorkspace}
+      addAnotherText={t('recordAnotherDelivery', 'Record another delivery')}
     />
   );
 };

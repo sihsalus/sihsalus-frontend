@@ -44,7 +44,9 @@ describe('DeleteSeriesModal', () => {
   it('renders modal with confirmation text and buttons', () => {
     setup();
     expect(screen.getByText('Delete study series')).toBeInTheDocument();
-    expect(screen.getByText('Are you sure you want to delete this study series?')).toBeInTheDocument();
+    expect(
+      screen.getByText('The images of this series are deleted from the imaging server and cannot be recovered.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Cancel')).toBeInTheDocument();
     expect(screen.getByText('Delete')).toBeInTheDocument();
   });

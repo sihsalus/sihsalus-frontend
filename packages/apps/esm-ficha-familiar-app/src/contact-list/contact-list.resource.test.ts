@@ -2,7 +2,15 @@ import { openmrsFetch } from '@openmrs/esm-framework';
 
 import type { ConfigObject } from '../config-schema';
 
-import { BOOLEAN_YES, IPV_OUTCOME_NEGATIVE, IPV_OUTCOME_POSITIVE, saveContact } from './contact-list.resource';
+import {
+  BOOLEAN_NO,
+  BOOLEAN_YES,
+  getHivStatusBasedOnEnrollmentAndHTSEncounters,
+  getViolenceOutcome,
+  IPV_OUTCOME_NEGATIVE,
+  IPV_OUTCOME_POSITIVE,
+  saveContact,
+} from './contact-list.resource';
 
 vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
@@ -36,6 +44,8 @@ const config = {
   },
 } as ConfigObject;
 
+const everyType = new Set(Object.values(config.contactPersonAttributesUuid));
+
 function postedBodiesFor(url: string) {
   return mockOpenmrsFetch.mock.calls
     .filter(([callUrl]) => callUrl === url)
@@ -63,6 +73,7 @@ describe('saveContact', () => {
         dataConsent: true,
       },
       config,
+      everyType,
     );
 
     expect(postedBodiesFor(`/ws/rest/v1/person/${contactUuid}/attribute`)).toEqual(
@@ -112,6 +123,7 @@ describe('saveContact', () => {
         },
       },
       config,
+      everyType,
     );
 
     const [, createPersonOptions] = mockOpenmrsFetch.mock.calls.find(([url]) => url === '/ws/rest/v1/person');
@@ -130,5 +142,58 @@ describe('saveContact', () => {
       ]),
     );
     expect(mockOpenmrsFetch.mock.calls.map(([url]) => url)).not.toContain('/ws/rest/v1/patient');
+  });
+
+  it('leaves out what the server does not know, which would make it refuse the whole contact', async () => {
+    await saveContact(
+      {
+        mode: 'search',
+        personA: patientUuid,
+        personB: contactUuid,
+        relationshipType: relationshipTypeUuid,
+        relationshipDirection: 'bIsToA',
+        baselineStatus: IPV_OUTCOME_POSITIVE,
+        dataConsent: false,
+      },
+      config,
+      new Set([config.contactPersonAttributesUuid.dataConsent]),
+    );
+
+    expect(postedBodiesFor(`/ws/rest/v1/person/${contactUuid}/attribute`)).toEqual([
+      { attributeType: config.contactPersonAttributesUuid.dataConsent, value: BOOLEAN_NO },
+    ]);
+  });
+});
+
+describe('getHivStatusBasedOnEnrollmentAndHTSEncounters', () => {
+  const screening = (result?: string) => ({
+    uuid: 'screening',
+    display: 'screening',
+    encounterDatetime: '2026-01-02',
+    obs: [{ uuid: 'obs', display: 'obs', value: result ? { uuid: 'answer', display: result } : null }],
+  });
+
+  it('only says that somebody is negative when a result says so', () => {
+    expect(getHivStatusBasedOnEnrollmentAndHTSEncounters([], null)).toBe('Unknown');
+    expect(getHivStatusBasedOnEnrollmentAndHTSEncounters([screening()], null)).toBe('Unknown');
+    expect(getHivStatusBasedOnEnrollmentAndHTSEncounters([screening('Consejería realizada')], null)).toBe('Unknown');
+    expect(getHivStatusBasedOnEnrollmentAndHTSEncounters([screening('Negativo')], null)).toBe('Negative');
+  });
+
+  it('says positive when any result, or the enrolment in the programme, says so', () => {
+    expect(getHivStatusBasedOnEnrollmentAndHTSEncounters([screening('Negativo'), screening('Positivo')], null)).toBe(
+      'Positive',
+    );
+    expect(
+      getHivStatusBasedOnEnrollmentAndHTSEncounters([], { uuid: 'enrolment', program: { name: 'VIH', uuid: 'hiv' } }),
+    ).toBe('Positive');
+  });
+});
+
+describe('getViolenceOutcome', () => {
+  it('needs one answer to detect violence, and all of them to rule it out', () => {
+    expect(getViolenceOutcome(['', BOOLEAN_YES, ''])).toBe(IPV_OUTCOME_POSITIVE);
+    expect(getViolenceOutcome([BOOLEAN_NO, BOOLEAN_NO, ''])).toBeUndefined();
+    expect(getViolenceOutcome([BOOLEAN_NO, BOOLEAN_NO, BOOLEAN_NO])).toBe(IPV_OUTCOME_NEGATIVE);
   });
 });

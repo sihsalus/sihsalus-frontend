@@ -6779,6 +6779,7 @@ __metadata:
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@rspack/cli": "npm:2.3.4"
+    "@sihsalus/esm-rbac": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     openmrs: "workspace:*"
     vite: "npm:8.3.7"
@@ -6886,16 +6887,13 @@ __metadata:
     "@carbon/layout": "npm:^11.61.0"
     "@carbon/react": "npm:^1.121.0"
     "@carbon/styles": "npm:^1.120.0"
-    "@hookform/resolvers": "npm:^6.0.0"
     "@openmrs/esm-framework": "workspace:*"
     "@openmrs/esm-patient-common-lib": "workspace:*"
-    "@openmrs/esm-utils": "workspace:*"
     "@rspack/cli": "npm:2.3.4"
     "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
     dayjs: "npm:^1.11.23"
     i18next: "npm:^26.4.7"
-    lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -6909,7 +6907,6 @@ __metadata:
     swr: "npm:^2.5.1"
     vite: "npm:8.3.7"
     vitest: "npm:^5.0.5"
-    zod: "npm:^4.6.7"
   peerDependencies:
     "@carbon/react": 1.x
     "@openmrs/esm-framework": "*"
@@ -7593,6 +7590,7 @@ __metadata:
     "@openmrs/esm-styleguide": "workspace:*"
     "@playwright/test": "npm:^1.64.1"
     "@rspack/cli": "npm:2.3.4"
+    "@sihsalus/esm-rbac": "workspace:*"
     "@swc/cli": "npm:0.8.1"
     "@swc/core": "npm:1.16.22"
     "@types/react": "npm:^18.2.14"
@@ -7608,6 +7606,7 @@ __metadata:
     react-hook-form: "npm:^7.x"
     react-i18next: "npm:^17.0.11"
     react-is: "npm:^19.3.1"
+    react-to-print: "npm:^3.1.1"
     rxjs: "npm:^7.8.2"
     sass: "npm:^1.108.2"
     swc-loader: "npm:^0.2.3"
@@ -7765,7 +7764,6 @@ __metadata:
     "@openmrs/esm-patient-common-lib": "workspace:*"
     "@rspack/cli": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
-    html-entities: "npm:^2.5.2"
     lodash-es: "npm:^4.17.23"
     openmrs: "workspace:*"
     uuid: "npm:^14.0.3"
@@ -8046,8 +8044,6 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
-    classnames: "npm:^2.5.1"
-    lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -8388,8 +8384,6 @@ __metadata:
     "@rspack/cli": "npm:2.3.4"
     "@rspack/core": "npm:2.3.4"
     "@typescript/native": "npm:typescript@7.0.2"
-    classnames: "npm:^2.5.1"
-    lodash-es: "npm:^4.17.21"
     openmrs: "workspace:*"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -14540,13 +14534,6 @@ __metadata:
   dependencies:
     "@exodus/bytes": "npm:^1.15.1"
   checksum: 10c0/0dbe7814b40cf50d4101548172df79bdea841bf0113cb016e78121519460d1f195c05336a59e889aa93878dfe9ac52ed5ac09dd14dc6dc4adf0f7507615f2594
-  languageName: node
-  linkType: hard
-
-"html-entities@npm:^2.5.2":
-  version: 2.6.0
-  resolution: "html-entities@npm:2.6.0"
-  checksum: 10c0/7c8b15d9ea0cd00dc9279f61bab002ba6ca8a7a0f3c36ed2db3530a67a9621c017830d1d2c1c65beb9b8e3436ea663e9cf8b230472e0e413359399413b27c8b7
   languageName: node
   linkType: hard
 

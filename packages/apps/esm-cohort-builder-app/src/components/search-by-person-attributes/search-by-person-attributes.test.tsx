@@ -90,6 +90,11 @@ const expectedQuery = {
         name: 'patientId',
         type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
       },
+      {
+        key: 'reporting.library.patientDataDefinition.builtIn.preferredIdentifier.identifier',
+        name: 'identifier',
+        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
+      },
     ],
     customRowFilterCombination: '1',
     rowFilters: [
@@ -107,22 +112,49 @@ const expectedQuery = {
 };
 
 describe('Test the search by person attributes component', () => {
+  beforeEach(() => {
+    mockUsePersonAttributes.mockReturnValue(personAttributes);
+  });
+
   it('should be able to select input values', async () => {
     const user = userEvent.setup();
-    mockUsePersonAttributes.mockReturnValue({
-      personAttributes,
-      isLoading: false,
-      personAttributesError: undefined,
-    });
     const mockSubmit = vi.fn();
     render(<SearchByPersonAttributes onSubmit={mockSubmit} />);
 
-    await user.click(screen.getByText('Open menu'));
-    await user.click(screen.getByText("Mother's Name"));
-    await user.click(screen.getByTestId('selectedAttributeValues'));
-    await user.type(screen.getByTestId('selectedAttributeValues'), 'janet,irina');
-    await user.click(screen.getByText('Search'));
+    await user.click(screen.getByRole('combobox', { name: /person attributes/i }));
+    await user.click(screen.getByRole('option', { name: "Mother's Name" }));
+    await user.type(screen.getByTestId('selectedAttributeValues'), 'janet, irina,');
+    await user.click(screen.getByTestId('search-btn'));
 
-    expect(mockSubmit).toBeCalledWith(expectedQuery, "Patients with Mother's Name equal to either janet or irina");
+    expect(mockSubmit).toHaveBeenCalledWith(expectedQuery, "Mother's Name: janet, irina");
+  });
+
+  it('finds whoever has the attribute when no value is written', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+    render(<SearchByPersonAttributes onSubmit={mockSubmit} />);
+
+    await user.click(screen.getByRole('combobox', { name: /person attributes/i }));
+    await user.click(screen.getByRole('option', { name: 'email' }));
+    await user.click(screen.getByTestId('search-btn'));
+
+    const [{ query }, description] = mockSubmit.mock.calls[0];
+    expect(query.rowFilters[0].parameterValues).toEqual({ attributeType: personAttributes[0].value });
+    expect(description).toBe('email: Any');
+  });
+
+  it('leaves both fields empty when it is reset', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+    render(<SearchByPersonAttributes onSubmit={mockSubmit} />);
+
+    await user.click(screen.getByRole('combobox', { name: /person attributes/i }));
+    await user.click(screen.getByRole('option', { name: 'email' }));
+    await user.type(screen.getByTestId('selectedAttributeValues'), 'a');
+    await user.click(screen.getByTestId('reset-btn'));
+
+    expect(screen.getByTestId('selectedAttributeValues')).toHaveValue('');
+    await user.click(screen.getByTestId('search-btn'));
+    expect(mockSubmit.mock.calls[0][0].query.rowFilters).toEqual([]);
   });
 });

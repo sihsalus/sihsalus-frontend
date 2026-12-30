@@ -1,60 +1,36 @@
-@use '@carbon/styles/scss/spacing';
-@use '@carbon/styles/scss/type';
-@use '@carbon/styles/scss/theme';
-@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
 .container {
-  padding: spacing.$spacing-05;
-  background: theme.$layer-01;
-  border: 1px solid theme.$border-subtle-01;
-  border-radius: 4px;
+  padding: layout.$spacing-05;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
-.title {
-  @include type.type-style('heading-compact-01');
-  margin: 0 0 spacing.$spacing-02 0;
-}
-
-.subtitle {
-  @include type.type-style('label-01');
-  color: theme.$text-secondary;
-  margin: 0 0 spacing.$spacing-05 0;
-}
-
-.radioGroup {
-  display: flex;
-  flex-direction: column;
-  gap: spacing.$spacing-04;
+.radioGroup :global(.cds--radio-button-group--vertical) {
+  gap: layout.$spacing-03;
 }
 
 .optionContent {
   display: flex;
   flex-direction: column;
-  gap: spacing.$spacing-02;
-  padding: spacing.$spacing-02 0;
+  gap: layout.$spacing-01;
 }
 
 .optionHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: spacing.$spacing-03;
+  gap: layout.$spacing-01 layout.$spacing-03;
 }
 
 .optionLabel {
   @include type.type-style('heading-compact-01');
-  font-weight: 600;
 }
 
 .optionDescription {
   @include type.type-style('body-compact-01');
-  color: theme.$text-secondary;
-  margin: 0;
-  line-height: 1.4;
-}
 
-.emergencyOption,
-.urgencyOption {
-  :global(.cds--radio-button__label) {
-    width: 100%;
-  }
+  color: $text-02;
 }

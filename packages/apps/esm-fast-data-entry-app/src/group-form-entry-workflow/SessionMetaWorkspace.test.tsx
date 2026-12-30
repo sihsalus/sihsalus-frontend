@@ -17,7 +17,7 @@ vi.mock('./SessionDetailsForm', () => ({
     useEffect(() => {
       setValue('sessionName', 'April Session');
       setValue('practitionerName', 'Alice');
-      setValue('sessionDate', ['2026-04-15']);
+      setValue('sessionDate', '2026-04-15');
       setValue('sessionNotes', 'Bring notebooks');
     }, [setValue]);
 
@@ -49,7 +49,7 @@ const renderSessionMetaWorkspace = (contextOverrides = {}) =>
   );
 
 describe('SessionMetaWorkspace', () => {
-  it('submits the session metadata with the normalized session date', async () => {
+  it('submits the session metadata with the session date', async () => {
     const setSessionMeta = vi.fn();
     renderSessionMetaWorkspace({ setSessionMeta });
 

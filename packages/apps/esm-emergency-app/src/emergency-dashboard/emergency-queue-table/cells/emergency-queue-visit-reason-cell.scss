@@ -1,0 +1,7 @@
+@use '@carbon/type';
+
+.visitReason {
+  @include type.type-style('body-compact-01');
+
+  min-inline-size: 9rem;
+}

@@ -66,6 +66,8 @@ export interface OrderBasketItem {
   accessionNumber?: string;
   concept?: Concept;
   instructions?: string;
+  /** Why the order is requested, for example the presumptive diagnosis. */
+  orderReasonNonCoded?: string;
   /**
    * UI-facing priority value. May hold a configured priority conceptUuid (see `priorityConfigs`)
    * used for display and the priority dropdown state.
@@ -204,10 +206,6 @@ export interface Order {
   clinicalHistory: string;
   numberOfRepeats: string;
   type: string;
-}
-
-export interface OrderTypeFetchResponse {
-  results: Array<OrderType>;
 }
 
 export interface OrderType {

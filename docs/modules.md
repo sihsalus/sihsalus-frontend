@@ -62,7 +62,7 @@ README local. Este índice organiza su acceso por tipo de workspace.
 | `@sihsalus/esm-patient-tests-app`           | [README](../packages/apps/esm-patient-tests-app/README.md)                           |
 | `@sihsalus/esm-patient-vitals-app`          | [README](../packages/apps/esm-patient-vitals-app/README.md)                          |
 | `@sihsalus/esm-primary-navigation-app`      | [README](../packages/apps/esm-primary-navigation-app/README.md)                      |
-| `@sihsalus/esm-psicologia-app`              | [Manifiesto; sin README local](../packages/apps/esm-psicologia-app/package.json)     |
+| `@sihsalus/esm-psicologia-app`              | [README](../packages/apps/esm-psicologia-app/README.md)                              |
 | `@sihsalus/esm-referrals-app`               | [README](../packages/apps/esm-referrals-app/README.md)                               |
 | `@sihsalus/esm-reports-app`                 | [README](../packages/apps/esm-reports-app/README.md)                                 |
 | `@sihsalus/esm-salud-materna-app`           | [README](../packages/apps/esm-salud-materna-app/README.md)                           |
@@ -71,8 +71,8 @@ README local. Este índice organiza su acceso por tipo de workspace.
 | `@sihsalus/esm-staff-scheduling-app`        | [README](../packages/apps/esm-staff-scheduling-app/README.md)                        |
 | `@sihsalus/esm-stock-management-app`        | [README](../packages/apps/esm-stock-management-app/README.md)                        |
 | `@sihsalus/esm-system-admin-app`            | [README](../packages/apps/esm-system-admin-app/README.md)                            |
-| `@sihsalus/esm-tamizajes-app`               | [Manifiesto; sin README local](../packages/apps/esm-tamizajes-app/package.json)      |
-| `@sihsalus/esm-terapia-fisica-app`          | [Manifiesto; sin README local](../packages/apps/esm-terapia-fisica-app/package.json) |
+| `@sihsalus/esm-tamizajes-app`               | [README](../packages/apps/esm-tamizajes-app/README.md)                               |
+| `@sihsalus/esm-terapia-fisica-app`          | [README](../packages/apps/esm-terapia-fisica-app/README.md)                          |
 | `@sihsalus/esm-user-onboarding-app`         | [README](../packages/apps/esm-user-onboarding-app/README.md)                         |
 | `@sihsalus/esm-ward-app`                    | [README](../packages/apps/esm-ward-app/README.md)                                    |
 

@@ -6,3 +6,6 @@
  * before the workspace refuses to open, so both are required up front.
  */
 export const orderBasketPrivileges = ['app:hoja.clinica.canastaOrdenes', 'app:hoja.clinica.ordenes.editar'];
+
+/** Needed besides the previous ones to change a medication order. */
+export const medicationEditPrivilege = 'app:hoja.clinica.medicamentos.editar';

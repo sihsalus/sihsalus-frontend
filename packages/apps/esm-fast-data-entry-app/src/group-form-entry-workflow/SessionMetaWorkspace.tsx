@@ -68,10 +68,7 @@ const SessionMetaWorkspace = () => {
   const { setSessionMeta, workflowState } = useContext(GroupFormWorkflowContext);
   const methods = useForm();
 
-  const onSubmit = (data) => {
-    const { sessionDate, ...rest } = data;
-    setSessionMeta({ ...rest, sessionDate: sessionDate[0] });
-  };
+  const onSubmit = (data) => setSessionMeta(data);
 
   if (workflowState !== 'NEW_GROUP_SESSION') return null;
 

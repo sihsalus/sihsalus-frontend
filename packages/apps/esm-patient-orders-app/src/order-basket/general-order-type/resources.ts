@@ -1,10 +1,32 @@
 import { toOmrsIsoString } from '@openmrs/esm-framework';
-import { type OrderableConcept, type OrderBasketItem, type OrderPost } from '@openmrs/esm-patient-common-lib';
+import {
+  type OrderableConcept,
+  type OrderBasketItem,
+  type OrderPost,
+  withOrderPriority,
+} from '@openmrs/esm-patient-common-lib';
+import { type PriorityConfig } from '../../config-schema';
 
-export function createEmptyOrder(concept: OrderableConcept, orderer: string, orderTypeUuid: string): OrderBasketItem {
+export const maxDiagnosisLength = 255;
+
+/** Joins the diagnoses of the visit, principal first, without cutting any of them. */
+export function summarizeDiagnoses(diagnoses: Array<string>): string {
+  return diagnoses.reduce((summary, diagnosis) => {
+    const extended = summary ? `${summary}; ${diagnosis}` : diagnosis;
+    return extended.length <= maxDiagnosisLength ? extended : summary;
+  }, '');
+}
+
+export function createEmptyOrder(
+  concept: OrderableConcept,
+  orderer: string,
+  orderTypeUuid: string,
+  priority?: PriorityConfig,
+): OrderBasketItem {
   return {
     action: 'NEW',
-    urgency: '',
+    urgency: priority?.conceptUuid ?? '',
+    urgencyCode: priority?.urgency,
     display: concept.display ?? '',
     concept,
     orderer,
@@ -38,8 +60,8 @@ export function prepOrderPostData(
       encounter: encounterUuid,
       concept: order.concept.uuid,
       orderType: order.orderType,
-      instructions: order.instructions,
-      // orderReason: order.orderReason,
+      instructions: withOrderPriority(order.instructions, order.urgency),
+      orderReasonNonCoded: order.orderReasonNonCoded,
       accessionNumber: order.accessionNumber,
       urgency: order.urgencyCode ?? order.urgency,
       scheduledDate: order.scheduledDate ? toOmrsIsoString(order.scheduledDate) : null,
@@ -54,7 +76,8 @@ export function prepOrderPostData(
       encounter: encounterUuid,
       concept: order?.concept?.uuid,
       orderType: order.orderType,
-      instructions: order.instructions,
+      instructions: withOrderPriority(order.instructions, order.urgency),
+      orderReasonNonCoded: order.orderReasonNonCoded,
       previousOrder: order.previousOrder,
       accessionNumber: order.accessionNumber,
       urgency: order.urgencyCode ?? order.urgency,

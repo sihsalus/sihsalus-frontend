@@ -40,6 +40,8 @@ export const GenderField: React.FC = () => {
           orientation="vertical"
           onChange={setGender}
           valueSelected={field.value}
+          invalid={!!(meta.touched && meta.error)}
+          invalidText={meta.error ? t(meta.error, 'Gender is required') : undefined}
         >
           {fieldConfigs.map((option) => (
             <RadioButton
@@ -50,9 +52,6 @@ export const GenderField: React.FC = () => {
             />
           ))}
         </RadioButtonGroup>
-        {meta.touched && meta.error && (
-          <div className={styles.radioFieldError}>{t(meta.error, 'Gender is required')}</div>
-        )}
       </div>
     </div>
   );

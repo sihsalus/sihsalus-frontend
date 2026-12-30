@@ -1,22 +1,45 @@
 @use '@carbon/styles/scss/spacing';
 @use '@carbon/styles/scss/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.widgetContainer {
-  border: 1px solid #e0e0e0;
-  margin-bottom: 1rem;
+.widgetCard {
+  min-width: 0;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
 }
 
-.widgetContainer :global(.cds--data-table) thead th button span {
-  height: unset !important;
+// The texts for screen readers are placed against this box; without a position they would widen the page.
+.tableArea {
+  position: relative;
+  max-inline-size: 100%;
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+    outline-offset: -2px;
+  }
+}
+
+.partographTable:global(.cds--data-table) {
+  th,
+  td {
+    min-inline-size: 6.5rem;
+    padding-block: spacing.$spacing-03;
+    text-align: start;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  th:first-child,
+  td:first-child {
+    white-space: nowrap;
+  }
 }
 
 .tile {
   text-align: center;
   margin: 1rem;
-}
-
-.emptyStateContainer {
-  margin: 2rem 0;
 }
 
 .content {
@@ -45,11 +68,6 @@
   }
 }
 
-.divider {
-  width: 1px;
-  height: 1rem;
-  margin: 0rem 0.5rem;
-}
 .toggleButtons {
   width: fit-content;
   margin: 0 spacing.$spacing-03;
@@ -74,17 +92,6 @@
 }
 
 .vitalsHeaderActionItems {
-  align-items: center;
-  display: flex;
-  flex: 1 1 0%;
-  justify-content: end;
-}
-
-.customRow tbody {
-  white-space: nowrap;
-}
-
-.backgroundDataFetchingIndicator {
   align-items: center;
   display: flex;
   flex: 1 1 0%;

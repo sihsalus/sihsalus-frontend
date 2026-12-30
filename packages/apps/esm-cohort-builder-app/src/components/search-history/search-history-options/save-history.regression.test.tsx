@@ -1,4 +1,4 @@
-import { showModal, showSnackbar } from '@openmrs/esm-framework';
+import { showModal, showSnackbar, useConfig } from '@openmrs/esm-framework';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SearchHistoryItem } from '../../../types';
@@ -9,11 +9,15 @@ import { createCohort, createQuery } from './search-history-options.resources';
 
 vi.mock('./search-history-options.resources', () => ({ createCohort: vi.fn(), createQuery: vi.fn() }));
 
+beforeEach(() => {
+  vi.mocked(useConfig).mockReturnValue({ savedCohortTypeUuid: 'list-of-a-user' });
+});
+
 const searchItem: SearchHistoryItem = {
   id: '1',
   description: 'Synthetic criteria',
   results: '1',
-  patients: [],
+  patients: [{ id: '101', identifier: '01234567', name: 'Synthetic patient', age: 30, gender: 'F' }],
   memberIds: [101],
   parameters: {
     type: 'synthetic',
@@ -119,29 +123,31 @@ it('does not offer saving a query when its definition is unavailable', async () 
   expect(screen.getByText(/save query/i).closest('button')).toBeDisabled();
 });
 
-it.each([
-  0,
-  -1,
-  NaN,
-  Number.MAX_SAFE_INTEGER + 1,
-])('rejects an invalid cohort member ID %s without writing', async (id) => {
-  const { user, closeModal } = await openSave('cohort', { ...structuredClone(searchItem), memberIds: [id] });
-  await user.click(screen.getByRole('button', { name: /save$/i }));
-  await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
-  expect(createCohort).not.toHaveBeenCalled();
-  expect(closeModal).not.toHaveBeenCalled();
-});
-
 it('saves submitted cohort metadata with the original membership', async () => {
-  vi.mocked(createCohort).mockResolvedValue({ status: 201 } as never);
+  vi.mocked(createCohort).mockResolvedValue(undefined);
   const { user } = await openSave('cohort');
   await user.click(screen.getByRole('button', { name: /save$/i }));
   await waitFor(() =>
-    expect(createCohort).toHaveBeenCalledWith({
-      display: 'Synthetic saved name',
-      name: 'Synthetic saved name',
-      description: 'Synthetic saved description',
-      memberIds: [101],
-    }),
+    expect(createCohort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Synthetic saved name',
+        description: 'Synthetic saved description',
+        cohortType: 'list-of-a-user',
+        patients: searchItem.patients,
+      }),
+    ),
   );
+});
+
+it('says under the name that another patient list has it', async () => {
+  vi.mocked(createCohort).mockRejectedValue({
+    responseBody: { error: { fieldErrors: { name: [{ message: 'Synthetic internal response' }] } } },
+  });
+  const { user, closeModal, name } = await openSave('cohort');
+  await user.click(screen.getByRole('button', { name: /save$/i }));
+
+  expect(await screen.findByText('There is already a patient list with this name')).toBeInTheDocument();
+  expect(name).toBeInvalid();
+  expect(showSnackbar).not.toHaveBeenCalled();
+  expect(closeModal).not.toHaveBeenCalled();
 });

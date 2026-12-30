@@ -62,16 +62,13 @@ it('prints the server PDF for the selected patient only after an explicit click 
 });
 
 it.each([
-  'appointments',
-  'patient-chart-appointments',
-] as const)('requires context access plus existing backend privileges for %s', (context) => {
+  ['appointments', 'app:home.citas'],
+  ['emergency', 'app:home.emergencia'],
+  ['patient-chart-appointments', 'app:hoja.clinica.citas'],
+] as const)('requires context access plus existing backend privileges for %s', (context, privilege) => {
   render(<PrintPatientIdentityModal {...props} context={context} />);
   expect(userHasAccess).toHaveBeenCalledWith(
-    [
-      context === 'appointments' ? 'app:home.citas' : 'app:hoja.clinica.citas',
-      'App: Can generate a Patient Identity Sticker',
-      'Get Patients',
-    ],
+    [privilege, 'App: Can generate a Patient Identity Sticker', 'Get Patients'],
     expect.anything(),
   );
 });

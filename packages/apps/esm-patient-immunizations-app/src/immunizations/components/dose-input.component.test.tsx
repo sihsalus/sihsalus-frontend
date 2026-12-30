@@ -38,6 +38,43 @@ describe('DoseInput', () => {
   });
 });
 
+it('records a dose outside the schedule and shows the catch-up guidance of the vaccine', async () => {
+  const user = userEvent.setup();
+  function ScheduledDoseInput() {
+    const { control, watch } = useForm<{ doseNumber?: number | null }>({ defaultValues: { doseNumber: 1 } });
+    const { field, fieldState } = useController({ name: 'doseNumber', control });
+    return (
+      <>
+        <DoseInput
+          vaccine="synthetic-vaccine"
+          sequences={[
+            {
+              vaccineConceptUuid: 'synthetic-vaccine',
+              catchUpNote: 'Synthetic guidance',
+              sequences: [{ sequenceNumber: 1, sequenceLabel: 'Dose-1' }],
+            },
+          ]}
+          field={field}
+          fieldState={fieldState}
+        />
+        <output>{String(watch('doseNumber'))}</output>
+      </>
+    );
+  }
+  render(<ScheduledDoseInput />);
+
+  expect(screen.getByText('Synthetic guidance')).toBeInTheDocument();
+  expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('combobox', { name: /Sequence/i }));
+  await user.click(screen.getByText('Another dose'));
+  expect(screen.getByRole('status')).toHaveTextContent('null');
+
+  await user.type(screen.getByRole('spinbutton', { name: /dose number within series/i }), '4');
+  expect(screen.getByRole('status')).toHaveTextContent('4');
+  expect(screen.getByRole('combobox', { name: /Sequence/i })).toHaveTextContent('Another dose');
+});
+
 it('shows an out-of-schedule historical ordinal without relabeling or changing it', () => {
   const onChange = vi.fn();
   render(

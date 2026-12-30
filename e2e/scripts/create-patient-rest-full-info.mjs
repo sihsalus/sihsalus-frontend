@@ -82,7 +82,6 @@ const payload = {
     ],
     attributes: [
       { attributeType: '14d4f066-15f5-102d-96e4-000c29c2a5d7', value: '999888777' },
-      { attributeType: '8d8718c2-c2cc-11de-8d13-0010c6dffd0f', value: 'Iquitos' },
       { attributeType: '8d871f2a-c2cc-11de-8d13-0010c6dffd0f', value: '798d5304-a301-4fb9-9a55-c568ab843c2d' },
       { attributeType: '8d871386-c2cc-11de-8d13-0010c6dffd0f', value: '35299f60-660b-454f-9fae-626b17bbb616' },
       { attributeType: '8d872150-c2cc-11de-8d13-0010c6dffd0f', value: 'Español' },
@@ -97,9 +96,6 @@ const payload = {
       { attributeType: '9b3df0a1-0c58-4f55-9868-9c38f1db1004', value: '9b3df0a1-0c58-4f55-9868-9c38f1db2041' },
       { attributeType: '9b3df0a1-0c58-4f55-9868-9c38f1db1005', value: '9b3df0a1-0c58-4f55-9868-9c38f1db2051' },
       { attributeType: '9b3df0a1-0c58-4f55-9868-9c38f1db1006', value: '2026-05-12 14:30' },
-      { attributeType: '4697d0e6-5b24-416b-aee6-708cd9a3a1db', value: 'Responsable QA' },
-      { attributeType: '70ce4571-2e2e-44da-a39f-9dae2a658606', value: '35' },
-      { attributeType: 'a180fa5f-c44e-4490-a981-d7196b70c6ac', value: 'Padre' },
     ],
   },
 };

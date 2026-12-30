@@ -104,6 +104,18 @@ write solely because refreshing failed.
 See [the data contract](../../../docs/clinical/antecedents-data-contract.md) for
 content/backend evidence and the clinical acceptance requirements.
 
+## Diagnoses
+
+`src/diagnoses` is what visit notes and the emergency attention share about diagnoses.
+
+- `fetchDiagnosisConceptsByName` searches the CIE-10 catalog by name or by code, and the diagnosis with that
+  exact code goes first.
+- `getCie10MappedCode` reads the code from a mapping or from the SHORT name of the concept, where the MINSA
+  catalog has it. A display text that looks like a code is not one.
+- OpenMRS only stores whether a diagnosis is confirmed. The type that MINSA uses (presumptive, definitive or
+  repeated) goes in an observation linked to its diagnosis by `formFieldPath`: write it with `buildTipoDxObs`
+  and read it with `parseTipoDxObs`. The visit summary depends on that path.
+
 ## Order basket preparation and signing
 
 Each mounted basket consumer may register a preparation callback for its order
@@ -333,6 +345,17 @@ before enabling a save. Its date picker and submit validation reject personal
 onset dates before the patient's birth calendar day, including edits; the birth
 day itself is valid. Existing family antecedents retain their exception. Missing
 birth dates do not invent a lower bound. CRED and Maternal Health share this rule.
+
+## Records of some forms
+
+`FormEncounters` is the card of a chart page whose records are made with forms: it lists
+them, opens their answers, and records, corrects and deletes them. Give it the forms by
+their published names. It joins the records of every version of a form, corrects each one
+with the version that made it, only offers the forms that the server has published and
+that match the age and the sex of the patient, and says so when there is none. A form with
+`listedOnly` belongs to the page of another programme: its records are shown, but it is not
+offered. Psychology, physical therapy, screenings and case follow-up use it. `usePublishedForms` and `MissingFormNotice` serve pages
+with another layout.
 
 ## Published REST forms
 

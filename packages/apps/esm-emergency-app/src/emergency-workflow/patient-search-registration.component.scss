@@ -2,11 +2,24 @@
 @use "@carbon/styles/scss/type";
 @use "@carbon/styles/scss/theme";
 @use "@carbon/styles/scss/colors";
+@use "@openmrs/esm-styleguide/src/vars" as *;
 
 .container {
   min-width: 0;
   max-width: 100%;
   padding: spacing.$spacing-05;
+
+  // The panel already has its own margin.
+  @media (max-width: $breakpoint-phone-max) {
+    padding: 0;
+  }
+
+  // Carbon keeps them at least 18rem wide: more than what a narrow phone has here.
+  :global(.cds--inline-notification) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
 }
 
 .header {
@@ -63,21 +76,31 @@
   margin-bottom: spacing.$spacing-04;
 }
 
-.patientResultTile {
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  background: theme.$layer-01;
-
-  &:hover {
-    background: theme.$layer-hover-01;
-  }
+.patientResults {
+  list-style: none;
 }
 
 .patientResult {
   display: flex;
   align-items: center;
   gap: spacing.$spacing-04;
-  padding: spacing.$spacing-03 0;
+  inline-size: 100%;
+  padding: spacing.$spacing-05;
+  border: 0;
+  background: theme.$layer-01;
+  color: theme.$text-primary;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+
+  &:hover {
+    background: theme.$layer-hover-01;
+  }
+
+  &:focus-visible {
+    outline: 2px solid theme.$focus;
+    outline-offset: -2px;
+  }
 }
 
 .patientIcon {
@@ -92,6 +115,7 @@
 
 .patientResultName {
   @include type.type-style("heading-compact-01");
+  display: block;
   margin: 0 0 spacing.$spacing-02 0;
   overflow-wrap: anywhere;
 }
@@ -104,10 +128,6 @@
   gap: spacing.$spacing-03;
   flex-wrap: wrap;
   overflow-wrap: anywhere;
-}
-
-.separator {
-  color: theme.$text-secondary;
 }
 
 .loadingIcon {

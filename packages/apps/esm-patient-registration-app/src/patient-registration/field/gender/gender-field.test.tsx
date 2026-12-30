@@ -1,7 +1,7 @@
 import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Form, Formik } from 'formik';
+import { Form, Formik, useField } from 'formik';
 
 import { esmPatientRegistrationSchema, type RegistrationConfig } from '../../../config-schema';
 
@@ -75,5 +75,23 @@ describe('GenderField', () => {
     await user.click(screen.getByText(/female/i));
     expect(screen.getByLabelText(/female/i)).toBeChecked();
     expect(screen.getByLabelText(/^male/i)).not.toBeChecked();
+  });
+
+  it('announces that the sex is missing together with its options', () => {
+    vi.mocked(useField).mockReturnValue([
+      { name: 'gender', value: '' },
+      { touched: true, error: 'genderRequired' },
+      {},
+    ] as unknown as ReturnType<typeof useField>);
+    render(
+      <Formik initialValues={{}} onSubmit={null}>
+        <Form>
+          <GenderField />
+        </Form>
+      </Formik>,
+    );
+
+    expect(screen.getByRole('group', { name: 'Sex' })).toHaveAttribute('data-invalid', 'true');
+    expect(screen.getByText('Gender is required')).toBeInTheDocument();
   });
 });

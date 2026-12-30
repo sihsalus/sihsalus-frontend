@@ -1,24 +1,12 @@
 @use '@carbon/layout';
-@use '@carbon/colors';
-@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.dashboardContainer {
-  display: flex;
-  width: 100%;
-  min-height: calc(100vh - 3rem);
+.page {
+  min-inline-size: 0;
 }
 
-.dashboard {
-  background-color: colors.$white-0;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: layout.$spacing-05;
   padding: layout.$spacing-05;
-  overflow-y: auto;
-  max-height: calc(100vh - 3rem);
-}
-
-.queueFilterDropdown {
-  min-width: 12rem;
 }

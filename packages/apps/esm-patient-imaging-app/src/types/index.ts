@@ -8,6 +8,9 @@ export interface DicomStudy {
   studyDate: string;
   studyDescription: string;
   gender?: string;
+  linkStatus?: number;
+  /** JSON with the data that differ between the study and its request. */
+  comparisonResult?: string | null;
 }
 
 export interface Series {
@@ -49,7 +52,7 @@ export interface RequestProcedure {
   id: number;
   status: string;
   orthancConfiguration: OrthancConfiguration;
-  patientUuid: string;
+  mrsPatientUuid: string;
   accessionNumber: string;
   studyInstanceUID?: string;
   requestingPhysician: string;
@@ -83,32 +86,23 @@ export interface RequestProcedureStep {
   procedureStepLocation?: string;
 }
 
-export enum StudyStatus {
-  REGISTERED = 'registered',
-  AVAILABLE = 'available',
-  CANCELLED = 'cancelled',
-  ENTERED_IN_ERROR = 'entered-in-error',
-  UNKNOWN = 'unknown',
-  INACTIVE = 'inactive',
-}
-
-export const modalityOptions = [
-  { code: 'CR', label: 'CR (Computed Radiography)' },
-  { code: 'CT', label: 'CT (Computed Tomography)' },
-  { code: 'MR', label: 'MR (Magnetic Resonance Imaging)' },
-  { code: 'US', label: 'US (Ultrasound)' },
-  { code: 'XA', label: 'XA (X-ray Angiography)' },
-  { code: 'DX', label: 'DX (Digital Radiography)' },
-  { code: 'MG', label: 'MG (Mammography)' },
-  { code: 'NM', label: 'NM (Nuclear Medicine)' },
-  { code: 'PT', label: 'PT (Positron Emission Tomography)' },
-  { code: 'RF', label: 'RF (Radio Fluoroscopy)' },
-  { code: 'SC', label: 'SC (Secondary Capture)' },
-  { code: 'XC', label: 'XC (External-camera Photography)' },
-  { code: 'OP', label: 'OP (Ophthalmic Photography)' },
-  { code: 'PR', label: 'PR (Presentation State)' },
-  { code: 'SR', label: 'SR (Structured Report)' },
-  { code: 'RT', label: 'RT (Radiotherapy)' },
+/** DICOM modalities that can be scheduled on a device, from the most to the least common ones in a general hospital. */
+export const acquisitionModalities = [
+  'DX',
+  'CR',
+  'US',
+  'CT',
+  'MR',
+  'MG',
+  'RF',
+  'XA',
+  'BMD',
+  'PX',
+  'IO',
+  'NM',
+  'PT',
+  'OP',
+  'XC',
 ];
 
 export interface StudiesWithScores {
@@ -116,4 +110,5 @@ export interface StudiesWithScores {
   scores: Map<string, number> | Record<string, number>;
 }
 
-export const priorityLevels = ['low', 'medium', 'high'];
+/** DICOM Requested Procedure Priority (0040,1003) values offered for a new request. */
+export const requestPriorities = ['routine', 'high', 'stat'];

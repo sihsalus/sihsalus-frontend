@@ -7,6 +7,7 @@
     {
       "component": "dyakuPatientsPage",
       "route": "dyaku-patients",
+      "privileges": "app:administracionSistema",
       "online": true,
       "offline": true
     }
@@ -16,6 +17,7 @@
       "name": "system-administration-dyaku-patients",
       "slot": "system-admin-page-card-link-slot",
       "component": "dyakuPatientsLink",
+      "privileges": "app:administracionSistema",
       "online": true,
       "offline": true
     }

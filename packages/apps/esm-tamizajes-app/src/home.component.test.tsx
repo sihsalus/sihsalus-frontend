@@ -1,53 +1,43 @@
-import { launchWorkspace2, navigate } from '@openmrs/esm-framework';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { getDefaultsFromConfigSchema, launchWorkspace2, navigate, useConfig } from '@openmrs/esm-framework';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { type ConfigObject, configSchema } from './config-schema';
 import Home from './home.component';
 
 const mockLaunchWorkspace2 = vi.mocked(launchWorkspace2);
-const mockNavigate = vi.mocked(navigate);
 
-describe('Tamizajes home', () => {
-  it('opens patient search and navigates to the selected patient screening history', async () => {
-    const user = userEvent.setup();
-    const closeWorkspace = vi.fn();
+beforeEach(() => {
+  vi.mocked(useConfig<ConfigObject>).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+});
 
-    render(<Home />);
+it('opens patient search and navigates to the screenings of the selected patient', async () => {
+  const closeWorkspace = vi.fn();
+  render(<Home />);
 
-    await user.click(screen.getByRole('button', { name: 'Buscar paciente' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Search patient' }));
 
-    expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
-    expect(mockLaunchWorkspace2).toHaveBeenCalledWith(
-      'tamizajes-patient-search-workspace',
-      expect.objectContaining({ initialQuery: '' }),
-      {},
-    );
+  expect(mockLaunchWorkspace2).toHaveBeenCalledExactlyOnceWith(
+    'tamizajes-patient-search-workspace',
+    expect.objectContaining({ initialQuery: '' }),
+    {},
+  );
 
-    const workspaceProps = mockLaunchWorkspace2.mock.calls[0][1];
-    workspaceProps.onPatientSelected('patient-uuid', {}, vi.fn(), closeWorkspace);
+  mockLaunchWorkspace2.mock.calls[0][1].onPatientSelected('patient-uuid', {}, vi.fn(), closeWorkspace);
 
-    expect(closeWorkspace).toHaveBeenCalledOnce();
-    expect(mockNavigate).toHaveBeenCalledWith({
-      to: '/openmrs/spa/patient/patient-uuid/chart/tamizajes',
-    });
-  });
+  expect(closeWorkspace).toHaveBeenCalledOnce();
+  expect(vi.mocked(navigate)).toHaveBeenCalledWith({ to: '/openmrs/spa/patient/patient-uuid/chart/tamizajes' });
+});
 
-  it('says which screenings are only planned, without an action that does nothing', () => {
-    render(<Home />);
+it('tells the screenings that are recorded there from the ones of each programme', () => {
+  render(<Home />);
 
-    for (const title of ['Tamizaje TB', 'Diabetes / riesgo cardiovascular', 'Salud mental']) {
-      const screening = within(screen.getByRole('heading', { name: title }).closest('li'));
-      expect(screening.getByText('Planificado')).toBeInTheDocument();
-      expect(screening.queryByRole('button')).not.toBeInTheDocument();
-    }
-  });
-
-  it('opens patient search from the available HIV history tile', () => {
-    render(<Home />);
-
-    const screening = within(screen.getByRole('heading', { name: 'Tamizaje VIH' }).closest('li'));
-    fireEvent.click(screening.getByRole('button', { name: /^Seleccionar paciente y revisar/ }));
-
-    expect(mockLaunchWorkspace2).toHaveBeenCalledOnce();
-  });
+  const [here, programmes] = screen.getAllByRole('list').map((list) => within(list));
+  expect(here.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Cáncer de cuello uterino',
+    'Cáncer de mama',
+    'Salud mental',
+  ]);
+  expect(programmes.getByText('Anemia infantil')).toBeInTheDocument();
+  expect(programmes.getByText('VIH, sífilis y hepatitis B en gestantes')).toBeInTheDocument();
 });

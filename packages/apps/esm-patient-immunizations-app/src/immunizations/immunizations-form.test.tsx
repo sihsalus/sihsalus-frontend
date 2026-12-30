@@ -632,6 +632,124 @@ describe('Immunizations Form', () => {
     await waitFor(() => expect(Boolean(screen.queryByText(/antes de la edad recomendada/))).toBe(warns));
   });
 
+  describe('warnings of the immunization norm', () => {
+    const bcg = '886AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const polio = '783AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+    function renderDose(
+      vaccinationDate: string,
+      sequenceDefinitions: ImmunizationConfigObject['sequenceDefinitions'],
+      recordedDose?: { vaccineUuid: string; occurrenceDateTime: string },
+    ) {
+      mockUseConfig.mockReturnValue({ ...createTestImmunizationConfig({ ampathEnabled: false }), sequenceDefinitions });
+      vi.mocked(useImmunizations).mockReturnValue({
+        data: recordedDose
+          ? [
+              {
+                vaccineUuid: recordedDose.vaccineUuid,
+                vaccineName: 'Recorded vaccine',
+                existingDoses: [
+                  {
+                    immunizationObsUuid: 'recorded-dose',
+                    doseNumber: 1,
+                    status: 'completed',
+                    occurrenceDateTime: recordedDose.occurrenceDateTime,
+                    expirationDate: '',
+                    note: [],
+                    nextDoseDate: '',
+                    lotNumber: '',
+                    manufacturer: '',
+                  },
+                ],
+              },
+            ]
+          : [],
+        error: undefined,
+        isLoading: false,
+        isValidating: false,
+        mutate: mockMutate,
+        repairableEncounterUuid: null,
+        repairEncounterProvider: null,
+      });
+      immunizationFormSub.next({
+        vaccineUuid: bcg,
+        vaccinationDate,
+        doseNumber: 1,
+        note: '',
+        expirationDate: '',
+        lotNumber: '',
+        nextDoseDate: '',
+        manufacturer: '',
+      });
+      render(
+        <ImmunizationsForm
+          {...testProps}
+          groupProps={{
+            ...testProps.groupProps,
+            patient: { ...mockFhirPatient, id: mockPatient.uuid, birthDate: '2024-12-31' },
+          }}
+        />,
+      );
+    }
+
+    it.each([
+      ['2025-08-31', false],
+      ['2025-09-01', true],
+    ])('warns once the catch-up limit has passed (%s)', async (vaccinationDate, warns) => {
+      renderDose(vaccinationDate, [
+        {
+          vaccineConceptUuid: bcg,
+          sequences: [{ sequenceNumber: 1, sequenceLabel: 'Dose-1', catchUpEndsAtMonths: 8, catchUpEndsAtDays: 1 }],
+        },
+      ]);
+      await waitFor(() => expect(Boolean(screen.queryByText(/El rescate de esta dosis terminó/))).toBe(warns));
+    });
+
+    it('does not apply the newborn limit at the ages in which the dose is given again', async () => {
+      renderDose('2025-09-01', [
+        {
+          vaccineConceptUuid: bcg,
+          sequences: [{ sequenceNumber: 1, sequenceLabel: 'Dose-1', catchUpEndsAtDays: 8, allowedAgainFromMonths: 4 }],
+        },
+      ]);
+      await waitFor(() => expect(screen.getByRole('combobox', { name: /Sequence/i })).toHaveTextContent('Dose-1'));
+      expect(screen.queryByText(/El rescate de esta dosis terminó/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['2025-11-20', true],
+      ['2026-03-20', false],
+    ])('reports a repeated yearly dose only within the same year (%s)', async (vaccinationDate, warns) => {
+      renderDose(
+        vaccinationDate,
+        [
+          {
+            vaccineConceptUuid: bcg,
+            sequences: [{ sequenceNumber: 1, sequenceLabel: 'Yearly', minAgeInMonths: 6, yearlyUntilMonths: 36 }],
+          },
+        ],
+        { vaccineUuid: bcg, occurrenceDateTime: '2025-07-10' },
+      );
+      await waitFor(() => expect(Boolean(screen.queryByText(/This year's dose/))).toBe(warns));
+    });
+
+    it.each([
+      ['2025-03-01', false],
+      ['2025-03-20', true],
+      ['2025-04-01', false],
+    ])('warns when another live vaccine was given less than a month before (%s)', async (vaccinationDate, warns) => {
+      renderDose(
+        vaccinationDate,
+        [
+          { vaccineConceptUuid: bcg, isLiveParenteral: true, sequences: [] },
+          { vaccineConceptUuid: polio, isLiveParenteral: true, sequences: [] },
+        ],
+        { vaccineUuid: polio, occurrenceDateTime: '2025-03-01' },
+      );
+      await waitFor(() => expect(Boolean(screen.queryByText(/Entre vacunas vivas inyectables/))).toBe(warns));
+    });
+  });
+
   it('keeps the Form and provider unchanged when updating a historical REST encounter', async () => {
     const user = userEvent.setup();
     immunizationFormSub.next({

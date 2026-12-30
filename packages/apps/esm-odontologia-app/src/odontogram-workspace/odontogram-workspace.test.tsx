@@ -1,4 +1,4 @@
-import { getUserFacingErrorMessage } from '@openmrs/esm-framework';
+import { getUserFacingErrorMessage, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { odontogramContextErrorCode, useOdontogramEncounter } from '../hooks/useOdontogramEncounter';
@@ -19,6 +19,7 @@ const props = {
 };
 
 beforeEach(() => {
+  vi.mocked(userHasAccess).mockReturnValue(true);
   vi.mocked(useOdontogramEncounter).mockReturnValue({ save, error: null, isSaving: false });
   useOdontogramDataStore.setState({ currentPatientUuid: null, data: createEmptyOdontogramData(adultConfig) });
   useOdontogramDataStore.getState().resetFormSelection();
@@ -46,6 +47,16 @@ it('reads historical permanent data without replacing a parked primary draft', (
   expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
   expect(useOdontogramDataStore.getState().data).toEqual(draft);
   expect(save).not.toHaveBeenCalled();
+});
+
+it('never lets somebody who only reads the clinical record change an odontogram', () => {
+  vi.mocked(userHasAccess).mockReturnValue(false);
+  render(<OdontogramWorkspace {...props} initialData={createEmptyOdontogramData(childConfig)} />);
+  expect(userHasAccess).toHaveBeenCalledWith('app:hoja.clinica.odontologia.editar', undefined);
+  expect(screen.getByText('55')).toBeInTheDocument();
+  expect(screen.getByTestId('odontogram-close-btn')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('combobox', { name: 'Dentition' })).not.toBeInTheDocument();
 });
 
 it('keeps a primary draft open and offers safe context guidance when creation is rejected', async () => {

@@ -1,7 +1,5 @@
-import { openmrsFetch } from '@openmrs/esm-framework';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Mock } from 'vitest';
 import { useLocations } from '../../cohort-builder.resources';
 import SearchByEncounters from './search-by-encounters.component';
 import { useEncounterTypes, useForms } from './search-by-encounters.resources';
@@ -9,7 +7,6 @@ import { useEncounterTypes, useForms } from './search-by-encounters.resources';
 const mockUseEncounterTypes = vi.mocked(useEncounterTypes);
 const mockUseForms = vi.mocked(useForms);
 const mockUseLocations = vi.mocked(useLocations);
-const mockOpenmrsFetch = openmrsFetch as Mock;
 
 const mockLocations = [
   {
@@ -103,6 +100,11 @@ const expectedQuery = {
         name: 'patientId',
         type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
       },
+      {
+        key: 'reporting.library.patientDataDefinition.builtIn.preferredIdentifier.identifier',
+        name: 'identifier',
+        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
+      },
     ],
     customRowFilterCombination: '1',
     rowFilters: [
@@ -140,76 +142,54 @@ vi.mock('../../cohort-builder.resources', async () => {
 });
 
 describe('Test the search by encounters component', () => {
+  beforeEach(() => {
+    mockUseForms.mockReturnValue(mockForms);
+    mockUseEncounterTypes.mockReturnValue(mockEncounterTypes);
+    mockUseLocations.mockReturnValue(mockLocations);
+  });
+
   it('should be able to select input values', async () => {
     const user = userEvent.setup();
-
-    mockUseForms.mockImplementation(() => ({
-      forms: mockForms,
-      isLoading: false,
-      formsError: undefined,
-    }));
-
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: { results: mockForms },
-    });
-
-    mockUseEncounterTypes.mockImplementation(() => ({
-      encounterTypes: mockEncounterTypes,
-      isLoading: false,
-      encounterTypesError: undefined,
-    }));
-
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: { results: mockEncounterTypes },
-    });
-
-    mockUseLocations.mockImplementation(() => ({
-      locations: mockLocations,
-      isLoading: false,
-      locationsError: undefined,
-    }));
-
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: { results: mockLocations },
-    });
-
     const mockSubmit = vi.fn();
 
     render(<SearchByEncounters onSubmit={mockSubmit} />);
 
-    await user.click(screen.getByText(/select encounter types/i));
-    await user.click(screen.getByText(/vitals/i));
-    await user.click(screen.getByText(/select forms/i));
-    await user.click(screen.getByText(/poc patient consent v1.2/i));
+    for (const [field, option] of [
+      ['Encounters', 'Vitals'],
+      ['Forms', 'POC Patient Consent v1.2'],
+      ['Location', 'Pharmacy'],
+    ]) {
+      await user.click(screen.getByRole('combobox', { name: new RegExp(`^${field}`) }));
+      await user.click(screen.getByRole('option', { name: option }));
+      expect(await screen.findByText(option, { selector: 'p' })).toBeInTheDocument();
+    }
 
-    const locationsDropdown = screen.getByText(/select locations/i);
-    await user.click(locationsDropdown);
-
-    // Wait for and click the location option
-    await waitFor(() => {
-      const locationOption = screen.getByText(/pharmacy/i);
-      expect(locationOption).toBeInTheDocument();
-      return locationOption;
-    }).then(async (locationOption) => {
-      await user.click(locationOption);
-    });
-
-    const atLeastCountInput = screen.getByRole('spinbutton', { name: /at least/i });
-    const atMostCountInput = screen.getByRole('spinbutton', { name: /upto this many/i });
-
-    await user.click(atLeastCountInput);
-    await user.clear(atLeastCountInput);
-    await user.type(atLeastCountInput, '10');
-
-    await user.click(atMostCountInput);
-    await user.clear(atMostCountInput);
-    await user.type(atMostCountInput, '20');
+    await user.type(screen.getByRole('spinbutton', { name: /at least/i }), '10');
+    await user.type(screen.getByRole('spinbutton', { name: /upto this many/i }), '20');
 
     await user.click(screen.getByRole('button', { name: /search/i }));
 
-    expect(mockSubmit).toBeCalledWith(
+    expect(mockSubmit).toHaveBeenCalledWith(
       expectedQuery,
-      `Patients with Encounter of Types Vitals at Pharmacy from POC Patient Consent v1.2 at least 10 times  and at most 20 times`,
+      'Encounters: Vitals; Forms: POC Patient Consent v1.2; Location: Pharmacy; Times: 10 - 20',
     );
+  });
+
+  it('leaves the lists and the numbers empty when it is reset', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+
+    render(<SearchByEncounters onSubmit={mockSubmit} />);
+
+    await user.click(screen.getByRole('combobox', { name: /^Encounters/ }));
+    await user.click(screen.getByRole('option', { name: 'Vitals' }));
+    expect(await screen.findByText('Vitals', { selector: 'p' })).toBeInTheDocument();
+    await user.type(screen.getByTestId('atLeastCount'), '2');
+    await user.click(screen.getByTestId('reset-btn'));
+
+    expect(screen.queryByText('Vitals', { selector: 'p' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('atLeastCount')).toHaveValue(null);
+    await user.click(screen.getByTestId('search-btn'));
+    expect(mockSubmit.mock.calls[0][0].query.rowFilters).toEqual([]);
   });
 });

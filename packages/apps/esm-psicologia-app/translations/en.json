@@ -1,13 +1,5 @@
 {
-  "add": "Add",
-  "delete": "Delete",
-  "edit": "Edit",
-  "encounterDeleted": "Encounter deleted",
-  "encounterDeleteFailed": "Encounter couldn't be deleted",
-  "encounterSuccessfullyDeleted": "Encounter successfully deleted",
-  "error": "Error",
-  "expandRow": "Expand row",
-  "noObservationsFound": "No observations found",
+  "noPsychologyEncounters": "There are no psychology encounters for this patient.",
   "psicologia": "Psychology",
   "psychologyEncounters": "Psychology encounters"
 }

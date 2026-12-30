@@ -16,6 +16,7 @@ const OrdersSummary: React.FC<OrdersSummaryProps> = ({ patientUuid }) => {
   return (
     <div style={{ marginBottom: '1.5rem' }}>
       <OrderDetailsTable
+        key={patientUuid}
         patientUuid={patientUuid}
         showAddButton
         showPrintButton={showPrintButton}

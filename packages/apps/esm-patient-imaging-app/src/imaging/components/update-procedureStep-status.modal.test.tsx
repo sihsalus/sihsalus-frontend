@@ -8,16 +8,6 @@ vi.mock('../../api', () => ({
   updateProcedureStepStatus: vi.fn(),
 }));
 
-vi.mock('@openmrs/esm-framework', () => ({
-  showSnackbar: vi.fn(),
-}));
-
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (_key: string, defaultText: string) => defaultText,
-  }),
-}));
-
 describe('UpdateProcedureStepStatusModal', () => {
   const closeMock = vi.fn();
   const stepId = 1;
@@ -28,19 +18,27 @@ describe('UpdateProcedureStepStatusModal', () => {
     vi.clearAllMocks();
   });
 
-  test('renders modal text correctly', () => {
+  test.each([
+    ['completed', 'Mark as performed', 'Confirm that the exam was performed on this patient.'],
+    ['rejected', 'Mark as not performed', 'To perform the exam later, you will have to schedule it again.'],
+  ] as const)('explains and saves the status %s', async (newStatus, action, explanation) => {
+    (updateProcedureStepStatus as Mock).mockResolvedValue({});
     render(
       <UpdateProcedureStepStatusModal
         closeChangeStepStatusModel={closeMock}
         stepId={stepId}
-        status={status}
+        status={newStatus}
         mutateSteps={mutateStepsMock}
       />,
     );
 
-    expect(screen.getByText('Update procedure step')).toBeInTheDocument();
-    expect(screen.getByText('Are you sure you want to change this procedure step?')).toBeInTheDocument();
-    expect(screen.getByText('You need to create a new procedure step to renew the rejected step!')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: action })).toBeInTheDocument();
+    expect(screen.getByText(explanation)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: action }));
+    await waitFor(() =>
+      expect(updateProcedureStepStatus).toHaveBeenCalledWith(newStatus, stepId, expect.any(AbortController)),
+    );
+    await waitFor(() => expect(mutateStepsMock).toHaveBeenCalledTimes(1));
   });
 
   test('clicking Cancel calls closeChangeStepStatusModel', () => {
@@ -70,7 +68,7 @@ describe('UpdateProcedureStepStatusModal', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('submit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as not performed' }));
 
     await waitFor(() => {
       expect(updateProcedureStepStatus).toHaveBeenCalledWith(status, stepId, expect.any(AbortController));
@@ -91,7 +89,7 @@ describe('UpdateProcedureStepStatusModal', () => {
       />,
     );
 
-    fireEvent.click(screen.getByText('submit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as not performed' }));
 
     await waitFor(() => {
       expect(showSnackbar).toHaveBeenCalledWith(

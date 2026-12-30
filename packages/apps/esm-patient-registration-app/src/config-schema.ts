@@ -77,6 +77,7 @@ export interface RegistrationConfig {
       defaultUnknownFamilyName: string;
       defaultUnknownFamilyName2: string;
       unidentifiedPatientAttributeTypeUuid: string;
+      unidentifiedPatientAttributeValue?: string;
       displayCapturePhoto: boolean;
       displayReverseFieldOrder: boolean;
       requireFamilyName2: boolean;
@@ -469,8 +470,15 @@ export const esmPatientRegistrationSchema = {
       },
       unidentifiedPatientAttributeTypeUuid: {
         _type: Type.UUID,
-        _default: '8b56eac7-5c76-4b9c-8c6f-1deab8d3fc47',
-        _description: 'Person attribute type UUID used to mark an unidentified patient.',
+        _default: '787f1ea9-1792-45e5-9076-699b1a0638cb',
+        _description:
+          'Person attribute type UUID used to mark an unidentified patient. The default is "Estado de Identificación en Admisión", which the patient flags of sihsalus-content read.',
+      },
+      unidentifiedPatientAttributeValue: {
+        _type: Type.String,
+        _default: 'bdb57e2a-d8fd-4e2b-8622-1ba60dcd3024',
+        _description:
+          'Value stored in `unidentifiedPatientAttributeTypeUuid` for an unidentified patient: a concept UUID when the attribute is coded.',
       },
       displayCapturePhoto: {
         _type: Type.Boolean,

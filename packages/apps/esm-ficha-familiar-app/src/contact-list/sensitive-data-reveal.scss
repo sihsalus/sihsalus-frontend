@@ -1,0 +1,19 @@
+@use '@carbon/layout';
+
+.data {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 layout.$spacing-03;
+}
+
+.button:global(.cds--btn) {
+  align-items: center;
+  margin-inline-start: calc(-1 * #{layout.$spacing-03});
+  min-block-size: layout.$spacing-07;
+  padding-inline: layout.$spacing-03;
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}

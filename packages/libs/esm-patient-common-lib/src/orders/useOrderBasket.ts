@@ -45,11 +45,14 @@ function getPostDataPrepRegistryEntry(grouping: string): PostDataPrepRegistryEnt
   return entry;
 }
 
+/** The new orders of a group, or how to get them from the ones it has when they are saved. */
+type OrdersUpdate<T> = Array<T> | ((orders: Array<T>) => Array<T>);
+
 const orderBasketStoreActions = {
   setOrderBasketItems(
     state: OrderBasketStore,
     grouping: string,
-    value: Array<OrderBasketItem> | (() => Array<OrderBasketItem>),
+    value: OrdersUpdate<OrderBasketItem>,
     explicitPatientUuid?: string,
   ) {
     const patientUuid = explicitPatientUuid ?? getPatientUuidFromStore();
@@ -65,7 +68,7 @@ const orderBasketStoreActions = {
         ...state?.items,
         [patientUuid]: {
           ...state?.items?.[patientUuid],
-          [grouping]: typeof value === 'function' ? value() : value,
+          [grouping]: typeof value === 'function' ? value(state.items?.[patientUuid]?.[grouping] ?? []) : value,
         },
       },
     };
@@ -117,9 +120,10 @@ function clearOrders(options?: ClearOrdersOptions, explicitPatientUuid?: string)
 type UseOrderBasketReturn<T, U> = {
   orders: Array<T>;
   clearOrders: (options?: ClearOrdersOptions) => void;
-  setOrders: U extends string
-    ? (value: Array<T> | (() => Array<T>)) => void
-    : (groupingKey: string, value: Array<T> | (() => Array<T>)) => void;
+  // Asks for `undefined` and not for `string`: without strict null checks, as in most apps, `undefined` is also a string.
+  setOrders: U extends undefined
+    ? (groupingKey: string, value: OrdersUpdate<T>) => void
+    : (value: OrdersUpdate<T>) => void;
 };
 
 /**
@@ -151,7 +155,7 @@ export function useOrderBasket<T extends OrderBasketItem>(
   patientOrGrouping?: fhir.Patient | string | null,
   groupingOrPostDataPrepFunction?: string | PostDataPrepFunction,
   maybePostDataPrepFunction?: PostDataPrepFunction,
-): UseOrderBasketReturn<T, string | undefined> {
+): UseOrderBasketReturn<T, undefined> | UseOrderBasketReturn<T, string> {
   const explicitPatientUuid =
     typeof patientOrGrouping === 'object' && patientOrGrouping != null ? (patientOrGrouping.id ?? '') : undefined;
   const grouping =
@@ -189,8 +193,8 @@ export function useOrderBasket<T extends OrderBasketItem>(
   }, [explicitPatientUuid, grouping, hasPostDataPrepFunction, setPostDataPrepFunctionForGrouping]);
 
   if (typeof grouping === 'string') {
-    const setOrders = (value: Array<T> | (() => Array<T>)): void => {
-      setOrderBasketItems(grouping, value, explicitPatientUuid);
+    const setOrders = (value: OrdersUpdate<T>): void => {
+      setOrderBasketItems(grouping, value as OrdersUpdate<OrderBasketItem>, explicitPatientUuid);
     };
     return {
       orders,
@@ -198,8 +202,8 @@ export function useOrderBasket<T extends OrderBasketItem>(
       setOrders,
     } as unknown as UseOrderBasketReturn<T, string>;
   } else {
-    const setOrders = (groupingKey: string, value: Array<T> | (() => Array<T>)): void => {
-      setOrderBasketItems(groupingKey, value, explicitPatientUuid);
+    const setOrders = (groupingKey: string, value: OrdersUpdate<T>): void => {
+      setOrderBasketItems(groupingKey, value as OrdersUpdate<OrderBasketItem>, explicitPatientUuid);
     };
     return {
       orders,

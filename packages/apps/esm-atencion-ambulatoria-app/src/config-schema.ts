@@ -251,26 +251,6 @@ export const configSchema = {
     ],
   },
 
-  // 4. SPECIAL CLINICS
-  specialClinics: {
-    _type: Type.Array,
-    _description: 'List of special clinics',
-    _default: [
-      {
-        id: 'psicologia-clinic',
-        title: 'Psicología',
-        formUuid: '32e43fc9-6de3-48e3-aafe-3b92f167753d',
-        encounterTypeUuid: '1b9f21c5-928c-4077-bc95-dcd4b1a5a366', // Evaluación de Salud Mental
-      },
-      {
-        id: 'physiotherapy-clinic',
-        title: 'Terapia Física',
-        formUuid: 'fdada8da-75fe-44c6-93e1-782d41e5565b',
-        encounterTypeUuid: '465a92f2-baf8-42e9-9612-53064be868e8',
-      },
-    ],
-  },
-
   // 5. VITALS CONFIGURATION
   vitals: {
     useFormEngine: {
@@ -1016,12 +996,6 @@ export interface ConfigObject {
   };
   clinicalEncounterUuid: string;
   concepts: Record<string, string>;
-  specialClinics: Array<{
-    id: string;
-    formUuid: string;
-    encounterTypeUuid: string;
-    title: string;
-  }>;
   registrationEncounterUuid: string;
   registrationObs: {
     encounterTypeUuid: string | null;

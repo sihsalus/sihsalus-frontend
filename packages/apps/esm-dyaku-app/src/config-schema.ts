@@ -1,8 +1,6 @@
 import { Type } from '@openmrs/esm-framework';
 
 export const DYAKU_FHIR_BASE_URL = 'https://dyaku.minsa.gob.pe/fhir';
-export const DYAKU_PERU_FHIR_GUIDES_BASE_URL = 'https://dyaku.minsa.gob.pe/guides/';
-export const DYAKU_PATIENT_PROFILE_URL = 'https://www.gob.pe/minsa/RENHICE/fhir/StructureDefinition/PacientePe';
 
 // ===============================
 // MAIN CONFIGURATION SCHEMA
@@ -14,11 +12,7 @@ export const configSchema = {
     _description: 'Configuración para conectar con el sistema FHIR Dyaku del MINSA',
     _default: {
       fhirBaseUrl: DYAKU_FHIR_BASE_URL,
-      fhirImplementationGuideBaseUrl: DYAKU_PERU_FHIR_GUIDES_BASE_URL,
-      patientProfileUrl: DYAKU_PATIENT_PROFILE_URL,
       syncEnabled: true,
-      syncBatchSize: 50,
-      syncIntervalMinutes: 30,
       identifierSourceUuid: '8549f706-7e85-4c1d-9424-217d50a2988b',
       dniIdentifierTypeUuid: '550e8400-e29b-41d4-a716-446655440001',
       hscIdentifierTypeUuid: '05a29f94-c0ed-11e2-94be-8c13b969e334',
@@ -31,30 +25,11 @@ export const configSchema = {
       _description: 'URL base del servidor FHIR de Dyaku',
       _default: DYAKU_FHIR_BASE_URL,
     },
-    fhirImplementationGuideBaseUrl: {
-      _type: Type.String,
-      _description: 'URL base de la guía de implementación FHIR Perú usada por Dyaku',
-      _default: DYAKU_PERU_FHIR_GUIDES_BASE_URL,
-    },
-    patientProfileUrl: {
-      _type: Type.String,
-      _description: 'URL canónica del perfil FHIR Paciente Perú de RENHICE/MINSA',
-      _default: DYAKU_PATIENT_PROFILE_URL,
-    },
     syncEnabled: {
       _type: Type.Boolean,
-      _description: 'Habilitar sincronización automática de pacientes desde Dyaku',
+      _description:
+        'Permitir registrar o actualizar pacientes con los datos del MINSA; en false la pantalla solo compara',
       _default: true,
-    },
-    syncBatchSize: {
-      _type: Type.Number,
-      _description: 'Número de pacientes a sincronizar por lote',
-      _default: 50,
-    },
-    syncIntervalMinutes: {
-      _type: Type.Number,
-      _description: 'Intervalo en minutos para sincronización automática',
-      _default: 30,
     },
     identifierSourceUuid: {
       _type: Type.String,
@@ -92,11 +67,7 @@ export const configSchema = {
 export interface ConfigObject {
   dyaku: {
     fhirBaseUrl: string;
-    fhirImplementationGuideBaseUrl: string;
-    patientProfileUrl: string;
     syncEnabled: boolean;
-    syncBatchSize: number;
-    syncIntervalMinutes: number;
     identifierSourceUuid: string;
     dniIdentifierTypeUuid: string;
     hscIdentifierTypeUuid: string;

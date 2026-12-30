@@ -1,7 +1,5 @@
-import { openmrsFetch } from '@openmrs/esm-framework';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Mock } from 'vitest';
 import { useLocations } from '../../cohort-builder.resources';
 import SearchByLocation from './search-by-location.component';
 
@@ -51,6 +49,11 @@ const expectedQuery = {
         name: 'patientId',
         type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
       },
+      {
+        key: 'reporting.library.patientDataDefinition.builtIn.preferredIdentifier.identifier',
+        name: 'identifier',
+        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
+      },
     ],
     customRowFilterCombination: '1',
     rowFilters: [
@@ -67,8 +70,6 @@ const expectedQuery = {
   },
 };
 
-const mockOpenmrsFetch = openmrsFetch as Mock;
-
 vi.mock('../../cohort-builder.resources', async () => {
   const original = await vi.importActual('../../cohort-builder.resources');
   return {
@@ -80,30 +81,38 @@ vi.mock('../../cohort-builder.resources', async () => {
 const mockUseLocations = vi.mocked(useLocations);
 
 describe('Test the search by location component', () => {
+  beforeEach(() => {
+    mockUseLocations.mockReturnValue(mockLocations);
+  });
+
   it('should be able to select input values', async () => {
     const user = userEvent.setup();
-
-    mockUseLocations.mockImplementation(() => ({
-      locations: mockLocations,
-      isLoading: false,
-      locationsError: undefined,
-    }));
-    mockOpenmrsFetch.mockReturnValueOnce({ data: { results: mockLocations } });
-
     const mockSubmit = vi.fn();
     render(<SearchByLocation onSubmit={mockSubmit} />);
 
-    await user.click(screen.getByText(/select locations/i));
-    await user.click(screen.getByText(mockLocations[2].label));
+    await user.click(screen.getByRole('combobox', { name: /^Location/ }));
+    await user.click(screen.getByRole('option', { name: mockLocations[2].label }));
+    expect(await screen.findByText(mockLocations[2].label, { selector: 'p' })).toBeInTheDocument();
     await user.click(screen.getByTitle('Any Encounter'));
     await user.click(screen.getByText('Most Recent Encounter'));
     await user.click(screen.getByTestId('search-btn'));
 
-    await waitFor(() => {
-      expect(mockSubmit).toBeCalledWith(
-        expectedQuery,
-        `Patients in ${mockLocations[2].label} (by method ANY_ENCOUNTER).`,
-      );
-    });
+    expect(mockSubmit).toHaveBeenCalledWith(expectedQuery, 'Location: Pharmacy; Encounters: Most Recent Encounter');
+  });
+
+  it('searches again after clearing what was chosen', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+    render(<SearchByLocation onSubmit={mockSubmit} />);
+
+    await user.click(screen.getByRole('combobox', { name: /^Location/ }));
+    await user.click(screen.getByRole('option', { name: mockLocations[2].label }));
+    expect(await screen.findByText(mockLocations[2].label, { selector: 'p' })).toBeInTheDocument();
+    await user.click(screen.getByTestId('reset-btn'));
+
+    expect(screen.queryByText(mockLocations[2].label, { selector: 'p' })).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('search-btn'));
+    expect(mockSubmit).toHaveBeenCalledTimes(1);
+    expect(mockSubmit.mock.calls[0][0].query.rowFilters).toEqual([]);
   });
 });

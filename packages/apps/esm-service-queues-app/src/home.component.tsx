@@ -16,7 +16,6 @@ const Home: React.FC = () => {
       <PatientQueueHeader showFilters showDateFilter={!emergencyUiActive} />
       <ExtensionSlot name="service-queues-emergency-header-slot" />
       <ExtensionSlot name="service-queues-emergency-alerts-slot" />
-      <ExtensionSlot name="service-queues-emergency-priority-cards-slot" />
       {!emergencyUiActive && (
         <div>
           <MetricsHeader />

@@ -1,25 +1,21 @@
 import { Type } from '@openmrs/esm-framework';
+import type { FormEncountersEntry } from '@openmrs/esm-patient-common-lib';
 
 export const configSchema = {
-  formUuid: {
-    _type: Type.UUID,
-    _description: 'Form UUID used to register psychology encounters.',
-    _default: '32e43fc9-6de3-48e3-aafe-3b92f167753d',
-  },
-  encounterTypeUuid: {
-    _type: Type.UUID,
-    _description: 'Encounter type UUID used to list psychology encounters.',
-    _default: '1b9f21c5-928c-4077-bc95-dcd4b1a5a366',
-  },
-  obsConceptUuidsToHide: {
+  forms: {
     _type: Type.Array,
-    _description: 'Observation concept UUIDs hidden from the expanded encounter details.',
-    _default: [],
+    _description:
+      'Forms offered and listed in the psychology page. `formUuid` accepts the name of the published form, which is ' +
+      'preferred because each version has another UUID. `minAgeYears` and `maxAgeYears` limit who is offered the form.',
+    _default: [
+      { title: 'Evaluación psicológica integral', formUuid: 'PSIC-001-EVALUACION PSICOLOGICA INTEGRAL' },
+      { title: 'Plan de atención individualizado', formUuid: 'PSIC-002-PLAN DE ATENCION INDIVIDUALIZADO' },
+      { title: 'Sesión de intervención psicológica', formUuid: 'PSIC-003-SESION DE INTERVENCION PSICOLOGICA' },
+      { title: 'Tamizaje de salud mental', formUuid: 'PSIC-004-TAMIZAJE DE SALUD MENTAL' },
+    ],
   },
 };
 
 export interface ConfigObject {
-  formUuid: string;
-  encounterTypeUuid: string;
-  obsConceptUuidsToHide: Array<string>;
+  forms: Array<FormEncountersEntry>;
 }

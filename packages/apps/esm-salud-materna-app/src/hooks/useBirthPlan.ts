@@ -1,5 +1,5 @@
-import { openmrsFetch, restBaseUrl, useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
+import { useConfig } from '@openmrs/esm-framework';
+import { getObservationAnswer } from '@openmrs/esm-patient-common-lib';
 import { useMemo } from 'react';
 
 import type { ConfigObject } from '../config-schema';
@@ -7,79 +7,63 @@ import {
   encounterMatchesForm,
   flattenMaternalObservations,
   isWithinPregnancyEpisode,
-  type MaternalEncounter,
 } from '../utils/pregnancy-episode-utils';
 
 import { useCurrentPregnancy } from './useCurrentPregnancy';
+import { useMaternalEncounters } from './useMaternalEncounters';
 
 interface BirthPlanResult {
   hasBirthPlan: boolean;
+  /** Date and time of the latest record of the plan, as the server sends them. */
   planDate: string | null;
-  transportArranged: boolean;
-  referenceHospital: string | null;
+  /** Where the mother decided to give birth. */
+  deliveryPlace: string | null;
+  transport: string | null;
   encounterUuid: string | null;
+  /** The form of that record: the plan can be written whole or one consultation at a time. */
+  formUuid: string | null;
   isLoading: boolean;
   error: Error | null;
   mutate: () => void;
 }
 
-const representation =
-  'custom:(uuid,encounterDatetime,form:(uuid,name,display),obs:(uuid,display,concept:(uuid),value:(uuid,display),groupMembers:(uuid,display,concept:(uuid),value:(uuid,display),groupMembers:(uuid,display,concept:(uuid),value:(uuid,display)))))';
-
 export function useBirthPlan(patientUuid: string): BirthPlanResult {
   const config = useConfig<ConfigObject>();
   const { pregnancyStartDate, isLoading: isPregnancyLoading, error: pregnancyError } = useCurrentPregnancy(patientUuid);
-  const encounterTypeUuid = config.birthPlan?.encounterTypeUuid;
-  const transportConceptUuid = config.birthPlan?.transportConceptUuid;
-  const referenceHospitalConceptUuid = config.birthPlan?.referenceHospitalConceptUuid;
+  const { encounterTypeUuid, consultationForms, deliveryPlaceConceptUuid, transportConceptUuid } = config.birthPlan;
   const formIdentifier = config.formsList.birthPlanForm;
-  const url =
-    patientUuid && encounterTypeUuid
-      ? `${restBaseUrl}/encounter?patient=${patientUuid}&encounterType=${encounterTypeUuid}&v=${representation}`
-      : null;
-
-  const { data, isLoading, error, mutate } = useOpenmrsFetchAll<MaternalEncounter>(url, { fetcher: openmrsFetch });
+  const { data, isLoading, error, mutate } = useMaternalEncounters(patientUuid, encounterTypeUuid);
 
   const result = useMemo(() => {
-    const encounter = (data ?? [])
+    const encounters = (data ?? [])
       .filter(
         (candidate) =>
-          encounterMatchesForm(candidate, formIdentifier) &&
-          isWithinPregnancyEpisode(candidate.encounterDatetime, pregnancyStartDate),
+          [formIdentifier, ...(consultationForms ?? [])].some((form) => encounterMatchesForm(candidate, form)) &&
+          (!pregnancyStartDate || isWithinPregnancyEpisode(candidate.encounterDatetime, pregnancyStartDate)),
       )
       .sort(
         (first, second) => new Date(second.encounterDatetime).getTime() - new Date(first.encounterDatetime).getTime(),
-      )[0];
+      );
+    const latest = encounters[0];
 
-    if (!encounter) {
-      return {
-        hasBirthPlan: false,
-        planDate: null,
-        transportArranged: false,
-        referenceHospital: null,
-        encounterUuid: null,
-      };
-    }
-
-    const observations = flattenMaternalObservations(encounter.obs);
-    const transportObs = observations.find((observation) => observation.concept?.uuid === transportConceptUuid);
-    const hospitalObs = observations.find((observation) => observation.concept?.uuid === referenceHospitalConceptUuid);
-    const hospitalValue = hospitalObs?.value;
-    const referenceHospital =
-      typeof hospitalValue === 'string'
-        ? hospitalValue
-        : hospitalValue && typeof hospitalValue === 'object' && 'display' in hospitalValue
-          ? String(hospitalValue.display)
-          : null;
+    // Each consultation records its own part, so every answer comes from the latest record that has it.
+    const observations = encounters.flatMap((encounter) => flattenMaternalObservations(encounter.obs));
+    const getAnswer = (conceptUuid?: string) => {
+      const observation = conceptUuid
+        ? observations.find((candidate) => candidate.concept?.uuid === conceptUuid)
+        : undefined;
+      return (observation && getObservationAnswer(observation)) || null;
+    };
 
     return {
-      hasBirthPlan: true,
-      planDate: dayjs(encounter.encounterDatetime).format('DD/MM/YYYY'),
-      transportArranged: Boolean(transportObs?.value),
-      referenceHospital,
-      encounterUuid: encounter.uuid,
+      hasBirthPlan: Boolean(latest),
+      planDate: latest?.encounterDatetime ?? null,
+      deliveryPlace: getAnswer(deliveryPlaceConceptUuid),
+      transport: getAnswer(transportConceptUuid),
+      encounterUuid: latest?.uuid ?? null,
+      formUuid: latest?.form?.uuid ?? null,
     };
-  }, [data, formIdentifier, pregnancyStartDate, referenceHospitalConceptUuid, transportConceptUuid]);
+  }, [consultationForms, data, deliveryPlaceConceptUuid, formIdentifier, pregnancyStartDate, transportConceptUuid]);
 
   return {
     ...result,

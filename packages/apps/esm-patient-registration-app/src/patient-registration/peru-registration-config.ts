@@ -17,6 +17,10 @@ export const peruCarnetExtranjeriaPatientIdentifierTypeUuid = '550e8400-e29b-41d
 export const peruPassportPatientIdentifierTypeUuid = '550e8400-e29b-41d4-a716-446655440003';
 export const peruOtherPatientIdentifierTypeUuid = '550e8400-e29b-41d4-a716-446655440004';
 export const peruDiePatientIdentifierTypeUuid = '8d793bee-c2cc-11de-8d13-0010c6dffd0f';
+export const peruMedicalRecordPatientIdentifierTypeUuid = '05a29f94-c0ed-11e2-94be-8c13b969e334';
+export const peruCnvPatientIdentifierTypeUuid = '8d79403a-c2cc-11de-8d13-0010c6dffd0f';
+// Correlativo de recetas: sihsalus-content indica que no se asigna en el registro de pacientes.
+export const peruPrescriptionPatientIdentifierTypeUuid = '0b1f2c3d-4e5a-4b6c-8d7e-9f0a1b2c3d4e';
 export const peruSisIdnumregPatientIdentifierTypeUuid = '6ff8b876-0aea-4219-b03f-dfc428ae05f4';
 export const peruSisContractPatientIdentifierTypeUuid = '406574d4-396a-4787-9c4e-0bbfa30de39f';
 export const peruSisTemporaryPatientIdentifierTypeUuid = '97d1a1f2-6b38-4319-9ea2-46a8763ad671';
@@ -178,6 +182,7 @@ export const peruSystemManagedPatientIdentifierTypeUuids = [
   peruSisIdnumregPatientIdentifierTypeUuid,
   peruSisContractPatientIdentifierTypeUuid,
   peruSisTemporaryPatientIdentifierTypeUuid,
+  peruPrescriptionPatientIdentifierTypeUuid,
 ];
 
 export const peruForeignPatientIdentifierTypeUuids = [

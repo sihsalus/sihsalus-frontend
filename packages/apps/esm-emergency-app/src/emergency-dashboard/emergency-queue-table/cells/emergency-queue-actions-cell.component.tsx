@@ -1,179 +1,161 @@
 /**
- * Context-aware action buttons for each row in the emergency queue table.
+ * What can be done with a patient of the queue. The button is the next step:
  *
- * Primary button changes based on patient state:
- * - Waiting in any queue -> "Atender" (serve)
- * - In service in Triage Queue -> "Triaje"
- * - In service in Attention Queue -> "Atencion de emergencia"
+ * - Waiting for triage -> "Iniciar triaje"
+ * - In triage, without vital signs -> "Registrar triaje"
+ * - With vital signs and no priority yet -> "Asignar prioridad", which sends the patient to the attention
+ * - Waiting for the attention -> "Atender"
+ * - In attention -> "Registrar atención" and, once the first note is written, "Evolución o salida"
  *
- * Overflow menu includes secondary actions: move, transition, print, remove.
- * Shows "Completar triaje" when patient is in Attention Queue without a triage encounter.
+ * The menu has the rest.
  */
 
 import { Button, OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import {
+  getUserFacingErrorMessage,
   isDesktop,
-  launchWorkspace,
   launchWorkspace2,
   navigate,
-  restBaseUrl,
-  showModal,
   showSnackbar,
   useConfig,
   useLayoutType,
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
-import React, { useCallback } from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from '../../../config-schema';
-import { emergencyEditPrivilege, MODALS, WORKSPACES } from '../../../constants';
-import { useTriageVitalsSavedHandler } from '../../../emergency-workflow/hooks/useTriageVitalsSavedHandler';
-import { useEmergencyConfig } from '../../../hooks/usePriorityConfig';
+import {
+  emergencyEditPrivilege,
+  emergencyPrivilege,
+  MODALS,
+  patientIdentityPrintPrivilege,
+  WORKSPACES,
+} from '../../../constants';
+import { useTriageForm } from '../../../emergency-workflow/hooks/useTriageForm';
+import { updateEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../../../resources/emergency.resource';
+import { showIdentityPrintModal, showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
+import { getStage, isBeforeAttention } from '../../../utils/stage';
+import { hasAttentionRecord, hasTriageRecord } from '../../../utils/visit-records';
 import styles from './emergency-queue-actions-cell.scss';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
 
 export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> = ({ queueEntry }) => {
   const { t } = useTranslation();
-  const layout = useLayoutType();
+  const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const config = useConfig<Config>();
-  const session = useSession();
-  const { queueStatuses, emergencyTriageQueueUuid } = useEmergencyConfig();
-  const canEdit = userHasAccess(emergencyEditPrivilege, session?.user);
-  const handleTriageVitalsSaved = useTriageVitalsSavedHandler(queueEntry);
+  const user = useSession()?.user;
+  const canEdit = userHasAccess(emergencyEditPrivilege, user);
+  const canPrintLabel = userHasAccess([emergencyPrivilege, patientIdentityPrintPrivilege, 'Get Patients'], user);
+  const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
+  const openTriageForm = useTriageForm(queueEntry);
 
-  const isWaiting = queueEntry?.status?.uuid === queueStatuses.waiting;
-  const isInService = queueEntry?.status?.uuid === queueStatuses.inService;
-  const isInTriageQueue = queueEntry?.queue?.uuid === emergencyTriageQueueUuid;
+  const stage = getStage(queueEntry, config);
+  const needsTriage = isBeforeAttention(queueEntry, config);
+  const hasTriage = hasTriageRecord(queueEntry, config);
+  const patientName = queueEntry.patient.person?.display || queueEntry.patient.display;
+  const menuLabelId = useId();
+  const menuLabel = t('moreActionsFor', 'Más acciones para {{name}}', {
+    name: patientName,
+    interpolation: { escapeValue: false },
+  });
 
-  // Check if patient has a triage encounter in their visit
-  const triageEncounterTypeUuid = config.triageEncounter.encounterTypeUuid;
-  const hasTriageEncounter =
-    queueEntry?.visit?.encounters?.some((enc) => enc.encounterType?.uuid === triageEncounterTypeUuid && !enc.voided) ??
-    false;
-  const isTriagePending = !isInTriageQueue && !hasTriageEncounter;
+  const openAttentionForm = () => void launchWorkspace2(WORKSPACES.ATTENTION_FORM, { queueEntry });
+  const openPriorityModal = () => showQueueEntryModal(MODALS.ASSIGN_PRIORITY, queueEntry);
 
-  const handleServePatient = useCallback(() => {
-    const dispose = showModal(MODALS.SERVE_PATIENT, {
-      closeModal: () => dispose(),
-      queueEntry,
-    });
-  }, [queueEntry]);
+  const openServeModal = () => showQueueEntryModal(MODALS.SERVE_PATIENT, queueEntry);
 
-  const handleOpenTriage = useCallback(() => {
-    launchWorkspace2(
-      WORKSPACES.TRIAGE_VITALS_FORM,
-      {
-        encounterTypeUuid: triageEncounterTypeUuid,
-        expectedVisitTypeUuid: config.emergencyVisitTypeUuid,
-        locationUuid: config.emergencyLocationUuid,
-        onVitalsSaved: handleTriageVitalsSaved,
-        profile: 'emergency-triage',
-      },
-      null,
-      {
-        patientUuid: queueEntry.patient.uuid,
-      },
-    );
-  }, [
-    config.emergencyLocationUuid,
-    config.emergencyVisitTypeUuid,
-    handleTriageVitalsSaved,
-    queueEntry.patient.uuid,
-    triageEncounterTypeUuid,
-  ]);
-
-  const handleOpenAttention = useCallback(() => {
-    launchWorkspace(WORKSPACES.ATTENTION_FORM, {
-      queueEntry,
-    });
-  }, [queueEntry]);
-
-  const handleGoToChart = useCallback(() => {
-    navigate({
-      to: `${globalThis.spaBase}/patient/${queueEntry.patient.uuid}/chart/Patient%20Summary`,
-    });
-  }, [queueEntry.patient.uuid]);
-
-  const handleMoveToQueue = useCallback(() => {
-    const dispose = showModal(MODALS.MOVE_QUEUE_ENTRY, {
-      closeModal: () => dispose(),
-      queueEntry,
-    });
-  }, [queueEntry]);
-
-  const handleTransition = useCallback(() => {
-    const dispose = showModal(MODALS.TRANSITION_QUEUE_ENTRY, {
-      closeModal: () => dispose(),
-      queueEntry,
-    });
-  }, [queueEntry]);
-
-  const handleRemoveFromQueue = useCallback(() => {
-    const dispose = showModal(MODALS.REMOVE_QUEUE_ENTRY, {
-      closeModal: () => dispose(),
-      queueEntry,
-    });
-  }, [queueEntry]);
-
-  const handlePrintSticker = useCallback(() => {
-    const patientUuid = queueEntry.patient?.uuid;
-    if (!patientUuid) {
-      showSnackbar({
-        title: t('printStickerError', 'Error al imprimir sticker'),
-        kind: 'error',
-        subtitle: t('printStickerNoPatient', 'No se encontro el UUID del paciente'),
-      });
-      return;
+  const getNextStep = (): { label: string; onClick: () => void } => {
+    if (needsTriage && hasTriage) {
+      return { label: t('assignPriority', 'Asignar prioridad'), onClick: openPriorityModal };
     }
-    const url = `${globalThis.openmrsBase}${restBaseUrl}/patientdocuments/patientIdSticker?patientUuid=${patientUuid}&inline=true`;
-    globalThis.open(url, '_blank');
-  }, [queueEntry.patient?.uuid, t]);
+    switch (stage) {
+      case 'waitingTriage':
+        return { label: t('startTriage', 'Iniciar triaje'), onClick: openServeModal };
+      case 'inTriage':
+        return { label: t('recordTriage', 'Registrar triaje'), onClick: openTriageForm };
+      case 'waitingAttention':
+        return { label: t('serve', 'Atender'), onClick: openServeModal };
+      case 'inAttention':
+        return {
+          label: hasAttentionRecord(queueEntry, config)
+            ? t('recordEvolution', 'Evolución o salida')
+            : t('recordAttention', 'Registrar atención'),
+          onClick: openAttentionForm,
+        };
+    }
+  };
+  const nextStep = getNextStep();
+
+  const returnToWaiting = async () => {
+    try {
+      await updateEmergencyQueueEntry(queueEntry.uuid, { statusUuid: config.queueStatuses.waitingUuid });
+      showSnackbar({ kind: 'success', title: t('patientWaitingAgain', 'Paciente en espera') });
+    } catch (error) {
+      showSnackbar({
+        kind: 'error',
+        title: t('statusNotChanged', 'No se cambió el estado'),
+        subtitle: getUserFacingErrorMessage(error, t('tryAgain', 'Intente nuevamente.'), {
+          logContext: 'Return emergency patient to waiting',
+        }),
+      });
+    } finally {
+      void mutateEmergencyQueueEntries();
+    }
+  };
 
   return (
     <div className={styles.actionsCell}>
-      {/* Primary action - context-aware based on patient status */}
-      {canEdit && isWaiting && (
-        <Button kind="ghost" size={isDesktop(layout) ? 'sm' : 'lg'} onClick={handleServePatient}>
-          {t('serve', 'Atender')}
+      {canEdit && (
+        <Button kind="ghost" onClick={nextStep.onClick} size={size}>
+          {nextStep.label}
         </Button>
       )}
-      {canEdit && isInService && isInTriageQueue && (
-        <Button kind="ghost" size={isDesktop(layout) ? 'sm' : 'lg'} onClick={handleOpenTriage}>
-          {t('triage', 'Triaje')}
-        </Button>
-      )}
-      {canEdit && isInService && !isInTriageQueue && (
-        <Button kind="ghost" size={isDesktop(layout) ? 'sm' : 'lg'} onClick={handleOpenAttention}>
-          {t('emergencyAttention', 'Atencion de emergencia')}
-        </Button>
-      )}
-      {/* Secondary actions */}
+      {/* The tooltip stays short and above the button, so that it does not cover the next step. */}
+      <span hidden id={menuLabelId}>
+        {menuLabel}
+      </span>
       <OverflowMenu
-        aria-label={t('actionsMenu', 'Actions menu')}
-        size={isDesktop(layout) ? 'sm' : 'lg'}
-        align="left"
+        align="top-end"
+        aria-label={menuLabel}
+        aria-labelledby={menuLabelId}
         flipped
+        iconDescription={t('moreActions', 'Más acciones')}
+        size={size}
       >
-        {canEdit && !isInTriageQueue && (
+        {canEdit && needsTriage && !hasTriage && (
+          <OverflowMenuItem itemText={t('assignPriority', 'Asignar prioridad')} onClick={openPriorityModal} />
+        )}
+        {canEdit && needsTriage && hasTriage && (
+          <OverflowMenuItem itemText={t('recordVitalSigns', 'Registrar signos vitales')} onClick={openTriageForm} />
+        )}
+        {canEdit && !needsTriage && !hasTriage && (
+          <OverflowMenuItem itemText={t('completeTriage', 'Completar triaje')} onClick={openTriageForm} />
+        )}
+        {canEdit && !needsTriage && (
+          <OverflowMenuItem itemText={t('changePriority', 'Cambiar prioridad')} onClick={openPriorityModal} />
+        )}
+        {canEdit && (stage === 'inTriage' || stage === 'inAttention') && (
+          <OverflowMenuItem itemText={t('returnToWaiting', 'Devolver a espera')} onClick={returnToWaiting} />
+        )}
+        <OverflowMenuItem
+          itemText={t('viewChart', 'Ver historia clínica')}
+          onClick={() =>
+            navigate({ to: `${globalThis.spaBase}/patient/${queueEntry.patient.uuid}/chart/Patient%20Summary` })
+          }
+        />
+        {canPrintLabel && (
           <OverflowMenuItem
-            itemText={t('emergencyAttention', 'Atencion de emergencia')}
-            onClick={handleOpenAttention}
+            itemText={t('printSticker', 'Imprimir etiqueta')}
+            onClick={() => showIdentityPrintModal(queueEntry.patient.uuid)}
           />
         )}
-        {canEdit && isTriagePending && (
-          <OverflowMenuItem itemText={t('completeTriage', 'Completar triaje')} onClick={handleOpenTriage} />
-        )}
-        <OverflowMenuItem itemText={t('viewChart', 'Ver ficha')} onClick={handleGoToChart} />
-        {canEdit && <OverflowMenuItem itemText={t('moveToQueue', 'Mover a cola')} onClick={handleMoveToQueue} />}
-        {canEdit && <OverflowMenuItem itemText={t('transition', 'Transicion')} onClick={handleTransition} />}
-        <OverflowMenuItem itemText={t('printSticker', 'Imprimir sticker')} onClick={handlePrintSticker} />
         {canEdit && (
           <OverflowMenuItem
-            itemText={t('removeFromQueue', 'Eliminar de cola')}
-            onClick={handleRemoveFromQueue}
-            isDelete
             hasDivider
+            isDelete
+            itemText={t('removeFromQueue', 'Retirar de la cola')}
+            onClick={() => showRemovalModal([queueEntry])}
           />
         )}
       </OverflowMenu>

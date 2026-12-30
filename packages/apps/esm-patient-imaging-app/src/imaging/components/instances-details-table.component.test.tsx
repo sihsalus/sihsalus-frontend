@@ -1,192 +1,99 @@
+import { showModal } from '@openmrs/esm-framework';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { act } from 'react';
-import type { Mock } from 'vitest';
+import { mockInstance, mockSeries, mockStudy } from '../../../test-utils/imaging';
 import * as api from '../../api';
-import InstancesDetailsTable, { type InstancesDetailsTableProps } from './instances-details-table.component';
-
-type PaginationProps = {
-  pageNumber: number;
-  totalItems: number;
-};
-
-type EmptyStateProps = {
-  displayText: string;
-};
+import type { Instance } from '../../types';
+import { instancePreviewDialog } from '../constants';
+import { useImagingAccess } from '../utils/use-imaging-access';
+import InstancesDetailsTable from './instances-details-table.component';
 
 vi.mock('../../api');
-vi.mock('@openmrs/esm-framework', () => ({
-  restBaseUrl: '/ws/rest/v1',
-  makeUrl: (path: string) => '/openmrs' + path,
-  useLayoutType: () => 'desktop',
-  usePagination: (data: unknown[], pagesize: number) => ({
-    results: data.slice(0, pagesize),
-    goto: vi.fn(),
-    currentPage: 1,
-  }),
-}));
+vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn() }));
 
-vi.mock('@openmrs/esm-patient-common-lib', () => ({
-  ErrorState: () => <div role="alert">Unable to load imaging data</div>,
-  compare: vi.fn((a, b) => (a > b ? 1 : a < b ? -1 : 0)),
-  PatientChartPagination: ({ pageNumber, totalItems }: PaginationProps) => (
-    <div data-testid="pagination">
-      Page {pageNumber} of {totalItems}
-    </div>
-  ),
-  EmptyState: ({ displayText }: EmptyStateProps) => <div data-testid="empty-state">{displayText}</div>,
-}));
+type InstancesResponse = ReturnType<typeof api.useStudyInstances>;
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (_key: string, defaultValue: string) => defaultValue,
-  }),
-}));
+const mockResponse = (response: Partial<InstancesResponse>) =>
+  vi
+    .mocked(api.useStudyInstances)
+    .mockReturnValue({ data: undefined, error: undefined, isLoading: false, ...response } as InstancesResponse);
+
+const renderInstances = (instances: Array<Instance>, seriesModality = mockSeries.modality) => {
+  mockResponse({ data: instances });
+  return render(
+    <InstancesDetailsTable
+      seriesInstanceUID={mockSeries.seriesInstanceUID}
+      seriesModality={seriesModality}
+      studyId={mockStudy.id}
+    />,
+  );
+};
 
 describe('InstancesDetailsTable', () => {
-  const orignalError = console.error;
-
-  const mockConfig = {
-    id: 1,
-    orthancBaseUrl: 'http://orthanc.local',
-    orthancProxyUrl: 'http://orthanc.proxy',
-  };
-
-  const defaultProps: InstancesDetailsTableProps = {
-    studyId: 1,
-    studyInstanceUID: '1.2.3',
-    seriesInstanceUID: '1.2.3.4.5',
-    orthancConfig: mockConfig,
-    seriesModality: 'CT',
-  };
-
-  beforeAll(() => {
-    vi.spyOn(console, 'error').mockImplementation((msg, ...args) => {
-      if (msg.includes('warning') || msg.includes('ResizeObserver')) {
-        return;
-      }
-      orignalError(msg, ...args);
-    });
-  });
-
-  afterAll(() => {
-    console.error = orignalError;
-  });
-
   beforeEach(() => {
-    vi.clearAllMocks();
-
-    (api.useStudyInstances as Mock).mockReturnValue({
-      data: [
-        {
-          sopInstanceUID: '1.2.3',
-          instanceNumber: 1,
-          imagePositionPatient: '0\\0\\0',
-          numberOfFrames: 10,
-          orthancInstanceUID: 'inst-1',
-        },
-        {
-          sopInstanceUID: '4.5.6',
-          instanceNumber: 2,
-          imagePositionPatient: '1\\0\\0',
-          numberOfFrames: 12,
-          orthancInstanceUID: 'inst-2',
-        },
-      ],
-      error: null,
-      isLoading: false,
-      isValidating: false,
-    });
-
-    Object.defineProperty(window, 'location', {
-      writable: true,
-      value: {
-        origin: 'http://openmrs.sihsalus.gidistest',
-      },
-    });
-    window.open = vi.fn();
+    vi.mocked(useImagingAccess).mockReturnValue({ canWrite: true, isOnline: true });
   });
 
-  it('renders table with instances and pagination', async () => {
-    await act(async () => {
-      render(<InstancesDetailsTable {...defaultProps} />);
-    });
-
-    // Check table headers
-    expect(screen.getByText('SOP Instance UID')).toBeInTheDocument();
-    expect(screen.getByText('Instance number')).toBeInTheDocument();
-    expect(screen.getByText('Number of frames')).toBeInTheDocument();
-    expect(screen.getByText('Image position of Patient')).toBeInTheDocument();
-    expect(screen.getByText('Action')).toBeInTheDocument();
-
-    // Check table rows
-    expect(screen.getByText('1.2.3')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument();
-    expect(screen.getByText('0\\0\\0')).toBeInTheDocument();
-
-    expect(screen.getByText('4.5.6')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('12')).toBeInTheDocument();
-    expect(screen.getByText('1\\0\\0')).toBeInTheDocument();
-
-    // Check pagination
-    expect(screen.getByTestId('pagination')).toBeInTheDocument();
+  it('lists the images by number', () => {
+    renderInstances([
+      { ...mockInstance, sopInstanceUID: '1.10', instanceNumber: '10' },
+      { ...mockInstance, sopInstanceUID: '1.2', instanceNumber: '2' },
+    ]);
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByText('Image 2')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Image 10')).toBeInTheDocument();
+    expect(api.useStudyInstances).toHaveBeenCalledWith(mockStudy.id, mockSeries.seriesInstanceUID);
   });
 
-  it('opens local and Orthanc previews in new windows when buttons are clicked', async () => {
-    await act(async () => {
-      render(<InstancesDetailsTable {...defaultProps} />);
-    });
+  it('shows the frames only of the images that have several', () => {
+    renderInstances([mockInstance, { ...mockInstance, sopInstanceUID: '1.9', numberOfFrames: '24' }]);
+    expect(screen.getAllByText(/^Frames/)).toHaveLength(1);
+    expect(screen.getByText('Frames: 24')).toBeInTheDocument();
+  });
 
-    const row = screen.getByText('1.2.3').closest('tr');
-
-    const localBtn = within(row!).getByLabelText('Instance preview local');
-    const orthancBtn = within(row!).getByLabelText('Instance view in Orthanc');
-
-    fireEvent.click(localBtn);
-
-    await act(async () => {
-      fireEvent.click(orthancBtn);
-    });
-
-    expect(window.open).toHaveBeenNthCalledWith(
-      1,
-      'http://openmrs.sihsalus.gidistest/openmrs/ws/rest/v1/imaging/previewinstance?orthancInstanceUID=inst-1&studyId=1',
-      '_blank',
-      'noopener,noreferrer',
-    );
-    expect(window.open).toHaveBeenCalledWith(
-      'http://orthanc.proxy/instances/inst-1/preview',
-      '_blank',
-      'noopener,noreferrer',
+  it('previews the chosen image in a dialog', () => {
+    renderInstances([
+      mockInstance,
+      { ...mockInstance, sopInstanceUID: '1.9', instanceNumber: '2', orthancInstanceUID: 'second-image' },
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Preview: Image 2' }));
+    expect(showModal).toHaveBeenCalledWith(
+      instancePreviewDialog,
+      expect.objectContaining({ imageName: 'Image 2', orthancInstanceUID: 'second-image', studyId: mockStudy.id }),
     );
   });
 
-  it('shows loading state when data is being fetched', async () => {
-    (api.useStudyInstances as Mock).mockReturnValue({
-      data: [],
-      error: null,
-      isLoading: true,
-      isValidating: false,
-    });
-
-    await act(async () => {
-      render(<InstancesDetailsTable {...defaultProps} />);
-    });
-
-    expect(screen.getByText(/Loading/)).toBeInTheDocument();
+  it.each(['RTSTRUCT', 'RTDOSE'])('does not offer a preview of %s objects, which are not pictures', (modality) => {
+    renderInstances([mockInstance], modality);
+    expect(screen.getByText('Preview unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Preview/ })).not.toBeInTheDocument();
   });
-  it('shows a read error instead of an empty clinical result', () => {
-    vi.mocked(api.useStudyInstances).mockReturnValue({
-      data: [],
-      error: new Error('backend-failed'),
-      isLoading: false,
-      isValidating: false,
-      mutate: vi.fn(),
-    } as never);
-    render(<InstancesDetailsTable {...defaultProps} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load imaging data');
+
+  it('disables the preview without connection', () => {
+    vi.mocked(useImagingAccess).mockReturnValue({ canWrite: false, isOnline: false });
+    renderInstances([mockInstance]);
+    expect(screen.getByRole('button', { name: 'Preview: Image 1' })).toBeDisabled();
+  });
+
+  it('distinguishes loading, an empty series and a read error', () => {
+    const table = (
+      <InstancesDetailsTable
+        seriesInstanceUID={mockSeries.seriesInstanceUID}
+        seriesModality={mockSeries.modality}
+        studyId={mockStudy.id}
+      />
+    );
+    mockResponse({ isLoading: true });
+    const { rerender } = render(table);
+    expect(screen.getByText('Loading images...')).toBeInTheDocument();
+
+    mockResponse({ data: [] });
+    rerender(<div>{table}</div>);
+    expect(screen.getByText('This series has no images.')).toBeInTheDocument();
+
+    mockResponse({ data: [], error: new Error('backend-failed') });
+    rerender(<section>{table}</section>);
+    expect(screen.getByRole('heading', { name: 'Images' })).toBeInTheDocument();
+    expect(screen.queryByText('This series has no images.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/backend-failed/)).not.toBeInTheDocument();
   });
 });
-
-vi.mock('../utils/use-imaging-access', () => ({ useImagingAccess: vi.fn(() => ({ canWrite: true, isOnline: true })) }));

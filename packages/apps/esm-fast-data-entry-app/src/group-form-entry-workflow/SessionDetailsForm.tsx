@@ -1,5 +1,5 @@
-import { DatePicker, DatePickerInput, Layer, TextArea, TextInput, Tile } from '@carbon/react';
-import { useConfig } from '@openmrs/esm-framework';
+import { Layer, TextArea, TextInput, Tile } from '@carbon/react';
+import { OpenmrsDatePicker, useConfig } from '@openmrs/esm-framework';
 import { useContext } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -67,18 +67,20 @@ const SessionDetailsForm = () => {
                   <Controller
                     name="sessionDate"
                     control={control}
-                    rules={{ required: true }}
+                    rules={{ required: true, validate: (date) => new Date(date) <= new Date() }}
                     render={({ field }) => (
-                      <DatePicker locale="es" datePickerType="single" maxDate={new Date()} {...field}>
-                        <DatePickerInput
-                          id="session-date"
-                          labelText={t('sessionDate', 'Session Date')}
-                          placeholder="mm/dd/yyyy"
-                          size="md"
-                          invalid={Boolean(errors.sessionDate)}
-                          invalidText={t('requiredField', 'This field is required')}
-                        />
-                      </DatePicker>
+                      <OpenmrsDatePicker
+                        {...field}
+                        id="session-date"
+                        invalid={Boolean(errors.sessionDate)}
+                        invalidText={
+                          errors.sessionDate?.type === 'validate'
+                            ? t('sessionDateInFuture', 'The date cannot be in the future')
+                            : t('requiredField', 'This field is required')
+                        }
+                        labelText={t('sessionDate', 'Session Date')}
+                        maxDate={new Date()}
+                      />
                     )}
                   />
                   <TextArea

@@ -1,12 +1,20 @@
 import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Form, Formik } from 'formik';
+import { Form, Formik, setIn } from 'formik';
 import React from 'react';
 import { mockIdentifierTypes, mockOpenmrsId, mockPatient, mockSession } from 'test-utils';
 
 import { esmPatientRegistrationSchema, type RegistrationConfig } from '../../../config-schema';
 import { type Resources, ResourcesContext } from '../../../offline.resources';
+import {
+  admissionIdentificationStatusAttributeTypeUuid,
+  admissionIdentificationStatusConceptUuids,
+  documentTypeConceptUuids,
+  identityVerificationStatusConceptUuids,
+  personDocumentTypeAttributeTypeUuid,
+  personIdentityVerificationStatusAttributeTypeUuid,
+} from '../../identity/identity-documents';
 import { type AddressTemplate, type FormValues, type IdentifierSource } from '../../patient-registration.types';
 import { PatientRegistrationContext, type PatientRegistrationContextProps } from '../../patient-registration-context';
 import {
@@ -16,8 +24,12 @@ import {
   peruTemporaryAffiliationPatientIdentifierTypeUuid,
 } from '../../peru-registration-config';
 
-import { countIdentityDocumentIdentifiers, Identifiers, setIdentifierSource } from './id-field.component';
-import { isEmergencyIdentifierContext } from './identifier-selection-overlay.component';
+import { Identifiers } from './id-field.component';
+import {
+  countIdentityDocumentIdentifiers,
+  isEmergencyIdentifierContext,
+  setIdentifierSource,
+} from './identifier-utils';
 
 vi.mock('../person-attributes/nationality-field.component', () => ({
   NationalityField: ({ fieldDefinition }) => <div data-testid="nationality-field">{fieldDefinition.label}</div>,
@@ -228,21 +240,18 @@ function renderIdentifiersWithState(
   sessionLocation = mockResourcesContextValue.currentSession.sessionLocation,
 ) {
   let currentIdentifiers = initialIdentifiers;
+  let currentAttributes: Record<string, string> = {};
 
   function StatefulIdentifiers() {
-    const [values, setValues] = React.useState({
+    const [values, setValues] = React.useState<FormValues>({
       ...mockInitialFormValues,
       identifiers: initialIdentifiers,
     });
     currentIdentifiers = values.identifiers;
+    currentAttributes = values.attributes ?? {};
 
     const setFieldValue = vi.fn((fieldName, value) => {
-      if (fieldName === 'identifiers') {
-        setValues((previousValues) => ({
-          ...previousValues,
-          identifiers: value,
-        }));
-      }
+      setValues((previousValues) => setIn(previousValues, fieldName, value));
     });
 
     return (
@@ -276,6 +285,7 @@ function renderIdentifiersWithState(
 
   return {
     ...render(<StatefulIdentifiers />),
+    getAttributes: () => currentAttributes,
     getIdentifiers: () => currentIdentifiers,
   };
 }
@@ -356,7 +366,7 @@ describe('Identifiers', () => {
     expect(screen.getByText('Identification data unavailable')).toBeInTheDocument();
     expect(screen.getByText('OpenMRS ID')).toBeInTheDocument();
     expect(screen.getByText('Auto-generated')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Configure' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add another document' })).not.toBeInTheDocument();
   });
 
   it('should render identifier inputs when identifier types are loaded', () => {
@@ -375,13 +385,13 @@ describe('Identifiers', () => {
     );
 
     expect(screen.getByText('Identifiers')).toBeInTheDocument();
-    const configureButton = screen.getByRole('button', { name: 'Configure' });
-    expect(configureButton).toBeInTheDocument();
-    expect(configureButton).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add another document' })).toBeEnabled();
+    // These servers have no DNI, although two of their types share the UUID of a Peruvian document.
+    expect(screen.queryByRole('combobox', { name: 'Document type' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('nationality-field')).not.toBeInTheDocument();
   });
 
-  it('should open identifier selection overlay when "Configure" button is clicked', async () => {
+  it('opens the panel to add another document', async () => {
     const user = userEvent.setup();
     mockResourcesContextValue.identifierTypes = mockIdentifierTypes;
     render(
@@ -396,7 +406,7 @@ describe('Identifiers', () => {
       </ResourcesContext.Provider>,
     );
 
-    const configureButton = screen.getByRole('button', { name: 'Configure' });
+    const configureButton = screen.getByRole('button', { name: 'Add another document' });
     await user.click(configureButton);
 
     expect(screen.getByRole('button', { name: 'Close overlay' })).toBeInTheDocument();
@@ -412,7 +422,7 @@ describe('Identifiers', () => {
       dni: buildIdentifier(dniIdentifierType),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.getByRole('radio', { name: 'Generador SIHSALUS' })).toBeInTheDocument();
   });
@@ -450,7 +460,7 @@ describe('Identifiers', () => {
       dni: buildIdentifier(dniIdentifierType),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.getByText('Documento para personas extranjeras')).toBeInTheDocument();
 
@@ -469,7 +479,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'Afiliación temporal SIS' }));
 
     expect(screen.getByRole('checkbox', { name: 'DNI' })).not.toBeChecked();
@@ -487,7 +497,7 @@ describe('Identifiers', () => {
       dni: buildIdentifier(dniIdentifierType),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'Identity card issued by country of origin' }));
 
     expect(screen.getByRole('checkbox', { name: 'DNI' })).not.toBeChecked();
@@ -505,7 +515,7 @@ describe('Identifiers', () => {
       dni: buildIdentifier(dniIdentifierType),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'Pasaporte' }));
 
     expect(screen.getByRole('checkbox', { name: 'DNI' })).not.toBeChecked();
@@ -521,7 +531,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'Carnet de Extranjeria' }));
     await user.click(screen.getByRole('checkbox', { name: 'DNI' }));
 
@@ -533,7 +543,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'Carnet de Extranjeria' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
@@ -546,7 +556,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search identifier' }), '  PERSONAS EXTRANJERAS  ');
 
     expect(screen.getByRole('checkbox', { name: 'Carnet de Extranjeria' })).toBeInTheDocument();
@@ -557,7 +567,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.type(screen.getByRole('searchbox', { name: 'Search identifier' }), 'sin coincidencias');
 
     expect(screen.getByRole('status')).toHaveTextContent('No matching identification data found');
@@ -567,7 +577,7 @@ describe('Identifiers', () => {
     const user = userEvent.setup();
     renderIdentifiersWithState({ dni: buildIdentifier(dniIdentifierType) });
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
     await user.click(screen.getByRole('checkbox', { name: 'CNV' }));
     await user.click(screen.getByRole('checkbox', { name: 'DNI' }));
     await user.click(screen.getByRole('button', { name: 'Configure identifiers' }));
@@ -611,7 +621,7 @@ describe('Identifiers', () => {
     expect(screen.queryByText('SIS Afiliación RN/Temporal')).not.toBeInTheDocument();
     expect(screen.queryByText('SIS Idnumreg')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.queryByRole('checkbox', { name: 'SIS Contrato' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'SIS Afiliación RN/Temporal' })).not.toBeInTheDocument();
@@ -640,7 +650,7 @@ describe('Identifiers', () => {
     expect(screen.queryByText('Pasaporte')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.getByRole('checkbox', { name: 'DNI' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Pasaporte' })).not.toBeChecked();
@@ -657,7 +667,7 @@ describe('Identifiers', () => {
     expect(screen.getByText('DNI')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.getByRole('checkbox', { name: 'Nº de Historia Clínica' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'DNI' })).toBeDisabled();
@@ -681,7 +691,7 @@ describe('Identifiers', () => {
       },
     );
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.queryByRole('checkbox', { name: 'OTROS' })).not.toBeInTheDocument();
   });
@@ -697,12 +707,63 @@ describe('Identifiers', () => {
       },
     );
 
-    await user.click(screen.getByRole('button', { name: 'Configure' }));
+    await user.click(screen.getByRole('button', { name: 'Add another document' }));
 
     expect(screen.getByRole('checkbox', { name: 'OTROS' })).toBeInTheDocument();
     expect(countIdentityDocumentIdentifiers({ otros: buildIdentifier(otherIdentifierType) }, peruIdentifierTypes)).toBe(
       1,
     );
+  });
+
+  it('changes the document in the page, without opening the panel', async () => {
+    const user = userEvent.setup();
+    renderIdentifiersWithState();
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Document type' }),
+      'CNV (live birth certificate)',
+    );
+
+    expect(screen.getByRole('textbox', { name: 'CNV' })).toHaveAttribute('aria-required', 'true');
+    expect(screen.queryByRole('textbox', { name: 'DNI' })).not.toBeInTheDocument();
+  });
+
+  it('registers a patient without a document and marks the identity as pending', async () => {
+    const user = userEvent.setup();
+    const { getAttributes, getIdentifiers } = renderIdentifiersWithState();
+    const documentType = await screen.findByRole('combobox', { name: 'Document type' });
+
+    await user.selectOptions(documentType, 'No document');
+
+    expect(documentType).toHaveDisplayValue('No document');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByText(/registered with the medical record number only/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add another document' })).not.toBeInTheDocument();
+    expect(Object.keys(getIdentifiers())).toEqual(['numeroDeHistoriaClinica']);
+    expect(getAttributes()).toEqual({
+      [personDocumentTypeAttributeTypeUuid]: documentTypeConceptUuids.undocumented,
+      [personIdentityVerificationStatusAttributeTypeUuid]: identityVerificationStatusConceptUuids.undocumented,
+      [admissionIdentificationStatusAttributeTypeUuid]: admissionIdentificationStatusConceptUuids.partial,
+    });
+
+    await user.selectOptions(documentType, 'DNI (Peruvian identity card)');
+
+    expect(screen.getByRole('textbox', { name: 'DNI' })).toBeInTheDocument();
+    expect(Object.values(getAttributes()).filter(Boolean)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'no other document outside emergency',
+      { uuid: 'outpatient-location', display: 'UPSS - CONSULTA EXTERNA', links: [] },
+      0,
+    ],
+    ['other documents in emergency', { uuid: 'emergency-location', display: 'UPSS - EMERGENCIA', links: [] }, 1],
+  ])('offers %s', async (_case, sessionLocation, expectedOptions) => {
+    renderIdentifiersWithState({}, sessionLocation);
+
+    const documentType = await screen.findByRole('combobox', { name: 'Document type' });
+    expect(within(documentType).queryAllByRole('option', { name: 'OTROS' })).toHaveLength(expectedOptions);
   });
 
   it('accepts temporary SIS affiliation as the only identity reference', () => {

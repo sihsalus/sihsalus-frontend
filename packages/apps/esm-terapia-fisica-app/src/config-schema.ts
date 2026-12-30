@@ -1,25 +1,17 @@
 import { Type } from '@openmrs/esm-framework';
+import type { FormEncountersEntry } from '@openmrs/esm-patient-common-lib';
 
 export const configSchema = {
-  formUuid: {
-    _type: Type.UUID,
-    _description: 'Form UUID used to register physical therapy encounters.',
-    _default: 'fdada8da-75fe-44c6-93e1-782d41e5565b',
-  },
-  encounterTypeUuid: {
-    _type: Type.UUID,
-    _description: 'Encounter type UUID used to list physical therapy encounters.',
-    _default: '465a92f2-baf8-42e9-9612-53064be868e8',
-  },
-  obsConceptUuidsToHide: {
+  forms: {
     _type: Type.Array,
-    _description: 'Observation concept UUIDs hidden from expanded encounter details.',
+    _description:
+      'Forms offered and listed in the physical therapy page. `formUuid` accepts the name of the published form, which is ' +
+      'preferred because each version has another UUID. `minAgeYears` and `maxAgeYears` limit who is offered the form.' +
+      ' Empty until sihsalus-content has a form of physical therapy: the page explains it.',
     _default: [],
   },
 };
 
 export interface ConfigObject {
-  formUuid: string;
-  encounterTypeUuid: string;
-  obsConceptUuidsToHide: Array<string>;
+  forms: Array<FormEncountersEntry>;
 }

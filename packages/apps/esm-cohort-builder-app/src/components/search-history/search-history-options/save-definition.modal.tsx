@@ -30,6 +30,7 @@ const SaveDefinitionModal: React.FC<SaveDefinitionModalProps> = ({ kind, closeMo
     control,
     handleSubmit,
     formState: { errors },
+    setError,
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', description: '' },
@@ -47,7 +48,12 @@ const SaveDefinitionModal: React.FC<SaveDefinitionModalProps> = ({ kind, closeMo
     setIsSaving(true);
     try {
       await onSave(name, description);
-    } catch {
+    } catch (error) {
+      // The server does not accept two patient lists with the same name.
+      if (isCohort && error?.responseBody?.error?.fieldErrors?.name) {
+        setError('name', { message: t('cohortNameTaken', 'There is already a patient list with this name') });
+        return;
+      }
       showSnackbar({
         kind: 'error',
         title: isCohort

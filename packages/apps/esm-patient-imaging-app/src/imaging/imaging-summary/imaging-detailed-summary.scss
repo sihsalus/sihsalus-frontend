@@ -1,12 +1,17 @@
-@use "@carbon/layout";
+@use '@carbon/layout';
 
 .summary {
-  min-width: 0;
+  min-inline-size: 0;
+
+  :global(.cds--tab-content) {
+    padding-inline: 0;
+  }
 }
+
 .actions {
   display: flex;
-  justify-content: flex-end;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: layout.$spacing-03;
-  margin-bottom: layout.$spacing-03;
+  margin-block-end: layout.$spacing-03;
 }

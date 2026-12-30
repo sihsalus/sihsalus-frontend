@@ -1,0 +1,24 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.patient {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-01;
+  min-inline-size: 12rem;
+  padding-block: layout.$spacing-02;
+}
+
+.details {
+  @include type.type-style('label-01');
+
+  color: $text-02;
+}
+
+.warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-01;
+}

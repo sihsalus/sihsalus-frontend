@@ -1,97 +1,55 @@
 import dayjs from 'dayjs';
-
+import type { TFunction } from 'i18next';
 import { composeJson } from '../../cohort-builder.utils';
+import { describeSearch, inWords, isBlank, type SearchValue } from '../../search-criteria';
 
-interface DemographicsSearchParams {
+export interface Demographics {
+  bornFrom: Date | null;
+  bornTo: Date | null;
   gender: string;
-  ageRangeOnDate?: Value[];
-  atLeastAgeOnDate?: Value[];
-  upToAgeOnDate?: Value[];
-  bornDuringPeriod?: Value[];
-  diedDuringPeriod?: Value[];
-}
-
-interface Value {
-  name: string;
-  value: number | string;
-  dataType?: string;
-  livingStatus?: string;
-}
-
-interface Demographics {
-  gender: string;
-  minAge: number;
-  maxAge: number;
-  birthDayStartDate: string;
-  birthDayEndDate: string;
   livingStatus: string;
+  maxAge: number | '';
+  minAge: number | '';
 }
 
-export const getDescription = ({
-  gender,
-  minAge,
-  maxAge,
-  birthDayStartDate,
-  birthDayEndDate,
-  livingStatus,
-}: Demographics) => {
-  let description = gender !== 'all' ? `${gender === 'males' ? 'Male' : 'Female'} Patients` : 'All Patients';
-  if (minAge || maxAge) {
-    if (minAge && maxAge) {
-      description += ` with ages between ${minAge} and ${maxAge}`;
-    } else {
-      description += minAge ? ` with minimum age of ${minAge}` : ` with maximum age of ${maxAge}`;
-    }
-    description += ' years';
+export const getDescription = (
+  { bornFrom, bornTo, gender, livingStatus, maxAge, minAge }: Demographics,
+  t: TFunction,
+) =>
+  describeSearch([
+    [t('gender', 'Gender'), { females: t('females', 'Female'), males: t('males', 'Male') }[gender] ?? t('all', 'All')],
+    [t('age', 'Age'), inWords.numbers(minAge, maxAge, t)],
+    [t('born', 'Born'), inWords.days(bornFrom, bornTo, t)],
+    [t('condition', 'Condition'), livingStatus === 'dead' ? t('dead', 'Dead') : t('alive', 'Alive')],
+  ]);
+
+const getAgeCriterion = (minAge: number | '', maxAge: number | '') => {
+  if (isBlank(minAge)) {
+    return 'upToAgeOnDate';
   }
-  if (birthDayStartDate !== '' || birthDayEndDate !== '') {
-    if (birthDayStartDate && birthDayEndDate) {
-      description += ` and birthdate between ${birthDayStartDate} and ${birthDayEndDate}`;
-    } else {
-      description += minAge ? ` and born before ${birthDayStartDate}` : ` and born before ${birthDayEndDate}`;
-    }
-  }
-  if (livingStatus) {
-    description += ` that are ${livingStatus}`;
-  }
-  return description;
+  return isBlank(maxAge) ? 'atLeastAgeOnDate' : 'ageRangeOnDate';
 };
 
-export const getQueryDetails = ({
-  gender,
-  minAge,
-  maxAge,
-  birthDayStartDate,
-  birthDayEndDate,
-  livingStatus,
-}: Demographics) => {
-  const searchParameters: DemographicsSearchParams = { gender };
+// A date of birth has no time, and with one the server left out who was born on the first day.
+const toBirthdate = (date: Date | null) => (date ? dayjs(date).format('YYYY-MM-DD') : '');
 
-  if (minAge && maxAge) {
-    searchParameters.ageRangeOnDate = [
+export const getQueryDetails = ({ bornFrom, bornTo, gender, livingStatus, maxAge, minAge }: Demographics) => {
+  const criteria: Record<string, string | Array<SearchValue>> = {
+    gender,
+    [getAgeCriterion(minAge, maxAge)]: [
       { name: 'minAge', value: minAge },
       { name: 'maxAge', value: maxAge },
-    ];
-  } else {
-    if (minAge) {
-      searchParameters.atLeastAgeOnDate = [{ name: 'minAge', value: minAge }];
-    } else {
-      searchParameters.upToAgeOnDate = [{ name: 'maxAge', value: maxAge }];
-    }
-  }
-  if (birthDayStartDate && birthDayEndDate) {
-    searchParameters.bornDuringPeriod = [
-      { name: 'startDate', dataType: 'date', value: birthDayStartDate },
-      { name: 'endDate', dataType: 'date', value: birthDayEndDate },
-    ];
-  }
+    ],
+    bornDuringPeriod: [
+      { name: 'startDate', value: toBirthdate(bornFrom) },
+      { name: 'endDate', value: toBirthdate(bornTo) },
+    ],
+    diedDuringPeriod: [{ name: 'endDate', value: dayjs().format(), livingStatus }],
+  };
 
-  const today = dayjs().format();
-  searchParameters.diedDuringPeriod = [{ name: 'endDate', dataType: 'date', value: today, livingStatus }];
+  const queryDetails = composeJson(criteria);
 
-  const queryDetails = composeJson(searchParameters);
-
-  if (searchParameters.gender === 'all') {
+  if (gender === 'all') {
     const rowFilterWithAllGenders = ['males', 'females', 'unknownGender'].map((gender) => {
       return {
         type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
@@ -101,12 +59,12 @@ export const getQueryDetails = ({
     const {
       query: { rowFilters, customRowFilterCombination },
     } = queryDetails;
-    const filters = rowFilters.length > 0 ? [...rowFilters, ...rowFilterWithAllGenders] : rowFilterWithAllGenders;
+    const filters = [...rowFilters, ...rowFilterWithAllGenders];
 
     queryDetails.query.rowFilters = filters;
-    queryDetails.query.customRowFilterCombination = customRowFilterCombination
-      ? `(${filters.length - 2} OR ${filters.length - 1} OR ${filters.length}) AND ${customRowFilterCombination}`
-      : '(1 OR 2 OR 3)';
+    queryDetails.query.customRowFilterCombination = `(${filters.length - 2} OR ${filters.length - 1} OR ${
+      filters.length
+    }) AND ${customRowFilterCombination}`;
   }
 
   return queryDetails;

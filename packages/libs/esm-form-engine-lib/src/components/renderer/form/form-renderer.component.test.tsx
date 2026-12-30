@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ControlAdapter } from '../../../adapters/control-adapter';
 import { ObsAdapter } from '../../../adapters/obs-adapter';
 import { EncounterFormProcessor } from '../../../processors/encounter/encounter-form-processor';
 import type { FormContextProps } from '../../../provider/form-provider';
@@ -215,6 +216,63 @@ it('adapts a calculated initial value after native asynchronous initialization',
   await settle();
   expect(screen.getByRole('spinbutton', { name: /BMI/i })).toHaveValue(20);
   expect(fields.find((field) => field.id === 'imc').meta.submission.newValue).toMatchObject({ value: 20 });
+});
+
+it('initializes calculations that read other calculated fields, in any order', async () => {
+  const calculated = (id: string, calculateExpression: string) => {
+    const field = numberField(id, id);
+    field.questionOptions.calculate = { calculateExpression };
+    return field;
+  };
+  const context = rendererContext([
+    calculated('total', 'isEmpty(subtotal) ? undefined : subtotal + 1'),
+    calculated('subtotal', 'isEmpty(fetched) ? 0 : fetched * 2'),
+    calculated('fetched', 'resolve(5)'),
+    calculated('onlyWithoutData', 'isEmpty(fetched) ? 1 : undefined'),
+  ]);
+
+  const values = await new EncounterFormProcessor(context.formJson).getInitialValues(context);
+
+  expect(values).toEqual({ total: 11, subtotal: 10, fetched: 5, onlyWithoutData: null });
+});
+
+it.each([
+  { sessionMode: 'edit', expected: { dose: 20, weight: 10, route: 1, nextDose: 21 } },
+  { sessionMode: 'view', expected: { dose: 15, weight: 10, route: '', nextDose: 16 } },
+  { sessionMode: 'embedded-view', expected: { dose: 15, weight: 10, route: '', nextDose: 16 } },
+] as const)('opens a saved record in $sessionMode mode with the right values', async ({ sessionMode, expected }) => {
+  const dose = numberField('dose', 'Dose');
+  dose.questionOptions.calculate = { calculateExpression: 'isEmpty(weight) ? 0 : weight * 2' };
+  const route = numberField('route', 'Route');
+  route.questionOptions.defaultValue = 1;
+  const nextDose = numberField('nextDose', 'Next dose');
+  nextDose.type = 'control';
+  nextDose.questionOptions.calculate = { calculateExpression: 'dose + 1' };
+  const context = rendererContext([dose, numberField('weight', 'Weight'), route, nextDose]);
+  context.formFieldAdapters = { obs: ObsAdapter, control: ControlAdapter };
+  context.sessionMode = sessionMode;
+  context.domainObjectValue = {
+    uuid: 'owned-encounter',
+    obs: [
+      { uuid: 'owned-dose', concept: { uuid: 'concept-dose' }, formFieldPath: 'rfe-forms-dose', value: 15 },
+      { uuid: 'owned-weight', concept: { uuid: 'concept-weight' }, formFieldPath: 'rfe-forms-weight', value: 10 },
+    ],
+  } as never;
+
+  await expect(new EncounterFormProcessor(context.formJson).getInitialValues(context)).resolves.toEqual(expected);
+});
+
+it('stops when calculations depend on each other', async () => {
+  const first = numberField('first', 'First');
+  first.questionOptions.calculate = { calculateExpression: 'isEmpty(second) ? 1 : second + 1' };
+  const second = numberField('second', 'Second');
+  second.questionOptions.calculate = { calculateExpression: 'isEmpty(first) ? 1 : first + 1' };
+  const context = rendererContext([first, second]);
+
+  await expect(new EncounterFormProcessor(context.formJson).getInitialValues(context)).resolves.toMatchObject({
+    first: expect.any(Number),
+    second: expect.any(Number),
+  });
 });
 
 it('propagates calculated values to chained calculations, visibility and required fields', async () => {

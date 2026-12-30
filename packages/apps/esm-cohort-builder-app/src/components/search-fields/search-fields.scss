@@ -1,0 +1,22 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.options {
+  max-inline-size: 37rem;
+  margin-block-end: layout.$spacing-05;
+}
+
+.chosen {
+  @include type.type-style('body-compact-01');
+  margin-block-start: layout.$spacing-02;
+  color: $text-02;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: layout.$spacing-05;
+  max-inline-size: 37rem;
+  padding-block-start: layout.$spacing-06;
+}

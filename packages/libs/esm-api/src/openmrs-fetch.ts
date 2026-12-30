@@ -47,6 +47,24 @@ function hasRequestHeader(headers: FetchHeaders | undefined, headerName: string)
   );
 }
 
+const escapedCharacters: Record<string, string> = { '&amp;': '&', '&gt;': '>', '&lt;': '<' };
+const escapedCharacter = /&(?:amp|gt|lt);/g;
+
+/**
+ * The Legacy UI module escapes `&`, `<` and `>` in the body of every request that saves something, to protect its own
+ * pages, so "SatO2 < 90 %" is stored as "SatO2 &lt; 90 %". React escapes what it shows, so the text has to be given back
+ * as it was written: one level, because sending it again adds it back. Other servers do not do this.
+ */
+function parseJson(responseText: string, url: string) {
+  const isEscaped = url.includes(`${window.openmrsBase}/ws/`) && responseText.search(escapedCharacter) !== -1;
+
+  return isEscaped
+    ? JSON.parse(responseText, (_key, value) =>
+        typeof value === 'string' ? value.replace(escapedCharacter, (found) => escapedCharacters[found]) : value,
+      )
+    : JSON.parse(responseText);
+}
+
 /**
  * The openmrsFetch function is a wrapper around the
  * [browser's built-in fetch function](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch),
@@ -64,6 +82,8 @@ function hasRequestHeader(headers: FetchHeaders | undefined, headerName: string)
  *   Note that the openmrs version of the Response object has already
  *   downloaded the HTTP response body as json, and has an additional
  *   `data` property with the HTTP response json as a javascript object.
+ *   Its texts read as they were written: `&lt;`, `&gt;` and `&amp;`, which
+ *   the server puts in what it saves, are already `<`, `>` and `&`.
  *
  * @example
  * ```js
@@ -185,7 +205,7 @@ export function openmrsFetch<T = any>(path: string, fetchInit: FetchConfig = {})
       .then((responseText) => {
         try {
           if (responseText) {
-            response.data = JSON.parse(responseText);
+            response.data = parseJson(responseText, url);
           }
         } catch (_err) {
           // Server didn't respond with json

@@ -19,10 +19,44 @@ relacionadas desde el resumen, con sus permisos propios.
 
 Solo se monta el lector de la pestaña seleccionada. El resumen permite abrir cada
 sección y muestra fechas de registros confirmados; guardar un formulario no se
-interpreta como haber completado una evaluación clínica. Los tamizajes y el
-puerperio muestran fechas de los formularios configurados en todo el historial;
-la revisión del contenido se hace desde las consultas previas y los formularios
-existentes. Estas fechas no sustituyen los resultados de los tamizajes.
+interpreta como haber completado una evaluación clínica. Los tamizajes muestran
+fechas de los formularios configurados en todo el historial; la revisión del
+contenido se hace desde las consultas previas y los formularios existentes. Estas
+fechas no sustituyen los resultados de los tamizajes.
+
+El resumen muestra la última menstruación (y si se registró con duda), las semanas
+de hoy o la fecha en que terminó el embarazo, y la fecha probable de parto. Las dos
+fechas que no están registradas se calculan desde la última menstruación (280 días)
+y el resumen lo dice; pasada la semana 42 no se muestran semanas.
+
+## Tablas de controles
+
+Los controles prenatales, el puerperio inmediato y los controles de puerperio usan
+una sola tabla, `CareSummaryTable`: una columna por control, con su número, fecha y
+hora, y una fila por dato, solo si algún control lo tiene. Cada fila lee sus
+conceptos de `controlConcepts`; no se buscan textos en las respuestas del servidor.
+Se muestran todos los controles y la tabla se abre en el último.
+
+- El puerperio inmediato viene de OBST-006 y de HOSP-007, que guardan un grupo por
+  cada control; la hora es la que se anotó en ese grupo.
+- Los controles de puerperio dicen los días que pasaron desde el parto registrado en
+  OBST-005 o HOSP-007. No dicen si la puérpera está controlada: contar controles no
+  comprueba que se hicieron a tiempo.
+- Sin un embarazo registrado se muestran todos los controles de la paciente, con un
+  aviso, en lugar de una tabla vacía.
+- Los botones Agregar abren el formulario sin registro previo. En antecedentes y en
+  parto, «Registrar otro» evita escribir encima del embarazo o parto anterior.
+
+Prevención de cáncer (CANCER-001 y CANCER-002) y Planificación familiar (PF-001 y PF-002)
+usan la misma tabla, con todos los registros de la paciente y no solo los del embarazo
+actual. Cada fila lee sus conceptos de `followUpConcepts`. Se muestra lo que se anotó: el
+resultado, el plan y la próxima fecha, sin avisar si falta un tamizaje o si ya le toca.
+
+El plan de parto reconoce también las fichas por consulta (`birthPlan.consultationForms`)
+y se edita con el formulario con el que se registró. La clasificación de riesgo solo
+aparece si está registrada: hoy ningún formulario publicado la pregunta. El partograma
+muestra las columnas que tienen datos; HOSP-011 no pregunta la dilatación cervical, que
+aparecerá cuando content añada el concepto de `partography.cervicalDilationUuid`.
 
 La gráfica de altura uterina usa únicamente mediciones fechadas del episodio
 identificado por el lector de embarazo actual, con semana gestacional registrada
@@ -172,7 +206,6 @@ Vacíos conocidos:
   hora de consulta, número de control y conjunto de riesgo perinatal. Validar
   cualquier override del ambiente antes de usarlo en un flujo clínico.
 - Completar `legendConceptSetUuid` cuando exista el set real en OCL/content.
-- Conectar los componentes placeholder de prevención de cáncer y planificación familiar a hooks SWR reales cuando estén definidos los conceptos clínicos.
 - Probar formularios de salud materna contra backend actualizado: prenatal, postnatal, partograma, planificación familiar y prevención de cáncer.
 - Validar en QLTY con pacientes sintéticos el registro previo del recién nacido, el vínculo madre-hijo, la prevención de duplicados y su lectura en la sala materna. Confirmar que la configuración frontend y el mapeo EmrApi usan el mismo UUID.
 
@@ -191,7 +224,7 @@ para validar las aserciones de comportamiento.
 - Validar prenatal: historia materna, embarazo actual, atención prenatal, suplementación, plan de parto, psicoprofilaxis y clasificación de riesgo.
 - Validar parto: resumen de labor y puerperio, parto/aborto y partograma con datos sintéticos en DEV/QLTY autorizado y coordinado.
 - Validar puerperio: puerperio inmediato, controles postnatales y seguimiento.
-- Validar planificación familiar y prevención de cáncer cuando los conceptos clínicos y formularios reales estén completos en content.
+- Validar planificación familiar y prevención de cáncer: registrar con cada formulario y confirmar que la tabla lo muestra.
 - Confirmar permisos de usuario para crear y editar formularios de salud materna en QLTY, no solo para visualizar dashboards.
 
 ## TODO i18n/UI

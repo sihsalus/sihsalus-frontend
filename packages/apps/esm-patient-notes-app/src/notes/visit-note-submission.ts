@@ -1,10 +1,10 @@
-import type { Diagnosis, EncounterDiagnosisPayload, ObsPayload, VisitNotePayload } from '../types';
 import {
   buildTipoDxObs,
   getCertaintyForTipo,
   TIPO_DX_FIELD_PREFIX,
   TIPO_DX_FORM_FIELD_NAMESPACE,
-} from './visit-notes.resource';
+} from '@openmrs/esm-patient-common-lib';
+import type { Diagnosis, EncounterDiagnosisPayload, ObsPayload, VisitNotePayload } from '../types';
 
 type ResourceReference = string | { uuid?: string } | null | undefined;
 

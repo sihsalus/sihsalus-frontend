@@ -83,5 +83,6 @@
   "unknown": "Desconocido",
   "unknownPostError": "Ocurrió un error desconocido al guardar los datos",
   "visitStarted": "Consulta iniciada",
-  "visitStartedSuccessfully": "La consulta se inició correctamente"
+  "visitStartedSuccessfully": "La consulta se inició correctamente",
+  "sessionDateInFuture": "La fecha no puede ser futura"
 }

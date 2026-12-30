@@ -1,9 +1,16 @@
-import { ChartLineData, Stethoscope, WatsonHealthCobbAngle } from '@carbon/react/icons';
+import { Stethoscope, WatsonHealthCobbAngle } from '@carbon/react/icons';
 import { usePatient } from '@openmrs/esm-framework';
 import type { TabConfig } from '@openmrs/esm-patient-common-lib';
 
 import { TabbedDashboard } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
+
+const translationNamespace = '@sihsalus/esm-salud-materna-app';
+
+// t('cancerPrevention', 'Cancer prevention')
+// t('cancerPreventionTabs', 'Sections of cancer prevention')
+// t('cervicalCancer', 'Cervical cancer')
+// t('breastCancer', 'Breast cancer')
 
 export interface CancerPreventionProps {
   patient?: fhir.Patient | null;
@@ -29,11 +36,6 @@ export const CancerPrevention: React.FC<CancerPreventionProps> = ({
         icon: Stethoscope,
         slotName: 'cancer-prevention-breast-slot',
       },
-      {
-        labelKey: 'cancerFollowUp',
-        icon: ChartLineData,
-        slotName: 'cancer-prevention-followup-slot',
-      },
     ],
     [],
   );
@@ -49,6 +51,7 @@ export const CancerPrevention: React.FC<CancerPreventionProps> = ({
       titleKey="cancerPrevention"
       tabs={tabs}
       ariaLabelKey="cancerPreventionTabs"
+      translationNamespace={translationNamespace}
     />
   );
 };

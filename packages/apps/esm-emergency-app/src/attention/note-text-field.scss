@@ -1,0 +1,28 @@
+.text {
+  /* A field uses the whole line of its section. Two short ones share it. */
+  grid-column: 1 / -1;
+
+  /* Where the browser can, the field grows with its text and nothing is hidden. That makes it ignore its rows. */
+  :global(.cds--text-area) {
+    field-sizing: content;
+    inline-size: 100%;
+    min-block-size: calc(var(--note-rows) * 1lh + 1.25rem);
+    max-block-size: 20lh;
+  }
+}
+
+.short {
+  grid-column: auto;
+}
+
+@container (max-width: 28rem) {
+  .short {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 60rem) {
+  .text {
+    grid-column: auto;
+  }
+}

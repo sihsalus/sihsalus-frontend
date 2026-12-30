@@ -1,69 +1,55 @@
 import { Column, Dropdown, TextInput } from '@carbon/react';
-import { showSnackbar } from '@openmrs/esm-framework';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { type SearchByProps } from '../../types';
+import { type DropdownValue, type SearchByProps } from '../../types';
 import SearchButtonSet from '../search-button-set/search-button-set';
 import { usePersonAttributes } from './search-by-person-attributes.resource';
 import styles from './search-by-person-attributes.style.scss';
-import { getQueryDetails, getSearchByAttributesDescription } from './search-by-person-attributes.utils';
+import { getDescription, getQueryDetails, splitValues } from './search-by-person-attributes.utils';
 
 const SearchByPersonAttributes: React.FC<SearchByProps> = ({ onSubmit }) => {
   const { t } = useTranslation();
-  const { personAttributes, personAttributesError } = usePersonAttributes();
-  const [selectedAttributeValues, setSelectedAttributeValues] = useState([]);
-  const [selectedAttributeId, setSelectedAttributeId] = useState<string>(null);
+  const personAttributes = usePersonAttributes();
+  const [attribute, setAttribute] = useState<DropdownValue | null>(null);
+  const [text, setText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  if (personAttributesError) {
-    showSnackbar({
-      title: t('error', 'Error'),
-      kind: 'error',
-      isLowContrast: false,
-      subtitle: personAttributesError?.message,
-    });
-  }
-
   const handleResetInputs = () => {
-    setSelectedAttributeId(null);
-    setSelectedAttributeValues([]);
+    setAttribute(null);
+    setText('');
   };
 
   const submit = async () => {
+    const values = splitValues(text);
     setIsLoading(true);
-    const selectedPersonAttribute = personAttributes?.find(
-      (personAttribute) => personAttribute.value === selectedAttributeId,
-    );
-    await onSubmit(
-      getQueryDetails(selectedAttributeId, selectedAttributeValues),
-      getSearchByAttributesDescription(selectedPersonAttribute?.label, selectedAttributeValues),
-    );
+    await onSubmit(getQueryDetails(attribute, values), getDescription(attribute, values, t));
     setIsLoading(false);
   };
 
   return (
     <>
       <Column>
-        <div>
-          <Dropdown
-            id="personAttributes"
-            data-testid="personAttributes"
-            onChange={(data) => setSelectedAttributeId(data.selectedItem.value)}
-            items={personAttributes}
-            label={t('selectAttribute', 'Select a person attribute')}
-            titleText=""
-          />
-        </div>
+        <Dropdown
+          id="personAttributes"
+          data-testid="personAttributes"
+          items={personAttributes}
+          itemToString={(item) => item?.label ?? ''}
+          label={t('selectAttribute', 'Select a person attribute')}
+          onChange={({ selectedItem }) => setAttribute(selectedItem)}
+          selectedItem={attribute}
+          titleText={t('personAttributes', 'Person Attributes')}
+        />
       </Column>
       <div className={styles.column}>
         <Column>
           <TextInput
-            id={'selectedAttributeValues'}
-            data-testid={'selectedAttributeValues'}
-            disabled={!selectedAttributeId}
+            id="selectedAttributeValues"
+            data-testid="selectedAttributeValues"
+            disabled={!attribute}
+            helperText={t('attributeValuesHelp', 'Leave it empty to find whoever has the attribute.')}
             labelText={t('selectedAttributeValues', 'Enter Comma Delimited Values')}
-            onChange={(e) => setSelectedAttributeValues(e.target.value.trim().split(','))}
+            onChange={(event) => setText(event.target.value)}
+            value={text}
           />
         </Column>
       </div>

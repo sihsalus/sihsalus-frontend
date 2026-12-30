@@ -1,4 +1,5 @@
 import { findPatientsByIdentifier } from '../../api';
+import { UnknownEncounterRoleUuid } from '../../constants';
 import type { FormContextProps } from '../../provider/form-provider';
 import type { OpenmrsEncounter, PatientIdentifier } from '../../types';
 import type { FormField } from '../../types/schema';
@@ -108,8 +109,13 @@ describe('getMutableSessionProps', () => {
     });
   });
 
-  it('does not invent a default role when custom dependencies are absent', () => {
-    expect(getMutableSessionProps(createFormContext({ customDependencies: undefined })).encounterRole).toBeUndefined();
+  it('records the role as unknown when the form does not ask for it and the catalog has no default one', () => {
+    expect(getMutableSessionProps(createFormContext({ customDependencies: undefined })).encounterRole).toBe(
+      UnknownEncounterRoleUuid,
+    );
+    expect(getMutableSessionProps(createFormContext({ customDependencies: {} })).encounterRole).toBe(
+      UnknownEncounterRoleUuid,
+    );
   });
 
   it('does not default active visits to the client clock when no encounter datetime was submitted', () => {

@@ -3,6 +3,7 @@ import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
 import { configSchema } from './config-schema';
 import { dashboardMeta } from './dashboard.meta';
 import ImagingDetailedSummaryComponent from './imaging/imaging-summary/imaging-detailed-summary.component';
+import ImagingServiceDashboardLink from './service/dashboard-link.component';
 
 const moduleName = '@sihsalus/esm-patient-imaging-app';
 
@@ -47,6 +48,7 @@ export const addNewRequestWorkspace = getAsyncLifecycle(
   options,
 );
 
+// t('scheduleExamTitle', 'Schedule exam')
 export const addNewProcedureStepWorkspace = getAsyncLifecycle(
   () => import('./imaging/worklist/add-procedureStep-form.workspace'),
   options,
@@ -93,6 +95,17 @@ export const rejectProcedureStepDialog = getAsyncLifecycle(
 );
 
 export const imagingDetailedSummary = getSyncLifecycle(ImagingDetailedSummaryComponent, options);
+
+// Worklist of the imaging service, on the home page
+export const imagingService = getAsyncLifecycle(() => import('./service/root.component'), options);
+
+export const imagingServiceDashboardLink = getSyncLifecycle(ImagingServiceDashboardLink, options);
+
+export const imagingReportWorkspace = getAsyncLifecycle(() => import('./service/imaging-report.workspace'), options);
+
+export const imagingReportModal = getAsyncLifecycle(() => import('./service/imaging-report.modal'), options);
+
+export const rejectExamModal = getAsyncLifecycle(() => import('./service/reject-exam.modal'), options);
 
 export function createErrorHandler() {
   const outgoingErr = Error();

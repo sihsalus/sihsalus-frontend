@@ -42,10 +42,7 @@ export const tamizajesDashboardLink = getSyncLifecycle(createDashboardLink({ ...
   moduleName,
 });
 
-export const tamizajesDashboard = getAsyncLifecycle(
-  () => import('./hiv-testing-services/views/hiv-testing/hiv-testing-services.component'),
-  {
-    featureName: 'tamizajes-dashboard',
-    moduleName,
-  },
-);
+export const tamizajesDashboard = getAsyncLifecycle(() => import('./screenings.component'), {
+  featureName: 'tamizajes-dashboard',
+  moduleName,
+});

@@ -1,0 +1,33 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.results {
+  @include type.type-style('body-compact-01');
+
+  display: grid;
+  gap: layout.$spacing-05;
+  color: $ui-05;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    max-inline-size: 48rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+/* What was asked stays apart from the answer. */
+dl + .results {
+  padding-block-start: layout.$spacing-05;
+  border-block-start: 1px solid $ui-03;
+}
+
+.noResult {
+  @include type.type-style('body-compact-01');
+
+  color: $ui-05;
+}

@@ -6,8 +6,10 @@ import type React from 'react';
 
 import { type RegistrationConfig } from '../../../config-schema';
 import {
+  documentTypeConceptUuids,
   identityVerificationSourceConceptUuids,
   identityVerificationStatusConceptUuids,
+  personDocumentTypeAttributeTypeUuid,
   personIdentityVerificationSourceAttributeTypeUuid,
   personIdentityVerificationStatusAttributeTypeUuid,
 } from '../../identity/identity-documents';
@@ -170,9 +172,7 @@ describe('IdentityLookupField', () => {
     await user.click(screen.getByRole('button', { name: /abrir paciente existente/i }));
 
     await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith({
-        to: `\${openmrsSpaBase}/patient/patient-uuid/chart`,
-      }),
+      expect(mockNavigate).toHaveBeenCalledWith({ to: expect.stringMatching(/\/search\?query=12345678$/) }),
     );
     expect(mockSearchLocalIdentityByDocument).toHaveBeenCalledTimes(2);
     expect(setFieldValue).not.toHaveBeenCalled();
@@ -384,6 +384,85 @@ describe('IdentityLookupField', () => {
     );
     expect(setFieldValue).not.toHaveBeenCalled();
     expect(screen.queryByText(/datos reniec cargados/i)).not.toBeInTheDocument();
+  });
+
+  it('looks for the typed document in the local database without anyone asking, but leaves RENIEC to the button', async () => {
+    const user = userEvent.setup();
+    const { rerenderValues, setFieldValue } = renderLookup(<IdentityLookupField />, buildFormValues(''));
+
+    rerenderValues(buildFormValues('1234567'));
+    rerenderValues(buildFormValues('12345678'));
+
+    expect(await screen.findByText(/sin coincidencias locales\. consulte reniec/i)).toBeInTheDocument();
+    expect(mockSearchLocalIdentityByDocument).toHaveBeenCalledTimes(1);
+    expect(mockSearchLocalIdentityByDocument.mock.calls[0][0]).toBe('12345678');
+    expect(setFieldValue).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: lookupButtonName }));
+
+    await waitFor(() => expect(setFieldValue).toHaveBeenCalledWith('givenName', 'Juan', false));
+    expect(mockSearchLocalIdentityByDocument).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns about a registered patient as soon as the document is complete', async () => {
+    mockSearchLocalIdentityByDocument.mockResolvedValue([
+      {
+        kind: 'patient',
+        uuid: 'patient-uuid',
+        display: 'Maria Quispe',
+        identifier: '12345678',
+        identifierTypeUuid: peruDniPatientIdentifierTypeUuid,
+      },
+    ]);
+    const { rerenderValues } = renderLookup(<IdentityLookupField />, buildFormValues(''));
+
+    rerenderValues(buildFormValues('12345678'));
+
+    expect(await screen.findByText(/ya existe un paciente con este documento/i)).toBeInTheDocument();
+    expect(screen.getByText('Maria Quispe')).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<PatientRegistrationContextProps>]>([
+    ['while editing a patient', { inEditMode: true }],
+    ['offline', { isOffline: true }],
+  ])('does not search on its own %s', async (_case, context) => {
+    const { rerenderValues } = renderLookup(<IdentityLookupField />, buildFormValues(''), context);
+
+    rerenderValues(buildFormValues('12345678'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    expect(mockSearchLocalIdentityByDocument).not.toHaveBeenCalled();
+  });
+
+  it('drops the RENIEC verification when the document changes', async () => {
+    const verifiedValues = (identifierValue: string) => ({
+      ...buildFormValues(identifierValue),
+      attributes: {
+        [personIdentityVerificationStatusAttributeTypeUuid]: identityVerificationStatusConceptUuids.verifiedByReniec,
+      },
+    });
+    const { rerenderValues, setFieldValue } = renderLookup(<IdentityLookupField />, verifiedValues('12345678'));
+
+    rerenderValues(verifiedValues('87654321'));
+
+    await waitFor(() =>
+      expect(setFieldValue).toHaveBeenCalledWith(
+        `attributes.${personIdentityVerificationStatusAttributeTypeUuid}`,
+        '',
+        false,
+      ),
+    );
+  });
+
+  it('explains how the patient without a document will be checked', () => {
+    renderLookup(<IdentityLookupField />, {
+      ...buildFormValues(),
+      attributes: { [personDocumentTypeAttributeTypeUuid]: documentTypeConceptUuids.undocumented },
+      identifiers: {},
+    });
+
+    expect(screen.getByText(/sin documento no se puede buscar por número/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: lookupButtonName })).not.toBeInTheDocument();
   });
 
   it('falls back to RENIEC and marks the identity as verified when there are no local matches', async () => {

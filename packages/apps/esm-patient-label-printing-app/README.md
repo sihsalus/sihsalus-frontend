@@ -5,8 +5,8 @@ The Patient label printing frontend module provides a flexible and extensible pr
 ## Patient identification from appointments
 
 The registered `print-patient-identity-modal` accepts a `patientUuid`,
-`context` (`appointments` or `patient-chart-appointments`) and `closeModal`.
-It requires the context's appointment-read privilege, `Get Patients` and the
+`context` (`appointments`, `emergency` or `patient-chart-appointments`) and
+`closeModal`. It requires the privilege to read that page, `Get Patients` and the
 existing `App: Can generate a Patient Identity Sticker` privilege. Invalid
 contexts, missing identity and denied access do not load patient data or PDFs.
 The modal verifies the loaded patient's ID before enabling Print. Its entry is

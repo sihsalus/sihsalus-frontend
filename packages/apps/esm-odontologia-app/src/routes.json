@@ -48,7 +48,7 @@
     {
       "name": "odontologia-odontogram-form-workspace",
       "component": "odontologiaOdontogramWorkspace",
-      "privileges": "app:hoja.clinica.odontologia.editar",
+      "privileges": "app:hoja.clinica.odontologia",
       "type": "clinical-form",
       "title": "odontogramWorkspaceTitle",
       "width": "extra-wide",

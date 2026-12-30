@@ -378,6 +378,23 @@ describe('AppointmentActions', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('does not offer checkout or admission reconciliation for a past arrival', () => {
+    const pastArrival = {
+      ...appointment,
+      status: AppointmentStatus.CHECKEDIN,
+      startDateTime: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    };
+    mockUseConfig.mockReturnValue({
+      ...getDefaultsFromConfigSchema(configSchema),
+      checkOutButton: { enabled: true, customUrl: '' },
+    });
+    mockUseTodaysVisits.mockReturnValue({ visits: [], error: null, isLoading: false, mutateVisit: vi.fn() });
+
+    render(<AppointmentActions {...defaultProps} appointment={pastArrival} />);
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('renders finish care button when active visit exists', () => {
     appointment.status = AppointmentStatus.CHECKEDIN;
 

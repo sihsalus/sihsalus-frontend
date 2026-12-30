@@ -109,7 +109,7 @@ const PrescriptionDetails: React.FC<{
                 {!allergiesError &&
                   typeof totalAllergies === 'number' &&
                   totalAllergies === 0 &&
-                  t('noAllergyDetailsFound', 'No allergy details found')}
+                  t('noAllergyDetailsFound', 'No allergies recorded. Confirm with the patient')}
               </p>
             </div>
           </div>

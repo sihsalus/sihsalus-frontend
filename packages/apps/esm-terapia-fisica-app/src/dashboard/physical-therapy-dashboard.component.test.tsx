@@ -14,7 +14,10 @@ import { useEncounters } from './useEncounters';
 vi.mock('@openmrs/esm-patient-common-lib', async () => {
   const { CardHeader } = await import('../../../../libs/esm-patient-common-lib/src/cards/card-header.component');
   const { EmptyState } = await import('../../../../libs/esm-patient-common-lib/src/empty-state/empty-state.component');
-  return { CardHeader, EmptyState, launchPatientWorkspace: vi.fn() };
+  const { getObservationAnswer } = await import(
+    '../../../../libs/esm-patient-common-lib/src/observations/observation-answer'
+  );
+  return { CardHeader, EmptyState, getObservationAnswer, launchPatientWorkspace: vi.fn() };
 });
 
 const patientUuid = 'synthetic-patient';

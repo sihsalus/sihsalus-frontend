@@ -27,6 +27,7 @@ vi.mock('@openmrs/esm-patient-common-lib', async () => {
     EmptyState: ({ launchForm }: { launchForm?: () => void }) =>
       launchForm ? createElement('button', { onClick: launchForm }, 'Add') : null,
     ErrorState: () => createElement('p', null, 'History unavailable'),
+    ...(await import('../../../../../libs/esm-patient-common-lib/src/observations/observation-answer')),
     useFilteredEncounter: mocks.encounter,
     useLaunchWorkspaceRequiringVisit: vi.fn(() => mocks.launch),
   };

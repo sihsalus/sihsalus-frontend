@@ -39,6 +39,30 @@ describe('EncounterObservations', () => {
     expect(screen.getByText('72 bpm')).toBeInTheDocument();
   });
 
+  test('shows the answers of a group one by one and keeps the times of the notes', () => {
+    render(
+      <EncounterObservations
+        observations={[
+          { uuid: 'note', display: 'Note: Control at 10:30', value: 'Control at 10:30' },
+          {
+            uuid: 'vitals',
+            concept: { display: 'Vital signs' },
+            display: 'Vital signs: 37.1, 72',
+            groupMembers: [
+              { uuid: 'temperature', display: 'Temperature: 37.1', value: 37.1 },
+              { uuid: 'pulse', display: 'Pulse: 72', value: 72 },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Control at 10:30')).toBeInTheDocument();
+    expect(screen.getByText('Vital signs')).toBeInTheDocument();
+    expect(screen.getByText('37.1')).toBeInTheDocument();
+    expect(screen.getByText('72')).toBeInTheDocument();
+  });
+
   test('preserves each observation when their order changes', () => {
     const observations = [
       { display: 'Temperature: 98.6°F', uuid: 'temperature-observation' },

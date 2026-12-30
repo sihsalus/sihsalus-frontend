@@ -19,6 +19,8 @@ export interface LabResultObservation {
 export interface LabOrderResult {
   order: Order;
   observation: LabResultObservation;
+  /** Server date of the reading. The clocks of the hospital laptops are not reliable. */
+  readOn?: string;
 }
 
 export function getResultPatientUuid(orders: Array<Order>): string | null {
@@ -30,8 +32,10 @@ export function getResultPatientUuid(orders: Array<Order>): string | null {
 }
 
 const orderRepresentation =
-  'custom:(uuid,voided,orderNumber,action,fulfillerStatus,concept:(uuid,display),' +
-  'patient:(uuid,display,person:(uuid,display)),encounter:(uuid,visit:(uuid)))';
+  'custom:(uuid,voided,orderNumber,action,fulfillerStatus,dateActivated,concept:(uuid,display),' +
+  'orderer:(uuid,display,person:(uuid,display)),' +
+  'patient:(uuid,display,identifiers:(uuid,identifier,preferred,voided,identifierType:(uuid,display)),' +
+  'person:(uuid,display,birthdate,gender)),encounter:(uuid,visit:(uuid),location:(uuid,display)))';
 const encounterRepresentation = 'custom:(uuid,patient:(uuid),obs:(uuid,voided,obsGroup:(uuid),order:(uuid)))';
 
 interface ResultEncounter {
@@ -73,7 +77,7 @@ export async function fetchLabOrderResult(
   const observations = encounter.obs.filter((obs) => !obs.voided && !obs.obsGroup && obs.order?.uuid === order.uuid);
   if (observations.length !== 1) throw new Error('A unique saved laboratory result is required');
 
-  const { data: observation } = await openmrsFetch<LabResultObservation>(
+  const { data: observation, headers } = await openmrsFetch<LabResultObservation>(
     `${restBaseUrl}/obs/${encodeURIComponent(observations[0].uuid)}?v=full`,
     { cache: 'no-store', signal },
   );
@@ -85,7 +89,7 @@ export async function fetchLabOrderResult(
     throw new Error('Laboratory observation does not match the order');
   }
   validateObservation(observation, order);
-  return { order, observation };
+  return { order, observation, readOn: headers?.get('date') ?? undefined };
 }
 
 function validateObservation(observation: LabResultObservation, order: Order) {

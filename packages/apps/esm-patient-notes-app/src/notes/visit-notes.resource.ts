@@ -18,6 +18,7 @@ export {
   fetchDiagnosisConceptByUuid,
   fetchDiagnosisConceptsByName,
   parseTipoDxObs,
+  useProviderSignatureDetails,
 } from '@openmrs/esm-patient-common-lib';
 
 interface UseVisitNotes {
@@ -68,13 +69,6 @@ export interface VisitNoteClinicalContext {
   nextAppointment?: string;
 }
 
-export interface ProviderSignatureDetails {
-  uuid?: string;
-  name?: string;
-  identifier?: string;
-  professionalRegistration?: string;
-}
-
 interface RestObsValue {
   uuid?: string;
   display?: string;
@@ -102,29 +96,6 @@ interface RestClinicalContextEncounter {
   patient?: { uuid?: string } | string;
   visit?: { uuid?: string } | string;
   obs?: Array<RestClinicalContextObs>;
-}
-
-interface RestProviderAttribute {
-  uuid?: string;
-  display?: string;
-  value?: string | number | boolean;
-  attributeType?: {
-    uuid?: string;
-    display?: string;
-  };
-  voided?: boolean;
-}
-
-export interface RestProvider {
-  uuid?: string;
-  display?: string;
-  identifier?: string;
-  attributes?: Array<RestProviderAttribute>;
-  person?: {
-    uuid?: string;
-    display?: string;
-    attributes?: Array<RestProviderAttribute>;
-  };
 }
 
 export const legacyStructuredVisitNoteConceptUuids = {
@@ -730,47 +701,6 @@ export function useVisitNoteClinicalContext(patientUuid: string, visitUuid?: str
     error,
     isLoading,
     isValidating,
-  };
-}
-
-export function getProviderProfessionalRegistration(provider: RestProvider | undefined, attributeTypeUuid?: string) {
-  if (!attributeTypeUuid) return undefined;
-  const matchingAttribute = (provider?.attributes ?? []).find(
-    (attribute) =>
-      !attribute?.voided && attribute?.attributeType?.uuid?.toLowerCase() === attributeTypeUuid.toLowerCase(),
-  );
-  const value = matchingAttribute?.value == null ? '' : String(matchingAttribute.value).trim();
-
-  return value || undefined;
-}
-
-export function useProviderSignatureDetails(
-  providerUuid?: string,
-  professionalRegistrationAttributeTypeUuid?: string,
-): {
-  providerSignatureDetails: ProviderSignatureDetails;
-  error: Error;
-  isLoading: boolean;
-} {
-  const customRepresentation =
-    'custom:(uuid,display,identifier,attributes:(uuid,display,value,voided,attributeType:(uuid,display)),person:(uuid,display))';
-  const providerUrl = providerUuid ? `${restBaseUrl}/provider/${providerUuid}?v=${customRepresentation}` : null;
-  const { data, error, isLoading } = useSWR<{ data: RestProvider }, Error>(providerUrl, openmrsFetch);
-  const provider = data?.data;
-  const professionalRegistration = getProviderProfessionalRegistration(
-    provider,
-    professionalRegistrationAttributeTypeUuid,
-  );
-
-  return {
-    providerSignatureDetails: {
-      uuid: provider?.uuid ?? providerUuid,
-      name: provider?.person?.display ?? provider?.display,
-      identifier: provider?.identifier,
-      professionalRegistration,
-    },
-    error,
-    isLoading,
   };
 }
 

@@ -16,7 +16,14 @@ import {
 } from '@carbon/react';
 import { Edit } from '@carbon/react/icons';
 import { formatDate, isDesktop, useLayoutType } from '@openmrs/esm-framework';
-import { CardHeader, EmptyState, ErrorState, useFilteredEncounter } from '@openmrs/esm-patient-common-lib';
+import {
+  CardHeader,
+  EmptyState,
+  ErrorState,
+  getObservationAnswer,
+  getObservationQuestion,
+  useFilteredEncounter,
+} from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -83,14 +90,6 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
     launchForm(data?.uuid ?? '', () => void mutate());
   }, [data?.uuid, error, isLoading, launchForm, mutate]);
 
-  const parseDisplay = useCallback((display: string) => {
-    const [category, ...rest] = display.split(': ');
-    return {
-      category,
-      value: rest.join(': ') || '',
-    };
-  }, []);
-
   // Transformar datos para la tabla expandible
   const observationGroups = useMemo((): ObservationGroup[] => {
     if (!data?.obs) return [];
@@ -98,26 +97,22 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
     return data.obs
       .filter((obs) => Array.isArray(obs.groupMembers) && obs.groupMembers.length > 0)
       .map((obs, index) => {
-        const { category: title } = parseDisplay(obs.display);
-        const rows = (obs.groupMembers ?? []).map((member, idx) => {
-          const { category, value } = parseDisplay(member.display);
-          return {
-            id: `row-${member.uuid || idx}`,
-            category: { content: category },
-            value: { content: value },
-          };
-        });
+        const rows = (obs.groupMembers ?? []).map((member, idx) => ({
+          id: `row-${member.uuid || idx}`,
+          category: { content: getObservationQuestion(member) },
+          value: { content: getObservationAnswer(member) },
+        }));
 
         return {
           id: obs.uuid || `group-${index}`,
-          title,
+          title: getObservationQuestion(obs),
           date: data.encounterDatetime ? formatDate(new Date(data.encounterDatetime)) : '',
           count: rows.length,
           rows,
           encounterUuid: data.uuid,
         };
       });
-  }, [data, parseDisplay]);
+  }, [data]);
 
   const columns = [
     { key: 'title', header: t('observationGroup', 'Observation group') },

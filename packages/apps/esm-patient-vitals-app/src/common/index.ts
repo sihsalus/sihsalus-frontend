@@ -12,6 +12,7 @@ export {
   assessValue,
   calculateBodyMassIndex,
   generatePlaceholder,
+  getLatestMeasurements,
   getPatientAge,
   getReferenceRangesForConcept,
   interpretBloodPressure,

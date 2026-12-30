@@ -1,0 +1,27 @@
+@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+
+.metricTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: layout.$spacing-02;
+  box-sizing: border-box;
+  min-block-size: 5rem;
+  padding: layout.$spacing-04 layout.$spacing-05;
+  color: colors.$gray-100;
+  background-color: colors.$white;
+  border: 1px solid colors.$gray-20;
+}
+
+.label {
+  @include type.type-style('heading-compact-01');
+  color: colors.$gray-70;
+}
+
+.value {
+  @include type.type-style('heading-04');
+  color: colors.$gray-100;
+  font-variant-numeric: tabular-nums;
+}

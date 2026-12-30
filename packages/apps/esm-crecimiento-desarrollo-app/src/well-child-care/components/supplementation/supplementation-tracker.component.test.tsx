@@ -3,8 +3,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { SWRConfig } from 'swr';
-import chartEn from '../../../../../esm-patient-chart-app/translations/en.json';
-import chartEs from '../../../../../esm-patient-chart-app/translations/es.json';
 import en from '../../../../translations/en.json';
 import es from '../../../../translations/es.json';
 import SupplementationTracker from './supplementation-tracker.component';
@@ -51,8 +49,8 @@ async function renderTracker(
     fallbackLng: false,
     defaultNS: 'other-module',
     resources: {
-      en: { '@sihsalus/esm-cred-app': en, '@sihsalus/esm-patient-chart-app': chartEn },
-      es: { '@sihsalus/esm-cred-app': es, '@sihsalus/esm-patient-chart-app': chartEs },
+      en: { '@sihsalus/esm-cred-app': en },
+      es: { '@sihsalus/esm-cred-app': es },
     },
     interpolation: { escapeValue: false },
   });
@@ -67,12 +65,11 @@ async function renderTracker(
 
 describe.each(['en', 'es'] as const)('MMN delivery summary (%s)', (language) => {
   const messages = language === 'en' ? en : es;
-  const chart = language === 'en' ? chartEn : chartEs;
-  const emptyMessage = chart.emptyStateText.replace('{{displayText}}', messages.mmnDeliveries.toLowerCase());
+  const addAction = `${messages.add}: ${messages.mmnSupplementation}`;
 
   it('shows a confirmed empty state without implying that deliveries have started', async () => {
     await renderTracker(language, null);
-    expect(await screen.findByText(emptyMessage)).toBeVisible();
+    expect(await screen.findByText(messages.noData)).toBeVisible();
     expect(screen.queryByText(messages.mmnDeliveriesInProgress)).not.toBeInTheDocument();
     expect(screen.queryByText(messages.mmnDeliveryTargetReached)).not.toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -84,33 +81,33 @@ describe.each(['en', 'es'] as const)('MMN delivery summary (%s)', (language) => 
     await renderTracker(language, 0);
     expect(await screen.findByText(messages.mmnDeliveriesInProgress)).toBeVisible();
     expect(screen.getByText('0%')).toBeVisible();
-    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    expect(screen.queryByText(messages.noData)).not.toBeInTheDocument();
   });
 
   it('waits for the response before displaying absence or delivery progress', async () => {
     await renderTracker(language, null, { waitForResponse: new Promise(() => {}) });
     await waitFor(() => expect(openmrsFetch).toHaveBeenCalled());
     expect(screen.getByRole('progressbar', { name: messages.loadingData })).toBeVisible();
-    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    expect(screen.queryByText(messages.noData)).not.toBeInTheDocument();
     expect(screen.queryByText(messages.mmnDeliveriesInProgress)).not.toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
-  it('keeps the authorized form launcher available from the empty state', async () => {
+  it('keeps the authorized form launcher available without deliveries', async () => {
     vi.mocked(userHasAccess).mockReturnValue(true);
     await renderTracker(language, null);
-    expect(await screen.findByText(emptyMessage)).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: `${chart.record} ${messages.mmnDeliveries.toLowerCase()}` }));
+    expect(await screen.findByText(messages.noData)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: addAction }));
     expect(formState.launchForm).toHaveBeenCalledOnce();
     expect(formState.launchForm).toHaveBeenCalledWith();
   });
 
-  it('waits for form metadata before offering the empty state action', async () => {
+  it('waits for form metadata before enabling the action', async () => {
     vi.mocked(userHasAccess).mockReturnValue(true);
     formState.isLoading = true;
     await renderTracker(language, null);
-    expect(await screen.findByText(emptyMessage)).toBeVisible();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(await screen.findByText(messages.noData)).toBeVisible();
+    expect(screen.getByRole('button', { name: addAction })).toBeDisabled();
   });
 
   it('shows 100% as a delivery target and preserves the recorded quantity', async () => {
@@ -140,7 +137,7 @@ describe.each(['en', 'es'] as const)('MMN delivery summary (%s)', (language) => 
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
     expect(screen.queryByText('50%')).not.toBeInTheDocument();
-    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    expect(screen.queryByText(messages.noData)).not.toBeInTheDocument();
     expect(screen.queryByText('Synthetic delivery page failure')).not.toBeInTheDocument();
     expect(screen.queryByText(messages.mmnDeliveriesInProgress)).not.toBeInTheDocument();
   });

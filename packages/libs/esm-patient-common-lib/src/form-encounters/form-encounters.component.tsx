@@ -1,6 +1,7 @@
-import { DataTableSkeleton, MenuButton, MenuItem, Select, SelectItem } from '@carbon/react';
+import { DataTableSkeleton, MenuButton, MenuItem } from '@carbon/react';
 import {
   formatDate,
+  getCoreTranslation,
   getUserFacingErrorMessage,
   isDesktop,
   parseDate,
@@ -9,48 +10,52 @@ import {
   TablePagination,
   useLayoutType,
   usePagination,
-  userHasAccess,
-  useSession,
 } from '@openmrs/esm-framework';
-import {
-  CardHeader,
-  EmptyDataIllustration,
-  ErrorState,
-  launchPatientWorkspace,
-  useLaunchWorkspaceRequiringVisit,
-} from '@openmrs/esm-patient-common-lib';
-import React, { useId, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useMemo, useState } from 'react';
 import { useSWRConfig } from 'swr';
 
-import { caseMonitoringEditPrivilege, patientFormEntryWorkspace } from '../../utils/constants';
-import MissingFormNotice from '../missing-form-notice.component';
-
+import { CardHeader } from '../cards';
+import { EmptyDataIllustration } from '../empty-state';
+import { ErrorState } from '../error-state';
+import { ListFilter } from '../list-page';
+import { launchPatientWorkspace, useLaunchWorkspaceRequiringVisit } from '../workspaces';
 import {
   deleteEncounter,
-  getCaseFormTitle,
-  getObservationsUrl,
-  useCaseForms,
+  type FormEncountersEntry,
+  getAnswersUrl,
+  getFormTitle,
+  useFormEntries,
   usePatientEncounters,
-} from './case-encounters.resource';
-import styles from './case-encounters.scss';
-import CaseEncounterTable from './components/case-encounter-table.component';
+} from './form-encounters.resource';
+import styles from './form-encounters.scss';
+import { FormEncountersTable } from './form-encounters-table.component';
+import { MissingFormNotice } from './missing-form-notice.component';
 
 const pageSizes = [10, 20, 50];
+const patientFormEntryWorkspace = 'patient-form-entry-workspace';
 
-interface CaseEncounterOverviewProps {
+interface FormEncountersProps {
+  /** Whether the user can record, correct and delete. */
+  canEdit: boolean;
+  emptyText: string;
+  /** The forms whose records are shown. Keep the same array between renders. */
+  forms: Array<FormEncountersEntry>;
   patientUuid: string;
+  title: string;
 }
 
-const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUuid }) => {
-  const { t } = useTranslation();
-  const filterId = useId();
+/** The records of a patient that were made with some forms, whichever their version, to read, add and correct them. */
+export const FormEncounters: React.FC<FormEncountersProps> = ({
+  canEdit,
+  emptyText,
+  forms: entries,
+  patientUuid,
+  title: headerTitle,
+}) => {
   const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
-  const session = useSession();
-  const canEdit = userHasAccess(caseMonitoringEditPrivilege, session?.user);
   const { mutate: refreshCache } = useSWRConfig();
   const launchNewForm = useLaunchWorkspaceRequiringVisit(patientFormEntryWorkspace);
-  const { forms, formsForPatient, error: formsError, isLoading: isLoadingForms } = useCaseForms(patientUuid);
+  const { forms, formsForPatient, error: formsError, isLoading: isLoadingForms } = useFormEntries(entries, patientUuid);
   const {
     encounters,
     error: encountersError,
@@ -59,13 +64,12 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
   } = usePatientEncounters(patientUuid);
   const [selectedTitle, setSelectedTitle] = useState('');
   const [pageSize, setPageSize] = useState(pageSizes[0]);
-  const headerTitle = t('caseEncounter', 'Clinical case follow-up');
 
   const rows = useMemo(
     () =>
       (encounters ?? []).flatMap(({ uuid, encounterDatetime, encounterProviders, form, visit }) => {
-        const title = getCaseFormTitle(form, forms);
-        return title
+        const title = getFormTitle(form, forms);
+        return form && title
           ? [
               {
                 id: uuid,
@@ -98,15 +102,17 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
     mutateForm: () => {
       void refreshEncounters();
       if (encounterUuid) {
-        void refreshCache(getObservationsUrl(encounterUuid));
+        void refreshCache(getAnswersUrl(encounterUuid));
       }
     },
     formInfo: { encounterUuid, formUuid, patientUuid, visitTypeUuid: '', visitUuid: '' },
   });
 
   const editEncounter = (encounterUuid: string) => {
-    const { formUuid, title } = rows.find(({ id }) => id === encounterUuid);
-    launchPatientWorkspace(patientFormEntryWorkspace, getFormProps(formUuid, title, encounterUuid));
+    const row = rows.find(({ id }) => id === encounterUuid);
+    if (row) {
+      launchPatientWorkspace(patientFormEntryWorkspace, getFormProps(row.formUuid, row.title, encounterUuid));
+    }
   };
 
   const confirmDeletion = (encounterUuid: string) => {
@@ -118,13 +124,13 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
         deleteEncounter(encounterUuid).then(
           () => {
             void refreshEncounters();
-            showSnackbar({ kind: 'success', title: t('encounterDeleted', 'Encounter deleted') });
+            showSnackbar({ kind: 'success', title: getCoreTranslation('recordDeleted') });
           },
           (reason) =>
             showSnackbar({
               kind: 'error',
-              title: t('encounterNotDeleted', "The encounter couldn't be deleted"),
-              subtitle: getUserFacingErrorMessage(reason, t('tryAgain', 'Try again.')),
+              title: getCoreTranslation('notDeleted'),
+              subtitle: getUserFacingErrorMessage(reason, getCoreTranslation('tryAgain')),
             }),
         );
       },
@@ -137,35 +143,35 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
       <section aria-label={headerTitle} className={styles.card}>
         <CardHeader title={headerTitle}>
           {canEdit && formsForPatient.length > 0 ? (
-            <MenuButton kind="ghost" label={t('add', 'Add')} menuAlignment="bottom-end" size={size}>
-              {formsForPatient.map(({ id, published, title }) => (
-                <MenuItem key={id} label={title} onClick={() => launchNewForm(getFormProps(published.uuid, title))} />
+            <MenuButton kind="ghost" label={getCoreTranslation('add')} menuAlignment="bottom-end" size={size}>
+              {formsForPatient.map(({ title, uuid }) => (
+                <MenuItem key={uuid} label={title} onClick={() => launchNewForm(getFormProps(uuid, title))} />
               ))}
             </MenuButton>
           ) : null}
         </CardHeader>
         {titles.length > 1 ? (
           <div className={styles.filter}>
-            <Select
-              id={filterId}
-              labelText={t('formName', 'Form')}
-              onChange={(event) => {
-                setSelectedTitle(event.target.value);
+            <ListFilter
+              label={getCoreTranslation('form')}
+              onChange={(title) => {
+                setSelectedTitle(title);
                 goTo(1);
               }}
-              size={size}
+              options={titles.map((title) => ({ label: title, value: title }))}
               value={filter}
-            >
-              <SelectItem text={t('all', 'All')} value="" />
-              {titles.map((title) => (
-                <SelectItem key={title} text={title} value={title} />
-              ))}
-            </Select>
+            />
           </div>
         ) : null}
         {rows.length > 0 ? (
           <>
-            <CaseEncounterTable onDelete={confirmDeletion} onEdit={editEncounter} rows={results} />
+            <FormEncountersTable
+              canEdit={canEdit}
+              onDelete={confirmDeletion}
+              onEdit={editEncounter}
+              rows={results}
+              title={headerTitle}
+            />
             {filteredRows.length > pageSizes[0] ? (
               <TablePagination
                 onChange={({ page, pageSize: nextPageSize }) => {
@@ -182,12 +188,10 @@ const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUu
         ) : (
           <div className={styles.empty}>
             <EmptyDataIllustration />
-            <p>{t('noEncounterToDisplay', 'There are no follow-up encounters to display for this patient.')}</p>
+            <p>{emptyText}</p>
           </div>
         )}
       </section>
     </div>
   );
 };
-
-export default CaseEncounterOverview;

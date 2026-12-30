@@ -6,42 +6,31 @@
   padding: layout.$spacing-05;
 }
 
-.title {
-  @include type.type-style("heading-03");
-  margin-block-end: layout.$spacing-02;
-}
-
 .description {
   @include type.type-style("body-01");
   margin-block-end: layout.$spacing-05;
   color: $text-02;
 }
 
-.grid {
+.lists {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: layout.$spacing-05;
+  margin-block-start: layout.$spacing-07;
 }
 
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: layout.$spacing-03;
-  block-size: 100%;
+.list {
+  padding: layout.$spacing-05;
+  background-color: $ui-02;
 
-  h3 {
-    @include type.type-style("heading-03");
+  h2 {
+    @include type.type-style("heading-02");
+    margin-block-end: layout.$spacing-03;
   }
 
-  p {
-    @include type.type-style("body-compact-01");
-    color: $text-02;
+  li {
+    @include type.type-style("body-01");
+    padding-block: layout.$spacing-03;
+    border-block-start: 1px solid $ui-03;
   }
-}
-
-.tileAction {
-  margin-block-start: auto;
-  // Lines up the text of the button with the text above it.
-  margin-inline-start: calc(-1 * #{layout.$spacing-05});
 }

@@ -18,14 +18,14 @@ import {
   ErrorState,
   getObsFromEncounter,
   launchPatientWorkspace,
+  MissingFormNotice,
+  usePublishedForms,
 } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ConfigObject } from '../../config-schema';
 import { missedFollowUpEditPrivilege, patientFormEntryWorkspace } from '../../utils/constants';
-import { usePublishedForms } from '../../utils/published-forms';
-import MissingFormNotice from '../missing-form-notice.component';
 import { useMissedFollowUp } from './missed-follow-up.resource';
 
 import styles from './missed-follow-up.scss';

@@ -11,17 +11,21 @@ import {
   usePatient,
   userHasAccess,
 } from '@openmrs/esm-framework';
-import { launchPatientWorkspace, useLaunchWorkspaceRequiringVisit } from '@openmrs/esm-patient-common-lib';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { renderWithSwr } from 'test-utils';
 
+import {
+  launchPatientWorkspace,
+  useLaunchWorkspaceRequiringVisit,
+} from '../../../../../libs/esm-patient-common-lib/src/workspaces';
 import { type ConfigObject, configSchema } from '../../config-schema';
-import CaseEncounterOverview from './case-encounter-overview.component';
+import CaseEncounters from './case-encounters.component';
 
-vi.mock('@openmrs/esm-patient-common-lib', async () => ({
-  ...(await vi.importActual<typeof import('@openmrs/esm-patient-common-lib')>('@openmrs/esm-patient-common-lib')),
+// The shared list is the real one: only what opens a form is replaced.
+vi.mock('../../../../../libs/esm-patient-common-lib/src/workspaces', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   launchPatientWorkspace: vi.fn(),
   useLaunchWorkspaceRequiringVisit: vi.fn(),
 }));
@@ -96,7 +100,7 @@ beforeEach(() => {
 
 it('offers the follow-up forms for the age of the patient', async () => {
   mockServer({});
-  const { unmount } = renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  const { unmount } = renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
 
   expect(await openMenu()).toEqual(['Visita domiciliaria', 'Seguimiento nutricional']);
   await userEvent.click(screen.getByRole('menuitem', { name: 'Visita domiciliaria' }));
@@ -115,20 +119,21 @@ it('offers the follow-up forms for the age of the patient', async () => {
   unmount();
 
   mockAge(30);
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
   expect(await openMenu()).toEqual(['Seguimiento de planificación familiar']);
 });
 
 it('explains that nothing can be recorded when content does not have the forms', () => {
   mockServer({ forms: [triage] });
-  const { unmount } = renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
-  expect(screen.getByText('There is no form to record this follow-up')).toBeInTheDocument();
+  const { unmount } = renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
+  expect(screen.getByText('There is no form to record this')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add' })).not.toBeInTheDocument();
   unmount();
 
   vi.mocked(userHasAccess).mockReturnValue(false);
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
-  expect(screen.queryByText('There is no form to record this follow-up')).not.toBeInTheDocument();
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
+  expect(userHasAccess).toHaveBeenCalledWith('app:home.seguimientoCasos.editar', undefined);
+  expect(screen.queryByText('There is no form to record this')).not.toBeInTheDocument();
   expect(screen.getByText('There are no follow-up encounters to display for this patient.')).toBeInTheDocument();
 });
 
@@ -142,16 +147,16 @@ it('lists the follow-ups recorded with any version of the forms and filters them
       encounter('without-form', null),
     ],
   });
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
 
   const toggles = () => screen.getAllByRole('button', { name: /^Details of/ });
   expect(toggles()).toHaveLength(3);
-  expect(screen.getAllByRole('cell', { name: 'Visita domiciliaria' })).toHaveLength(2);
+  expect(screen.getAllByRole('cell', { name: /^Visita domiciliaria/ })).toHaveLength(2);
   expect(screen.queryByText('TRIAJE')).not.toBeInTheDocument();
 
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Form' }), 'Seguimiento nutricional');
   expect(toggles()).toHaveLength(1);
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Form' }), 'All');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Form' }), 'Any');
   expect(toggles()).toHaveLength(3);
 });
 
@@ -179,7 +184,7 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
       ],
     },
   } as FetchResponse);
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
   expect(openmrsFetch).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByRole('button', { name: /^Details of Visita domiciliaria/ }));
@@ -196,7 +201,7 @@ it('reads the details of a follow-up only when somebody opens it', async () => {
 it('edits a follow-up with the version of the form that recorded it', async () => {
   mockServer({ encounters: [encounter('previous-version', previousHomeVisit)] });
   vi.mocked(openmrsFetch).mockResolvedValue({ data: { obs: [] } } as FetchResponse);
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
 
   await userEvent.click(screen.getByRole('button', { name: /^Details of/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -211,7 +216,7 @@ it('edits a follow-up with the version of the form that recorded it', async () =
 it('deletes a follow-up after confirming it and says when it could not', async () => {
   mockServer({ encounters: [encounter('latest', homeVisit)] });
   vi.mocked(openmrsFetch).mockResolvedValue({ data: { obs: [] } } as FetchResponse);
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
   await userEvent.click(screen.getByRole('button', { name: /^Details of/ }));
 
   const confirmDeletion = async () => {
@@ -227,14 +232,16 @@ it('deletes a follow-up after confirming it and says when it could not', async (
   await confirmDeletion();
   await vi.waitFor(() =>
     expect(showSnackbar).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'error', title: "The encounter couldn't be deleted" }),
+      expect.objectContaining({ kind: 'error', title: 'It could not be deleted' }),
     ),
   );
   expect(refresh).not.toHaveBeenCalled();
 
   await confirmDeletion();
   await vi.waitFor(() =>
-    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success', title: 'Encounter deleted' })),
+    expect(showSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'success', title: 'The record was deleted' }),
+    ),
   );
   expect(openmrsFetch).toHaveBeenCalledWith(expect.stringMatching(/\/encounter\/latest$/), { method: 'DELETE' });
   expect(refresh).toHaveBeenCalledOnce();
@@ -243,13 +250,13 @@ it('deletes a follow-up after confirming it and says when it could not', async (
 it('tells apart loading and failing from having no follow-ups', () => {
   const emptyText = 'There are no follow-up encounters to display for this patient.';
   mockServer({ isLoading: true });
-  const { unmount } = renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  const { unmount } = renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
   expect(screen.getByRole('progressbar')).toBeInTheDocument();
   expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
   unmount();
 
   mockServer({ error: Object.assign(new Error('Synthetic private detail'), { response: { status: 500 } }) });
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
   expect(screen.getByText(/there was a problem displaying this information/i)).toBeInTheDocument();
   expect(screen.queryByText(/Synthetic private detail/)).not.toBeInTheDocument();
   expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
@@ -257,9 +264,23 @@ it('tells apart loading and failing from having no follow-ups', () => {
 
 it('shows ten follow-ups per page', async () => {
   mockServer({ encounters: Array.from({ length: 12 }, (_, index) => encounter(`encounter-${index}`, homeVisit)) });
-  renderWithSwr(<CaseEncounterOverview patientUuid="synthetic-patient" />);
-  const table = screen.getByRole('table', { name: 'Case follow-up encounters' });
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
+  const table = screen.getByRole('table', { name: 'Clinical case follow-up' });
   expect(within(table).getAllByRole('button', { name: /^Details of/ })).toHaveLength(10);
   await userEvent.click(screen.getByRole('button', { name: /next page/i }));
   expect(within(table).getAllByRole('button', { name: /^Details of/ })).toHaveLength(2);
+});
+
+it('lets a reader open a follow-up without offering to change it, and says when it could not be read', async () => {
+  vi.mocked(userHasAccess).mockReturnValue(false);
+  mockServer({ encounters: [encounter('latest', homeVisit)] });
+  vi.mocked(openmrsFetch).mockRejectedValue(new Error('Synthetic private detail'));
+  renderWithSwr(<CaseEncounters patientUuid="synthetic-patient" />);
+
+  await userEvent.click(screen.getByRole('button', { name: /^Details of Visita domiciliaria/ }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('The details could not be loaded');
+  expect(screen.queryByText('Nothing was answered')).not.toBeInTheDocument();
+  for (const name of ['Add', 'Edit', 'Delete']) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  }
 });

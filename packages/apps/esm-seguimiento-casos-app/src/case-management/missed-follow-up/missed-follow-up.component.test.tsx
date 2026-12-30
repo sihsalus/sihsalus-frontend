@@ -1,16 +1,15 @@
 import { getUserFacingErrorMessage, useConfig, userHasAccess, useSession } from '@openmrs/esm-framework';
-import { launchPatientWorkspace } from '@openmrs/esm-patient-common-lib';
+import { launchPatientWorkspace, usePublishedForms } from '@openmrs/esm-patient-common-lib';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { usePublishedForms } from '../../utils/published-forms';
 import MissedFollowUp from './missed-follow-up.component';
 import { useMissedFollowUp } from './missed-follow-up.resource';
 
 vi.mock('./missed-follow-up.resource', () => ({ useMissedFollowUp: vi.fn() }));
-vi.mock('../../utils/published-forms', () => ({ usePublishedForms: vi.fn() }));
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
   ...(await vi.importActual<typeof import('@openmrs/esm-patient-common-lib')>('@openmrs/esm-patient-common-lib')),
   launchPatientWorkspace: vi.fn(),
+  usePublishedForms: vi.fn(),
 }));
 
 const mutate = vi.fn();
@@ -89,7 +88,7 @@ it('explains that the form is missing instead of offering an action that would f
   mockPublishedForms([]);
   vi.mocked(userHasAccess).mockReturnValue(true);
   render(<MissedFollowUp patientUuid="synthetic-patient" />);
-  expect(screen.getByText('There is no form to record this follow-up')).toBeInTheDocument();
+  expect(screen.getByText('There is no form to record this')).toBeInTheDocument();
   expect(screen.getByText(/There are no/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /record/i })).not.toBeInTheDocument();
 });

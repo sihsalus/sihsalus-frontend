@@ -62,6 +62,13 @@ interface QueuePatientTableProps {
   toggleFilter?: (filterMode: FilterTypes) => void;
 }
 
+function formatQueueStart(value?: string | null) {
+  // parseDate(undefined) would show the viewer's current time as the queue start.
+  if (!value) return '--';
+  const date = parseDate(value);
+  return Number.isNaN(date.getTime()) ? '--' : formatDatetime(date, { mode: 'wide' });
+}
+
 const QueuePatientBaseTable: React.FC<QueuePatientTableProps> = ({
   title,
   patientData,
@@ -118,7 +125,7 @@ const QueuePatientBaseTable: React.FC<QueuePatientTableProps> = ({
               </ConfigurableLink>
             ),
           },
-          returnDate: formatDatetime(parseDate(entry.returnDate), { mode: 'wide' }),
+          returnDate: formatQueueStart(entry.returnDate),
           gender: getGender(entry.gender, t),
           age: entry.age,
           visitType: entry.visitType,

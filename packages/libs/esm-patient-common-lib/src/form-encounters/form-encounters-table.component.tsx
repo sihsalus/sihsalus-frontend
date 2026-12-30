@@ -56,11 +56,14 @@ export const FormEncountersTable: React.FC<FormEncountersTableProps> = ({ canEdi
             <TableHead>
               <TableRow>
                 <TableExpandHeader aria-label={getCoreTranslation('details')} />
-                {headers.map((header) => (
-                  <TableHeader key={header.key} {...getHeaderProps({ header })} className={columnStyles[header.key]}>
-                    {header.header}
-                  </TableHeader>
-                ))}
+                {headers.map((header) => {
+                  const { key, ...headerProps } = getHeaderProps({ header });
+                  return (
+                    <TableHeader key={key} {...headerProps} className={columnStyles[header.key]}>
+                      {header.header}
+                    </TableHeader>
+                  );
+                })}
               </TableRow>
             </TableHead>
             <TableBody>

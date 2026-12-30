@@ -79,7 +79,7 @@ export const createSchema = (
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['antecedentType'],
-          message: t('antecedentCodedDiagnosisRequired', 'A definitive diagnosis requires a coded concept.'),
+          message: t('antecedentCodedDiagnosisRequired', 'A past diagnosis requires a coded concept.'),
         });
       }
       if (

@@ -53,7 +53,7 @@
   "antecedentStatusNotEditable": "Este estado clínico histórico no puede editarse desde este formulario.",
   "antecedentTextTooLong": "Acorte la descripción o nota del antecedente antes de guardar.",
   "antecedentType": "Tipo de antecedente",
-  "antecedentTypeDefinitiveDiagnosis": "Diagnóstico definitivo",
+  "antecedentTypeDefinitiveDiagnosis": "Diagnóstico pasado",
   "antecedentTypeFamily": "Familiar",
   "antecedentTypeOther": "Otro",
   "antecedentTypePathological": "Patológico",

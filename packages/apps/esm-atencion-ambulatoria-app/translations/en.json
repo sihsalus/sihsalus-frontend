@@ -53,7 +53,7 @@
   "antecedentStatusNotEditable": "This historical clinical status cannot be edited from this form.",
   "antecedentTextTooLong": "Shorten the antecedent description or note before saving.",
   "antecedentType": "Antecedent type",
-  "antecedentTypeDefinitiveDiagnosis": "Definitive diagnosis",
+  "antecedentTypeDefinitiveDiagnosis": "Past diagnosis",
   "antecedentTypeFamily": "Family",
   "antecedentTypeOther": "Other",
   "antecedentTypePathological": "Pathological",

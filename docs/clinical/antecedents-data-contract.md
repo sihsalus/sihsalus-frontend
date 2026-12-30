@@ -226,7 +226,10 @@ No se atribuye a `If-Match` una protección no comprobada en el backend.
   Familiares, sociales, quirúrgicos, hospitalizaciones previas y otros antecedentes
   permanecen visibles en antecedentes aunque su estado sea activo; no se
   presentan como enfermedad activa del paciente. Los diagnósticos previos
-  conservan su sección. Los filtros agrupan `active`/`recurrence`/`relapse` y
+  conservan su sección aunque estén activos; el formulario lo avisa e indica
+  registrar como Patológico el problema que sigue activo. El tipo se muestra como
+  «Diagnóstico pasado» y conserva el código `definitive-diagnosis`: en la NTS 139,
+  §4.2.9, «definitivo» califica el diagnóstico de una atención. Los filtros agrupan `active`/`recurrence`/`relapse` y
   `inactive`/`remission`/`resolved`, manteniendo la etiqueta de estado recibida.
   `HISTORY_OF` se mantiene como estado histórico, sin convertirlo en remisión;
   pertenece al filtro de inactivos. Los estados históricos o desconocidos no se

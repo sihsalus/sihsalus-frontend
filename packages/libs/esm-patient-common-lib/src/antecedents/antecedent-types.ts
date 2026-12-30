@@ -53,8 +53,8 @@ export const antecedentTypeOptions: Array<AntecedentTypeOption> = [
   {
     code: 'definitive-diagnosis',
     translationKey: 'antecedentTypeDefinitiveDiagnosis',
-    defaultLabel: 'Diagnóstico definitivo',
-    legacyCodes: ['diagnosticos', 'diagnostico', 'diagnosis', 'definitive-diagnosis'],
+    defaultLabel: 'Diagnóstico pasado',
+    legacyCodes: ['diagnosticos', 'diagnostico', 'diagnosis', 'definitive-diagnosis', 'diagnóstico definitivo'],
   },
   {
     code: 'surgical',

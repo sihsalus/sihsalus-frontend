@@ -216,7 +216,7 @@ function validateFields(fields: FormFields, conditionId?: string): OpenmrsCondit
     normalizeAntecedentTypeCode(requestedType) === 'definitive-diagnosis' &&
     originalType !== 'definitive-diagnosis'
   ) {
-    throw Object.assign(new Error('A definitive diagnosis requires a coded concept.'), {
+    throw Object.assign(new Error('A past diagnosis requires a coded concept.'), {
       code: 'CONDITION_CODED_DIAGNOSIS_REQUIRED',
     });
   }

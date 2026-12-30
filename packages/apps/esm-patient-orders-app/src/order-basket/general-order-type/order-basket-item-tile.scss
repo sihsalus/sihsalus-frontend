@@ -49,6 +49,13 @@
   overflow-wrap: anywhere;
 }
 
+.details {
+  @include type.type-style('label-01');
+  color: $text-02;
+  display: block;
+  margin-block-start: layout.$spacing-02;
+}
+
 .removeButton {
   svg {
     fill: $danger !important;

@@ -1,4 +1,6 @@
 import { Type } from '@openmrs/esm-framework';
+import { type SearchEquivalence } from '@openmrs/esm-patient-common-lib';
+import { imagingConceptSets, imagingSearchEquivalences } from './medical-imaging-orders';
 
 export const configSchema = {
   orderEncounterType: {
@@ -25,7 +27,9 @@ export const configSchema = {
         // t('Medical imaging orders', 'Medical imaging orders')
         label: 'Medical imaging orders',
         icon: 'omrs-icon-image-medical',
-        orderableConceptSets: [],
+        orderableConceptSets: imagingConceptSets,
+        searchEquivalences: imagingSearchEquivalences,
+        requireDiagnosis: true,
       },
       {
         orderTypeUuid: 'e1f95924-697a-11e3-bd76-0800271c1b75',
@@ -70,6 +74,34 @@ export const configSchema = {
         _description:
           'Optional Workspace2 name used instead of the generic orderable concept form for this order type.',
         _default: '',
+      },
+      searchEquivalences: {
+        _type: Type.Array,
+        _description:
+          'Everyday words and how the catalog writes them, for example "radiografía" and "examen radiológico". Use it only for synonyms that the terminology service does not publish yet.',
+        _default: [],
+        _elements: {
+          terms: {
+            _type: Type.Array,
+            _description: 'Words or phrases that staff type in the search',
+            _elements: {
+              _type: Type.String,
+            },
+          },
+          catalogTerms: {
+            _type: Type.Array,
+            _description: 'Words or phrases of the catalog names. An option needs only one of them.',
+            _elements: {
+              _type: Type.String,
+            },
+          },
+        },
+      },
+      requireDiagnosis: {
+        _type: Type.Boolean,
+        _description:
+          'Whether the order must state the presumptive diagnosis, as NTS 139-MINSA/2018/DGAIN asks in the request for imaging examinations.',
+        _default: false,
       },
     },
   },
@@ -158,6 +190,8 @@ export interface OrderTypeDefinition {
   orderableConceptSets: Array<string>;
   icon?: string;
   formWorkspaceName?: string;
+  searchEquivalences?: Array<SearchEquivalence>;
+  requireDiagnosis?: boolean;
 }
 
 export interface PriorityConfig {

@@ -432,6 +432,24 @@ describe('OrderDetailsTable', () => {
     expectNoPreSaveMutation();
   });
 
+  it('shows the priority and the presumptive diagnosis of a general order, never the internal mark', async () => {
+    renderSingleOrder(
+      {
+        ...generalOrder,
+        urgency: 'STAT',
+        instructions: 'En ayunas ||priorityUuid:e724bdb6-2c75-4b6f-a00c-d43f2c372974||',
+        orderReasonNonCoded: 'Neumonía',
+      },
+      [],
+    );
+
+    expect(await screen.findByText('Emergencia')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Expand current row' }));
+    expect(screen.getByText('Presumptive diagnosis')).toBeInTheDocument();
+    expect(screen.getByText('Neumonía')).toBeInTheDocument();
+    expect(screen.queryByText(/priorityUuid/)).not.toBeInTheDocument();
+  });
+
   it('prints the orders in the list when the print button is clicked', async () => {
     const mockHandlePrint = vi.fn();
 
@@ -917,18 +935,18 @@ describe('OrderDetailsTable', () => {
       label: 'general order',
       order: generalOrder,
     },
-  ])('disables only Modify when a $label with the same concept is already in its basket', async ({
-    basketOrder,
-    order,
-  }) => {
-    renderSingleOrder(order, [ordersEditPrivilege, basketWindowPrivilege], [basketOrder]);
+  ])(
+    'disables only Modify when a $label with the same concept is already in its basket',
+    async ({ basketOrder, order }) => {
+      renderSingleOrder(order, [ordersEditPrivilege, basketWindowPrivilege], [basketOrder]);
 
-    await openActionsMenu();
+      await openActionsMenu();
 
-    expect(screen.getByText('Modify order').closest('button')).toBeDisabled();
-    expect(screen.getByText('Cancel order').closest('button')).toBeEnabled();
-    expectNoPreSaveMutation();
-  });
+      expect(screen.getByText('Modify order').closest('button')).toBeDisabled();
+      expect(screen.getByText('Cancel order').closest('button')).toBeEnabled();
+      expectNoPreSaveMutation();
+    },
+  );
 
   it('does not apply the lab/general concept collision rule to drug orders', async () => {
     renderSingleOrder(

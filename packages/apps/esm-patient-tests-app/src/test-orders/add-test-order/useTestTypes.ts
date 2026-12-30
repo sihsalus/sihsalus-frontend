@@ -1,10 +1,14 @@
 import { useConfig } from '@openmrs/esm-framework';
-import { useOrderableConceptSets } from '@openmrs/esm-patient-common-lib';
+import {
+  collectOrderableConcepts,
+  type SearchableConcept,
+  searchOrderableConcepts,
+  useOrderableConceptSets,
+} from '@openmrs/esm-patient-common-lib';
 import { useMemo } from 'react';
 import type { ConfigObject } from '../../config-schema';
-import { collectTestTypes, type SearchableTestType, searchTestTypes } from './test-type-matching';
 
-export interface TestType extends SearchableTestType {}
+export interface TestType extends SearchableConcept {}
 
 export function useTestTypes(
   searchTerm: string,
@@ -19,7 +23,7 @@ export function useTestTypes(
   const { concepts, isLoading, error } = useOrderableConceptSets('', orderableConceptSets);
   const { testTypeSearchAliases = {} } = useConfig<ConfigObject>();
   const catalog = useMemo(
-    () => collectTestTypes(concepts ?? [], testTypeSearchAliases),
+    () => collectOrderableConcepts(concepts ?? [], testTypeSearchAliases),
     [concepts, testTypeSearchAliases],
   );
 
@@ -29,7 +33,7 @@ export function useTestTypes(
     }
 
     return {
-      testTypes: searchTestTypes(catalog, searchTerm),
+      testTypes: searchOrderableConcepts(catalog, searchTerm),
       isLoading,
       error,
     };

@@ -1,5 +1,6 @@
 @use '@carbon/colors';
 @use '@carbon/layout';
+@use '@carbon/type';
 
 .order {
   display: flex;
@@ -7,6 +8,24 @@
   justify-content: space-between;
   border: 1px solid colors.$gray-20;
   border-bottom: none;
+}
+
+.reason {
+  @include type.type-style('body-compact-01');
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-05;
+  padding: layout.$spacing-05;
+  background-color: colors.$gray-10;
+  border-block-end: 1px solid colors.$gray-20;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    overflow-wrap: anywhere;
+  }
 }
 
 .cell {

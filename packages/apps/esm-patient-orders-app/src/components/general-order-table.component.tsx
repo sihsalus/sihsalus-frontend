@@ -11,7 +11,7 @@ import {
   TableRow,
 } from '@carbon/react';
 import { openmrsFetch, useLayoutType } from '@openmrs/esm-framework';
-import { type Order } from '@openmrs/esm-patient-common-lib';
+import { type Order, splitOrderPriority } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -128,10 +128,6 @@ const GeneralOrderTable: React.FC<GeneralOrderProps> = ({ order }) => {
         (e: any) => e.resource?.id === obsUuid,
       )?.resource;
 
-    const cleanInstructions = order?.instructions
-      ? order.instructions.replace(/\s*\|\|priorityUuid:[a-fA-F0-9-]+\|\|/g, '').trim()
-      : '';
-
     if (concept && concept.setMembers && concept.setMembers.length > 0) {
       return concept?.setMembers.map((memberConcept) => {
         const memberObs = obs?.groupMembers?.find((o) => o.concept.uuid === memberConcept.uuid);
@@ -155,7 +151,7 @@ const GeneralOrderTable: React.FC<GeneralOrderProps> = ({ order }) => {
         {
           id: concept.uuid,
           orderName: <div className={styles.type}>{concept.display}</div>,
-          instructions: cleanInstructions || '--',
+          instructions: splitOrderPriority(order?.instructions).instructions || '--',
           result: isLoadingResult ? <SkeletonText /> : (obs?.value.display ?? '--'),
           normalRange: formatReferenceRange(concept, fhirRanges),
           referenceNumber: order?.accessionNumber,
@@ -168,6 +164,12 @@ const GeneralOrderTable: React.FC<GeneralOrderProps> = ({ order }) => {
 
   return (
     <div className={styles.order}>
+      {order.orderReasonNonCoded && (
+        <dl className={styles.reason}>
+          <dt>{t('presumptiveDiagnosis', 'Presumptive diagnosis')}</dt>
+          <dd>{order.orderReasonNonCoded}</dd>
+        </dl>
+      )}
       {isLoadingConcept ? (
         <DataTableSkeleton role="progressbar" zebra />
       ) : (

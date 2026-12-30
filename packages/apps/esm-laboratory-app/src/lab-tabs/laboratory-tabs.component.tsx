@@ -33,7 +33,7 @@ const LaboratoryOrdersTabs: React.FC = () => {
       <section>
         <div className={styles.tabs}>
           <Tabs selectedIndex={selectedTab} onChange={({ selectedIndex }) => setSelectedTab(selectedIndex)}>
-            <TabList aria-label="Laboratory tabs" contained>
+            <TabList aria-label={t('laboratoryTabs', 'Laboratory orders by status')} contained>
               {filteredExtensions.map((extension) => {
                 const { name, title } = extension.meta ?? {};
 

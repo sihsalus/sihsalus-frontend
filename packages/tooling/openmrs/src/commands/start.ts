@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { isIPv6 } from 'node:net';
 import { basename, resolve } from 'node:path';
 
 import express from 'express';
@@ -179,7 +180,8 @@ export async function runStart(args: StartArgs) {
   const spaDist = resolve(process.cwd(), 'dist', 'spa');
   const spaPath = '/openmrs/spa';
   const backendUrl = removeTrailingSlash(backend);
-  const pageUrl = `http://${host}:${port}${spaPath}`;
+  const urlHost = isIPv6(host) ? `[${host}]` : host;
+  const pageUrl = `http://${urlHost}:${port}${spaPath}`;
   const allowSelfSignedTls = shouldAllowSelfSignedTls(backend);
 
   // Rewrite index.html to use local importmap and routes instead of the upstream demo shell URLs.
@@ -235,7 +237,7 @@ export async function runStart(args: StartArgs) {
   const shouldServeSpaIndex = (requestPath: string) => isSpaIndexRequestPath(requestPath, spaPath);
 
   // Serve rewritten index.html for SPA routes (before static assets)
-  expressApp.get([spaPath, `${spaPath}/*`], (req, res, next) => {
+  expressApp.get([spaPath, `${spaPath}/*path`], (req, res, next) => {
     if (!shouldServeSpaIndex(req.originalUrl || req.path)) {
       return next();
     }

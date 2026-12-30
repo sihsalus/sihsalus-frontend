@@ -1,0 +1,23 @@
+@use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
+
+.attention {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: layout.$spacing-02;
+  color: theme.$text-error;
+  font-weight: 600;
+
+  svg {
+    flex-shrink: 0;
+    margin-block-start: layout.$spacing-01;
+    fill: currentColor;
+  }
+}
+
+.date {
+  @include type.type-style("label-01");
+  display: block;
+  color: theme.$text-secondary;
+}

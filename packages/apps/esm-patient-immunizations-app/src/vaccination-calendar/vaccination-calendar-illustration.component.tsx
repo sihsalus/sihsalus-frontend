@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ImmunizationIllustration: React.FC = () => (
+const VaccinationCalendarIllustration: React.FC = () => (
   <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <title>Calendar and Vaccine Icon</title>
     <rect x="4" y="12" width="56" height="48" rx="4" fill="#E8F5F4" />
@@ -37,4 +37,4 @@ const ImmunizationIllustration: React.FC = () => (
   </svg>
 );
 
-export default ImmunizationIllustration;
+export default VaccinationCalendarIllustration;

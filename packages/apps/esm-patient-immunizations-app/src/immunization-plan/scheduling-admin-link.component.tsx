@@ -18,8 +18,8 @@ const SchedulingAdminLink: React.FC = () => {
     <Layer>
       <ClickableTile href={schedulingUrl} onClick={handleOpenSchedulingAdmin}>
         <div>
-          <div className="heading">{t('manageVaccinationSchedule', 'Manage Schedule')}</div>
-          <div className="content">{t('vaccinationScheduleBuilder', 'Vaccination Schedule')}</div>
+          <div className="heading">{t('vaccines', 'Vaccines')}</div>
+          <div className="content">{t('vaccinationCalendar', 'Vaccination calendar')}</div>
         </div>
         <div className="iconWrapper">
           <ArrowRight size={16} />

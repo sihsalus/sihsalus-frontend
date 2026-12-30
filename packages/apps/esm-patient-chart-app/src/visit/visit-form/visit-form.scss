@@ -3,7 +3,6 @@
 @use "@carbon/type";
 
 .container {
-  container-type: inline-size;
   margin: layout.$spacing-05;
 
   & section {
@@ -143,26 +142,27 @@
   color: colors.$gray-70;
 }
 
-@container (min-width: 32rem) {
-  :global(.omrs-breakpoint-lt-desktop) .container > section {
-    display: flex;
-    gap: layout.$spacing-10;
+// The name of a section goes beside its field only when both fit in the form. The line wraps by itself: with a
+// container query, this form was left empty when it was opened from the pharmacy.
+:global(.omrs-breakpoint-lt-desktop) .container > section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03 layout.$spacing-10;
 
-    .sectionTitle {
-      flex-basis: 30%;
-      min-width: 8rem;
-      text-align: left;
-    }
+  .sectionTitle {
+    flex: 3 1 8rem;
+    text-align: left;
+  }
 
-    .sectionField {
-      flex-basis: 70%;
-    }
+  .sectionField {
+    flex: 7 1 20rem;
+    min-inline-size: 0;
   }
 }
 
 // On a phone there is no room for the names of the sections beside them.
 :global(.omrs-breakpoint-lt-tablet) .container section {
-  flex-direction: column;
+  flex-flow: column nowrap;
   gap: layout.$spacing-03;
 
   .sectionTitle,

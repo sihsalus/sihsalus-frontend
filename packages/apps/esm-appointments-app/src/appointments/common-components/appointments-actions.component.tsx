@@ -102,7 +102,8 @@ const AppointmentsActions: React.FC<AppointmentsActionsProps> = ({ appointment, 
         }
         return null;
 
-      case canCheckOut && checkOutButton.enabled && isCheckedIn:
+      // Today's visits cannot establish whether a historical arrival still needs reconciliation.
+      case canCheckOut && checkOutButton.enabled && isCheckedIn && isTodaysAppointment:
         return (
           <Button
             onClick={handleCheckout}

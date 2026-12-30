@@ -8,14 +8,12 @@ const Root: React.FC = () => {
   const wardViewBasename = getWardViewBasename();
 
   return (
-    <main>
-      <BrowserRouter basename={wardViewBasename}>
-        <Routes>
-          <Route path="/" element={<WardView />} />
-          <Route path="/:locationUuid" element={<WardView />} />
-        </Routes>
-      </BrowserRouter>
-    </main>
+    <BrowserRouter basename={wardViewBasename}>
+      <Routes>
+        <Route path="/" element={<WardView />} />
+        <Route path="/:locationUuid" element={<WardView />} />
+      </Routes>
+    </BrowserRouter>
   );
 };
 

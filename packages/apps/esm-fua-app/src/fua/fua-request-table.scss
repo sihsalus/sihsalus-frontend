@@ -1,123 +1,43 @@
 @use "@carbon/colors";
 @use "@carbon/layout";
 @use "@carbon/type";
+@use "@openmrs/esm-styleguide/src/vars" as *;
 
 .tableContainer {
-  border: 1px solid colors.$gray-20;
-  background-color: colors.$gray-10;
-  padding: 0;
-
-  :global(.cds--data-table-content) {
-    overflow-x: unset;
-  }
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
 
   a {
     text-decoration: none;
-  }
-
-  th {
-    color: colors.$gray-70;
-  }
-
-  :global(.cds--data-table) {
-    background-color: colors.$gray-20;
-  }
-
-  :global(.cds--table-toolbar) {
-    position: static;
   }
 
   :global(.cds--overflow-menu) {
     background-color: transparent;
     border: none;
   }
-
-  :global(.cds--pagination) {
-    border-top: none;
-  }
-
-  .toolbarContent {
-    height: layout.$spacing-07;
-    margin-bottom: layout.$spacing-02;
-  }
 }
 
-.toolbarContent {
+.toolbar {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
 }
 
-.consultasToolbarContent {
-  column-gap: layout.$spacing-05;
-
-  .toolbarItem {
-    margin-left: 0;
-  }
+.toolbarSearch {
+  flex: 1 1 16rem;
 }
 
-.requestToolbarContent {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  column-gap: layout.$spacing-10;
-  width: 100%;
-
-  .toolbarItem {
-    margin-left: 0;
-  }
-}
-
-.requestSearchFilter {
-  flex: 0 1 20rem;
-}
-
-.requestStatusFilter {
-  flex: 0 0 auto;
-}
-
-.requestDateFilter {
-  flex: 0 0 auto;
-}
-
-.requestToolbarActions {
-  margin-left: auto;
-}
-
-.toolbarItem {
-  margin-left: layout.$spacing-05;
-  display: flex;
-  align-items: center;
-
-  & p {
-    padding-right: layout.$spacing-03;
-    @include type.type-style("body-01");
-    color: colors.$gray-70;
-  }
-
-  :global(.cds--date-picker__input) {
-    height: layout.$spacing-09;
-  }
-
-  :global(.cds--dropdown) {
-    height: layout.$spacing-09;
-  }
-
-  :global(.cds--list-box__menu:focus) {
-    outline: none;
-  }
+.toolbarField {
+  flex: 1 1 12rem;
 }
 
 .toolbarActions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: layout.$spacing-03;
-}
-
-.filterLabel {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
-  white-space: nowrap;
+  margin-inline-start: auto;
 }
 
 .estadoPendiente {
@@ -161,12 +81,22 @@
 
 .tableHeader {
   @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
 }
 
 .tableCell {
   @include type.type-style("body-compact-01");
   color: var(--cds-text-primary);
+}
+
+// On a phone the table scrolls, instead of leaving a word per line.
+.patient {
+  min-inline-size: 10rem;
+
+  small {
+    @include type.type-style("label-01");
+    display: block;
+    color: $text-02;
+  }
 }
 
 .tableWrapper tr:last-of-type {
@@ -183,7 +113,7 @@
 
 .tile {
   margin: auto;
-  width: fit-content;
+  inline-size: fit-content;
 }
 
 .tileContent {
@@ -236,40 +166,4 @@
 .downloadingAction {
   color: var(--cds-icon-disabled);
   opacity: 0.55;
-}
-
-@media (max-width: 672px) {
-  .toolbarContent {
-    flex-direction: column;
-    align-items: stretch;
-    gap: layout.$spacing-03;
-  }
-
-  .toolbarItem {
-    margin-left: 0;
-    flex-wrap: wrap;
-    gap: layout.$spacing-02;
-  }
-
-  .consultasToolbarContent {
-    row-gap: layout.$spacing-03;
-  }
-
-  .requestToolbarContent {
-    display: flex;
-    row-gap: layout.$spacing-03;
-  }
-
-  .requestSearchFilter,
-  .requestStatusFilter,
-  .requestDateFilter,
-  .requestToolbarActions {
-    grid-column: auto;
-    justify-self: stretch;
-  }
-
-  .actionsCell {
-    flex-wrap: wrap;
-    gap: layout.$spacing-02;
-  }
 }

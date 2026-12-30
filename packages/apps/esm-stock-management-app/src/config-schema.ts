@@ -2,8 +2,8 @@ import { Type } from '@openmrs/esm-framework';
 export const configSchema = {
   autoPopulateResponsiblePerson: {
     _type: Type.Boolean,
-    _default: false,
-    _description: 'Auto-populate responsible person in stock operations with the currently logged-in user',
+    _default: true,
+    _description: 'Whether a new stock operation proposes the signed-in person as its responsible person',
   },
   dispensingUnitsUUID: {
     _type: Type.ConceptUuid,

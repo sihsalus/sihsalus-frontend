@@ -1,10 +1,13 @@
-import { ComboBox, DataTableSkeleton, Dropdown, Layer, Tile } from '@carbon/react';
+import { DataTableSkeleton, MenuButton, MenuItem, Select, SelectItem } from '@carbon/react';
 import {
   formatDate,
+  getUserFacingErrorMessage,
+  isDesktop,
+  parseDate,
   showModal,
   showSnackbar,
   TablePagination,
-  useConfig,
+  useLayoutType,
   usePagination,
   userHasAccess,
   useSession,
@@ -12,234 +15,179 @@ import {
 import {
   CardHeader,
   EmptyDataIllustration,
+  ErrorState,
   launchPatientWorkspace,
-  usePaginationInfo,
+  useLaunchWorkspaceRequiringVisit,
 } from '@openmrs/esm-patient-common-lib';
-import React, { useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { KeyedMutator } from 'swr';
+import { useSWRConfig } from 'swr';
 
-import type { ConfigObject } from '../../config-schema';
 import { caseMonitoringEditPrivilege, patientFormEntryWorkspace } from '../../utils/constants';
+import MissingFormNotice from '../missing-form-notice.component';
 
-import styles from './case-encounter-header.scss';
-import { deleteEncounter, useInfiniteVisits } from './case-encounter-table.resource';
+import {
+  deleteEncounter,
+  getCaseFormTitle,
+  getObservationsUrl,
+  useCaseForms,
+  usePatientEncounters,
+} from './case-encounters.resource';
+import styles from './case-encounters.scss';
 import CaseEncounterTable from './components/case-encounter-table.component';
 
-interface CaseEncounterProps {
-  mutate: KeyedMutator<unknown>;
-  patientUuid: string;
-  onFilterChange: (formUuid: string) => void;
-}
+const pageSizes = [10, 20, 50];
 
-interface CaseEncounterOverviewComponentProps {
+interface CaseEncounterOverviewProps {
   patientUuid: string;
 }
 
-const CaseEncounterHeader = ({ patientUuid, mutate, onFilterChange }: CaseEncounterProps) => {
+const CaseEncounterOverview: React.FC<CaseEncounterOverviewProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
-  const title = t('caseEncounter', 'Seguimiento clínico del caso');
-  const { caseManagementForms } = useConfig<ConfigObject>();
+  const filterId = useId();
+  const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
   const session = useSession();
   const canEdit = userHasAccess(caseMonitoringEditPrivilege, session?.user);
+  const { mutate: refreshCache } = useSWRConfig();
+  const launchNewForm = useLaunchWorkspaceRequiringVisit(patientFormEntryWorkspace);
+  const { forms, formsForPatient, error: formsError, isLoading: isLoadingForms } = useCaseForms(patientUuid);
+  const {
+    encounters,
+    error: encountersError,
+    isLoading: isLoadingEncounters,
+    mutate: refreshEncounters,
+  } = usePatientEncounters(patientUuid);
+  const [selectedTitle, setSelectedTitle] = useState('');
+  const [pageSize, setPageSize] = useState(pageSizes[0]);
+  const headerTitle = t('caseEncounter', 'Clinical case follow-up');
 
-  const handleOpenOrEditClinicalEncounterForm = (formUuid: string, encounterUUID = '') => {
-    launchPatientWorkspace(patientFormEntryWorkspace, {
-      workspaceTitle: t('caseMonitoringEncounter', 'Atención de seguimiento'),
-      mutateForm: mutate,
-      formInfo: {
-        encounterUuid: encounterUUID,
-        formUuid,
-        patientUuid,
-        visitTypeUuid: '',
-        visitUuid: '',
+  const rows = useMemo(
+    () =>
+      (encounters ?? []).flatMap(({ uuid, encounterDatetime, encounterProviders, form, visit }) => {
+        const title = getCaseFormTitle(form, forms);
+        return title
+          ? [
+              {
+                id: uuid,
+                date: formatDate(parseDate(encounterDatetime)),
+                title,
+                professional: encounterProviders?.[0]?.provider?.person?.display ?? '--',
+                visitType: visit?.visitType?.display ?? '--',
+                formUuid: form.uuid,
+              },
+            ]
+          : [];
+      }),
+    [encounters, forms],
+  );
+  const titles = [...new Set(rows.map(({ title }) => title))];
+  const filter = titles.includes(selectedTitle) ? selectedTitle : '';
+  const filteredRows = filter ? rows.filter(({ title }) => title === filter) : rows;
+  const { results, currentPage, goTo } = usePagination(filteredRows, pageSize);
+
+  if (isLoadingEncounters || isLoadingForms) {
+    return <DataTableSkeleton columnCount={4} role="progressbar" rowCount={5} showHeader={false} showToolbar={false} />;
+  }
+
+  if (encountersError || formsError) {
+    return <ErrorState error={encountersError ?? formsError} headerTitle={headerTitle} />;
+  }
+
+  const getFormProps = (formUuid: string, workspaceTitle: string, encounterUuid = '') => ({
+    workspaceTitle,
+    mutateForm: () => {
+      void refreshEncounters();
+      if (encounterUuid) {
+        void refreshCache(getObservationsUrl(encounterUuid));
+      }
+    },
+    formInfo: { encounterUuid, formUuid, patientUuid, visitTypeUuid: '', visitUuid: '' },
+  });
+
+  const editEncounter = (encounterUuid: string) => {
+    const { formUuid, title } = rows.find(({ id }) => id === encounterUuid);
+    launchPatientWorkspace(patientFormEntryWorkspace, getFormProps(formUuid, title, encounterUuid));
+  };
+
+  const confirmDeletion = (encounterUuid: string) => {
+    const close = showModal('delete-encounter-modal', {
+      close: () => close(),
+      encounterTypeName: rows.find(({ id }) => id === encounterUuid)?.title,
+      onConfirmation: () => {
+        close();
+        deleteEncounter(encounterUuid).then(
+          () => {
+            void refreshEncounters();
+            showSnackbar({ kind: 'success', title: t('encounterDeleted', 'Encounter deleted') });
+          },
+          (reason) =>
+            showSnackbar({
+              kind: 'error',
+              title: t('encounterNotDeleted', "The encounter couldn't be deleted"),
+              subtitle: getUserFacingErrorMessage(reason, t('tryAgain', 'Try again.')),
+            }),
+        );
       },
     });
   };
 
-  const items = caseManagementForms.map((form) => ({
-    id: form.id,
-    text: form.title,
-    formUuid: form.formUuid,
-    filterUuid: form.formUuid,
-  }));
-
-  const handleComboBoxChange = ({ selectedItem }) => {
-    if (selectedItem) {
-      handleOpenOrEditClinicalEncounterForm(selectedItem.formUuid);
-    }
-  };
-
-  const handleEncounterTypeChange = ({ selectedItem }) => {
-    onFilterChange(selectedItem.filterUuid);
-  };
-
   return (
-    <div className={styles.widgetCard}>
-      <CardHeader title={title}>
-        <div className={styles.elementContainer}>
-          <Dropdown
-            id="serviceFilter"
-            initialSelectedItem={{ text: t('all', 'All'), filterUuid: '' }}
-            label=""
-            titleText={t('filterByForm', 'Filter by form') + ':'}
-            type="inline"
-            items={[{ text: t('all', 'All'), filterUuid: '' }, ...items]}
-            itemToString={(item) => (item ? item.text : '')}
-            onChange={handleEncounterTypeChange}
-            size="lg"
-          />
-          {canEdit ? (
-            <ComboBox
-              onChange={handleComboBoxChange}
-              id="select-form"
-              items={items}
-              itemToString={(item) => (item ? item.text : '')}
-              placeholder={t('selectForms', 'Select forms')}
-              className={styles.comboBox}
-            />
+    <div>
+      {canEdit && formsForPatient.length === 0 ? <MissingFormNotice /> : null}
+      <section aria-label={headerTitle} className={styles.card}>
+        <CardHeader title={headerTitle}>
+          {canEdit && formsForPatient.length > 0 ? (
+            <MenuButton kind="ghost" label={t('add', 'Add')} menuAlignment="bottom-end" size={size}>
+              {formsForPatient.map(({ id, published, title }) => (
+                <MenuItem key={id} label={title} onClick={() => launchNewForm(getFormProps(published.uuid, title))} />
+              ))}
+            </MenuButton>
           ) : null}
-        </div>
-      </CardHeader>
+        </CardHeader>
+        {titles.length > 1 ? (
+          <div className={styles.filter}>
+            <Select
+              id={filterId}
+              labelText={t('formName', 'Form')}
+              onChange={(event) => {
+                setSelectedTitle(event.target.value);
+                goTo(1);
+              }}
+              size={size}
+              value={filter}
+            >
+              <SelectItem text={t('all', 'All')} value="" />
+              {titles.map((title) => (
+                <SelectItem key={title} text={title} value={title} />
+              ))}
+            </Select>
+          </div>
+        ) : null}
+        {rows.length > 0 ? (
+          <>
+            <CaseEncounterTable onDelete={confirmDeletion} onEdit={editEncounter} rows={results} />
+            {filteredRows.length > pageSizes[0] ? (
+              <TablePagination
+                onChange={({ page, pageSize: nextPageSize }) => {
+                  setPageSize(nextPageSize);
+                  goTo(page);
+                }}
+                page={currentPage}
+                pageSize={pageSize}
+                pageSizes={pageSizes}
+                totalItems={filteredRows.length}
+              />
+            ) : null}
+          </>
+        ) : (
+          <div className={styles.empty}>
+            <EmptyDataIllustration />
+            <p>{t('noEncounterToDisplay', 'There are no follow-up encounters to display for this patient.')}</p>
+          </div>
+        )}
+      </section>
     </div>
   );
 };
 
-const CaseEncounterOverviewComponent = ({ patientUuid }: CaseEncounterOverviewComponentProps): JSX.Element => {
-  const { visits, isLoading, mutateVisits } = useInfiniteVisits(patientUuid);
-  const { t } = useTranslation();
-  const { caseManagementForms } = useConfig<ConfigObject>();
-  const [filterFormUuid, setFilterFormUuid] = useState('');
-  const [pageSize, setPageSize] = useState(10);
-
-  const formUuids = caseManagementForms.map((form) => form.formUuid);
-
-  const filteredEncounters =
-    visits
-      ?.flatMap((visit) => visit.encounters)
-      .filter((encounter) =>
-        filterFormUuid ? encounter.form?.uuid === filterFormUuid : formUuids.includes(encounter.form?.uuid),
-      ) || [];
-
-  const visitTypeMap = visits?.reduce(
-    (acc, visit) => {
-      visit.encounters.forEach((encounter) => {
-        acc[encounter.uuid] = visit.visitType?.display ?? '--';
-      });
-      return acc;
-    },
-    {} as Record<string, string>,
-  );
-
-  const { results, totalPages, currentPage, goTo } = usePagination(filteredEncounters, pageSize);
-  const { pageSizes } = usePaginationInfo(pageSize, totalPages, currentPage, results.length);
-
-  const genericTableHeader = [
-    { header: t('date', 'Date'), key: 'encounterDatetime' },
-    { header: t('visitType', 'Visit Type'), key: 'visitType' },
-    { header: t('encounterType', 'Encounter type'), key: 'encounterType' },
-    { header: t('formName', 'Form name'), key: 'formName' },
-  ];
-
-  const rows = results.map((encounter) => ({
-    id: `${encounter.uuid}`,
-    encounterDatetime: formatDate(new Date(encounter.encounterDatetime)),
-    visitType: visitTypeMap[encounter.uuid] ?? '--',
-    encounterType: encounter.encounterType?.display ?? '--',
-    formName: encounter.form?.display ?? encounter.form?.name ?? '--',
-  }));
-
-  const handleWorkspaceEditForm = (encounterUuid: string) => {
-    const encounter = results.find((enc) => enc.uuid === encounterUuid);
-    const workspaceTitle = encounter.form?.display ?? encounter.form?.name ?? '';
-    const encounterTypeUuid = encounter.encounterType?.uuid ?? '';
-    const formUuid = encounter.form?.uuid ?? '';
-
-    launchPatientWorkspace(patientFormEntryWorkspace, {
-      workspaceTitle,
-      mutateForm: mutateVisits,
-      formInfo: {
-        patientUuid,
-        encounterUuid,
-        formUuid,
-        additionalProps: {
-          encounterTypeUuid,
-        },
-      },
-    });
-  };
-
-  const handleDeleteEncounter = React.useCallback(
-    (encounterUuid: string, encounterTypeName?: string) => {
-      const close = showModal('delete-encounter-modal', {
-        close: () => close(),
-        encounterTypeName: encounterTypeName || '',
-        onConfirmation: () => {
-          const abortController = new AbortController();
-          deleteEncounter(encounterUuid, abortController)
-            .then(() => {
-              mutateVisits?.();
-              showSnackbar({
-                isLowContrast: true,
-                title: t('encounterDeleted', 'Encounter deleted'),
-                subtitle: `Encounter ${t('successfullyDeleted', 'successfully deleted')}`,
-                kind: 'success',
-              });
-            })
-            .catch(() => {
-              showSnackbar({
-                isLowContrast: false,
-                title: t('error', 'Error'),
-                subtitle: `Encounter ${t('failedDeleting', "couldn't be deleted")}`,
-                kind: 'error',
-              });
-            });
-          close();
-        },
-      });
-    },
-    [t, mutateVisits],
-  );
-
-  if (isLoading) {
-    return <DataTableSkeleton rowCount={10} />;
-  }
-
-  return (
-    <>
-      <CaseEncounterHeader patientUuid={patientUuid} mutate={mutateVisits} onFilterChange={setFilterFormUuid} />
-      {filteredEncounters.length === 0 ? (
-        <Layer>
-          <Tile className={styles.tile}>
-            <EmptyDataIllustration />
-            <p className={styles.content}>
-              {t('noEncounterToDisplay', 'There are no encounters to display for this patient.')}
-            </p>
-          </Tile>
-        </Layer>
-      ) : (
-        <div className={styles.widgetContainer}>
-          <CaseEncounterTable
-            encounters={results}
-            onEdit={handleWorkspaceEditForm}
-            onDelete={handleDeleteEncounter}
-            headers={genericTableHeader}
-            rows={rows}
-          />
-          <TablePagination
-            page={currentPage}
-            pageSize={pageSize}
-            pageSizes={pageSizes}
-            totalItems={filteredEncounters.length}
-            onChange={({ page, pageSize }) => {
-              goTo(page);
-              setPageSize(pageSize);
-            }}
-          />
-        </div>
-      )}
-    </>
-  );
-};
-
-export default CaseEncounterOverviewComponent;
+export default CaseEncounterOverview;

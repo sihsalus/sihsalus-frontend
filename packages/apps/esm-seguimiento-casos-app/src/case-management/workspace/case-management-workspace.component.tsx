@@ -1,107 +1,104 @@
-import { Button, ButtonSet, Column, DatePicker, DatePickerInput, Form, Stack } from '@carbon/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { openmrsFetch, restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
+import { Button, ButtonSet, Form, InlineLoading } from '@carbon/react';
+import {
+  type DefaultWorkspaceProps,
+  getUserFacingErrorMessage,
+  OpenmrsDatePicker,
+  parseDate,
+  showSnackbar,
+  useSession,
+} from '@openmrs/esm-framework';
 import React from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { mutate } from 'swr';
-import { z } from 'zod';
 
-import styles from './case-management-workspace.scss';
+import { closeCase, usePatientCases } from './case-management.resource';
+import styles from './case-management.scss';
 
-const updateRelationship = (relationshipUuid: string, payload: { endDate?: Date }) => {
-  const url = `${restBaseUrl}/relationship/${relationshipUuid}`;
-  return openmrsFetch(url, {
-    body: JSON.stringify(payload),
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-};
-
-const EndRelationshipSchema = z.object({
-  endDate: z.date({
-    error: (issue) => (issue.input === undefined ? 'End date is required' : 'Please select a valid date'),
-  }),
-});
-
-type FormData = z.infer<typeof EndRelationshipSchema>;
-
-interface EndRelationshipWorkspaceProps {
-  closeWorkspace: () => void;
+interface EndRelationshipWorkspaceProps extends DefaultWorkspaceProps {
+  patientName: string;
   relationshipUuid: string;
+  startDate: string | null;
 }
 
-const EndRelationshipWorkspace: React.FC<EndRelationshipWorkspaceProps> = ({ closeWorkspace, relationshipUuid }) => {
+const CloseCaseForm: React.FC<EndRelationshipWorkspaceProps> = ({
+  closeWorkspace,
+  closeWorkspaceWithSavedChanges,
+  patientName,
+  relationshipUuid,
+  startDate,
+}) => {
   const { t } = useTranslation();
+  const { user } = useSession();
+  const { refresh } = usePatientCases(user?.person?.uuid);
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<{ endDate: Date }>({ defaultValues: { endDate: new Date() } });
 
-  const { handleSubmit, control } = useForm<FormData>({
-    resolver: zodResolver(EndRelationshipSchema),
-    defaultValues: { endDate: null },
-  });
-
-  const handleEndRelationship = async (data: FormData) => {
+  const onSubmit = async ({ endDate }: { endDate: Date }) => {
     try {
-      await updateRelationship(relationshipUuid, { endDate: data.endDate });
-      mutate((key) => typeof key === 'string' && key.startsWith('/ws/rest/v1/relationship'), undefined, {
-        revalidate: true,
-      });
-      showSnackbar({
-        kind: 'success',
-        title: t('endRelationship', 'End relationship'),
-        subtitle: t('savedRelationship', 'Relationship ended successfully'),
-        timeoutInMs: 3000,
-        isLowContrast: true,
-      });
-      closeWorkspace();
+      await closeCase(relationshipUuid, endDate);
+      void refresh();
+      showSnackbar({ isLowContrast: true, kind: 'success', title: t('caseClosed', 'Follow-up closed') });
+      closeWorkspaceWithSavedChanges();
     } catch (error) {
       showSnackbar({
         kind: 'error',
-        title: t('relationshipError', 'Relationship Error'),
-        subtitle: t('relationshipErrorMessage', 'Request Failed'),
-        timeoutInMs: 2500,
-        isLowContrast: true,
+        title: t('caseNotClosed', 'The follow-up was not closed'),
+        subtitle: getUserFacingErrorMessage(error, t('tryAgain', 'Try again.')),
       });
     }
   };
 
   return (
-    <Form className={styles.formContainer} onSubmit={handleSubmit(handleEndRelationship)}>
-      <Stack gap={4} className={styles.formGrid}>
-        <div className={styles.dateTimePickerContainer}>
-          <p className={styles.confirmationText}>
-            {t('relationshipConfirmationText', 'This will end the relationship. Are you sure you want to proceed?')}
+    <div className={styles.workspace}>
+      <Form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
+        <div className={styles.fields}>
+          <p className={styles.patientName}>{patientName}</p>
+          <p className={styles.explanation}>
+            {t(
+              'closeCaseExplanation',
+              'It will move to the closed follow-ups. To resume it you will need to add another one.',
+            )}
           </p>
-          <Column>
-            <Controller
-              name="endDate"
-              control={control}
-              render={({ field, fieldState }) => (
-                <DatePicker locale="es" datePickerType="single" onChange={(e) => field.onChange(e[0])}>
-                  <DatePickerInput
-                    placeholder="mm/dd/yyyy"
-                    labelText={t('endDate', 'End Date')}
-                    id="endDate-picker"
-                    size="md"
-                    invalid={!!fieldState.error}
-                    invalidText={fieldState.error?.message}
-                  />
-                </DatePicker>
-              )}
-            />
-          </Column>
+          <Controller
+            name="endDate"
+            control={control}
+            rules={{ required: t('endDateRequired', 'Enter the end date') }}
+            render={({ field, fieldState }) => (
+              <OpenmrsDatePicker
+                {...field}
+                id="case-end-date"
+                invalid={Boolean(fieldState.error)}
+                invalidText={fieldState.error?.message}
+                labelText={t('endDate', 'End date')}
+                maxDate={new Date()}
+                minDate={startDate ? parseDate(startDate) : undefined}
+              />
+            )}
+          />
         </div>
-
         <ButtonSet className={styles.buttonSet}>
-          <Button size="lg" kind="secondary" onClick={closeWorkspace}>
-            {t('discard', 'Discard')}
+          <Button className={styles.button} kind="secondary" onClick={() => closeWorkspace()}>
+            {t('cancel', 'Cancel')}
           </Button>
-          <Button kind="primary" size="lg" type="submit">
-            {t('save', 'Save')}
+          <Button className={styles.button} disabled={isSubmitting} type="submit">
+            {isSubmitting ? (
+              <InlineLoading description={t('saving', 'Saving...')} />
+            ) : (
+              t('discontinue', 'Close follow-up')
+            )}
           </Button>
         </ButtonSet>
-      </Stack>
-    </Form>
+      </Form>
+    </div>
   );
 };
+
+/** Opening it for another case while it is open must not keep the date chosen for the first one. */
+const EndRelationshipWorkspace: React.FC<EndRelationshipWorkspaceProps> = (props) => (
+  <CloseCaseForm key={props.relationshipUuid} {...props} />
+);
 
 export default EndRelationshipWorkspace;

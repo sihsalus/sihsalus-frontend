@@ -64,6 +64,9 @@ describe('IndicadoresPage backend contract', () => {
     renderPage();
 
     expect(screen.getByText('Inactivo')).toBeInTheDocument();
+    // There is nothing left to deactivate.
+    expect(within(screen.getByRole('table')).queryByRole('button', { name: /Desactivar$/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByRole('button', { name: 'Editar' })).toBeInTheDocument();
   });
 
   it('reports deactivation success only after DELETE resolves', async () => {

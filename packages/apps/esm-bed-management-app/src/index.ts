@@ -1,6 +1,5 @@
-import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
+import { getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 
-import { configSchema } from './config-schema';
 import { bedManagementSidebarIcons, createLeftPanelLink } from './left-panel-link.component';
 
 const moduleName = '@sihsalus/esm-bed-management-app';
@@ -11,10 +10,6 @@ const options = {
 };
 
 export const importTranslation = require.context('../translations', false, /.json$/, 'lazy');
-
-export function startupApp() {
-  defineConfigSchema(moduleName, configSchema);
-}
 
 export const root = getAsyncLifecycle(() => import('./root.component'), options);
 
@@ -35,15 +30,17 @@ export const summaryLeftPanelLink = getSyncLifecycle(
   options,
 );
 
+// t('beds', 'Beds')
 export const adminLeftPanelLink = getSyncLifecycle(
   createLeftPanelLink({
     name: 'bed-administration',
-    title: 'wardAllocation',
-    icon: bedManagementSidebarIcons.wardAllocation,
+    title: 'beds',
+    icon: bedManagementSidebarIcons.beds,
   }),
   options,
 );
 
+// t('bedTypes', 'Bed types')
 export const bedTypeLeftPanelLink = getSyncLifecycle(
   createLeftPanelLink({
     name: 'bed-types',
@@ -53,6 +50,7 @@ export const bedTypeLeftPanelLink = getSyncLifecycle(
   options,
 );
 
+// t('bedTags', 'Bed tags')
 export const bedTagLeftPanelLink = getSyncLifecycle(
   createLeftPanelLink({
     name: 'bed-tags',
@@ -61,3 +59,11 @@ export const bedTagLeftPanelLink = getSyncLifecycle(
   }),
   options,
 );
+
+export const bedFormWorkspace = getAsyncLifecycle(() => import('./bed-administration/bed-form.workspace'), options);
+
+export const bedTypeFormWorkspace = getAsyncLifecycle(() => import('./bed-type/bed-type-form.workspace'), options);
+
+export const bedTagFormWorkspace = getAsyncLifecycle(() => import('./bed-tag/bed-tag-form.workspace'), options);
+
+export const removalModal = getAsyncLifecycle(() => import('./removal.modal'), options);

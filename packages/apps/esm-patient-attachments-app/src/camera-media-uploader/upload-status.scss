@@ -1,29 +1,38 @@
-@use '@carbon/type';
-@use '@openmrs/esm-styleguide/src/vars' as vars;
+@use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
+@use "@openmrs/esm-styleguide/src/vars" as vars;
+
+.uploadStatus {
+  background: vars.$ui-02;
+}
 
 .modalHeader {
-  @include type.type-style('heading-compact-02');
+  @include type.type-style("heading-compact-02");
 }
 
-.cameraSection {
-  background-color: vars.$ui-02;
+.hint {
+  @include type.type-style("body-compact-01");
+  color: theme.$text-secondary;
 }
 
-.uploadingFilesSection {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 25rem;
-  overflow-y: auto;
-  border: 1px dashed vars.$ui-04;
+.files {
+  display: grid;
+  gap: layout.$spacing-03;
+  margin-block-start: layout.$spacing-05;
+
+  :global(.cds--file__selected-file),
+  :global(.cds--inline-notification) {
+    max-inline-size: none;
+  }
 }
 
 .buttonSet {
-  width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  inline-size: 100%;
+
   button {
-    max-width: unset !important;
+    max-inline-size: none;
   }
 }

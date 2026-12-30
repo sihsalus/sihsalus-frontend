@@ -1,76 +1,28 @@
 @use '@carbon/layout';
-@use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.container {
-  margin: layout.$spacing-03 0;
-}
+.bill {
+  align-items: center;
+  display: inline-flex;
+  min-block-size: layout.$spacing-06;
+  text-decoration: none;
 
-.emptyStateContainer,
-.loaderContainer {
-  @extend .container;
-}
+  &:hover {
+    text-decoration: underline;
+  }
 
-.billHistoryContainer {
-  background-color: $ui-02;
-  border: 1px solid $ui-03;
-  border-bottom: none;
-  width: 100%;
-  margin: 0 auto;
-  max-width: 95vw;
-  padding-bottom: 0;
-}
-
-.errorContainer {
-  @extend .container;
-}
-
-.pagination {
-  overflow: hidden;
-
-  &:global(.cds--pagination) {
-    border-top: none;
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
   }
 }
 
-.hiddenRow {
-  display: none;
-}
+.details {
+  align-items: start;
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 
-.illo {
-  margin-top: layout.$spacing-05;
-}
-
-.content {
-  @include type.type-style('heading-compact-01');
-  color: $text-02;
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
-}
-
-.tile {
-  text-align: center;
-  border: 1px solid $ui-03;
-}
-
-.table {
-  width: 100%;
-  table-layout: fixed; // This helps with uniform column sizing
-  border-collapse: collapse;
-
-  td:has(:global(.billingTable)) {
-    td {
-      padding: 0.375rem layout.$spacing-07 0.4375rem !important;
-      white-space: normal;
-      text-overflow: unset;
-    }
+  > table {
+    background-color: $ui-02;
   }
-
-  :global(tr.cds--parent-row.cds--expandable-row + tr[data-child-row]) td {
-    padding-left: layout.$spacing-05;
-  }
-}
-
-.tableCells {
-  white-space: wrap !important;
 }

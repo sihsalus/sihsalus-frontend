@@ -2,8 +2,9 @@ import {
   getDefaultsFromConfigSchema,
   type Order,
   type Patient,
-  useConfig,
   showModal,
+  useAppContext,
+  useConfig,
   userHasAccess,
 } from '@openmrs/esm-framework';
 import {
@@ -17,8 +18,8 @@ import userEvent from '@testing-library/user-event';
 import { renderWithSwr } from 'test-utils';
 import { type Config, configSchema } from '../../config-schema';
 import { useLabOrders } from '../../laboratory.resource';
-import OrdersDataTable from './orders-data-table.component';
 import { resultOrder } from '../../laboratory-results.test-fixtures';
+import OrdersDataTable from './orders-data-table.component';
 
 vi.mock('../../laboratory.resource', () => ({
   useLabOrders: vi.fn(),
@@ -152,6 +153,7 @@ function mockUseLabOrdersImplementation(props: Parameters<typeof useLabOrders>[0
     .filter((order) => !props.excludeCanceled || order.fulfillerStatus !== 'CANCELLED') as unknown as Array<Order>;
   return {
     labOrders,
+    previousOrdersCount: 0,
     isLoading: false,
     isError: false,
     mutate: vi.fn(),
@@ -161,6 +163,7 @@ function mockUseLabOrdersImplementation(props: Parameters<typeof useLabOrders>[0
 
 describe('OrdersDataTable', () => {
   beforeEach(() => {
+    vi.mocked(useAppContext).mockReset();
     mockUseLabOrders.mockImplementation(mockUseLabOrdersImplementation);
     mockFetchVisitInsurance.mockImplementation(async (visitUuid) =>
       visitUuid === 'visit-uuid-1'
@@ -193,6 +196,7 @@ describe('OrdersDataTable', () => {
     } as Order;
     mockUseLabOrders.mockReturnValue({
       labOrders: [completed, { ...completed, uuid: 'pending', fulfillerStatus: 'IN_PROGRESS' }],
+      previousOrdersCount: 0,
       isLoading: false,
       isError: null,
       isValidating: false,
@@ -213,10 +217,52 @@ describe('OrdersDataTable', () => {
     layout.mockRestore();
   });
 
+  it('shows since when a patient waits and lets the user leave out the previous days', async () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    const setIncludePrevious = vi.fn();
+    vi.mocked(useAppContext).mockReturnValue({
+      dateRange: [new Date(2026, 11, 23), new Date(2026, 11, 23)],
+      setDateRange: vi.fn(),
+      includePrevious: true,
+      setIncludePrevious,
+    });
+    const result = mockUseLabOrdersImplementation({});
+    const [first, second, third] = result.labOrders;
+    mockUseLabOrders.mockReturnValue({
+      ...result,
+      labOrders: [
+        { ...first, pendingSince: new Date(2026, 11, 22, 17) },
+        { ...second, pendingSince: new Date(2026, 11, 21, 8) },
+        third,
+      ],
+      previousOrdersCount: 2,
+    });
+
+    renderWithSwr(<OrdersDataTable newOrdersOnly />);
+
+    expect(screen.getByRole('row', { name: /Pete Seeger/ })).toHaveTextContent('2Since 21 Dec');
+    expect(screen.getByRole('row', { name: /Bob Dylan/ })).not.toHaveTextContent('Since');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include 2 pending from the previous 30 days' }));
+    expect(setIncludePrevious).toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the filters in place while the orders of other dates load', () => {
+    mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema));
+    mockUseLabOrders.mockReturnValue({ ...mockUseLabOrdersImplementation({}), labOrders: [], isLoading: true });
+
+    renderWithSwr(<OrdersDataTable />);
+
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search this list' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Order date')).toBeInTheDocument();
+    expect(screen.queryByText('No lab requests found')).not.toBeInTheDocument();
+  });
+
   it('does not show an empty list when the orders could not be loaded', () => {
     mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema));
     mockUseLabOrders.mockReturnValue({
       labOrders: [],
+      previousOrdersCount: 0,
       isLoading: false,
       isError: new Error('Synthetic failure'),
       isValidating: false,

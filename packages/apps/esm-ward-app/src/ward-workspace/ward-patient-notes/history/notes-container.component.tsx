@@ -1,55 +1,72 @@
-import { InlineNotification } from '@carbon/react';
-import React from 'react';
+import { SkeletonText } from '@carbon/react';
+import { FormSection, InlineNotice } from '@openmrs/esm-patient-common-lib';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type PatientNote } from '../types';
-import InPatientNote, { InPatientNoteSkeleton } from './note.component';
+import InPatientNote from './note.component';
 import styles from './styles.scss';
 
 interface PatientNotesHistoryProps {
-  patientNotes: Array<PatientNote>;
-  mutatePatientNotes: () => void;
+  /** The type of the notes that whoever is signed in can change, if they can change any. */
+  editableEncounterTypeUuid?: string | null;
+  errorFetchingPatientNotes?: Error;
   isLoading: boolean;
-  errorFetchingPatientNotes: Error;
-  promptBeforeClosing(hasUnsavedChanges: boolean): void;
+  mutatePatientNotes: () => void;
+  onEditingChange: (isEditing: boolean) => void;
+  patientNotes: Array<PatientNote>;
 }
 
+/** The notes of the visit of a patient, from the last one to the first. One of them can be edited at a time. */
 const PatientNotesHistory: React.FC<PatientNotesHistoryProps> = ({
-  patientNotes,
-  mutatePatientNotes,
+  editableEncounterTypeUuid,
+  errorFetchingPatientNotes: failure,
   isLoading,
-  errorFetchingPatientNotes,
-  promptBeforeClosing,
+  mutatePatientNotes,
+  onEditingChange,
+  patientNotes,
 }) => {
   const { t } = useTranslation();
+  const [editedNoteUuid, setEditedNoteUuid] = useState<string | null>(null);
 
-  if (!isLoading && patientNotes.length === 0 && !errorFetchingPatientNotes) return null;
+  const edit = (obsUuid: string | null) => {
+    setEditedNoteUuid(obsUuid);
+    onEditingChange(Boolean(obsUuid));
+  };
 
   return (
-    <div className={styles.notesContainer}>
-      <div className={styles.notesContainerHeader}>
-        <div className={styles.notesContainerTitle}>History</div>
-      </div>
-      {isLoading ? [1, 2, 3, 4].map((_item, index) => <InPatientNoteSkeleton key={index} />) : null}
-      {patientNotes.map((patientNote) => (
-        <InPatientNote
-          key={patientNote.obsUuid}
-          note={patientNote}
-          mutatePatientNotes={mutatePatientNotes}
-          promptBeforeClosing={promptBeforeClosing}
-        />
-      ))}
-      {errorFetchingPatientNotes && (
-        <InlineNotification
-          kind="error"
-          title={t('patientNotesDidntLoad', "Patient notes didn't load")}
-          subtitle={t(
-            'fetchingPatientNotesFailed',
-            'Fetching patient notes failed. Try refreshing the page or contact your system administrator.',
-          )}
-          lowContrast
-          hideCloseButton
-        />
-      )}
+    <div className={styles.history}>
+      <FormSection title={t('previousNotes', 'Previous notes')}>
+        {failure ? (
+          <InlineNotice
+            kind="error"
+            subtitle={t('patientNotesDidntLoadHelp', 'Close this panel and open it again in a moment.')}
+            title={t('patientNotesDidntLoad', "Patient notes didn't load")}
+          />
+        ) : null}
+        {isLoading ? (
+          <div aria-busy="true" className={styles.note}>
+            <SkeletonText lineCount={3} paragraph />
+          </div>
+        ) : null}
+        {!isLoading && !failure && !patientNotes.length ? (
+          <p className={styles.noNotes}>{t('noNotes', 'There are no notes in this visit yet')}</p>
+        ) : null}
+        {patientNotes.length ? (
+          <ul className={styles.notes}>
+            {patientNotes.map((note) => (
+              <InPatientNote
+                canEdit={note.encounterTypeUuid === editableEncounterTypeUuid && !editedNoteUuid}
+                isBeingEdited={note.obsUuid === editedNoteUuid}
+                key={note.obsUuid}
+                mutatePatientNotes={mutatePatientNotes}
+                note={note}
+                onEdit={() => edit(note.obsUuid)}
+                onEditEnd={() => edit(null)}
+              />
+            ))}
+          </ul>
+        ) : null}
+      </FormSection>
     </div>
   );
 };

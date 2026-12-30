@@ -1,12 +1,12 @@
 import { LaboratoryPictogram, PageHeader, showSnackbar, useConfig, useDefineAppContext } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from './config-schema';
 import LaboratoryOrdersTabs from './lab-tabs/laboratory-tabs.component';
 import LaboratorySummaryTiles from './lab-tiles/laboratory-summary-tiles.component';
 import { useInvalidateLabOrders } from './laboratory.resource';
 import styles from './laboratory-dashboard.scss';
+import { dateFilterContextName, useDateFilterState } from './laboratory-date-filter';
 import {
   type LaboratoryNotificationEventType,
   labOrderCreatedEventType,
@@ -18,8 +18,7 @@ const LaboratoryDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { enableRealtimeLabResultNotifications } = useConfig<Config>();
   const invalidateLabOrders = useInvalidateLabOrders();
-  const [dateRange, setDateRange] = useState<[Date, Date]>([dayjs().startOf('day').toDate(), new Date()]);
-  useDefineAppContext<DateFilterContext>('laboratory-date-filter', { dateRange, setDateRange });
+  useDefineAppContext<DateFilterContext>(dateFilterContextName, useDateFilterState());
 
   const enqueueRefresh = useRef<(event?: LaboratoryNotificationEventType) => void>(() => {});
   useEffect(() => {

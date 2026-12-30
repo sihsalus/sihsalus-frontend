@@ -1,4 +1,8 @@
 import { type Patient } from '@openmrs/esm-framework';
+import { type WardPatient } from './types';
+
+export const getPatientDisplayName = ({ patient }: Pick<WardPatient, 'patient'>) =>
+  patient.person?.preferredName?.display ?? patient.person?.display ?? patient.display;
 
 // TODO: potentially move these rules into config so they can be customized and defined in a centralized place
 

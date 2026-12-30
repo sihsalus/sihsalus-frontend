@@ -1,5 +1,4 @@
 import { Tag } from '@carbon/react';
-import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type WardPatient } from '../../types';
@@ -8,7 +7,6 @@ import IncorrectAdmissionWarningRow from '../../ward-patient-card/card-rows/inco
 import MotherChildRow from '../../ward-patient-card/card-rows/mother-child-row.component';
 import PendingItemsRow from '../../ward-patient-card/card-rows/pending-items-row.component';
 import WardPatientObs from '../../ward-patient-card/row-elements/ward-patient-obs.component';
-import WardPatientTimeOnWard from '../../ward-patient-card/row-elements/ward-patient-time-on-ward.component';
 import WardPatientCard from '../../ward-patient-card/ward-patient-card.component';
 import styles from '../../ward-patient-card/ward-patient-card.scss';
 import maternalWardPatientCardStyles from './maternal-ward-patient-card.scss';
@@ -38,17 +36,16 @@ export interface MaternalWardPatientCardProps {
  */
 const MaternalWardPatientCard: React.FC<MaternalWardPatientCardProps> = (props) => {
   const { wardPatient, childrenOfWardPatientInSameBed } = props;
-  const { patient, visit, bed, inpatientAdmission } = wardPatient;
-  const { encounterAssigningToCurrentInpatientLocation } = inpatientAdmission ?? {};
+  const { patient, visit } = wardPatient;
 
-  const card = (
+  return (
     <>
-      <WardPatientCard wardPatient={wardPatient} relatedTransferPatients={childrenOfWardPatientInSameBed}>
-        <MaternalWardPatientCardHeader {...{ wardPatient }} />
-        <div className={classNames(styles.wardPatientCardRow, styles.dotSeparatedChildren)}>
-          <WardPatientTimeOnWard
-            encounterAssigningToCurrentInpatientLocation={encounterAssigningToCurrentInpatientLocation}
-          />
+      <WardPatientCard
+        Header={MaternalWardPatientCardHeader}
+        relatedTransferPatients={childrenOfWardPatientInSameBed}
+        wardPatient={wardPatient}
+      >
+        <div className={styles.wardPatientCardRow}>
           <WardPatientObs id={'gravida'} patient={patient} visit={visit} />
         </div>
         <IncorrectAdmissionWarningRow wardPatient={wardPatient} />
@@ -65,8 +62,11 @@ const MaternalWardPatientCard: React.FC<MaternalWardPatientCardProps> = (props) 
         return (
           <React.Fragment key={childWardPatient.patient.uuid}>
             <MotherChildBedShareDivider />
-            <WardPatientCard wardPatient={childWardPatient} relatedTransferPatients={relatedTransferPatients}>
-              <MaternalWardPatientCardHeader wardPatient={childWardPatient} />
+            <WardPatientCard
+              Header={MaternalWardPatientCardHeader}
+              relatedTransferPatients={relatedTransferPatients}
+              wardPatient={childWardPatient}
+            >
               <PendingItemsRow id={'pending-items'} wardPatient={childWardPatient} />
             </WardPatientCard>
           </React.Fragment>
@@ -74,16 +74,6 @@ const MaternalWardPatientCard: React.FC<MaternalWardPatientCardProps> = (props) 
       })}
     </>
   );
-
-  if (bed) {
-    return card;
-  } else {
-    return (
-      <div className={styles.unassignedPatient}>
-        <div key={'unassigned-bed-pt-' + wardPatient.patient.uuid}>{card}</div>
-      </div>
-    );
-  }
 };
 
 const MotherChildBedShareDivider = () => {

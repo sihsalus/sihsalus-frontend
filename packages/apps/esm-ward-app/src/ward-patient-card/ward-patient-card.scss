@@ -1,124 +1,95 @@
-@use "@carbon/colors";
-@use "@carbon/layout";
-@use "@carbon/type";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
 .wardPatientCard {
-  @include type.type-style("body-compact-01");
-  color: $text-02;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   background-color: $ui-02;
-  position: relative; // this allows positioning the button correctly
-}
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  // The name of the patient answers for the whole card.
+  position: relative;
 
-.wardPatientCardButton {
-  border: none;
-  padding: 0;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: border-color 200ms;
-  }
-
-  &:hover::before,
-  &:focus::before {
-    border-color: $interactive-01;
-  }
-
-  &:focus {
-    outline: none;
-  }
-}
-
-.activeWardPatientCardButton {
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    cursor: pointer;
-    border: 2px solid $interactive-01;
-    transition: border-color 200ms;
+  > :last-child {
+    flex: 1;
   }
 }
 
 .wardPatientCardRow {
-  width: 100%;
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
   padding: layout.$spacing-04;
-  border-top: 1px colors.$gray-20 solid;
-  background-color: colors.$white;
+
+  & + & {
+    border-block-start: 1px solid $ui-03;
+  }
 
   &:empty {
-    border-top: 0px;
     display: none;
   }
 }
 
-.wardPatientPendingOrdersRow:empty {
-  display: none;
-  margin-left: layout.$spacing-04;
-}
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-02;
 
-.wardPatientCardExtensionSlot {
-  display: none;
-  width: 100%;
-
-  &:has(div:not(:empty)) {
-    display: block;
+  > :empty {
+    display: none;
   }
 }
 
-.wardPatientCardPendingItemsRow:empty {
-  display: none;
-  margin-left: layout.$spacing-04;
-}
-
-.wardPatientCardPendingItemsRow {
-  @extend .wardPatientCardRow;
-  display: flex;
+.nameRow {
   align-items: center;
-  flex-flow: row wrap;
-  color: $ui-02;
-  background-color: colors.$gray-80;
-}
-
-.wardPatientCardHeader {
-  @extend .dotSeparatedChildren;
-  border-top: 0;
-}
-
-.wardPatientCardDispositionTypeContainer {
   display: flex;
-  flex-flow: row;
-  align-items: center;
+  gap: layout.$spacing-03;
 }
 
 .wardPatientName {
-  @include type.type-style("heading-compact-02");
-  color: $text-02;
+  @include type.type-style('heading-compact-02');
 
-  &::before {
-    content: "" !important;
+  color: $ui-05;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+button.wardPatientName {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  text-align: start;
+
+  &::after {
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid $interactive-01;
+      outline-offset: -2px;
+    }
   }
 }
 
 .wardPatientBedNumber {
-  @include type.type-style("heading-compact-01");
+  @include type.type-style('heading-compact-01');
+
+  background-color: $color-blue-60-2;
   border-radius: 50vh;
   color: $ui-02;
-  background-color: $color-blue-60-2;
-  padding: layout.$spacing-04 layout.$spacing-03;
-  height: layout.$spacing-04;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-shrink: 0;
+  padding: layout.$spacing-01 layout.$spacing-03;
 
   &.empty {
     background-color: $color-blue-10;
@@ -126,73 +97,77 @@
   }
 }
 
-.bedNumberBox {
+.pendingItems {
+  display: grid;
+  gap: layout.$spacing-03;
+}
+
+.pendingItem {
   display: flex;
-  justify-content: center;
+  gap: layout.$spacing-03;
+
+  > svg {
+    fill: $color-blue-60-2;
+    flex-shrink: 0;
+  }
+}
+
+.itemContent {
   align-items: center;
+  align-self: center;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+
+  > span {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
-.movementIcon {
-  padding: layout.$spacing-02;
-  border-radius: 50%;
-  fill: $ui-03;
-  background-color: $color-blue-60-2;
-  margin-left: layout.$spacing-03;
-  margin-right: layout.$spacing-02;
+.warning {
+  background-color: colors.$yellow-10;
+  color: $ui-05;
+
+  > svg {
+    fill: colors.$orange-60;
+  }
 }
 
-.cancelTransferRequestButton {
-  fill: $ui-03;
-  margin-left: layout.$spacing-02;
-  z-index: 2;
-}
-
-.chemistryReferenceIcon {
-  padding: layout.$spacing-02;
-  border-radius: 50%;
-  fill: $ui-03;
-  background-color: #a2191f;
-  margin-left: layout.$spacing-03;
-  margin-right: layout.$spacing-02;
-}
-
-.wardPatientAddress {
-  @extend .dotSeparatedChildren;
+// It stays above the area of the card that opens the patient.
+.cardButton:global(.cds--btn) {
   align-items: center;
-  gap: layout.$spacing-02;
+  // Its text lines up with the rest of the card.
+  margin-inline: calc(-1 * #{layout.$spacing-04});
+  max-inline-size: calc(100% + #{layout.$spacing-06});
+  position: relative;
+  z-index: 1;
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
 }
 
 .wardPatientObsLabel {
-  padding-right: layout.$spacing-02;
+  padding-inline-end: layout.$spacing-02;
 }
 
 .responsiveTooltip {
-  z-index: 2;
+  position: relative;
+  z-index: 1;
+
   & :global(.cds--tag) {
     border: 0;
   }
 }
 
-.dotSeparatedChildren {
-  display: flex;
-  flex-wrap: wrap;
-
-  > *:not(*:first-of-type):not(:empty) {
-    display: flex;
-    align-items: center;
-
-    &::before {
-      content: "·";
-      padding: 0 layout.$spacing-02;
-    }
-  }
+// The dot goes with the text before it, so that no line starts with one.
+.dotSeparatedChildren > :not(:empty) ~ :not(:empty)::before {
+  content: '\00a0·\0020';
 }
 
 .skeletonText {
   width: 6.25rem;
-}
-
-.unassignedPatient {
-  display: flex;
-  flex-direction: column;
 }

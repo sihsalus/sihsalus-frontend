@@ -180,4 +180,22 @@ describe('savePatientPhoto', () => {
       signal,
     );
   });
+
+  it('names the photo with the extension of its content, because the server compares them', async () => {
+    mockOpenmrsFetch.mockResolvedValueOnce({});
+
+    await savePatientPhoto(
+      'patient-uuid',
+      'data:image/jpeg;base64,aGVsbG8=',
+      `${restBaseUrl}/obs`,
+      '2026-12-23T10:00:00.000-0500',
+      'patient-photo-concept-uuid',
+    );
+
+    const body = mockOpenmrsFetch.mock.lastCall?.[1]?.body as FormData;
+    const file = body.get('file') as File;
+    expect(file.name).toBe('patient-photo.jpg');
+    expect(file.type).toBe('image/jpeg');
+    await expect(file.text()).resolves.toBe('hello');
+  });
 });

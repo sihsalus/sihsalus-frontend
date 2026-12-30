@@ -1,58 +1,32 @@
-@use '@carbon/type';
 @use '@carbon/layout';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .admissionRequestCard {
-  background-color: $ui-03;
-  border: 1px solid $color-gray-30;
-  height: fit-content;
-  color: $color-gray-70;
-  margin-bottom: layout.$spacing-05;
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+}
 
-  > div {
-    margin: layout.$spacing-04;
-    width: unset;
+.details {
+  // What somebody wrote keeps its lines.
+  dd {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  dl {
+    gap: layout.$spacing-03 layout.$spacing-06;
   }
 }
 
-.admissionRequestCardHeaderContainer {
-  padding: layout.$spacing-03;
-}
-
-.admissionRequestCardHeader {
+.actions {
+  border-block-start: 1px solid $ui-03;
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-end;
 
-  > div:not(:first-of-type):not(:empty)::before {
-    content: '·';
-    padding: layout.$spacing-02;
-  }
-}
-
-.admissionRequestCardExtensionSlot {
-  display: none;
-
-  &:has(div:not(:empty)) {
-    display: block;
-    margin: layout.$spacing-03 0;
-    background-color: white;
-  }
-}
-
-.admissionEncounterDetails {
-  @include type.type-style('helper-text-01');
-  color: $text-02;
-  margin-top: layout.$spacing-03;
-}
-
-.admissionRequestActionBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid $text-03;
-
-  svg {
-    fill: $interactive-01 !important;
+  // On a phone the main action takes a row of its own.
+  > :last-child {
+    flex: 1 1 auto;
+    max-inline-size: 24rem;
   }
 }

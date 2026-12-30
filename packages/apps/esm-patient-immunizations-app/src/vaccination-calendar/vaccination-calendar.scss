@@ -1,0 +1,55 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.container {
+  min-block-size: calc(100vh - 3rem);
+  background-color: $ui-02;
+}
+
+.content {
+  padding: 0 layout.$spacing-05 layout.$spacing-05;
+}
+
+.about {
+  @include type.type-style('body-01');
+  max-inline-size: 48rem;
+  margin-block: layout.$spacing-05;
+  color: $text-02;
+}
+
+.norm {
+  @include type.type-style('heading-compact-01');
+  margin-block-end: layout.$spacing-02;
+  color: $ui-05;
+}
+
+.container .vaccine {
+  @include type.type-style('heading-compact-01');
+  inline-size: 40%;
+  padding-block: layout.$spacing-04;
+  vertical-align: top;
+}
+
+.doses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: layout.$spacing-03 layout.$spacing-05;
+  padding-block: layout.$spacing-04;
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.dose {
+  @include type.type-style('label-01');
+  color: $text-02;
+}
+
+.nothingFound {
+  @include type.type-style('body-01');
+  padding: layout.$spacing-07 layout.$spacing-05;
+  text-align: center;
+}

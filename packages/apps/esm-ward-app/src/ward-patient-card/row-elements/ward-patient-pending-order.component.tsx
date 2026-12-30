@@ -1,45 +1,37 @@
 import { ChemistryReference } from '@carbon/react/icons';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { asWritten } from '../../constant';
 import { usePatientPendingOrders } from '../../hooks/usePatientPendingOrders';
 import { type WardPatient } from '../../types';
 import styles from '../ward-patient-card.scss';
+import { CardItem } from './card-item.component';
 
-export interface WardPatientPendingOrderProps {
+interface WardPatientPendingOrderProps {
+  label?: string;
+  orderTypeUuid: string;
   wardPatient: WardPatient;
-  orderUuid: string;
-  label: string;
-  onOrderCount: (count: number) => void; // New prop for notifying parent
 }
 
+/** The orders of one type that nobody has attended yet in this visit. */
 export const WardPatientPendingOrder: React.FC<WardPatientPendingOrderProps> = ({
-  wardPatient,
-  orderUuid,
   label,
-  onOrderCount,
+  orderTypeUuid,
+  wardPatient: { patient, visit },
 }) => {
   const { t } = useTranslation();
-  const { count, isLoading } = usePatientPendingOrders(
-    wardPatient?.patient?.uuid,
-    orderUuid,
-    wardPatient?.visit?.startDatetime.split('T')[0],
-  );
+  const { count } = usePatientPendingOrders(patient.uuid, orderTypeUuid, visit?.startDatetime?.split('T')[0]);
 
-  useEffect(() => {
-    if (!isLoading) {
-      onOrderCount(count); // Notify parent when count is available
-    }
-  }, [count, isLoading, onOrderCount]);
-
-  if (isLoading || !count || count === 0) {
-    return null;
-  }
-
-  const labelToDisplay = label ? t(label) : t('Orders', 'Orders');
-  return (
-    <div className={styles.wardPatientCardDispositionTypeContainer}>
-      <ChemistryReference className={styles.chemistryReferenceIcon} size="24" />
-      {count} {labelToDisplay}
-    </div>
-  );
+  // t('Labs', 'Labs')
+  return count ? (
+    <li className={styles.pendingItem}>
+      <CardItem icon={ChemistryReference}>
+        {t('pendingOrders', '{{label}}: {{count}} pending', {
+          count,
+          label: label ? t(label) : t('Orders', 'Orders'),
+          ...asWritten,
+        })}
+      </CardItem>
+    </li>
+  ) : null;
 };

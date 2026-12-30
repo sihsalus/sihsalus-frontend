@@ -1,13 +1,22 @@
-import { Button, InlineLoading, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
+import { Button, InlineLoading, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import {
+  getConfig,
   getUserFacingErrorMessage,
   openmrsFetch,
   restBaseUrl,
   showSnackbar,
   toOmrsIsoString,
   useVisit,
+  type Visit,
 } from '@openmrs/esm-framework';
-import { fetchVisitInsurance, getSisFinancingState, launchPatientWorkspace } from '@openmrs/esm-patient-common-lib';
+import {
+  fetchVisitInsurance,
+  getAppointmentStatus,
+  getLinkedAppointmentUuids,
+  getSisFinancingState,
+  launchPatientWorkspace,
+  terminalAppointmentStatuses,
+} from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInfiniteVisits2 } from '../visits-widget/visit.resource';
@@ -154,6 +163,41 @@ async function validateRequiredVisitSummaryFields(
   };
 }
 
+const appointmentsModuleName = '@sihsalus/esm-appointments-app';
+
+interface ClosureNotice {
+  kind: 'error' | 'warning';
+  message: string;
+}
+
+/**
+ * A visit can be shared by several appointments; each one is linked to it through a visit attribute.
+ * The chart cannot tell which of them belongs to whoever is ending the visit, so a shared visit is
+ * kept open while any of its appointments is still in progress, and care is finished from Appointments.
+ * A visit with a single linked appointment is not shared and ends as usual.
+ *
+ * Rejects when the link configuration or an appointment status cannot be read: when in doubt, the
+ * visit must not be closed.
+ */
+async function isSharedVisitWithAppointmentInProgress(visit: Visit): Promise<boolean> {
+  if (!visit.attributes?.length) {
+    return false;
+  }
+
+  // Appointments owns the attribute type that links an appointment to its visit.
+  const appointmentsConfig = await getConfig<{ appointmentVisitAttributeTypeUuid?: string }>(appointmentsModuleName);
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(
+    visit,
+    appointmentsConfig?.appointmentVisitAttributeTypeUuid ?? '',
+  );
+  if (linkedAppointmentUuids.length < 2) {
+    return false;
+  }
+
+  const statuses = await Promise.all(linkedAppointmentUuids.map((uuid) => getAppointmentStatus(uuid)));
+  return statuses.some((status) => !terminalAppointmentStatuses.has(status ?? ''));
+}
+
 /**
  * This modal shows up when user clicks on the "End visit" button in the action menu within the
  * patient banner. It should only show when the patient has an active visit. See stop-visit.component.tsx
@@ -164,6 +208,7 @@ const EndVisitDialog: React.FC<EndVisitDialogProps> = ({ patientUuid, closeModal
   const { activeVisit, mutate } = useVisit(patientUuid);
   const { mutate: mutateInfiniteVisits } = useInfiniteVisits2(patientUuid);
   const [isFinalizing, setIsFinalizing] = React.useState(false);
+  const [closureNotice, setClosureNotice] = React.useState<ClosureNotice | null>(null);
 
   const handleEndVisitAndGenerateFUA = async () => {
     if (isFinalizing) {
@@ -183,6 +228,36 @@ const EndVisitDialog: React.FC<EndVisitDialogProps> = ({ patientUuid, closeModal
     const abortController = new AbortController();
     try {
       setIsFinalizing(true);
+      setClosureNotice(null);
+
+      let hasAppointmentInProgress: boolean;
+      try {
+        hasAppointmentInProgress = await isSharedVisitWithAppointmentInProgress(activeVisit);
+      } catch (error: unknown) {
+        setClosureNotice({
+          kind: 'error',
+          message: getUserFacingErrorMessage(
+            error,
+            t(
+              'sharedVisitCheckFailedMessage',
+              'Could not check whether another appointment is still in progress in this visit, so it was not ended. Try again.',
+            ),
+            { logContext: 'Check linked appointments before ending a visit' },
+          ),
+        });
+        return;
+      }
+      if (hasAppointmentInProgress) {
+        setClosureNotice({
+          kind: 'warning',
+          message: t(
+            'sharedVisitKeptOpenMessage',
+            'This visit is shared by several appointments and at least one is still in progress, so it stays open. Finish your care from Appointments.',
+          ),
+        });
+        return;
+      }
+
       const shouldGenerateFua = getSisFinancingState(await fetchVisitInsurance(activeVisit.uuid)) === 'active';
 
       if (shouldGenerateFua) {
@@ -291,6 +366,16 @@ const EndVisitDialog: React.FC<EndVisitDialogProps> = ({ patientUuid, closeModal
         <p className={styles.bodyShort02}>
           {t('youCanAddAdditionalEncounters', 'You can add additional encounters to this visit in the visit summary.')}
         </p>
+        {closureNotice ? (
+          <InlineNotification
+            hideCloseButton
+            kind={closureNotice.kind}
+            lowContrast
+            role="alert"
+            title={t('sharedVisitNotEndedTitle', 'The visit was not ended')}
+            subtitle={closureNotice.message}
+          />
+        ) : null}
         {isFinalizing ? (
           <InlineLoading description={t('finalizingVisit', 'Finalizando consulta...')} status="active" />
         ) : null}

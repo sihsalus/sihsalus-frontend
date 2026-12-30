@@ -1,4 +1,4 @@
-import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, useConfig, useLayoutType } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 
 import { configSchema, type PatientSearchConfig } from './config-schema';
@@ -8,6 +8,7 @@ const mockUseConfig = vi.mocked(useConfig<PatientSearchConfig>);
 
 describe('PatientSearchRootComponent', () => {
   beforeEach(() => {
+    vi.mocked(useLayoutType).mockReturnValue('large-desktop');
     const defaults = getDefaultsFromConfigSchema(configSchema) as PatientSearchConfig;
     mockUseConfig.mockReturnValue({
       ...defaults,

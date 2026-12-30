@@ -38,9 +38,13 @@
   z-index: 99;
 }
 
+// The same window is used in the whole width of a tablet, in a phone and in a panel at the side.
 .refineSearchDialog {
+  container-type: inline-size;
   background-color: $ui-02;
   width: 100%;
+  max-block-size: 100%;
+  overflow-y: auto;
 }
 
 .refineSearchDialogHeader {
@@ -57,9 +61,14 @@
 
 .refineSearchDialogGenderSexRow {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  grid-gap: layout.$spacing-11;
+  row-gap: layout.$spacing-05;
   padding: 0 layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+
+  @container (min-width: 42rem) {
+    grid-template-columns: 1.25fr 1fr;
+    column-gap: layout.$spacing-11;
+  }
 }
 
 .otherFieldsContainer {
@@ -70,28 +79,19 @@
 
 .fieldTabletOrOverlay:empty {
   display: none;
-  margin-bottom: 0;
 }
 
 .otherFieldsRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: layout.$spacing-05;
 
   &:not(:has(.fieldTabletOrOverlay:not(:empty))) {
     display: none;
   }
 
-  &:has(:only-child) {
-    grid-template-columns: 1fr;
-  }
-
-  &:has(:nth-child(2)):not(:has(:nth-child(3))) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  &:has(:nth-child(3)) {
-    grid-template-columns: repeat(3, 1fr);
+  @container (min-width: 42rem) {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 }
 

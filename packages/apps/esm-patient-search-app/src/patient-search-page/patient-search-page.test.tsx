@@ -27,6 +27,7 @@ describe('PatientSearchPageComponent', () => {
   });
 
   it('should render advanced search component on desktop layout', () => {
+    mockUseLayoutType.mockReturnValue('large-desktop');
     render(<PatientSearchPageComponent />);
 
     const searchBtn = screen.getByRole('button', { name: /^search$/i });
@@ -36,11 +37,12 @@ describe('PatientSearchPageComponent', () => {
     expect(resetBtn).toBeInTheDocument();
   });
 
-  it('should render patient search overlay on tablet layout', () => {
-    mockUseLayoutType.mockReturnValue('tablet');
+  // The page for desktops needs the filters and the results side by side, so on a phone most of it was out of sight.
+  it.each(['tablet', 'phone'] as const)('should render patient search overlay on %s layout', (layout) => {
+    mockUseLayoutType.mockReturnValue(layout);
     render(<PatientSearchPageComponent />);
 
-    const searchBtn = screen.getByRole('button', { name: /^search$/i });
-    expect(searchBtn).toBeInTheDocument();
+    expect(screen.getByRole('banner', { name: 'Close overlay' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^search$/i })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { useConfig } from '@openmrs/esm-framework';
+import { useConfig, useFeatureFlag } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { Formik } from 'formik';
@@ -11,6 +11,7 @@ vi.mock('./section.component', () => ({
 }));
 
 const mockUseConfig = vi.mocked(useConfig<RegistrationConfig>);
+const mockUseFeatureFlag = vi.mocked(useFeatureFlag);
 const responsibleRelationshipType = 'guardian-relationship/aIsToB';
 const sectionDefinition = {
   id: 'responsiblePerson',
@@ -25,6 +26,24 @@ describe('SectionWrapper', () => {
         minorResponsibleRelationshipTypes: [responsibleRelationshipType],
       },
     } as RegistrationConfig);
+  });
+
+  it.each([
+    [true, /and you can look up RENIEC/],
+    [false, /already registered\.$/],
+  ])('explains what the document is for (external lookups: %s)', (isEnabled, expectedText) => {
+    mockUseFeatureFlag.mockReturnValue(isEnabled);
+    render(
+      <Formik initialValues={{ relationships: [] }} onSubmit={vi.fn()}>
+        <SectionWrapper
+          index={0}
+          sectionDefinition={{ id: 'identityLookup', name: 'Identity validation', fields: [] }}
+        />
+      </Formik>,
+    );
+
+    expect(screen.getByRole('heading', { level: 3, name: '1. Identity validation' })).toBeInTheDocument();
+    expect(screen.getByText(expectedText)).toBeInTheDocument();
   });
 
   it('does not report the missing responsible person before form submission', () => {

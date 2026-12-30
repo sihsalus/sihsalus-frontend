@@ -3,31 +3,34 @@
 @use "@carbon/type";
 @use "@openmrs/esm-styleguide/src/vars" as *;
 
-.label01 {
-  @include type.type-style("label-01");
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-05;
-  color: $ui-04;
-}
-
 .productiveHeading02 {
   @include type.type-style("heading-compact-02");
   color: colors.$gray-100;
-  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid colors.$blue-60;
+    outline-offset: layout.$spacing-02;
+  }
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: layout.$spacing-02 layout.$spacing-04;
+}
+
+.sectionNote {
+  @include type.type-style("label-01");
+  color: colors.$gray-70;
+}
+
+.sectionHeader + .sectionNote {
+  margin-block-start: layout.$spacing-02;
 }
 
 .sectionAnchor {
   scroll-margin-top: layout.$spacing-10;
-}
-
-.sectionRequiresAttention {
-  .productiveHeading02 {
-    color: colors.$yellow-60;
-  }
-
-  .sectionTile {
-    box-shadow: inset 0 0 0 2px colors.$yellow-30;
-  }
 }
 
 .sectionHasError {
@@ -41,7 +44,7 @@
 }
 
 .sectionCard {
-  margin: layout.$spacing-05 0 layout.$spacing-06;
+  margin: layout.$spacing-04 0 layout.$spacing-07;
 }
 
 .sectionTile {
@@ -62,8 +65,32 @@
   min-width: 0;
 }
 
+.moreFields {
+  margin-block-start: layout.$spacing-05;
+
+  summary {
+    @include type.type-style("heading-compact-01");
+    inline-size: fit-content;
+    padding-block: layout.$spacing-03;
+    color: colors.$gray-70;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid colors.$blue-60;
+    }
+
+    @media (pointer: coarse) {
+      padding-block: layout.$spacing-05;
+    }
+  }
+
+  &[open] summary {
+    margin-block-end: layout.$spacing-05;
+  }
+}
+
 .identityLookupSection {
-  grid-template-columns: minmax(30rem, 1.45fr) repeat(2, minmax(14rem, 0.8fr));
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   column-gap: layout.$spacing-06;
   row-gap: layout.$spacing-06;
   align-items: stretch;
@@ -101,16 +128,6 @@
   margin-bottom: layout.$spacing-05;
 }
 
-:global(.omrs-breakpoint-lt-large-desktop) {
-  .identityLookupSection {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .identityLookupSection .sectionField[data-field-name="id"] {
-    grid-column: 1 / -1;
-  }
-}
-
 :global(.omrs-breakpoint-lt-desktop) {
   .sectionTile {
     padding: layout.$spacing-05;
@@ -122,10 +139,6 @@
 
   .identityLookupSection {
     grid-template-columns: 1fr;
-  }
-
-  .identityLookupSection .sectionField[data-field-name] {
-    grid-column: auto;
   }
 
   .demographicsField[data-field-name] {

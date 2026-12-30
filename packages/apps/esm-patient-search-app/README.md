@@ -14,6 +14,7 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - Facilita la selección de paciente para otros módulos del portal.
 - En selección contextual, los resultados ocultan las acciones clínicas ajenas al flujo; solo muestran acciones adicionales habilitadas explícitamente por la integración.
 - En búsqueda standalone, la tarjeta solo navega a la hoja clínica con `app:hoja.clinica`. Sin ese privilegio permanece informativa y no navega por clic ni teclado; esto no deshabilita el callback de una selección contextual.
+- La tarjeta muestra el documento de identidad. Si el paciente no tiene, muestra el número de historia (`getPatientCardIdentifiers`), que es lo único que lo distingue. La cabecera de la historia usa la misma regla.
 - No crea ni modifica el registro del paciente.
 - No reemplaza módulos de admisión, listas o atención clínica.
 - No debe depender de DNI, teléfono o código postal como pivotes principales para encontrar pacientes.

@@ -1,5 +1,6 @@
 import {
   peruCarnetExtranjeriaPatientIdentifierTypeUuid,
+  peruCnvPatientIdentifierTypeUuid,
   peruDiePatientIdentifierTypeUuid,
   peruDniPatientIdentifierTypeUuid,
   peruPassportPatientIdentifierTypeUuid,
@@ -45,6 +46,17 @@ export const identityVerificationSourceConceptUuids = {
   none: 'b37b0f7a-0554-4ff1-a615-01b5dcf7cbd1',
 } as const;
 
+// Members of the concept set "Estado de Identificación en Admisión" (e47c3ef7-c7e2-4d35-b2fa-934df43df2a5).
+// The patient flags of sihsalus-content ("Paciente no identificado", "Datos de identidad pendientes" and
+// "Requiere responsable") are computed from this attribute.
+export const admissionIdentificationStatusAttributeTypeUuid = '787f1ea9-1792-45e5-9076-699b1a0638cb';
+export const admissionIdentificationStatusConceptUuids = {
+  pending: 'bdb57e2a-d8fd-4e2b-8622-1ba60dcd3024',
+  partial: '37ea79cb-9ae7-4297-8e56-8c374561c73c',
+  confirmed: '9e42f0f1-d989-4604-902e-8a33f474f01e',
+  merged: '8e9518a2-828d-4e50-a110-d964b63e51e2',
+} as const;
+
 export interface DocumentTypeDefinition {
   documentTypeConceptUuid: string;
   /** Patient identifier type the document maps to when the person is promoted to patient. */
@@ -56,8 +68,6 @@ export interface DocumentTypeDefinition {
   validationRegex: RegExp | null;
   alphanumeric: boolean;
 }
-
-const cnvPatientIdentifierTypeUuid = '8d79403a-c2cc-11de-8d13-0010c6dffd0f';
 
 export const documentTypeDefinitions: Array<DocumentTypeDefinition> = [
   {
@@ -86,7 +96,7 @@ export const documentTypeDefinitions: Array<DocumentTypeDefinition> = [
   },
   {
     documentTypeConceptUuid: documentTypeConceptUuids.liveBirthCertificate,
-    patientIdentifierTypeUuid: cnvPatientIdentifierTypeUuid,
+    patientIdentifierTypeUuid: peruCnvPatientIdentifierTypeUuid,
     validationRegex: /^[0-9]{12}$/,
     alphanumeric: false,
   },

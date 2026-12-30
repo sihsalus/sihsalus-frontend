@@ -96,7 +96,7 @@ function parseDateOnly(value: unknown) {
   return parsedDate.isValid() ? parsedDate.startOf('day') : undefined;
 }
 
-function getPatientBirthdateParts(value: unknown) {
+export function getPatientBirthdateParts(value: unknown) {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : getLocalCalendarDate(value);
   }
@@ -410,10 +410,23 @@ export function hasResponsibleRelationshipWithUnknownAge(
   );
 }
 
-function isUnidentifiedPatient(values: FormValues, config: RegistrationConfig) {
-  const unidentifiedPatientAttributeTypeUuid = config.fieldConfigurations.name?.unidentifiedPatientAttributeTypeUuid;
+/** Person attribute and value that mark a patient whose name is not known. Boolean attributes use 'true'. */
+export function getUnidentifiedPatientMarker(config: Pick<RegistrationConfig, 'fieldConfigurations'>) {
+  const nameConfiguration = config.fieldConfigurations?.name;
 
-  return !!unidentifiedPatientAttributeTypeUuid && values.attributes?.[unidentifiedPatientAttributeTypeUuid] === 'true';
+  return {
+    attributeTypeUuid: nameConfiguration?.unidentifiedPatientAttributeTypeUuid,
+    value: nameConfiguration?.unidentifiedPatientAttributeValue || 'true',
+  };
+}
+
+export function isUnidentifiedPatient(
+  values: Pick<FormValues, 'attributes'> | undefined,
+  config: Pick<RegistrationConfig, 'fieldConfigurations'>,
+) {
+  const { attributeTypeUuid, value } = getUnidentifiedPatientMarker(config);
+
+  return !!attributeTypeUuid && values?.attributes?.[attributeTypeUuid] === value;
 }
 
 function hasActiveRelationship(relationships: Array<RelationshipValue> | undefined) {

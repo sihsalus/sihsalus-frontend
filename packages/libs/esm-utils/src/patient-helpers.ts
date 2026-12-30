@@ -97,3 +97,23 @@ function nameUsageMatches(name: fhir.HumanName, usage: NameUse): boolean {
 
   return name.use === usage;
 }
+
+function isClinicalHistoryNumber({ type }: fhir.Identifier) {
+  const coding = type?.coding?.[0];
+  return [type?.text, coding?.code, coding?.display].some((name) => /historia|clinical/i.test(name ?? ''));
+}
+
+/**
+ * Gets the identifiers that the card of a patient shows.
+ *
+ * The clinical history number is left out beside an identity document. A newborn, an undocumented
+ * or an unidentified patient has nothing else, and without it two cards could not be told apart.
+ *
+ * @param patient The patient details in FHIR format.
+ * @returns The identifiers with a value, without the clinical history number when there is a document.
+ */
+export function getPatientCardIdentifiers(patient: fhir.Patient): Array<fhir.Identifier> {
+  const identifiers = patient.identifier?.filter(({ value }) => value) ?? [];
+  const documents = identifiers.filter((identifier) => !isClinicalHistoryNumber(identifier));
+  return documents.length ? documents : identifiers;
+}

@@ -1,6 +1,6 @@
 import { type NameUse } from '@openmrs/esm-globals';
 import { describe, expect, it } from 'vitest';
-import { formatPatientName, getPatientName, selectPreferredName } from './patient-helpers';
+import { formatPatientName, getPatientCardIdentifiers, getPatientName, selectPreferredName } from './patient-helpers';
 import {
   familyNameOnly,
   givenNameOnly,
@@ -66,5 +66,28 @@ describe('Preferred patient name', () => {
   ])('Is empty if preferred name is not present.', (patient, preferredUsage) => {
     const result = selectPreferredName(patient, ...preferredUsage);
     expect(result).toBeUndefined();
+  });
+});
+
+describe('Identifiers of the patient card', () => {
+  const history = { type: { text: 'N° Historia Clínica' }, value: '100005I' };
+  const historyByCode = { type: { coding: [{ code: 'x', display: 'Clinical History' }] }, value: '100006G' };
+  const dni = { type: { text: 'DNI' }, value: '79000001' };
+  const birthCertificate = { type: { text: 'CNV' }, value: '1000000001' };
+  const identifiersOf = (...identifier: Array<fhir.Identifier>) =>
+    getPatientCardIdentifiers({ resourceType: 'Patient', identifier });
+
+  it('leaves out the clinical history number beside an identity document', () => {
+    expect(identifiersOf(history, dni, birthCertificate)).toEqual([dni, birthCertificate]);
+    expect(identifiersOf(historyByCode, dni)).toEqual([dni]);
+  });
+
+  it('shows the clinical history number of a patient without documents', () => {
+    expect(identifiersOf(history)).toEqual([history]);
+    expect(identifiersOf(history, { type: { text: 'DNI' }, value: '' })).toEqual([history]);
+  });
+
+  it('has nothing to show without identifiers', () => {
+    expect(getPatientCardIdentifiers({ resourceType: 'Patient' })).toEqual([]);
   });
 });

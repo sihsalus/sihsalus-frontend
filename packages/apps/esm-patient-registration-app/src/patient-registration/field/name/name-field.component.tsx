@@ -1,17 +1,25 @@
 import { ContentSwitcher, Switch } from '@carbon/react';
 import { ExtensionSlot, useConfig } from '@openmrs/esm-framework';
 import { useField } from 'formik';
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type RegistrationConfig } from '../../../config-schema';
 import { moduleName } from '../../../constants';
 import { Input } from '../../input/basic-input/input/input.component';
 import { patientFamilyNameMaxLength, patientGivenNameMaxLength } from '../../patient-name-limits';
+import type { FormValues } from '../../patient-registration.types';
 import { PatientRegistrationContext } from '../../patient-registration-context';
 import { getEffectiveRegistrationConfig } from '../../peru-registration-config';
+import { SectionLink } from '../../ui-components/section-link/section-link.component';
+import { getUnidentifiedPatientMarker } from '../../validation/patient-registration-validation';
 import styles from '../field.scss';
+import { getIdentityDocumentFieldNames, isUndocumentedPatient } from '../id/identifier-utils';
+import { undocumentedOption, useIdentityDocuments } from '../id/use-identity-documents';
 
+type PatientNames = Pick<FormValues, 'givenName' | 'middleName' | 'familyName' | 'familyName2'>;
+
+const emptyNames: PatientNames = { givenName: '', middleName: '', familyName: '', familyName2: '' };
 const containsNoNumbers = /^([^0-9]*)$/;
 
 function checkNumber(value: string) {
@@ -24,7 +32,11 @@ function checkNumber(value: string) {
 
 export const NameField = () => {
   const { t } = useTranslation(moduleName);
-  const { setCapturePhotoProps, currentPhoto, setFieldValue, setFieldTouched } = useContext(PatientRegistrationContext);
+  const { setCapturePhotoProps, currentPhoto, setFieldValue, setFieldTouched, values } =
+    useContext(PatientRegistrationContext);
+  const { identifierTypes, saveIdentifiers, selectDocumentType } = useIdentityDocuments();
+  const knownIdentity = useRef<{ names: PatientNames; documentTypeUuid?: string } | null>(null);
+  const config = getEffectiveRegistrationConfig(useConfig<RegistrationConfig>());
   const {
     fieldConfigurations: {
       name: {
@@ -33,22 +45,17 @@ export const NameField = () => {
         defaultUnknownGivenName,
         defaultUnknownFamilyName,
         defaultUnknownFamilyName2,
-        unidentifiedPatientAttributeTypeUuid,
         displayMiddleName,
         displayReverseFieldOrder,
         requireFamilyName2,
       },
     },
-  } = getEffectiveRegistrationConfig(useConfig<RegistrationConfig>());
+  } = config;
 
-  const [{ value: isPatientUnknownValue }, , { setValue: setUnknownPatient }] = useField<string>(
-    `attributes.${unidentifiedPatientAttributeTypeUuid}`,
-  );
-  /* console.log("defaultUnknownGivenName: " + defaultUnknownGivenName)
-  console.log("defaultUnknownFamilyName: " + defaultUnknownFamilyName)
-  console.log("defaultUnknownFamilyName2: " + defaultUnknownFamilyName2)
- */
-  const isPatientUnknown = isPatientUnknownValue === 'true';
+  const unidentifiedMarker = getUnidentifiedPatientMarker(config);
+  const unidentifiedFieldName = `attributes.${unidentifiedMarker.attributeTypeUuid}`;
+  const [{ value: unidentifiedFieldValue }] = useField<string>(unidentifiedFieldName);
+  const isPatientUnknown = unidentifiedFieldValue === unidentifiedMarker.value;
 
   const onCapturePhoto = useCallback(
     (dataUri: string, photoDateTime: string) => {
@@ -68,22 +75,52 @@ export const NameField = () => {
     setFieldTouched('photo', true, false);
   }, [setCapturePhotoProps, setFieldTouched]);
 
-  const toggleNameKnown = (e) => {
-    if (e.name === 'known') {
-      setFieldValue('givenName', '');
-      setFieldValue('familyName', '');
-      setFieldValue('familyName2', '');
-      setUnknownPatient('false');
+  const setNames = (names: PatientNames) => {
+    Object.entries(names).forEach(([field, name]) => {
+      setFieldValue(field, name ?? '', false);
+      setFieldTouched(field, false, false);
+    });
+  };
+
+  // Both directions keep what was typed: tapping "No" by mistake must not cost the names.
+  const toggleNameKnown = (option: { name?: string | number }) => {
+    const [documentFieldName] = getIdentityDocumentFieldNames(values?.identifiers, identifierTypes);
+    const document = values?.identifiers?.[documentFieldName];
+
+    if (option.name === 'unknown') {
+      knownIdentity.current = {
+        names: {
+          givenName: values?.givenName,
+          middleName: values?.middleName,
+          familyName: values?.familyName,
+          familyName2: values?.familyName2,
+        },
+        documentTypeUuid: document?.identifierTypeUuid,
+      };
+      setNames({
+        givenName: defaultUnknownGivenName,
+        middleName: '',
+        familyName: defaultUnknownFamilyName,
+        familyName2: defaultUnknownFamilyName2,
+      });
+      setFieldValue(unidentifiedFieldName, unidentifiedMarker.value);
+      if (document && !document.identifierValue?.trim()) {
+        selectDocumentType(undocumentedOption, true);
+      } else {
+        saveIdentifiers(values?.identifiers, true);
+      }
     } else {
-      setFieldValue('givenName', defaultUnknownGivenName);
-      setFieldValue('familyName', defaultUnknownFamilyName);
-      setFieldValue('familyName2', defaultUnknownFamilyName2);
-      setUnknownPatient('true');
+      const previousDocumentTypeUuid = knownIdentity.current?.documentTypeUuid;
+
+      setNames(knownIdentity.current?.names ?? emptyNames);
+      setFieldValue(unidentifiedFieldName, '');
+      if (previousDocumentTypeUuid && isUndocumentedPatient(values?.attributes)) {
+        selectDocumentType(previousDocumentTypeUuid, false);
+      } else {
+        saveIdentifiers(values?.identifiers, false);
+      }
     }
-    setFieldTouched('givenName', true);
-    setFieldTouched('familyName', true);
-    setFieldTouched('familyName2', true);
-    setFieldTouched(`attributes.${unidentifiedPatientAttributeTypeUuid}`, true, false);
+    setFieldTouched(unidentifiedFieldName, true, false);
   };
 
   const firstNameField = (
@@ -149,7 +186,13 @@ export const NameField = () => {
               </ContentSwitcher>
             </div>
           )}
-          {!isPatientUnknown && (
+          {isPatientUnknown ? (
+            <p className={styles.fieldNote}>
+              <SectionLink sectionId="responsiblePerson">
+                {t('unidentifiedNeedsResponsible', 'Record the responsible person or institution')}
+              </SectionLink>
+            </p>
+          ) : (
             <div className={styles.nameFieldsGrid}>
               {!displayReverseFieldOrder ? (
                 <>

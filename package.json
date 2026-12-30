@@ -121,6 +121,7 @@
     "zustand": "^4.5.5",
     "html-webpack-plugin@npm:5.6.6": "patch:html-webpack-plugin@npm%3A5.6.6#~/.yarn/patches/html-webpack-plugin-npm-5.6.6-errors.patch",
     "html-webpack-plugin/pretty-error@npm:^4.0.0": "portal:./packages/tooling/scripts/webpack-error-renderer",
+    "html-webpack-plugin/html-minifier-terser@npm:^6.0.2": "portal:./packages/tooling/scripts/webpack-html-minifier",
     "swr": "2.5.1",
     "cross-env": "^10.1.0",
     "@carbon/styles": "^1.116.0",

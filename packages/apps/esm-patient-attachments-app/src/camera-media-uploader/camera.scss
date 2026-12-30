@@ -1,0 +1,23 @@
+@use "@carbon/colors";
+@use "@carbon/layout";
+
+.camera {
+  display: grid;
+  gap: layout.$spacing-05;
+}
+
+// Shows the whole frame, so the photo holds exactly what was on screen.
+.video {
+  inline-size: 100%;
+  max-block-size: min(32rem, calc(100dvh - 20rem));
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: colors.$gray-100;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: layout.$spacing-03;
+}

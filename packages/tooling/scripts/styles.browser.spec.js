@@ -2074,3 +2074,188 @@ test('a saved close refreshes observations across independently bundled microfro
   await expect(page.getByLabel('other patient')).toHaveText('0');
   assert.deepEqual(errors, []);
 });
+
+test('patient registration keeps every button whole inside its card on a phone 320 px wide', async (t) => {
+  const app = 'esm-patient-registration-app';
+  const workspace = path.join(repositoryRoot, 'packages/apps', app);
+  const registration = path.join(workspace, 'src/patient-registration');
+  const sources = {
+    datePicker: path.join(repositoryRoot, 'packages/libs/esm-styleguide/src/datepicker/datepicker.module.scss'),
+    layout: path.join(registration, 'patient-registration.scss'),
+    section: path.join(registration, 'section/section.scss'),
+    field: path.join(registration, 'field/field.scss'),
+    relationships: path.join(registration, 'section/patient-relationships/relationships.scss'),
+    copy: path.join(registration, 'section/copy-responsible-data/copy-responsible-data-button.scss'),
+  };
+  const directory = await mkdtemp(path.join(tmpdir(), 'registration-styles-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const allStyles = path.join(directory, 'styles.js');
+  await writeFile(
+    allStyles,
+    Object.entries(sources)
+      .map(([name, file]) => `import ${name} from ${JSON.stringify(file)};`)
+      .join('\n') + `\nexport default { ${Object.keys(sources).join(', ')} };`,
+  );
+  const { page, styles } = await createCarbonStyleFixture(t, app, path.relative(workspace, allStyles));
+  const { copy, datePicker, field, layout, relationships, section } = styles;
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Button, ContentSwitcher, InlineNotification, Layer, Switch, Tile } = require('@carbon/react');
+  const { Calendar, Copy, Search } = require('@carbon/react/icons');
+  const box = (className, ...children) => h('div', { className }, ...children);
+  const card = (...children) => h(Tile, { className: section.sectionTile }, ...children);
+  const notice = (className, title) => h(InlineNotification, { className, kind: 'success', lowContrast: true, title });
+  const copyButton = (text) => h(Button, { kind: 'tertiary', size: 'sm', renderIcon: Copy }, text);
+  // The markup of OpenmrsDatePicker, with its own styles.
+  const date = () =>
+    box(
+      'cds--form-item',
+      box(
+        'cds--date-picker cds--date-picker--single',
+        box(
+          'cds--date-picker-container',
+          h('span', { className: 'cds--label' }, 'Fecha de nacimiento'),
+          h(
+            'div',
+            { className: datePicker.inputGroup, role: 'group' },
+            box(
+              `cds--date-picker-input__wrapper ${datePicker.inputWrapper} ${datePicker.inputWrapperMd}`,
+              'dd/mm/aaaa',
+            ),
+            h(
+              'button',
+              {
+                'aria-label': 'Calendario',
+                className: `${datePicker.flatButton} ${datePicker.flatButtonMd}`,
+                type: 'button',
+              },
+              h(Calendar),
+            ),
+          ),
+        ),
+      ),
+    );
+  const markup = renderToStaticMarkup(
+    box(
+      layout.formContainer,
+      box(layout.sidebar),
+      box(
+        layout.infoGrid,
+        card(
+          h(
+            'section',
+            { className: `${section.formSection} ${section.identityLookupSection}` },
+            box(section.sectionField),
+            box(
+              section.sectionField,
+              box(
+                field.externalLookup,
+                box(
+                  field.externalLookupAction,
+                  h(
+                    Button,
+                    { className: field.externalLookupButton, kind: 'tertiary', renderIcon: Search, size: 'sm' },
+                    'Buscar en base local',
+                  ),
+                ),
+                notice(field.externalLookupNotification, 'No hay registros con este documento'),
+              ),
+            ),
+          ),
+        ),
+        card(
+          h(
+            'section',
+            { className: `${section.formSection} ${section.demographicsSection}` },
+            h(
+              'div',
+              { className: section.demographicsField, 'data-field-name': 'dob' },
+              h(Layer, null, box(field.dobField, date())),
+            ),
+          ),
+        ),
+        card(
+          h(
+            ContentSwitcher,
+            { className: relationships.personEntrySwitcher, onChange() {}, size: 'sm' },
+            h(Switch, { name: 'search', text: 'Buscar persona' }),
+            h(Switch, { name: 'create', text: 'Nueva persona' }),
+          ),
+          box(
+            relationships.responsiblePersonForm,
+            box(relationships.responsiblePersonGrid, box(relationships.responsibleBirthField, h(Layer, null, date()))),
+            box(
+              relationships.createPersonActions,
+              h(Button, { kind: 'tertiary', size: 'md' }, 'Guardar acompañante o responsable'),
+            ),
+          ),
+        ),
+        card(
+          box(
+            copy.copyAction,
+            copyButton('Copiar residencia y contacto del responsable'),
+            notice(copy.copyFeedback, 'Residencia y contacto copiados del responsable'),
+          ),
+          box(copy.copyAction, copyButton('Copiar residencia como lugar de nacimiento')),
+        ),
+      ),
+    ),
+  );
+  await page.locator('#fixture').evaluate((node, html) => {
+    node.innerHTML = html;
+  }, markup);
+  for (const [width, breakpoints] of [
+    [320, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
+    [390, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
+    [768, 'omrs-breakpoint-lt-desktop'],
+    [1440, ''],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const buttons = await page.locator('#fixture').evaluate((fixture, breakpoints) => {
+      fixture.className = breakpoints;
+      return [...fixture.querySelectorAll('button')].map((button) => {
+        const { left, right, width } = button.getBoundingClientRect();
+        let isInside = true;
+        for (let parent = button.parentElement; parent !== fixture; parent = parent.parentElement) {
+          const edge = parent.getBoundingClientRect();
+          isInside &&= left >= edge.left - 0.5 && right <= edge.right + 0.5;
+        }
+        const showsItsText = [button, ...button.querySelectorAll('span')].every(
+          (node) => node.scrollWidth <= node.clientWidth + 1,
+        );
+        return { name: button.getAttribute('aria-label') ?? button.textContent, isInside, showsItsText, width };
+      });
+    }, breakpoints);
+    assert.deepEqual(
+      buttons.map(({ name }) => name),
+      [
+        'Buscar en base local',
+        'close notification',
+        'Calendario',
+        'Buscar persona',
+        'Nueva persona',
+        'Calendario',
+        'Guardar acompañante o responsable',
+        'Copiar residencia y contacto del responsable',
+        'close notification',
+        'Copiar residencia como lugar de nacimiento',
+      ],
+    );
+    assert.deepEqual(
+      buttons.filter(({ isInside, showsItsText }) => !isInside || !showsItsText),
+      [],
+      `no button is cut at ${width}px`,
+    );
+    for (const { name, width: buttonWidth } of buttons) {
+      if (name === 'Calendario') assert.equal(buttonWidth, 40, `the calendar button keeps its size at ${width}px`);
+    }
+    if (width === 320) continue;
+    // Where there is room, buttons and dates keep the width they have always had.
+    for (const { name, width: buttonWidth } of buttons) {
+      if (name.startsWith('Copiar')) assert.equal(buttonWidth, 320, `${name} at ${width}px`);
+    }
+    for (const group of await page.locator('[role="group"]').all()) {
+      assert.equal((await group.boundingBox()).width, 296, `the date at ${width}px`);
+    }
+  }
+});

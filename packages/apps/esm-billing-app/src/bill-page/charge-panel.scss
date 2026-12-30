@@ -1,0 +1,61 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.panel {
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  flex: 1 1 20rem;
+  max-inline-size: 50rem;
+  min-inline-size: 0;
+
+  > :global(.cds--inline-notification) {
+    margin: layout.$spacing-05;
+  }
+
+  // The button comes after the method and the amount: over them, it would be pressed without reading them.
+  form > :last-child {
+    position: static;
+  }
+}
+
+.heading {
+  display: grid;
+  gap: layout.$spacing-02;
+  grid-template-columns: minmax(0, 1fr);
+  padding: layout.$spacing-05 layout.$spacing-05 0;
+
+  h3 {
+    @include type.type-style('heading-02');
+
+    color: $ui-05;
+  }
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+  }
+
+  > :global(.cds--inline-notification) {
+    margin-block: layout.$spacing-03 0;
+  }
+}
+
+// What goes back to the patient has to be read from afar.
+.difference {
+  @include type.type-style('body-01');
+
+  align-items: baseline;
+  color: $ui-05;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  justify-content: space-between;
+
+  output {
+    @include type.type-style('heading-04');
+
+    font-variant-numeric: tabular-nums;
+  }
+}

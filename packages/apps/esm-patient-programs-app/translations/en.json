@@ -26,7 +26,6 @@
   "enrollmentUpdatesNowVisible": "Changes to the program are now visible in the Programs table",
   "errorDeletingProgram": "Error deleting program",
   "fullyEnrolled": "Enrolled in all programs",
-  "goTo": "Go to",
   "location": "Location",
   "loadingEnrollment": "Loading program enrollment",
   "noEligibleEnrollments": "There are no more programs left to enroll this patient in",

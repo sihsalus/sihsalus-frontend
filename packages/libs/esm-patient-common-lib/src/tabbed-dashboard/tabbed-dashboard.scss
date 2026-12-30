@@ -112,20 +112,16 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-:global(.omrs-breakpoint-lt-tablet) .container {
-  margin: 5px;
-  overflow-x: auto;
-  justify-content: center;
-}
+:global(.omrs-breakpoint-lt-tablet) {
+  // A phone has no room for the inset of the panel on top of the one of its cards.
+  .dashboardContainer:has(> .dashboardContainer) {
+    padding: 0;
+  }
 
-:global(.omrs-breakpoint-lt-tablet) .dashboard {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-}
-
-:global(.omrs-breakpoint-lt-tablet) .dashboard > div {
-  margin: layout.$spacing-01 0px;
+  .dashboard {
+    grid-gap: layout.$spacing-03;
+    margin: layout.$spacing-03;
+  }
 }
 
 // Overriding styles for RTL support

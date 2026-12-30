@@ -144,7 +144,7 @@ it.each(['complete', 'delete'] as const)('refreshes the provider-owned Programs 
     await waitFor(() => expect(close).toHaveBeenCalledOnce());
     expect(await own.findByText(/Completed On/)).toBeInTheDocument();
     expect(own.queryByText('Active')).not.toBeInTheDocument();
-    expect(own.getByRole('link', { name: 'Go to' })).toHaveAttribute(
+    expect(own.getByRole('link', { name: /HIV Care and Treatment/i })).toHaveAttribute(
       'href',
       `/openmrs/spa/patient/${mockPatient.id}/chart/maternal-history`,
     );

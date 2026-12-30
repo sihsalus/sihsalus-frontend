@@ -14,6 +14,7 @@ function PatientListsActionButton() {
     <ActionMenuButton2
       icon={(props: ComponentProps<typeof EventsIcon>) => <EventsIcon {...props} />}
       label={t('patientLists', 'Patient lists')}
+      shortLabel={t('patientListsShort', 'Lists')}
       workspaceToLaunch={{
         workspaceName: 'patient-lists',
       }}

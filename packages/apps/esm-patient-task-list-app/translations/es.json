@@ -54,6 +54,7 @@
   "taskIncomplete": "Tarea marcada como incompleta",
   "taskList": "Lista de tareas",
   "taskListLoadError": "Hubo un problema al cargar la lista de tareas.",
+  "taskListShort": "Tareas",
   "taskListWorkspaceTitle": "Lista de tareas",
   "taskLoadError": "Hubo un problema al cargar la tarea.",
   "taskNameComboBoxPlaceholder": "Ingrese o seleccione el nombre de la tarea",

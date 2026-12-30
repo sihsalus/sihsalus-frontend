@@ -35,7 +35,7 @@ import React, { type ComponentProps, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../config-schema';
 import { type ConfigurableProgram } from '../types';
-import { getProgramNavigationHref } from './program-navigation';
+import { ProgramName } from './program-name.component';
 import { findLastState, usePrograms } from './programs.resource';
 import { ProgramsActionMenu } from './programs-action-menu.component';
 import styles from './programs-overview.scss';
@@ -52,7 +52,6 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
   const session = useSession();
   const canAdd = userHasAccess(['app:hoja.clinica.programas.editar', 'Add Patient Programs'], session?.user);
   const hideAddProgramButton = !canAdd || (config?.hideAddProgramButton ?? false);
-  const programNavigationTargets = config?.programNavigationTargets ?? [];
   const displayText = t('programEnrollmentsLower', 'program enrollments');
   const headerTitle = t('carePrograms', 'Care Programs');
   const urlLabel = t('seeAll', 'See all');
@@ -80,15 +79,6 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
 
   const launchProgramsForm = useCallback(() => launchPatientWorkspace('programs-form-workspace'), []);
 
-  const renderProgramNavigationLink = useCallback(
-    (programUuid: string | null | undefined, dateCompleted?: string | null) => {
-      const href = getProgramNavigationHref(patientUuid, programUuid, programNavigationTargets, dateCompleted);
-
-      return href ? <a href={href}>{t('goTo', 'Go to')}</a> : '--';
-    },
-    [patientUuid, programNavigationTargets, t],
-  );
-
   const tableHeaders = [
     {
       key: 'display',
@@ -110,10 +100,6 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
       key: 'state',
       header: t('state', 'State'),
     },
-    {
-      key: 'goTo',
-      header: t('goTo', 'Go to'),
-    },
   ];
 
   const tableRows = useMemo(() => {
@@ -128,7 +114,6 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
           ? `${t('completedOn', 'Completed On')} ${formatDate(new Date(enrollment.dateCompleted))}`
           : t('active', 'Active'),
         state: state ? state.state.concept.display : '--',
-        goTo: '',
       };
     });
   }, [paginatedEnrollments, t]);
@@ -195,9 +180,11 @@ const ProgramsOverview: React.FC<ProgramsOverviewProps> = ({ basePath: _basePath
                       <TableRow key={row.id} {...getRowProps({ row })}>
                         {row.cells.map((cell) => (
                           <TableCell key={cell.id}>
-                            {cell.info.header === 'goTo'
-                              ? renderProgramNavigationLink(enrollment?.program?.uuid, enrollment?.dateCompleted)
-                              : (cell.value?.content ?? cell.value)}
+                            {cell.info.header === 'display' && enrollment ? (
+                              <ProgramName enrollment={enrollment} patientUuid={patientUuid} />
+                            ) : (
+                              (cell.value?.content ?? cell.value)
+                            )}
                           </TableCell>
                         ))}
                         {enrollment && (

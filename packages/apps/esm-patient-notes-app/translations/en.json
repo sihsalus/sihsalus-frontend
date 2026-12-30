@@ -117,6 +117,7 @@
   "visitNoteSaved": "Visit note saved",
   "visitNoteSaveError": "Error saving visit note",
   "visitNoteSaveRejected": "The visit note could not be saved.",
+  "visitNoteShort": "Note",
   "visitNoteVerificationError": "The active visit summary could not be verified. Reload and try again.",
   "visitNoteVisitMismatch": "This visit note belongs to a different visit and cannot be edited from the active visit.",
   "visitNoteWorkspaceTitle": "Visit Note",

@@ -1,6 +1,8 @@
 import {
   Button,
   DataTable,
+  Select,
+  SelectItem,
   Table,
   TableBody,
   TableCell,
@@ -9,8 +11,6 @@ import {
   TableHeader,
   TableRow,
   TableToolbarSearch,
-  Select,
-  SelectItem,
 } from '@carbon/react';
 import { EditIcon } from '@openmrs/esm-framework';
 import React, { type ComponentProps } from 'react';
@@ -79,6 +79,7 @@ const FormsTable = ({
               <TableToolbarSearch
                 className={styles.search}
                 expanded
+                labelText={t('searchThisList', 'Search this list')}
                 onChange={(_, value) => handleSearch(value ?? '')}
                 placeholder={t('searchThisList', 'Search this list')}
                 size="sm"

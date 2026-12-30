@@ -62,17 +62,24 @@
   display: flex;
   align-items: center;
   gap: layout.$spacing-03;
+  margin-block-end: layout.$spacing-05;
 }
 
 .medicationInfoText {
   flex: 1;
 }
 
+// From edge to edge of the panel, like the name of the medication.
 .inlineNotification {
-  width: 100%;
-  max-width: unset;
-  margin-top: calc(layout.$spacing-03 * -1);
-  margin-left: calc(layout.$spacing-05 * -1);
+  inline-size: calc(100% + #{layout.$spacing-05});
+  min-inline-size: 0;
+  max-inline-size: none;
+  margin-block: calc(-1 * #{layout.$spacing-03}) layout.$spacing-05;
+  margin-inline-start: calc(-1 * #{layout.$spacing-05});
+}
+
+.medicationInfo + .inlineNotification {
+  margin-block-start: calc(-1 * #{layout.$spacing-05});
 }
 
 .patientHeader {
@@ -98,6 +105,7 @@
   @include type.type-style("label-01");
   color: colors.$gray-70;
   margin: layout.$spacing-02 0 layout.$spacing-05;
+  padding-inline-end: layout.$spacing-05;
 }
 
 .formSection {
@@ -109,29 +117,53 @@
   margin-bottom: layout.$spacing-05;
 }
 
-.freeTextDosageToggle {
-  justify-self: flex-end;
+// The switch goes beside the title, or below it when they do not fit in one line.
+.dosageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+  padding-inline-end: layout.$spacing-05;
 
-  :global(.cds--toggle__label-text) {
-    margin-bottom: layout.$spacing-03;
+  .sectionHeader {
+    margin-block-end: 0;
+  }
+
+  :global(.cds--toggle__appearance) {
+    grid-template-columns: max-content minmax(0, auto);
   }
 }
 
+// The button is level with the field beside it.
+.statColumn {
+  align-self: flex-end;
+}
+
+.statButton {
+  align-items: center;
+  inline-size: 100%;
+  max-inline-size: none;
+  padding-inline: layout.$spacing-05;
+}
+
 .fullWidthDatePickerContainer {
-  :global .cds--date-picker {
-    width: 100%;
+  :global(.cds--form-item),
+  :global(.cds--date-picker),
+  :global([role="group"]) {
+    inline-size: 100%;
+  }
 
-    :global .cds--date-picker-container {
-      width: 100%;
+  :global(.cds--date-picker-container) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: 100%;
+  }
 
-      :global .cds--date-picker-input__wrapper {
-        width: 100%;
-
-        :global .cds--date-picker__input {
-          width: 100%;
-        }
-      }
-    }
+  :global([role="group"] > button:last-child) {
+    margin-inline-start: auto;
   }
 }
 
@@ -219,6 +251,11 @@
   margin-right: calc(layout.$spacing-05 * -1);
 }
 
+// One field per line: there is nothing at their side to join.
+:global(.omrs-breakpoint-lt-tablet) .linkedInput::after {
+  content: none;
+}
+
 .customNumberInput {
   display: flex;
   justify-content: flex-start;
@@ -245,11 +282,12 @@
     height: 100%;
   }
 
-  .durationUnit,
-  .prn {
-    .field {
-      margin-bottom: 0;
-    }
+  .durationUnit .field {
+    margin-bottom: 0;
+  }
+
+  .prn .field {
+    margin-bottom: layout.$spacing-03;
   }
 
   .orderForm {

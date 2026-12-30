@@ -160,6 +160,21 @@
   }
 }
 
+// On a phone there is no room for the names of the sections beside them.
+:global(.omrs-breakpoint-lt-tablet) .container section {
+  flex-direction: column;
+  gap: layout.$spacing-03;
+
+  .sectionTitle,
+  .sectionField {
+    flex-basis: auto;
+  }
+
+  .sectionTitle:empty {
+    display: none;
+  }
+}
+
 .spinner {
   &:global(.cds--inline-loading) {
     min-height: layout.$spacing-05 !important;

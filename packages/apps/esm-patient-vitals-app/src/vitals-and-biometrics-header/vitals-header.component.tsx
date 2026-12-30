@@ -103,6 +103,7 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
   if (latestMeasurements) {
     const { date, recordedAt, values } = latestMeasurements;
     const isActiveVisit = visitContext ? !visitContext.stopDatetime : Boolean(currentVisit?.uuid);
+    const showsHistoryLink = !globalThis.location?.pathname?.includes('/chart/vitals-and-biometrics');
 
     const vitalsTakenTimeAgo = dayjs.duration(dayjs().diff(date));
     const areVitalsOverdue = isActiveVisit && vitalsTakenTimeAgo.asHours() >= vitalsOverdueThresholdHours;
@@ -171,14 +172,6 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
                 <span className={styles.overdueIndicator}>{overdueVitalsTagContent}</span>
               </Tag>
             ) : null}
-            {!hideLinks && !globalThis.location?.pathname?.includes('/chart/vitals-and-biometrics') && (
-              <ConfigurableLink
-                className={styles.link}
-                to={`${globalThis.spaBase}/patient/${patientUuid}/chart/vitals-and-biometrics`}
-              >
-                {t('vitalsHistory', 'Vitals history')}
-              </ConfigurableLink>
-            )}
           </div>
           {isValidating ? (
             <div className={styles.backgroundDataFetchingIndicator}>
@@ -187,9 +180,18 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
               </span>
             </div>
           ) : null}
-          {!hideLinks && canEdit && (
+          {!hideLinks && (canEdit || showsHistoryLink) && (
             <div className={styles.buttonContainer}>
-              {conceptRangeMap?.size > 0 && (
+              {showsHistoryLink && (
+                <ConfigurableLink
+                  aria-label={t('vitalsHistory', 'Vitals history')}
+                  className={styles.link}
+                  to={`${globalThis.spaBase}/patient/${patientUuid}/chart/vitals-and-biometrics`}
+                >
+                  {t('history', 'History')}
+                </ConfigurableLink>
+              )}
+              {canEdit && conceptRangeMap?.size > 0 && (
                 <Toggletip>
                   <ToggletipButton label={t('viewNormalRanges', 'View normal ranges')}>
                     <Information />
@@ -221,16 +223,18 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
                   </ToggletipContent>
                 </Toggletip>
               )}
-              <Button
-                className={styles.recordVitalsButton}
-                data-openmrs-role="Record Vitals"
-                kind="ghost"
-                onClick={launchVitalsAndBiometricsForm}
-                size="sm"
-              >
-                {t('recordVitals', 'Record vitals')}
-                <ArrowRight size={16} className={styles.recordVitalsIconButton} />
-              </Button>
+              {canEdit && (
+                <Button
+                  className={styles.recordVitalsButton}
+                  data-openmrs-role="Record Vitals"
+                  kind="ghost"
+                  onClick={launchVitalsAndBiometricsForm}
+                  size="sm"
+                >
+                  {t('recordVitals', 'Record vitals')}
+                  <ArrowRight size={16} className={styles.recordVitalsIconButton} />
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -328,7 +332,7 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
     <div className={styles.emptyStateVitalsHeader}>
       <div>
         <span className={styles.heading}>{t('vitalsAndBiometrics', 'Vitals and biometrics')}</span>
-        <span className={styles.bodyText}>{t('noDataRecorded', 'No data has been recorded for this patient')}</span>
+        <span className={styles.bodyText}>{t('noRecords', 'No records')}</span>
       </div>
 
       {!hideLinks && canEdit && (

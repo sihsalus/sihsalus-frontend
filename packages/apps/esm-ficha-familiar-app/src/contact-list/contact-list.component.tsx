@@ -12,11 +12,10 @@ import {
   TableHeader,
   TableRow,
   Tag,
-  Tile,
 } from '@carbon/react';
 import { Add, Edit, TrashCan } from '@carbon/react/icons';
-import { ErrorState, isDesktop, useLayoutType, usePagination } from '@openmrs/esm-framework';
-import { CardHeader, EmptyDataIllustration, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
+import { ErrorState, usePagination } from '@openmrs/esm-framework';
+import { CardHeader, EmptyState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -38,7 +37,6 @@ const ContactList: React.FC<ContactListProps> = ({ patientUuid }) => {
   const [pageSize, setPageSize] = useState(10);
   const headerTitle = t('contactList', 'Contact list');
   const workspaceTitle = t('sexualContactForm', 'Formulario de Contactos Sexuales');
-  const layout = useLayoutType();
 
   const { contacts, error, isLoading } = useContacts(patientUuid);
   const { results, totalPages, currentPage, goTo } = usePagination(contacts, pageSize);
@@ -237,20 +235,7 @@ const ContactList: React.FC<ContactListProps> = ({ patientUuid }) => {
 
   if (contacts.length === 0) {
     return (
-      <div className={styles.widgetCard}>
-        <Tile className={styles.tile}>
-          <div className={!isDesktop(layout) ? styles.tabletHeading : styles.desktopHeading}>
-            <h4>{headerTitle}</h4>
-          </div>
-          <EmptyDataIllustration />
-          <p className={styles.content}>
-            {t('noContactToDisplay', 'There is no contact data to display for this patient.')}
-          </p>
-          <Button onClick={handleAddContact} renderIcon={Add} kind="ghost">
-            {t('addPNSContact', 'Add PNS Contact')}
-          </Button>
-        </Tile>
-      </div>
+      <EmptyState displayText={t('contacts', 'Contacts')} headerTitle={headerTitle} launchForm={handleAddContact} />
     );
   }
   return (

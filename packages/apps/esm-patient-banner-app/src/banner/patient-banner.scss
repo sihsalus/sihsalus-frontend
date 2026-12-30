@@ -146,6 +146,72 @@
   }
 }
 
+// In a phone or a narrow panel only the name stays beside the photo. Everything else takes the whole width.
+.narrow {
+  .patientBanner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: layout.$spacing-04;
+    align-items: start;
+    padding: layout.$spacing-03 0 layout.$spacing-02 layout.$spacing-05;
+  }
+
+  .patientAvatar {
+    --omrs-patient-photo-size: #{layout.$spacing-09};
+    grid-area: 1 / 1 / 3;
+    inline-size: var(--omrs-patient-photo-size);
+    block-size: var(--omrs-patient-photo-size);
+    margin: layout.$spacing-01 0 0;
+  }
+
+  .patientInfo,
+  .patientNameRow {
+    display: contents;
+  }
+
+  .patientName {
+    @include type.type-style('heading-compact-02');
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .patientGender {
+    @include type.type-style('body-compact-01');
+    grid-area: 2 / 2;
+    margin: 0;
+  }
+
+  .buttonCol {
+    grid-area: 1 / 3 / 3;
+  }
+
+  .patientTagsSlot {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-block-start: layout.$spacing-02;
+    padding-inline-end: layout.$spacing-05;
+  }
+
+  .patientDemographics {
+    @include type.type-style('body-compact-01');
+    grid-area: 4 / 1 / 5 / -1;
+    min-block-size: layout.$spacing-07;
+  }
+
+  // The highlighted identifier has its own background, and often starts the next line.
+  .patientInfoSeparator:has(+ .highlightedIdentifier) {
+    display: none;
+  }
+
+  .toggleContactDetailsButton {
+    align-items: center;
+    min-block-size: layout.$spacing-07;
+    margin-inline-start: auto;
+    padding-block: 0;
+  }
+}
+
 .contactDetails {
   color: $text-02;
   width: 100%;

@@ -213,6 +213,7 @@
   "credFormNotConfigured": "Growth and development form not configured",
   "credFormNotConfiguredSubtitle": "No form is configured for this section. Contact the administrator.",
   "credForms": "Growth and development forms",
+  "credFormsShort": "Growth",
   "credFormsInstructions": "Select the forms you want to complete for this growth and development control.",
   "credFormsSelection": "Growth and development form selection",
   "culturalContext": "Cultural context",

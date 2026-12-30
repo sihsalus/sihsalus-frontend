@@ -48,6 +48,7 @@
 
 .configurableLink {
   text-decoration: none;
+  white-space: nowrap;
   @extend .bodyShort01;
   padding: 0 layout.$spacing-03;
 }
@@ -63,4 +64,14 @@ div.pagination {
   & > :global(.cds--pagination__left) {
     display: none;
   }
+}
+
+// The arrows stay side by side, and the text beside them wraps.
+.pagination :global(.cds--pagination__control-buttons) {
+  flex: none;
+}
+
+// On a phone the number of elements is enough: the page and the arrows need the room of the total of pages.
+:global(.omrs-breakpoint-lt-tablet) .pagination :global(.cds--pagination__right > .cds--pagination__text) {
+  display: none;
 }

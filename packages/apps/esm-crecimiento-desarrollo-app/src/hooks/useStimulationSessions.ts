@@ -8,7 +8,7 @@ import type { ConfigObject } from '../config-schema';
 interface StimulationSessionsResult {
   totalSessions: number | null;
   lastSessionDate: string | null;
-  developmentAreas: string | null;
+  lastActivities: string | null;
   isLoading: boolean;
   error: Error | null;
 }
@@ -21,7 +21,7 @@ const fetcher = async (url: string) => {
 /**
  * Hook para sesiones de estimulación temprana:
  * - Cuenta encounters con el formulario de estimulación
- * - Obtiene última evaluación de desarrollo
+ * - Obtiene las actividades de la última sesión
  *
  * Usa: config.earlyStimulation.developmentEvalConceptUuid
  */
@@ -39,20 +39,20 @@ export function useStimulationSessions(patientUuid: string): StimulationSessions
   const result = useMemo(() => {
     const results = devData?.results;
     if (!results || results.length === 0) {
-      return { totalSessions: null, lastSessionDate: null, developmentAreas: null };
+      return { totalSessions: null, lastSessionDate: null, lastActivities: null };
     }
 
     const totalSessions = results.length;
     const lastObs = results[0];
     const lastSessionDate = lastObs?.obsDatetime ? dayjs(lastObs.obsDatetime).format('DD/MM/YYYY') : null;
 
-    let developmentAreas: string | null = null;
+    let lastActivities: string | null = null;
     if (lastObs?.value) {
-      developmentAreas =
+      lastActivities =
         typeof lastObs.value === 'object' && lastObs.value?.display ? lastObs.value.display : String(lastObs.value);
     }
 
-    return { totalSessions, lastSessionDate, developmentAreas };
+    return { totalSessions, lastSessionDate, lastActivities };
   }, [devData]);
 
   return { ...result, isLoading, error };

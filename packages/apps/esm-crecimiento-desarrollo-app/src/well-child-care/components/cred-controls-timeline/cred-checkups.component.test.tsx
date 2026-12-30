@@ -47,7 +47,6 @@ const control = {
   controlNumber: 4,
   label: '1 mes',
   phase: 'infant' as const,
-  ageGroupLabel: '1 mes',
   targetDate: new Date(2020, 0, 15),
   dueEndDate: new Date(2020, 0, 30),
   status: 'scheduled' as const,
@@ -115,12 +114,12 @@ describe.each(['es', 'en'] as const)('summary cards (%s)', (language) => {
     expect(screen.getByRole('heading', { name: messages.esFollowUpTitle })).toBeVisible();
     expect(screen.getByText(messages.credRecordedControlNumber.replace('{{number}}', '4'))).toBeVisible();
     expect(screen.getByText(messages.minimumControlDate)).toBeVisible();
-    expect(screen.getAllByText('20/01/2020')).toHaveLength(2);
+    expect(screen.getByText('20/01/2020')).toBeVisible();
     expect(
       screen.getByText(messages.completedOf.replace('{{completed}}', '3').replace('{{total}}', '27')),
     ).toBeVisible();
     expect(screen.getByText('Nota extensa registrada por el profesional que debe conservarse completa.')).toBeVisible();
-    expect(screen.getAllByText(messages.esRisk)).toHaveLength(2);
+    expect(screen.getByText(messages.esRisk)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: messages.registerControl }));
     expect(launchWorkspace).toHaveBeenCalledWith({
       patientUuid: 'child',
@@ -128,14 +127,32 @@ describe.each(['es', 'en'] as const)('summary cards (%s)', (language) => {
       type: 'newControl',
       workspaceTitle: messages.newCredEncounter,
     });
-    await userEvent.click(screen.getAllByRole('button', { name: messages.add })[0]);
+    await userEvent.click(screen.getByRole('button', { name: `${messages.add}: ${messages.cnFollowUpTitle}` }));
     expect(launchForm).toHaveBeenCalledOnce();
-    expect(
-      screen.getByRole('button', { name: language === 'es' ? 'Generar cita' : 'Generate appointment' }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: `${messages.add}: ${messages.esFollowUpTitle}` })).toBeVisible();
+    expect(screen.queryByRole('button', { name: messages.generateAppointments })).not.toBeInTheDocument();
   });
 });
-it('keeps future registration disabled while scheduling exactly the recommended control', async () => {
+it('lists the appointment of another control apart from the next one', async () => {
+  vi.mocked(useCREDSchedule).mockReturnValue({
+    ...vi.mocked(useCREDSchedule)('child'),
+    controls: [
+      control,
+      {
+        ...control,
+        controlNumber: 5,
+        label: '2 meses',
+        appointmentDate: new Date(2020, 1, 20),
+        appointmentUuid: 'later-appointment',
+      },
+    ],
+  });
+  await renderCards();
+  expect(screen.getByText('Cita del control: 2 meses')).toBeVisible();
+  expect(screen.getByText('20/02/2020')).toBeVisible();
+  expect(screen.queryByText('Cita del control: 1 mes')).not.toBeInTheDocument();
+});
+it('offers only the appointment, and schedules exactly the recommended control, while it is still early', async () => {
   const future = {
     ...control,
     status: 'future' as const,
@@ -154,7 +171,7 @@ it('keeps future registration disabled while scheduling exactly the recommended 
   });
   vi.mocked(createCREDAppointments).mockResolvedValue({ created: [], errors: [] });
   await renderCards();
-  expect(screen.getByRole('button', { name: 'Registrar control' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Registrar control' })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Generar cita' }));
   expect(createCREDAppointments).toHaveBeenCalledWith('child', [future], 'service', 'location', 30);
   expect(launchWorkspace).not.toHaveBeenCalled();
@@ -184,9 +201,8 @@ it('shows missing records without inferring a normal development result', async 
     error: null,
   });
   await renderCards();
-  expect(screen.getAllByText('Sin datos')).toHaveLength(7);
+  expect(screen.getAllByText('Sin datos')).toHaveLength(6);
   expect(screen.queryByText('Normal')).not.toBeInTheDocument();
-  expect(screen.queryByText(es.resultRecorded)).not.toBeInTheDocument();
 });
 it('withholds registration while the schedule is loading or has failed', async () => {
   vi.mocked(useCREDSchedule).mockReturnValue({
@@ -199,7 +215,7 @@ it('withholds registration while the schedule is loading or has failed', async (
     error: null,
   });
   const view = await renderCards();
-  expect(screen.getByText(es.loadingSchedule)).toBeVisible();
+  expect(screen.getByRole('progressbar', { name: es.loadingData })).toBeVisible();
   expect(screen.queryByRole('button', { name: es.registerControl })).not.toBeInTheDocument();
   view.unmount();
   vi.mocked(useCREDSchedule).mockReturnValue({
@@ -212,7 +228,8 @@ it('withholds registration while the schedule is loading or has failed', async (
     error: new Error('Synthetic load failure'),
   });
   await renderCards();
-  expect(screen.getByText(es.errorLoadingSchedule)).toBeVisible();
+  expect(screen.getByRole('heading', { name: es.credCheckups })).toBeVisible();
+  expect(screen.queryByText('Synthetic load failure')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: es.registerControl })).not.toBeInTheDocument();
 });
 

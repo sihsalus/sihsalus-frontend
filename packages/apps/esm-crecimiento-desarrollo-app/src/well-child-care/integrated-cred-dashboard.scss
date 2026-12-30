@@ -1,12 +1,10 @@
-@use "@carbon/styles/scss/theme";
 @use "@carbon/layout";
-@use "@carbon/type";
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: layout.$spacing-05;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .actions {
@@ -15,46 +13,15 @@
   gap: layout.$spacing-03;
 }
 
-.sectionCards {
+.cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: layout.$spacing-04;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  align-items: start;
+  gap: layout.$spacing-05;
 }
 
-.sectionCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: layout.$spacing-04;
-}
-
-.sectionHeading {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
-
-  h5 {
-    @include type.type-style("heading-compact-01");
-  }
-}
-
-.description {
-  @include type.type-style("body-01");
-  color: theme.$text-secondary;
-}
-
-.recordList {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
-  margin-block-start: layout.$spacing-04;
-  padding-inline-start: layout.$spacing-05;
-}
-
-.record {
-  @include type.type-style("body-01");
-}
-
-.formAction {
+// Links to other sections: one line when they fit, and never wider than the panel.
+.sectionLink {
   align-self: flex-start;
+  max-inline-size: 100%;
 }

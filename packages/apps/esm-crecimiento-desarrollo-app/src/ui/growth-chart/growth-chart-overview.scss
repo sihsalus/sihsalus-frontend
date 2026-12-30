@@ -1,11 +1,5 @@
-@use "@carbon/colors";
 @use "@carbon/layout";
 @use "@openmrs/esm-styleguide/src/vars" as *;
-
-.widgetCard {
-  background-color: colors.$white;
-  border: 1px solid colors.$gray-20;
-}
 
 .divider {
   width: 1px;
@@ -17,10 +11,9 @@
 .clinicalDataHeaderActionItems {
   align-items: center;
   display: flex;
-  flex: 1 1 0%;
   flex-wrap: wrap;
   gap: layout.$spacing-03;
-  justify-content: end;
+  margin-inline-start: auto;
 
   & :global(.cds--content-switcher) {
     max-width: max-content;
@@ -31,26 +24,7 @@
   }
 }
 
-.customRow tbody {
-  white-space: nowrap;
-}
-
-.backgroundDataFetchingIndicator {
-  align-items: center;
-  display: flex;
-  flex: 1 1 0%;
-  justify-content: end;
-}
-
-.printButton {
-  margin-left: 1.25rem;
-}
-
 @media (max-width: 42rem) {
-  .clinicalDataHeaderActionItems {
-    justify-content: flex-start;
-  }
-
   .divider {
     display: none;
   }

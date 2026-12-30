@@ -1,4 +1,4 @@
-import { type Visit } from '@openmrs/esm-framework';
+import { type Visit, Workspace2 } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
@@ -33,12 +33,23 @@ vi.mock('./task-list-view.component', () => ({
 }));
 
 vi.mock('./add-task-form.component', () => ({
-  default: function MockAddTaskForm({ onClose, editTaskUuid }: { onClose: () => void; editTaskUuid?: string }) {
+  default: function MockAddTaskForm({
+    onClose,
+    onUnsavedChanges,
+    editTaskUuid,
+  }: {
+    onClose: () => void;
+    onUnsavedChanges?: (hasUnsavedChanges: boolean) => void;
+    editTaskUuid?: string;
+  }) {
     return (
       <div data-testid={editTaskUuid ? 'edit-task-form' : 'add-task-form'}>
         <span>{editTaskUuid ? 'Editing task' : 'Adding task'}</span>
         <button type="button" onClick={onClose}>
           Form back
+        </button>
+        <button type="button" onClick={() => onUnsavedChanges?.(true)}>
+          Write
         </button>
       </div>
     );
@@ -224,5 +235,22 @@ describe('TaskListWorkspace', () => {
 
     expect(screen.getByTestId('task-details-view')).toBeInTheDocument();
     expect(screen.queryByTestId('edit-task-form')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a new task', [/add task/i]],
+    ['an edited task', [/mock task/i, /edit/i]],
+  ])('warns before closing with %s half written', async (_, steps) => {
+    const user = userEvent.setup();
+    const isWarning = () => vi.mocked(Workspace2).mock.lastCall?.[0].hasUnsavedChanges;
+
+    render(<TaskListWorkspace {...defaultProps} />);
+    for (const name of steps) {
+      await user.click(screen.getByRole('button', { name }));
+    }
+    expect(isWarning()).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Write' }));
+    expect(isWarning()).toBe(true);
   });
 });

@@ -48,6 +48,8 @@ export interface AddTaskFormProps {
   patientUuid: string;
   activeVisit?: Visit;
   onClose: () => void;
+  /** Says whether there is something written that is not saved yet. */
+  onUnsavedChanges?: (hasUnsavedChanges: boolean) => void;
   editTaskUuid?: string;
 }
 
@@ -56,7 +58,13 @@ const optionSchema = z.object({
   label: z.string().optional(),
 });
 
-const AddTaskForm: React.FC<AddTaskFormProps> = ({ patientUuid, activeVisit, onClose, editTaskUuid }) => {
+const AddTaskForm: React.FC<AddTaskFormProps> = ({
+  patientUuid,
+  activeVisit,
+  onClose,
+  onUnsavedChanges,
+  editTaskUuid,
+}) => {
   const { t } = useTranslation();
   const isEditMode = Boolean(editTaskUuid);
 
@@ -101,7 +109,7 @@ const AddTaskForm: React.FC<AddTaskFormProps> = ({ patientUuid, activeVisit, onC
     setValue,
     watch,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -115,18 +123,20 @@ const AddTaskForm: React.FC<AddTaskFormProps> = ({ patientUuid, activeVisit, onC
     },
   });
 
-  // Populate form with existing task data when editing
   useEffect(() => {
-    if (isEditMode && existingTask) {
-      const formattedDueDate =
-        existingTask.dueDate?.type === 'DATE' && existingTask.dueDate?.date
-          ? existingTask.dueDate.date.toISOString().split('T')[0]
-          : undefined;
+    onUnsavedChanges?.(isDirty);
+    return () => onUnsavedChanges?.(false);
+  }, [isDirty, onUnsavedChanges]);
 
+  // Populate form with existing task data when editing. The task and the system tasks can arrive again after the person
+  // has started to write, and what they wrote is never replaced.
+  useEffect(() => {
+    if (isEditMode && existingTask && !isDirty) {
       reset({
         taskName: existingTask.name,
         dueDateType: existingTask.dueDate?.type,
-        dueDate: formattedDueDate,
+        // The whole instant, as the date picker gives it: the day alone would be the one in UTC, not the local one.
+        dueDate: existingTask.dueDate?.type === 'DATE' ? existingTask.dueDate.date?.toISOString() : undefined,
         rationale: existingTask.rationale ?? '',
         assignee:
           existingTask.assignee?.type === 'person'
@@ -157,7 +167,7 @@ const AddTaskForm: React.FC<AddTaskFormProps> = ({ patientUuid, activeVisit, onC
         }
       }
     }
-  }, [isEditMode, existingTask, reset, systemTasks]);
+  }, [isEditMode, existingTask, isDirty, reset, systemTasks]);
 
   const selectedDueDateType = watch('dueDateType');
 

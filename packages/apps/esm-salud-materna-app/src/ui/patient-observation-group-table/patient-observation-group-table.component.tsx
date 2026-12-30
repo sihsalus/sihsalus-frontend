@@ -164,20 +164,28 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
         {isLoading && <InlineLoading description={t('refreshing', 'Refreshing...')} status="active" />}
         {formWorkspace && (
           <RequirePrivilege privilege={editPrivilege} hideUnauthorized>
-            <Button
-              kind="ghost"
-              renderIcon={Edit}
-              onClick={handleLaunchForm}
-              disabled={isLoading || isFormLoading}
-              aria-label={t('edit', 'Edit')}
-            >
-              {t('edit', 'Edit')}
-            </Button>
-            {addAnotherText ? (
-              <Button kind="ghost" renderIcon={Add} onClick={handleAddAnother} disabled={isLoading || isFormLoading}>
-                {addAnotherText}
+            <div className={styles.headerActions}>
+              <Button
+                kind="ghost"
+                renderIcon={Edit}
+                onClick={handleLaunchForm}
+                disabled={isLoading || isFormLoading}
+                aria-label={t('edit', 'Edit')}
+              >
+                {t('edit', 'Edit')}
               </Button>
-            ) : null}
+              {addAnotherText ? (
+                <Button
+                  className={styles.addAnother}
+                  kind="ghost"
+                  renderIcon={Add}
+                  onClick={handleAddAnother}
+                  disabled={isLoading || isFormLoading}
+                >
+                  {addAnotherText}
+                </Button>
+              ) : null}
+            </div>
           </RequirePrivilege>
         )}
       </CardHeader>

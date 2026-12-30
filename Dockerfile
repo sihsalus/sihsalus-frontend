@@ -13,8 +13,9 @@ COPY .yarn/ ./.yarn/
 
 # Preserve workspace paths so source edits can reuse the dependency layer.
 COPY --parents packages/apps/*/package.json packages/libs/*/package.json packages/tooling/*/package.json ./
-# Yarn resolves the local renderer before the rest of the assembly scripts are copied.
+# Yarn resolves these local packages before the rest of the assembly scripts are copied.
 COPY packages/tooling/scripts/webpack-error-renderer/ ./packages/tooling/scripts/webpack-error-renderer/
+COPY packages/tooling/scripts/webpack-html-minifier/ ./packages/tooling/scripts/webpack-html-minifier/
 
 ENV CI=true \
     YARN_NM_MODE=hardlinks-local \

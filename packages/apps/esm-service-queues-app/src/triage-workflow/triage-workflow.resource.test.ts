@@ -438,6 +438,24 @@ describe('outpatient triage workflow', () => {
       });
     });
 
+    it('reads the link dates as the server sends them, with an offset without a colon', async () => {
+      mockFreshVisitLinks([
+        { ...laterLink, dateCreated: '2026-08-13T15:00:00.000+0000' },
+        { ...earlierLink, dateCreated: '2026-08-13T13:00:00.000+0000' },
+      ]);
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(laterCheckedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry());
+
+      expect(transitionQueueEntry).toHaveBeenCalledTimes(1);
+      expect(transitionQueueEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          newQueue: laterDestinationQueueUuid,
+          expectedSource: expect.objectContaining({ appointmentUuid: 'later-appointment-uuid' }),
+        }),
+      );
+    });
+
     it('follows the link dates and not the order in which the worklist received the links', async () => {
       mockFreshVisitLinks([{ ...earlierLink, dateCreated: '2026-08-13T11:00:00.000-05:00' }, laterLink]);
       vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));

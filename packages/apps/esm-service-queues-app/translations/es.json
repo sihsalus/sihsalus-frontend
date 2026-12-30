@@ -266,6 +266,8 @@
   "queueEntryUpdateFailed": "Error al actualizar el estado de la entrada de la cola",
   "queueEntryUpdateSuccessfully": "Entrada de la Cola Actualizada Exitosamente",
   "queueEntryWithoutPatient": "Esta entrada no tiene un paciente asociado.",
+  "queueFieldsLoading": "La cola todavía está cargando",
+  "queueFieldsLoadingMessage": "No se guardó nada. Espere unos segundos e intente nuevamente.",
   "queueFullscreenError": "No se pudo cambiar el modo de pantalla completa",
   "queueFullscreenErrorMessage": "Intenta nuevamente o usa Esc para salir de pantalla completa.",
   "queueFullscreenUnavailable": "La pantalla completa no está disponible en este navegador.",

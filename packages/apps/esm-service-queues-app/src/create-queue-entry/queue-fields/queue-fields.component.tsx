@@ -160,10 +160,23 @@ const QueueFields: React.FC<QueueFieldsProps> = ({
       !queuesError,
   );
 
+  const isLoadingQueueFields = isLoadingQueueLocations || isLoadingQueues;
+
   const onBeforeVisitSave = useCallback(() => {
+    if (isLoadingQueueFields) {
+      // Nothing is wrong with the form yet, so no field can explain why it was not saved.
+      showSnackbar({
+        kind: 'warning',
+        isLowContrast: false,
+        title: t('queueFieldsLoading', 'The queue is still loading'),
+        subtitle: t('queueFieldsLoadingMessage', 'Nothing was saved. Wait a few seconds and try again.'),
+      });
+      return false;
+    }
+
     setShowValidationErrors(!isValid);
     return isValid;
-  }, [isValid]);
+  }, [isLoadingQueueFields, isValid, t]);
 
   const onSubmit = useCallback(
     async (visit?: Visit) => {

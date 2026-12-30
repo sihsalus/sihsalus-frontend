@@ -264,6 +264,8 @@
   "queueEntryUpdateFailed": "Error updating queue entry status",
   "queueEntryUpdateSuccessfully": "Queue Entry Updated Successfully",
   "queueEntryWithoutPatient": "This queue entry does not have an associated patient.",
+  "queueFieldsLoading": "The queue is still loading",
+  "queueFieldsLoadingMessage": "Nothing was saved. Wait a few seconds and try again.",
   "queueFullscreenError": "Could not change fullscreen mode",
   "queueFullscreenErrorMessage": "Try again or use Esc to exit fullscreen.",
   "queueFullscreenUnavailable": "Fullscreen is not available in this browser.",

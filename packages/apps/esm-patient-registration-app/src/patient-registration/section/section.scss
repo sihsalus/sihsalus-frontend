@@ -146,3 +146,23 @@
     grid-row: auto;
   }
 }
+
+// Buttons, notices and dates have fixed widths of up to 20rem: more than a card has on the narrowest phones.
+@media (max-width: 24rem) {
+  .sectionTile {
+    :global(.cds--btn),
+    :global(.cds--date-picker) {
+      max-inline-size: 100%;
+    }
+
+    :global(.cds--inline-notification),
+    :global(.cds--date-picker-container) {
+      min-inline-size: 0;
+    }
+
+    // The space comes from the date, not from the button that opens the calendar.
+    :global(.cds--date-picker-container) [role="group"] > button {
+      flex-shrink: 0;
+    }
+  }
+}

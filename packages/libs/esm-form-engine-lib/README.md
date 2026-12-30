@@ -329,8 +329,11 @@ Distributed under the MPLv2 with Healthcare Disclaimer License. See `LICENSE.txt
 
 ### Encounter role selection
 
-A catalog without the generic `Clinician` role has no implicit default role.
-The first catalog item may be `Unknown` or belong to another profession.
+A catalog without the generic `Clinician` role preselects no role, because the
+first catalog item may be `Unknown` or belong to another profession. A form that
+does not ask for the role is saved with the unknown role of OpenMRS
+(`a0b03050-c99b-11e0-9572-0800200c9a66`, "No especificado" in our content): the
+server refuses a provider without a role, and the form could never be saved.
 Content can set `isSearchable: false` to show the existing role catalog without
 typing. CRED uses explicit nursing/medical role selection; the authenticated
 provider remains the default responsible professional and editing retains the
@@ -338,8 +341,8 @@ stored provider and role. Encounter roles do not grant clinical privileges.
 
 When no default role exists and the encounter/program history is empty, custom
 dependencies may remain uninitialized. Submission still honors an explicitly
-selected encounter role; it neither dereferences missing dependencies nor assigns
-an implicit role. This addresses sihsalus/sihsalus#373 and #374. The helper
+selected encounter role; it neither dereferences missing dependencies nor
+guesses a profession. This addresses sihsalus/sihsalus#373 and #374. The helper
 regression reproduces the original failure and covers absence of a selected role.
 Manual save/reload of CRED physical examination and visual screening remains a
 QLTY acceptance check.

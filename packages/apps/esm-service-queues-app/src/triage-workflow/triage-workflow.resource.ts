@@ -282,9 +282,25 @@ export function getTriageState(
   if (!requiresTriage) {
     return 'notRequired';
   }
-  const completed = queueEntry.visit?.encounters?.some(
-    (encounter) => !encounter.voided && encounter.encounterType?.uuid === config.triageRouting.encounterTypeUuid,
-  );
+  // Cada llegada pone al paciente en la cola de triaje. Mientras siga ahí solo
+  // cuenta el triaje registrado desde que entró: en una consulta compartida, el
+  // de una llegada anterior no exime a la siguiente. Fuera de esa cola basta con
+  // que la consulta tenga uno. Una entrada de triaje sin fecha de inicio válida
+  // queda pendiente; nunca se da el triaje por hecho.
+  const arrivedAt = isTriageQueue ? toAppointmentDate(queueEntry.startedAt)?.valueOf() : undefined;
+  if (isTriageQueue && arrivedAt === undefined) {
+    return 'pending';
+  }
+  const completed = queueEntry.visit?.encounters?.some((encounter) => {
+    if (encounter.voided || encounter.encounterType?.uuid !== config.triageRouting.encounterTypeUuid) {
+      return false;
+    }
+    if (arrivedAt === undefined) {
+      return true;
+    }
+    const recordedAt = toAppointmentDate(encounter.encounterDatetime)?.valueOf();
+    return recordedAt !== undefined && recordedAt >= arrivedAt;
+  });
   return completed ? 'completed' : 'pending';
 }
 

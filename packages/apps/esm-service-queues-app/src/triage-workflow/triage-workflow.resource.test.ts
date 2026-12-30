@@ -66,6 +66,17 @@ const appointmentConfig: AppointmentTriageConfig = {
   ],
 };
 
+const arrivalStartedAt = '2026-08-13T10:00:00.000-05:00';
+
+function makeTriageEncounter(encounterDatetime: string, voided = false) {
+  return {
+    uuid: `triage-encounter-${encounterDatetime}`,
+    encounterDatetime,
+    encounterType: { uuid: triageEncounterTypeUuid },
+    voided,
+  };
+}
+
 function makeQueueEntry({
   triaged = false,
   sis = true,
@@ -77,6 +88,7 @@ function makeQueueEntry({
     patient: { uuid: 'patient-uuid' },
     priority: { uuid: 'priority-uuid' },
     queue: { uuid: triageQueueUuid },
+    startedAt: arrivalStartedAt,
     visit: {
       uuid: 'visit-uuid',
       attributes: [
@@ -102,9 +114,7 @@ function makeQueueEntry({
             ]
           : []),
       ],
-      encounters: triaged
-        ? [{ uuid: 'triage-encounter-uuid', encounterType: { uuid: triageEncounterTypeUuid }, voided: false }]
-        : [],
+      encounters: triaged ? [makeTriageEncounter('2026-08-13T10:05:00.000-05:00')] : [],
     },
   } as unknown as QueueEntry;
 }
@@ -161,6 +171,85 @@ describe('outpatient triage workflow', () => {
     );
 
     expect(getTriageState(entry, appointmentConfig)).toBe('pending');
+  });
+
+  describe('triage of each arrival', () => {
+    const withEncounters = (encounters: Array<ReturnType<typeof makeTriageEncounter>>, overrides = {}) =>
+      ({
+        ...makeQueueEntry(),
+        ...overrides,
+        visit: { ...makeQueueEntry().visit, encounters },
+      }) as unknown as QueueEntry;
+
+    it('asks for triage again when the only triage was saved before this arrival', () => {
+      const entry = withEncounters([makeTriageEncounter('2026-08-13T08:30:00.000-05:00')]);
+
+      expect(getTriageState(entry, appointmentConfig)).toBe('pending');
+    });
+
+    it('accepts the triage saved after the patient entered the triage queue', () => {
+      const entry = withEncounters([
+        makeTriageEncounter('2026-08-13T08:30:00.000-05:00'),
+        makeTriageEncounter('2026-08-13T10:05:00.000-05:00'),
+      ]);
+
+      expect(getTriageState(entry, appointmentConfig)).toBe('completed');
+    });
+
+    it('does not count a voided triage of this arrival', () => {
+      const entry = withEncounters([
+        makeTriageEncounter('2026-08-13T08:30:00.000-05:00'),
+        makeTriageEncounter('2026-08-13T10:05:00.000-05:00', true),
+      ]);
+
+      expect(getTriageState(entry, appointmentConfig)).toBe('pending');
+    });
+
+    it('reads the dates as the server sends them, with an offset without a colon', () => {
+      const startedAt = '2026-08-13T15:00:00.000+0000';
+
+      expect(
+        getTriageState(
+          withEncounters([makeTriageEncounter('2026-08-13T15:00:00.000+0000')], { startedAt }),
+          appointmentConfig,
+        ),
+      ).toBe('completed');
+      expect(
+        getTriageState(
+          withEncounters([makeTriageEncounter('2026-08-13T14:59:59.000+0000')], { startedAt }),
+          appointmentConfig,
+        ),
+      ).toBe('pending');
+    });
+
+    it.each([undefined, 'not-a-date'])(
+      'keeps triage pending when the triage queue entry has no valid start: %s',
+      (startedAt) => {
+        const entry = withEncounters([makeTriageEncounter('2026-08-13T10:05:00.000-05:00')], { startedAt });
+
+        expect(getTriageState(entry, appointmentConfig)).toBe('pending');
+      },
+    );
+
+    it('keeps triage pending when the triage of this arrival has no valid date', () => {
+      const entry = withEncounters([makeTriageEncounter('not-a-date')]);
+
+      expect(getTriageState(entry, appointmentConfig)).toBe('pending');
+    });
+
+    it('still accepts any triage of the visit once the patient left the triage queue', () => {
+      const appointment = {
+        uuid: 'appointment-uuid',
+        location: { uuid: 'appointment-location-uuid' },
+        service: { uuid: 'appointment-service-uuid' },
+      };
+      const entry = withEncounters([makeTriageEncounter('2026-08-13T10:05:00.000-05:00')], {
+        queue: { uuid: destinationQueueUuid },
+        startedAt: '2026-08-13T10:06:00.000-05:00',
+      });
+
+      expect(getTriageState(entry, appointmentConfig, appointment)).toBe('completed');
+    });
   });
 
   it('recovers the appointment hour using the same patient, date and UPSS', () => {

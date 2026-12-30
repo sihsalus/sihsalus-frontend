@@ -382,9 +382,11 @@ const StartVisitForm: React.FC<StartVisitFormProps> = (props) => {
   const companionSelectionTouched = useRef(false);
   const companionVisitKey = visitToEdit?.uuid ?? `new:${patientUuid}`;
   const previousCompanionVisitKey = useRef(companionVisitKey);
-  const [contentSwitcherIndex, setContentSwitcherIndex] = useState(config.showRecommendedVisitTypeTab ? 0 : 1);
+  const showRecommendations =
+    config.showRecommendedVisitTypeTab && userHasAccess('Get Patient Programs', sessionUser?.user);
+  const [contentSwitcherIndex, setContentSwitcherIndex] = useState(showRecommendations ? 0 : 1);
   const visitHeaderSlotState = useMemo(() => ({ patientUuid }), [patientUuid]);
-  const { activePatientEnrollment, isLoading } = useActivePatientEnrollment(patientUuid);
+  const { activePatientEnrollment, isLoading } = useActivePatientEnrollment(showRecommendations ? patientUuid : null);
   const { mutate: mutateCurrentVisit } = useVisit(patientUuid);
   const { mutateVisits: mutateInfiniteVisits } = useInfiniteVisits(patientUuid);
   const allVisitTypes = useConditionalVisitTypes();
@@ -2061,9 +2063,7 @@ const StartVisitForm: React.FC<StartVisitFormProps> = (props) => {
                 selectedCompanion={selectedCompanion}
               />
 
-              {/* Lists available program types. This feature is dependent on the `showRecommendedVisitTypeTab` config being set
-          to true. */}
-              {config.showRecommendedVisitTypeTab && (
+              {showRecommendations && (
                 <section>
                   <h1 className={styles.sectionTitle}>{t('program', 'Program')}</h1>
                   <FormGroup legendText={t('selectProgramType', 'Select program type')} className={styles.sectionField}>
@@ -2109,7 +2109,7 @@ const StartVisitForm: React.FC<StartVisitFormProps> = (props) => {
                 <section>
                   <h1 className={styles.sectionTitle}>{`${t('visitType_title', 'Tipo de consulta')} *`}</h1>
                   <div className={styles.sectionField}>
-                    {config.showRecommendedVisitTypeTab ? (
+                    {showRecommendations ? (
                       <>
                         <ContentSwitcher
                           selectedIndex={contentSwitcherIndex}

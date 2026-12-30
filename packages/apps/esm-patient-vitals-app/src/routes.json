@@ -79,6 +79,7 @@
       "name": "weight-tile",
       "component": "weightTile",
       "slot": "visit-form-header-slot",
+      "privileges": "Get Observations",
       "order": 2
     }
   ],

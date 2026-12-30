@@ -39,6 +39,7 @@ import {
   SIS_CONCEPT_UUID,
   SIS_TEMPORARY_AFFILIATION_PATIENT_IDENTIFIER_TYPE_UUID,
   safeCopyFinanciadorToVisit,
+  useActivePatientEnrollment,
 } from '@openmrs/esm-patient-common-lib';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -595,6 +596,35 @@ describe('Visit form', () => {
       isLoading: false,
     });
   });
+
+  it.each([
+    { enabled: false, authorized: false },
+    { enabled: false, authorized: true },
+    { enabled: true, authorized: false },
+    { enabled: true, authorized: true },
+  ])(
+    'limits enrollment reads to visible recommendations (enabled=$enabled, authorized=$authorized)',
+    ({ enabled, authorized }) => {
+      mockUseConfig.mockReturnValue({ ...mockUseConfig(), showRecommendedVisitTypeTab: enabled });
+      mockUserHasAccess.mockImplementation(
+        (privilege) => privilege === 'app:home.admision' || (authorized && privilege === 'Get Patient Programs'),
+      );
+
+      renderVisitForm();
+
+      const shouldLoad = enabled && authorized;
+      expect(useActivePatientEnrollment).toHaveBeenCalled();
+      for (const [uuid] of vi.mocked(useActivePatientEnrollment).mock.calls) {
+        expect(uuid).toBe(shouldLoad ? mockPatient.id : null);
+      }
+      if (shouldLoad) {
+        expect(screen.getByText('Recommended')).toBeInTheDocument();
+      } else {
+        expect(screen.queryByText('Recommended')).not.toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: /tipo de atención/i })).toBeInTheDocument();
+      }
+    },
+  );
 
   it('renders the Start Visit form with all the relevant fields and values', async () => {
     const user = userEvent.setup();

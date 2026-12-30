@@ -1,6 +1,7 @@
 import { makeUrl, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import {
   FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
+  fetchAllOrders,
   getCodedValueUuid,
   getTextValue,
   INSURANCE_NUMBER_VISIT_ATTRIBUTE_TYPE_UUID,

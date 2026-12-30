@@ -1,100 +1,35 @@
 import { DocumentPdf, DocumentUnknown } from '@carbon/react/icons';
-import { type CSSProperties, type KeyboardEvent } from 'react';
+import { type Attachment } from '@openmrs/esm-framework';
+import { useState } from 'react';
 import styles from './attachment-thumbnail.scss';
 
-type AttachmentThumbnailProps = {
-  imageProps: ImageProps;
-  item: ItemProps;
-};
+/** View of the attachments module: the small copy it keeps, or the image itself when it is already small. */
+const thumbnailView = 'complexdata.view.thumbnail';
 
-type ImageProps = {
-  src: string;
-  title: string;
-  style: CSSProperties;
-  onClick?: () => void;
-};
+interface AttachmentThumbnailProps {
+  attachment: Attachment;
+  onOpen: () => void;
+}
 
-type ItemProps = {
-  id: string;
-  dateTime: string;
-  bytesMimeType: string;
-  bytesContentFamily: string;
-};
+export default function AttachmentThumbnail({ attachment, onOpen }: AttachmentThumbnailProps) {
+  const [hasFailed, setHasFailed] = useState(false);
+  const isImage = attachment.bytesContentFamily === 'IMAGE' && !hasFailed;
 
-export default function AttachmentThumbnail(props: AttachmentThumbnailProps) {
   return (
-    <div className={styles.thumbnail}>
-      <Thumbnail {...props} />
-    </div>
+    <button aria-label={attachment.filename} className={styles.thumbnail} onClick={onOpen} type="button">
+      {isImage ? (
+        <img
+          alt=""
+          decoding="async"
+          loading="lazy"
+          onError={() => setHasFailed(true)}
+          src={`${attachment.src}?view=${thumbnailView}`}
+        />
+      ) : attachment.bytesContentFamily === 'PDF' ? (
+        <DocumentPdf size={32} />
+      ) : (
+        <DocumentUnknown size={32} />
+      )}
+    </button>
   );
-}
-
-function ImageThumbnail(props: ImageProps) {
-  return (
-    <div
-      className={styles.imageThumbnail}
-      role="button"
-      tabIndex={0}
-      onClick={props.onClick}
-      onKeyDown={(event) => handleThumbnailKeyDown(event, props.onClick)}
-    >
-      <img src={props.src} alt={props.title} style={props.style} />
-    </div>
-  );
-}
-
-function PdfThumbnail(props: ImageProps) {
-  return (
-    <div
-      className={styles.pdfThumbnail}
-      onClick={props.onClick}
-      onKeyDown={(event) => handleThumbnailKeyDown(event, props.onClick)}
-      role="button"
-      tabIndex={0}
-    >
-      <DocumentPdf size={24} />
-    </div>
-  );
-}
-
-function OtherThumbnail(props: ImageProps) {
-  return (
-    <div
-      className={styles.pdfThumbnail}
-      onClick={props.onClick}
-      onKeyDown={(event) => handleThumbnailKeyDown(event, props.onClick)}
-      role="button"
-      tabIndex={0}
-    >
-      <DocumentUnknown size={24} />
-    </div>
-  );
-}
-
-function handleThumbnailKeyDown(event: KeyboardEvent<HTMLDivElement>, onClick?: () => void) {
-  if (!onClick || (event.key !== 'Enter' && event.key !== ' ')) {
-    return;
-  }
-
-  event.preventDefault();
-  onClick();
-}
-
-function Thumbnail(props: AttachmentThumbnailProps) {
-  const contentType = props.item.bytesContentFamily;
-
-  const imageProps = {
-    src: props.imageProps.src,
-    title: props.imageProps.title,
-    style: props.imageProps.style,
-    onClick: props.imageProps?.onClick,
-  };
-
-  if (contentType === 'IMAGE') {
-    return <ImageThumbnail {...imageProps} />;
-  } else if (contentType === 'PDF') {
-    return <PdfThumbnail {...imageProps} />;
-  } else {
-    return <OtherThumbnail {...imageProps} />;
-  }
 }

@@ -104,6 +104,8 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
     const vitalsOverdueDayCount = Math.round(dayjs.duration(now.diff(latestVitals?.date)).asDays());
     const hoursSinceVitalsTaken = Math.round(vitalsTakenTimeAgo.asHours());
 
+    // The translations number the children: the text is <0> and the age is <1>. A separate {' '} would take that place
+    // and the age would not be shown.
     let overdueVitalsTagContent: React.ReactNode;
     if (vitalsOverdueDayCount < 1) {
       const hoursLabel = hoursSinceVitalsTaken === 1 ? 'hour old' : 'hours old';
@@ -113,7 +115,7 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
           count={hoursSinceVitalsTaken}
         >
           <span>
-            These vitals are{' '}
+            {'These vitals are '}
             <strong>
               {hoursSinceVitalsTaken} {hoursLabel}
             </strong>
@@ -128,7 +130,7 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
           count={vitalsOverdueDayCount}
         >
           <span>
-            These vitals are{' '}
+            {'These vitals are '}
             <strong>
               {vitalsOverdueDayCount} {daysLabel}
             </strong>

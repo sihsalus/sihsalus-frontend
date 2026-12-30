@@ -1,38 +1,26 @@
-import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
+import { useConfig } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
-import { type Config, configSchema } from '../../../config-schema';
-import type { EmergencyQueueEntry } from '../../../resources/emergency.resource';
+import { mockConfig, mockQueueEntry } from '../../../../test-utils/queue-entry';
+import type { Config } from '../../../config-schema';
+import type { Stage } from '../../../utils/stage';
 import { EmergencyQueueStatusCell } from './emergency-queue-status-cell.component';
 import { EmergencyQueueWaitTimeCell } from './emergency-queue-wait-time-cell.component';
 
-const config = getDefaultsFromConfigSchema(configSchema) as Config;
-const { concepts, emergencyAttentionQueueUuid, emergencyTriageQueueUuid, queueStatuses } = config;
-
-const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const getEntry = (minutesSinceArrival: number, priorityUuid: string, changes = {}) =>
-  ({
-    uuid: 'queue-entry',
-    patient: { uuid: 'patient', display: 'Synthetic patient' },
-    visit: {
-      uuid: 'visit',
-      visitType: { uuid: config.emergencyVisitTypeUuid },
-      startDatetime: minutesAgo(minutesSinceArrival),
-      encounters: [],
-    },
-    queue: { uuid: emergencyAttentionQueueUuid },
-    status: { uuid: queueStatuses.waitingUuid, display: 'Esperando' },
-    priority: { uuid: priorityUuid },
-    startedAt: minutesAgo(0),
-    ...changes,
-  }) as unknown as EmergencyQueueEntry;
+const { concepts } = mockConfig;
 
 beforeEach(() => {
-  vi.mocked(useConfig<Config>).mockReturnValue(config);
+  vi.mocked(useConfig<Config>).mockReturnValue(mockConfig);
 });
 
 describe('EmergencyQueueWaitTimeCell', () => {
+  function renderCell(minutesInEmergency: number, priorityUuid: string, stage: Stage = 'waitingAttention') {
+    render(
+      <EmergencyQueueWaitTimeCell queueEntry={mockQueueEntry('ANA', { minutesInEmergency, priorityUuid, stage })} />,
+    );
+  }
+
   it('shows how long ago the patient arrived', () => {
-    render(<EmergencyQueueWaitTimeCell queueEntry={getEntry(9, concepts.priorityIIConceptUuid)} />);
+    renderCell(9, concepts.priorityIIConceptUuid);
     expect(screen.getByText('9 min')).toBeInTheDocument();
     expect(screen.queryByText(/Límite/)).not.toBeInTheDocument();
   });
@@ -42,28 +30,35 @@ describe('EmergencyQueueWaitTimeCell', () => {
     ['Prioridad III', 25, concepts.priorityIIIConceptUuid, 'Límite: 20 min'],
     ['Prioridad I', 1, concepts.priorityIConceptUuid, 'Atención inmediata'],
   ])('warns that somebody in %s has waited too long', (_priority, minutes, priorityUuid, warning) => {
-    render(<EmergencyQueueWaitTimeCell queueEntry={getEntry(minutes, priorityUuid)} />);
+    renderCell(minutes, priorityUuid);
     expect(screen.getByText(warning)).toBeInTheDocument();
   });
 
   it('warns of a stay of more than 12 hours, even in the attention', () => {
-    const status = { uuid: queueStatuses.inServiceUuid, display: 'Atendiéndose' };
-    render(<EmergencyQueueWaitTimeCell queueEntry={getEntry(800, concepts.priorityIIIConceptUuid, { status })} />);
+    renderCell(800, concepts.priorityIIIConceptUuid, 'inAttention');
     expect(screen.getByText('13 h 20 min')).toBeInTheDocument();
     expect(screen.getByText('Límite: 12 h')).toBeInTheDocument();
   });
 });
 
 describe('EmergencyQueueStatusCell', () => {
+  it.each<[Stage, string]>([
+    ['waitingTriage', 'Espera triaje'],
+    ['inTriage', 'En triaje'],
+    ['waitingAttention', 'Espera atención'],
+    ['inAttention', 'En atención'],
+  ])('says where the patient is: %s', (stage, label) => {
+    render(<EmergencyQueueStatusCell queueEntry={mockQueueEntry('ANA', { stage })} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
   it('warns that whoever went straight to the attention has no triage', () => {
-    render(<EmergencyQueueStatusCell queueEntry={getEntry(5, concepts.priorityIConceptUuid)} />);
-    expect(screen.getByText('Esperando')).toBeInTheDocument();
+    render(<EmergencyQueueStatusCell queueEntry={mockQueueEntry('ANA', { stage: 'waitingAttention' })} />);
     expect(screen.getByText('Sin triaje')).toBeInTheDocument();
   });
 
-  it('does not repeat it in the triage queue, where everybody waits for triage', () => {
-    const queue = { uuid: emergencyTriageQueueUuid };
-    render(<EmergencyQueueStatusCell queueEntry={getEntry(5, concepts.urgencyConceptUuid, { queue })} />);
+  it('does not repeat it for whoever is in triage', () => {
+    render(<EmergencyQueueStatusCell queueEntry={mockQueueEntry('ANA', { stage: 'inTriage' })} />);
     expect(screen.queryByText('Sin triaje')).not.toBeInTheDocument();
   });
 });

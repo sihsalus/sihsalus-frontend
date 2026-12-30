@@ -47,27 +47,6 @@ function getServiceQueuesStore(): StoreApi<ServiceQueuesStore> | null {
 }
 
 /**
- * Hook to get the selected location UUID from service-queues store
- *
- * This hook subscribes to the service-queues store and returns the current location UUID.
- * Returns undefined if the store is not available (e.g., when emergency-app is used standalone).
- *
- * @returns The selected location UUID, or undefined
- */
-export function useServiceQueuesLocation(): string | undefined {
-  const store: StoreApi<Pick<ServiceQueuesStore, 'selectedQueueLocationUuid'>> = getServiceQueuesStore() ?? {
-    getState: () => ({ selectedQueueLocationUuid: undefined }),
-    setState: () => undefined,
-    getInitialState: () => ({ selectedQueueLocationUuid: undefined }),
-    subscribe: () => () => undefined,
-    destroy: () => undefined,
-  };
-
-  const { selectedQueueLocationUuid } = useStore(store);
-  return selectedQueueLocationUuid || undefined;
-}
-
-/**
  * Hook to get location and name from service-queues store
  *
  * This hook subscribes to the service-queues store and returns both location UUID and name.

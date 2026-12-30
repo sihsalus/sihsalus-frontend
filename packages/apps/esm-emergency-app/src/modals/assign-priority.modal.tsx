@@ -43,7 +43,8 @@ import {
 import { useTriageVitals } from '../resources/triage-vitals.resource';
 import { getAgeInMonths } from '../utils/patient-age';
 import { getVisitReason, maxExplanationLength, toPriorityComment } from '../utils/priority-comment';
-import { getPriorityConfigByLevel, getPriorityLevel } from '../utils/priority-helpers';
+import { getAssignedPriority, getPriorityConfigByLevel } from '../utils/priority-helpers';
+import { isBeforeAttention } from '../utils/stage';
 import styles from './assign-priority.modal.scss';
 
 type MeasuredSign = Exclude<keyof TriageVitals, 'onSupplementalOxygen' | 'consciousness'>;
@@ -69,8 +70,8 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const { hasFailed, isLoading, recordedAt, vitals } = useTriageVitals(queueEntry.visit?.uuid);
 
-  const isInTriageQueue = queueEntry.queue?.uuid === config.emergencyTriageQueueUuid;
-  const currentPriority = getPriorityLevel(queueEntry.priority?.uuid, config.priorityConfigs);
+  const needsTriage = isBeforeAttention(queueEntry, config);
+  const currentPriority = getAssignedPriority(queueEntry, config);
   const { birthdate, gender } = queueEntry.patient.person ?? {};
   const ageInMonths = getAgeInMonths(birthdate);
   const problems = useMemo(
@@ -155,14 +156,14 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
             : '',
         ),
         // Whoever is already being attended stays so.
-        ...(isInTriageQueue && {
+        ...(needsTriage && {
           newQueue: config.emergencyAttentionQueueUuid,
           newStatus: config.queueStatuses.waitingUuid,
         }),
       });
       showSnackbar({
         kind: 'success',
-        title: isInTriageQueue
+        title: needsTriage
           ? t('patientMovedToAttentionQueueWithPriority', 'Paciente enviado a atención con prioridad {{priority}}', {
               priority,
             })
@@ -284,7 +285,7 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
         <Button disabled={isSaving} onClick={save}>
           {isSaving ? (
             <InlineLoading description={t('saving', 'Guardando...')} />
-          ) : isInTriageQueue ? (
+          ) : needsTriage ? (
             t('sendToAttention', 'Enviar a atención')
           ) : (
             t('savePriority', 'Guardar prioridad')

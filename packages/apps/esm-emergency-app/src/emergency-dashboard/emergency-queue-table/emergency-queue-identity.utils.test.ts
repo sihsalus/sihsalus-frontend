@@ -38,7 +38,6 @@ function createQueueEntry(overrides: Partial<EmergencyQueueEntry> = {}): Emergen
     status: { uuid: 'waiting', display: 'En espera' },
     queue: { uuid: 'queue', display: 'Emergencia' },
     startedAt: '2026-05-30T10:00:00.000-0500',
-    sortWeight: 1,
     ...overrides,
   };
 }

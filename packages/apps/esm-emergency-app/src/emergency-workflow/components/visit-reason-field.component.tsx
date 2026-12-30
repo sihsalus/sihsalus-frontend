@@ -55,22 +55,25 @@ const VisitReasonField: React.FC<VisitReasonFieldProps> = ({ invalid, onChange, 
       />
       {matches.length > 0 && (
         <ul aria-label={t('matchingProblems', 'Problemas que coinciden')} className={styles.problems}>
-          {matches.map(({ name, priority }) => (
-            <li key={`${priority} ${name}`}>
-              <button
-                className={styles.problem}
-                onClick={(event) => {
-                  onChange(name);
-                  // The list disappears. Only for a keyboard, so that a tablet does not open its own.
-                  if (event.detail === 0) inputRef.current?.focus();
-                }}
-                type="button"
-              >
-                <span>{name}</span>
-                <PriorityTag priorityUuid={getPriorityConfigByLevel(priority, priorityConfigs)?.conceptUuid} />
-              </button>
-            </li>
-          ))}
+          {matches.map(({ name, priority: level }) => {
+            const priority = getPriorityConfigByLevel(level, priorityConfigs);
+            return (
+              <li key={`${level} ${name}`}>
+                <button
+                  className={styles.problem}
+                  onClick={(event) => {
+                    onChange(name);
+                    // The list disappears. Only for a keyboard, so that a tablet does not open its own.
+                    if (event.detail === 0) inputRef.current?.focus();
+                  }}
+                  type="button"
+                >
+                  <span>{name}</span>
+                  {priority && <PriorityTag color={priority.color} label={priority.label} />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

@@ -1,0 +1,42 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-02;
+  padding: layout.$spacing-04;
+  background-color: $ui-02;
+  // One line between two groups, however many fit in a row.
+  box-shadow: 0 0 0 1px $ui-03;
+}
+
+.number {
+  @include type.type-style('heading-04');
+
+  display: flex;
+  align-items: center;
+  gap: layout.$spacing-03;
+}
+
+.wait {
+  @include type.type-style('label-01');
+
+  color: $text-02;
+}
+
+.late {
+  .wait,
+  svg {
+    color: $danger;
+  }
+}

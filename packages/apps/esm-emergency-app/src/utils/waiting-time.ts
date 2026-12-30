@@ -7,7 +7,8 @@
 import dayjs, { type Dayjs } from 'dayjs';
 import type { Config } from '../config-schema';
 import type { EmergencyQueueEntry } from '../resources/emergency.resource';
-import { getPriorityConfigByUuid } from './priority-helpers';
+import { getWaitingPriority } from './priority-helpers';
+import { getStage } from './stage';
 
 export const maxStayInMinutes = 12 * 60;
 
@@ -29,19 +30,8 @@ export function getMinutesInEmergency(patient: QueuedPatient, config: Config, no
 }
 
 /** Triage is part of the wait, which ends when somebody starts the emergency attention. */
-export function isWaitingForAttention({ queue, status }: QueuedPatient, config: Config): boolean {
-  return !(queue?.uuid === config.emergencyAttentionQueueUuid && status?.uuid === config.queueStatuses.inServiceUuid);
-}
-
-/** The limit of the priority. Until triage assigns one, the limit of Priority II applies. */
-function getWaitLimitInMinutes(priorityUuid: string | undefined, config: Config): number | null {
-  const { emergencyConceptUuid, urgencyConceptUuid, priorityIIConceptUuid } = config.concepts;
-  const isBeforeTriage = priorityUuid === emergencyConceptUuid || priorityUuid === urgencyConceptUuid;
-  const priority = getPriorityConfigByUuid(
-    isBeforeTriage ? priorityIIConceptUuid : (priorityUuid ?? ''),
-    config.priorityConfigs,
-  );
-  return priority?.maxWaitTimeMinutes ?? null;
+export function isWaitingForAttention(patient: QueuedPatient, config: Config): boolean {
+  return getStage(patient, config) !== 'inAttention';
 }
 
 /**
@@ -51,11 +41,19 @@ function getWaitLimitInMinutes(priorityUuid: string | undefined, config: Config)
 export function getExceededLimitInMinutes(patient: QueuedPatient, config: Config, now = dayjs()): number | null {
   const minutes = getMinutesInEmergency(patient, config, now);
   const waitLimit = isWaitingForAttention(patient, config)
-    ? getWaitLimitInMinutes(patient.priority?.uuid, config)
+    ? getWaitingPriority(patient, config)?.maxWaitTimeMinutes
     : null;
 
   if (waitLimit != null && (waitLimit === 0 || minutes > waitLimit)) return waitLimit;
   return minutes > maxStayInMinutes ? maxStayInMinutes : null;
+}
+
+/** The most urgent first and, with the same priority, whoever arrived first. */
+export function sortByUrgency<T extends QueuedPatient>(patients: Array<T>, config: Config): Array<T> {
+  const getWeight = (patient: T) => getWaitingPriority(patient, config)?.sortWeight ?? Number.MAX_SAFE_INTEGER;
+  const getArrival = (patient: T) => getArrivalTime(patient, config.emergencyVisitTypeUuid).valueOf();
+
+  return [...patients].sort((a, b) => getWeight(a) - getWeight(b) || getArrival(a) - getArrival(b));
 }
 
 /** Writes "25 min", "1 h 25 min" or "2 d 3 h". The symbols are the same in every language. */

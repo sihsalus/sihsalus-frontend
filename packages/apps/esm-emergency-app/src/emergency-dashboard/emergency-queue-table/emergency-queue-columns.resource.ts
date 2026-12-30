@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import type { Config } from '../../config-schema';
 import { type EmergencyQueueEntry } from '../../resources/emergency.resource';
 import { getVisitReason } from '../../utils/priority-comment';
 import { EmergencyQueueActionsCell } from './cells/emergency-queue-actions-cell.component';
@@ -13,7 +12,6 @@ import { EmergencyQueueWaitTimeCell } from './cells/emergency-queue-wait-time-ce
 import {
   getQueueEntryCommunicationProblem,
   getQueueEntryDocument,
-  getQueueEntryIdentificationStatus,
   getQueueEntryMedicalRecordNumber,
   getQueueEntryResponsibleName,
 } from './emergency-queue-identity.utils';
@@ -22,12 +20,11 @@ export interface EmergencyQueueTableColumn {
   key: string;
   header: string;
   CellComponent: React.FC<{ queueEntry: EmergencyQueueEntry }>;
-  getFilterableValue?: (queueEntry: EmergencyQueueEntry) => string | null;
+  /** What the search looks at: only texts that can be read in the column. The rest has its own filter. */
+  getSearchableText?: (queueEntry: EmergencyQueueEntry) => string | undefined;
 }
 
-export function useEmergencyQueueColumns(
-  patientRegistration?: Config['patientRegistration'],
-): EmergencyQueueTableColumn[] {
+export function useEmergencyQueueColumns(): Array<EmergencyQueueTableColumn> {
   const { t } = useTranslation();
 
   return [
@@ -35,22 +32,18 @@ export function useEmergencyQueueColumns(
       key: 'patient',
       header: t('patient', 'Patient'),
       CellComponent: EmergencyQueueNameCell,
-      getFilterableValue: (queueEntry) =>
+      getSearchableText: (queueEntry) =>
         [
           queueEntry.patient.person?.display || queueEntry.patient.display,
           getQueueEntryMedicalRecordNumber(queueEntry),
           getQueueEntryDocument(queueEntry)?.identifier,
-          getQueueEntryIdentificationStatus(queueEntry, patientRegistration),
           getQueueEntryCommunicationProblem(queueEntry),
-        ]
-          .filter(Boolean)
-          .join(' '),
+        ].join(' '),
     },
     {
       key: 'priority',
-      header: t('priority', 'Priority'),
+      header: t('priority', 'Prioridad'),
       CellComponent: EmergencyQueuePriorityCell,
-      getFilterableValue: (queueEntry) => queueEntry.priority?.display || null,
     },
     {
       key: 'waitTime',
@@ -59,31 +52,30 @@ export function useEmergencyQueueColumns(
     },
     {
       key: 'status',
-      header: t('status', 'Status'),
+      header: t('status', 'Estado'),
       CellComponent: EmergencyQueueStatusCell,
-      getFilterableValue: (queueEntry) => queueEntry.status?.display || null,
     },
     {
       key: 'visitReason',
       header: t('visitReason', 'Motivo de consulta'),
       CellComponent: EmergencyQueueVisitReasonCell,
-      getFilterableValue: (queueEntry) => getVisitReason(queueEntry.priorityComment),
+      getSearchableText: (queueEntry) => getVisitReason(queueEntry.priorityComment),
     },
     {
       key: 'responsible',
       header: t('responsiblePerson', 'Responsable'),
       CellComponent: EmergencyQueueResponsibleCell,
-      getFilterableValue: (queueEntry) => getQueueEntryResponsibleName(queueEntry),
+      getSearchableText: getQueueEntryResponsibleName,
     },
     {
       key: 'provider',
-      header: t('provider', 'Prestador'),
+      header: t('provider', 'Personal de salud'),
       CellComponent: EmergencyQueueProviderCell,
-      getFilterableValue: (queueEntry) => queueEntry.providerWaitingFor?.display || null,
+      getSearchableText: (queueEntry) => queueEntry.providerWaitingFor?.display,
     },
     {
       key: 'actions',
-      header: t('actions', 'Actions'),
+      header: t('actions', 'Acciones'),
       CellComponent: EmergencyQueueActionsCell,
     },
   ];

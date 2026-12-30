@@ -1,24 +1,18 @@
 /**
- * Emergency Alerts Extension
- *
- * Extension component that renders emergency alerts in service-queues-app
- * when emergency location is selected.
- *
- * Registered in: service-queues-emergency-alerts-slot
- *
- * This extension decides internally whether to render based on the current location.
- * If it's not an emergency location, it returns null.
+ * Shows the emergency alerts inside Colas de servicio, when the user has chosen the emergency location.
  */
 import EmergencyAlerts from '../../emergency-dashboard/emergency-alerts/emergency-alerts.component';
 import { useIsEmergencyLocation } from '../../utils/emergency-detection';
+import { useServiceQueuesFilters } from '../../utils/service-queues-integration';
+import styles from './service-queues-integration.scss';
 
 export default function EmergencyAlertsExtension() {
   const isEmergencyLocation = useIsEmergencyLocation();
+  const filters = useServiceQueuesFilters();
 
-  // Only render if emergency location is selected
-  if (!isEmergencyLocation) {
-    return null;
-  }
-
-  return <EmergencyAlerts />;
+  return isEmergencyLocation ? (
+    <div className={styles.piece}>
+      <EmergencyAlerts filters={filters} />
+    </div>
+  ) : null;
 }

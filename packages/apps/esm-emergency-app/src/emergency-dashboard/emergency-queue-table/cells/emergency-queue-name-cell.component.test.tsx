@@ -82,11 +82,10 @@ it.each([
   ['name', identified, 'Synthetic Patient'],
   ['HC number', identified, '100002U'],
   ['document', identified, '00000001'],
-  ['identification', unidentified, 'Pendiente'],
   ['communication', unidentified, 'Inconsciente'],
 ])('lets the patient be found by the %s', (_data, queueEntry, text) => {
-  const { result } = renderHook(() => useEmergencyQueueColumns(config.patientRegistration));
+  const { result } = renderHook(() => useEmergencyQueueColumns());
   const patientColumn = result.current.find(({ key }) => key === 'patient');
 
-  expect(patientColumn?.getFilterableValue?.(queueEntry)).toContain(text);
+  expect(patientColumn?.getSearchableText?.(queueEntry)).toContain(text);
 });

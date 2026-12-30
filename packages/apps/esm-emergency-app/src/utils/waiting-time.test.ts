@@ -31,6 +31,7 @@ const patient = {
 };
 const withPriority = (uuid: string) => ({ ...patient, priority: { uuid, display: '' } });
 const inService = { status: { uuid: queueStatuses.inServiceUuid, display: 'Atendiéndose' } };
+const triageQueue = { uuid: emergencyTriageQueueUuid, display: 'Triaje' };
 
 describe('getMinutesInEmergency', () => {
   it('counts from the arrival, not from the last change of queue', () => {
@@ -55,8 +56,7 @@ describe('isWaitingForAttention', () => {
   });
 
   it('includes triage', () => {
-    const inTriage = { ...patient, ...inService, queue: { uuid: emergencyTriageQueueUuid, display: 'Triaje' } };
-    expect(isWaitingForAttention(inTriage, config)).toBe(true);
+    expect(isWaitingForAttention({ ...patient, ...inService, queue: triageQueue }, config)).toBe(true);
   });
 });
 
@@ -75,13 +75,15 @@ describe('getExceededLimitInMinutes', () => {
     expect(getExceededLimitInMinutes({ ...critical, ...inService }, config, minutesLater(30))).toBeNull();
   });
 
-  it.each([
-    ['Emergencia', concepts.emergencyConceptUuid],
-    ['Urgencia', concepts.urgencyConceptUuid],
-  ])('does not let anybody classified as %s wait for triage longer than Priority II', (_name, uuid) => {
-    const inTriage = { ...withPriority(uuid), queue: { uuid: emergencyTriageQueueUuid, display: 'Triaje' } };
+  it('does not let whoever arrived as an urgency wait for triage longer than Priority II', () => {
+    const inTriage = { ...withPriority(concepts.urgencyConceptUuid), queue: triageQueue };
     expect(getExceededLimitInMinutes(inTriage, config, minutesLater(10))).toBeNull();
     expect(getExceededLimitInMinutes(inTriage, config, minutesLater(11))).toBe(10);
+  });
+
+  it('does not let whoever arrived as an emergency wait', () => {
+    const inTriage = { ...withPriority(concepts.emergencyConceptUuid), queue: triageQueue };
+    expect(getExceededLimitInMinutes(inTriage, config, arrival)).toBe(0);
   });
 
   it('gives the 12 hours of the maximum stay to whoever is being attended', () => {

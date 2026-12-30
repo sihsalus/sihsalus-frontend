@@ -1,57 +1,50 @@
 import { InlineNotification } from '@carbon/react';
+import { useConfig } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEmergencyMetrics } from '../../resources/emergency.resource';
+import type { Config } from '../../config-schema';
+import { useNow } from '../../hooks/useNow';
+import { type EmergencyQueueFilters, useEmergencyQueueEntries } from '../../resources/emergency.resource';
+import { getExceededLimitInMinutes, isWaitingForAttention } from '../../utils/waiting-time';
 import styles from './emergency-alerts.scss';
 
-/**
- * Emergency Alerts Component
- *
- * Displays critical alerts for:
- * - Critical patients requiring immediate attention (Priority I)
- * - Patients waiting for triage
- *
- * Uses Carbon's InlineNotification component following OpenMRS patterns
- */
-const EmergencyAlerts: React.FC = () => {
+interface EmergencyAlertsProps {
+  filters?: EmergencyQueueFilters;
+}
+
+/** Warns about whoever should not be waiting any more, according to their priority. */
+const EmergencyAlerts: React.FC<EmergencyAlertsProps> = ({ filters }) => {
   const { t } = useTranslation();
-  const { metrics, isLoading } = useEmergencyMetrics();
+  const config = useConfig<Config>();
+  const now = useNow();
+  const { queueEntries = [] } = useEmergencyQueueEntries(filters);
 
-  if (isLoading) {
-    return null;
-  }
+  const exceededLimits = queueEntries
+    .filter((queueEntry) => isWaitingForAttention(queueEntry, config))
+    .map((queueEntry) => getExceededLimitInMinutes(queueEntry, config, now))
+    .filter((limit) => limit != null);
+  const immediateCount = exceededLimits.filter((limit) => limit === 0).length;
+  const lateCount = exceededLimits.length - immediateCount;
 
-  const criticalPatients = metrics.patientsByPriority.priorityI;
-  const patientsWaitingTriage = metrics.patientsWithoutTriage;
+  const [title, subtitle] = [
+    immediateCount > 0 &&
+      t('patientsNeedImmediateAttention', '{{count}} pacientes necesitan atención inmediata.', {
+        count: immediateCount,
+      }),
+    lateCount > 0 &&
+      t('patientsWaitedTooLong', '{{count}} pacientes superaron el tiempo máximo de espera.', { count: lateCount }),
+  ].filter(Boolean);
 
-  return (
-    <div className={styles.alertsContainer}>
-      {criticalPatients > 0 && (
-        <InlineNotification
-          kind="error"
-          lowContrast={false}
-          hideCloseButton={true}
-          title={t('criticalPatientsAlert', '{{count}} critical patient(s) requiring immediate attention', {
-            count: criticalPatients,
-          })}
-          subtitle={t('criticalPatientsSubtitle', 'Level I - Resuscitation patients in queue')}
-          className={styles.criticalAlert}
-        />
-      )}
-      {patientsWaitingTriage > 0 && (
-        <InlineNotification
-          kind="warning"
-          lowContrast={false}
-          hideCloseButton={true}
-          title={t('patientsWaitingTriageAlert', '{{count}} patient(s) waiting for triage', {
-            count: patientsWaitingTriage,
-          })}
-          subtitle={t('patientsWaitingTriageSubtitle', 'Assign triage level to proceed with treatment')}
-          className={styles.triageAlert}
-        />
-      )}
-    </div>
-  );
+  return title ? (
+    <InlineNotification
+      className={styles.alert}
+      hideCloseButton
+      kind={immediateCount > 0 ? 'error' : 'warning'}
+      lowContrast
+      subtitle={subtitle}
+      title={title}
+    />
+  ) : null;
 };
 
 export default EmergencyAlerts;

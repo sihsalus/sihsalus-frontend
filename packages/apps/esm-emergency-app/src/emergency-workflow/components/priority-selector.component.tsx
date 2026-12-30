@@ -48,7 +48,7 @@ const PrioritySelector: React.FC<PrioritySelectorProps> = ({ invalid, onChange, 
               key={level}
               labelText={
                 <span className={styles.priority}>
-                  <PriorityTag priorityUuid={priority.conceptUuid} />
+                  <PriorityTag color={priority.color} label={priority.label} />
                   <span className={styles.name}>{priority.description}</span>
                   <span className={styles.wait}>
                     {priority.maxWaitTimeMinutes === 0

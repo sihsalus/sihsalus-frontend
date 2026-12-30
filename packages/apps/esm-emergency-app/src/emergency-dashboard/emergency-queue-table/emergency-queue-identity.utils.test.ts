@@ -1,7 +1,8 @@
 import type { Config } from '../../config-schema';
 import { type EmergencyQueueEntry } from '../../resources/emergency.resource';
 import {
-  getQueueEntryDocumentNumber,
+  getQueueEntryCommunicationProblem,
+  getQueueEntryDocument,
   getQueueEntryIdentificationStatus,
   getQueueEntryMedicalRecordNumber,
   getQueueEntryResponsibleName,
@@ -57,7 +58,7 @@ describe('emergency queue identity utils', () => {
     const queueEntry = createQueueEntry();
 
     expect(getQueueEntryMedicalRecordNumber(queueEntry)).toBe('100045V');
-    expect(getQueueEntryDocumentNumber(queueEntry)).toBe('');
+    expect(getQueueEntryDocument(queueEntry)).toBeUndefined();
   });
 
   it('marks unidentified patients as pending and exposes the responsible party', () => {
@@ -98,5 +99,26 @@ describe('emergency queue identity utils', () => {
       },
     });
     expect(getQueueEntryIdentificationStatus(queueEntry)).toBe('Confirmado');
+  });
+
+  it.each([
+    [{ uuid: '4e494787-86c2-4de6-8c4d-06431f2c4150', display: 'Inconsciente' }, 'Inconsciente'],
+    [{ uuid: '4cf9f13f-bbac-50db-8fac-85205b58b44c', display: 'Otro' }, 'Problema de comunicación'],
+    [{ uuid: '1ec93f2a-2dfb-4ab5-9941-5172d4cc4c2c', display: 'Comunica' }, ''],
+    ['language_barrier', 'Barrera de idioma'],
+    ['communicates', ''],
+  ])('says why the patient cannot communicate (%j)', (value, expected) => {
+    const { patient } = createQueueEntry();
+    const attributes = [{ attributeType: { display: 'Condición de Comunicación al Ingreso' }, value }];
+
+    expect(
+      getQueueEntryCommunicationProblem(
+        createQueueEntry({ patient: { ...patient, person: { ...patient.person, attributes } } }),
+      ),
+    ).toBe(expected);
+  });
+
+  it('says nothing about the communication when nobody recorded it', () => {
+    expect(getQueueEntryCommunicationProblem(createQueueEntry())).toBe('');
   });
 });

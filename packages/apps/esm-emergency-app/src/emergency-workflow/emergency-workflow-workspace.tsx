@@ -11,11 +11,16 @@ import { safeCopyFinanciadorToVisit } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from '../config-schema';
-import { useEmergencyConfig } from '../hooks/usePriorityConfig';
-import { createEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../resources/emergency.resource';
-import { type InitialPriority, mapInitialPriorityToConfig } from './components/initial-priority-selector.component';
+import {
+  createEmergencyQueueEntry,
+  EMERGENCY_QUEUE_ENTRY_CREATION_AMBIGUOUS,
+  EMERGENCY_QUEUE_ENTRY_CREATION_CONFLICT,
+  EMERGENCY_QUEUE_ENTRY_CREATION_UNVERIFIED,
+  useMutateEmergencyQueueEntries,
+} from '../resources/emergency.resource';
+import { type InitialPriority } from './components/initial-priority-selector.component';
 import styles from './emergency-workflow-workspace.scss';
-import { useEmergencyVisit } from './hooks/useEmergencyVisit';
+import { EMERGENCY_LOCATION_UNAVAILABLE, useEmergencyVisit } from './hooks/useEmergencyVisit';
 import PatientSearchRegistration from './patient-search-registration.component';
 import { ConfirmationStep } from './steps';
 import { type SearchedPatient, type WorkflowState, WorkflowStep } from './types';
@@ -28,7 +33,6 @@ interface EmergencyWorkflowWorkspaceProps extends DefaultWorkspaceProps {
 const EmergencyWorkflowWorkspace: React.FC<EmergencyWorkflowWorkspaceProps> = ({ closeWorkspace }) => {
   const { t } = useTranslation();
   const config = useConfig<Config>();
-  const emergencyConfig = useEmergencyConfig();
   const { getOrCreateEmergencyVisit } = useEmergencyVisit();
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
 
@@ -41,36 +45,9 @@ const EmergencyWorkflowWorkspace: React.FC<EmergencyWorkflowWorkspaceProps> = ({
    * Creates visit + queue entry, then transitions to confirmation.
    */
   const handlePatientQueued = useCallback(
-    async (patientUuid: string, patientData: SearchedPatient, priorityLevel: InitialPriority) => {
-      const isDirectEmergency = priorityLevel === 'emergency';
-
-      // 1. Determine target queue, priority, and status based on initial classification
-      let targetQueueUuid: string;
-      let priorityUuid: string;
-      let statusUuid: string;
-      let sortWeight: number;
-
-      if (isDirectEmergency) {
-        // Emergencia → directo a Cola de Atención, Prioridad I, estado "Atendiéndose"
-        targetQueueUuid = emergencyConfig.emergencyAttentionQueueUuid;
-        priorityUuid = config.concepts.priorityIConceptUuid;
-        statusUuid = emergencyConfig.queueStatuses.inService;
-        sortWeight = 0;
-      } else {
-        // Urgencia → Cola de Triaje, pre-triaje concept, estado "Esperando"
-        const mapped = mapInitialPriorityToConfig(
-          priorityLevel,
-          config.concepts.emergencyConceptUuid,
-          config.concepts.urgencyConceptUuid,
-        );
-        targetQueueUuid = emergencyConfig.emergencyTriageQueueUuid;
-        priorityUuid = mapped.conceptUuid;
-        statusUuid = emergencyConfig.queueStatuses.waiting;
-        sortWeight = mapped.sortWeight;
-      }
-
-      // 2. Create or get emergency visit
-      let visitUuid: string;
+    async (patientUuid: string, patientData: SearchedPatient, initialClassification: InitialPriority) => {
+      // 1. Get the visit ready
+      let visitUuid: string | null;
       try {
         visitUuid = await getOrCreateEmergencyVisit(
           patientUuid,
@@ -83,13 +60,24 @@ const EmergencyWorkflowWorkspace: React.FC<EmergencyWorkflowWorkspaceProps> = ({
           subtitle: getUserFacingErrorMessage(
             error,
             t('couldNotPrepareEmergencyVisit', 'No se pudo preparar una visita segura para la atención de emergencia.'),
-            { logContext: 'Get or create emergency visit' },
+            {
+              codeMessages: {
+                [EMERGENCY_LOCATION_UNAVAILABLE]: t(
+                  'emergencyLocationNotConfigured',
+                  'No se configuró la UPSS operativa de emergencia.',
+                ),
+              },
+              logContext: 'Get or create emergency visit',
+            },
           ),
           kind: 'error',
         });
         return;
       }
-      // 2.5. Copy financiador persona→visita. Fire-and-forget: la atención de
+      // The visit that the patient has in another service stays open: nothing else changes.
+      if (!visitUuid) return;
+
+      // 2. Copy financiador persona→visita. Fire-and-forget: la atención de
       // emergencia no se condiciona a ningún trámite administrativo (Ley 27604),
       // así que un fallo aquí nunca bloquea el encolado.
       void safeCopyFinanciadorToVisit({ patientUuid, visitUuid }).then((result) => {
@@ -103,20 +91,21 @@ const EmergencyWorkflowWorkspace: React.FC<EmergencyWorkflowWorkspaceProps> = ({
         }
       });
 
-      // 3. Create queue entry
-      let queueEntryUuid: string | undefined;
-
+      // 3. Create queue entry. Emergencia → directo a atención con Prioridad I; Urgencia → a esperar el triaje
+      const isDirectEmergency = initialClassification === 'emergency';
       try {
-        const response = await createEmergencyQueueEntry(
+        await createEmergencyQueueEntry(
           patientUuid,
           visitUuid,
-          priorityUuid,
-          statusUuid,
-          targetQueueUuid,
-          sortWeight,
+          isDirectEmergency ? config.concepts.priorityIConceptUuid : config.concepts.urgencyConceptUuid,
+          isDirectEmergency ? config.queueStatuses.inServiceUuid : config.queueStatuses.waitingUuid,
+          isDirectEmergency ? config.emergencyAttentionQueueUuid : config.emergencyTriageQueueUuid,
         );
-        queueEntryUuid = response?.data?.uuid;
       } catch (error: unknown) {
+        const alreadyInQueue = t(
+          'patientAlreadyInQueue',
+          'El paciente ya está en una cola de emergencia. Búsquelo en la lista.',
+        );
         // The visit already exists at this point; retrying the flow reuses it and
         // only re-attempts the queue entry, so no rollback is needed.
         showSnackbar({
@@ -127,47 +116,30 @@ const EmergencyWorkflowWorkspace: React.FC<EmergencyWorkflowWorkspaceProps> = ({
               'queueEntryFailedVisitKept',
               'La visita quedó registrada pero el paciente no entró a la cola. Vuelva a intentarlo.',
             ),
-            { logContext: 'Create emergency queue entry after visit' },
+            {
+              codeMessages: {
+                [EMERGENCY_QUEUE_ENTRY_CREATION_AMBIGUOUS]: alreadyInQueue,
+                [EMERGENCY_QUEUE_ENTRY_CREATION_CONFLICT]: alreadyInQueue,
+                [EMERGENCY_QUEUE_ENTRY_CREATION_UNVERIFIED]: t(
+                  'queueEntryUnverified',
+                  'No se pudo confirmar el ingreso a la cola. Revise la lista antes de volver a intentarlo.',
+                ),
+              },
+              logContext: 'Create emergency queue entry after visit',
+            },
           ),
           kind: 'error',
         });
         return;
+      } finally {
+        // Queue tables refresh in both apps, also when the patient turns out to be in one of them
+        void mutateEmergencyQueueEntries();
       }
 
-      // 4. Revalidate SWR cache so queue tables refresh in both apps
-      void mutateEmergencyQueueEntries();
-
-      if (isDirectEmergency) {
-        showSnackbar({
-          title: t('emergencyDirectAttention', 'Paciente enviado a atención inmediata'),
-          subtitle: t(
-            'emergencyDirectAttentionSubtitle',
-            'Prioridad I — El triaje se puede completar durante la atención.',
-          ),
-          kind: 'success',
-          timeoutInMs: 5000,
-        });
-      } else {
-        showSnackbar({
-          title: t('patientQueuedSuccess', 'Paciente enviado a cola de triaje'),
-          subtitle: t('patientQueuedSuccessSubtitle', 'El paciente ha sido registrado y enviado a la cola de triaje.'),
-          kind: 'success',
-          timeoutInMs: 5000,
-        });
-      }
-
-      // 5. Transition to confirmation
-      setWorkflowState({
-        currentStep: WorkflowStep.CONFIRMACION,
-        patientUuid,
-        patientData,
-        visitUuid,
-        priorityUuid,
-        queueEntryUuid,
-        initialClassification: priorityLevel,
-      });
+      // 4. Transition to confirmation
+      setWorkflowState({ currentStep: WorkflowStep.CONFIRMACION, patientData, initialClassification });
     },
-    [t, config, emergencyConfig, getOrCreateEmergencyVisit, mutateEmergencyQueueEntries],
+    [t, config, getOrCreateEmergencyVisit, mutateEmergencyQueueEntries],
   );
 
   const handleRegisterAnother = useCallback(() => {

@@ -1,0 +1,12 @@
+@use '@carbon/layout';
+
+.waitTime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-01 layout.$spacing-03;
+
+  > * {
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,12 @@
+@use '@carbon/layout';
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-01;
+
+  > * {
+    white-space: nowrap;
+  }
+}

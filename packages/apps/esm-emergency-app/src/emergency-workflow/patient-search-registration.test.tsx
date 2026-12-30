@@ -1,4 +1,10 @@
-import { getDefaultsFromConfigSchema, showSnackbar, useConfig, useSession } from '@openmrs/esm-framework';
+import {
+  getDefaultsFromConfigSchema,
+  getUserFacingErrorMessage,
+  showSnackbar,
+  useConfig,
+  useSession,
+} from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -37,6 +43,7 @@ vi.mock('./usePatientSearch', () => ({
   usePatientSearch: vi.fn(),
 }));
 
+const mockGetUserFacingErrorMessage = vi.mocked(getUserFacingErrorMessage);
 const mockUseConfig = vi.mocked(useConfig<Config>);
 const mockUseNationalityConceptAnswers = vi.mocked(useNationalityConceptAnswers);
 const mockUsePatientSearch = vi.mocked(usePatientSearch);
@@ -53,6 +60,7 @@ function signInWith(...privileges: Array<string>) {
 
 describe('PatientSearchRegistration', () => {
   beforeEach(() => {
+    mockGetUserFacingErrorMessage.mockImplementation((_error, fallback) => fallback);
     const config = getDefaultsFromConfigSchema(configSchema) as Config;
     mockUseConfig.mockReturnValue(config);
     mockUseNationalityConceptAnswers.mockReturnValue({
@@ -142,7 +150,8 @@ describe('PatientSearchRegistration', () => {
     render(<PatientSearchRegistration onPatientQueued={onPatientQueued} />);
 
     await registerUnidentifiedPatient(user);
-    await user.click(await screen.findByRole('button', { name: 'Enviar a atención inmediata' }));
+    await user.click(await screen.findByRole('radio', { name: /^Emergencia/ }));
+    await user.click(screen.getByRole('button', { name: 'Enviar a atención inmediata' }));
 
     expect(onPatientQueued).toHaveBeenCalledWith(
       'patient-uuid',
@@ -172,6 +181,45 @@ describe('PatientSearchRegistration', () => {
 
     expect(mockSaveResponsiblePerson).not.toHaveBeenCalled();
     expect(vi.mocked(showSnackbar)).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }));
+  }, 15_000);
+
+  it('does not choose for the professional whether the patient can wait', async () => {
+    const onPatientQueued = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={onPatientQueued} />);
+    await registerUnidentifiedPatient(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Registrar ingreso' }));
+
+    expect(screen.getByText('Elija una opción.')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Emergencia/ })).toHaveFocus();
+    expect(onPatientQueued).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('radio', { name: /^Urgencia/ }));
+    expect(screen.queryByText('Elija una opción.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Enviar a cola de triaje' }));
+
+    expect(onPatientQueued).toHaveBeenCalledWith('patient-uuid', expect.anything(), 'urgency');
+  }, 15_000);
+
+  it('says who can register the patient when the profile cannot', async () => {
+    mockGetUserFacingErrorMessage.mockImplementation(
+      (error, fallback, options) => options?.statusMessages?.[(error as { status?: number }).status] ?? fallback,
+    );
+    vi.mocked(generateIdentifier).mockRejectedValue(Object.assign(new Error('synthetic failure'), { status: 403 }));
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await registerUnidentifiedPatient(user);
+
+    await waitFor(() =>
+      expect(vi.mocked(showSnackbar)).toHaveBeenCalledWith({
+        title: 'Error al registrar paciente',
+        subtitle: 'Su perfil no puede registrar pacientes nuevos. Pida a Admisión que lo registre.',
+        kind: 'error',
+      }),
+    );
+    expect(mockSaveEmergencyPatient).not.toHaveBeenCalled();
   }, 15_000);
 
   it('asks for no name when the patient arrived alone', async () => {

@@ -116,12 +116,33 @@
 
 .queueTable {
   width: 100%;
-  min-width: 64rem;
+  min-width: 60rem;
 
   th,
   td {
     vertical-align: middle;
     overflow-wrap: break-word;
+  }
+
+  // Carbon and the shared styles set these cells too: this needs more specificity than theirs.
+  &:global(.cds--data-table) th:global(.cds--table-column-menu),
+  &:global(.cds--data-table) td:global(.cds--table-column-menu) {
+    vertical-align: middle;
+
+    // What to do with the patient stays in sight while the rest scrolls. A phone has no room for it.
+    @media (min-width: $breakpoint-tablet-min) {
+      position: sticky;
+      inset-inline-end: 0;
+      box-shadow: inset 1px 0 0 $ui-03;
+    }
+  }
+
+  &:global(.cds--data-table) th:global(.cds--table-column-menu) {
+    background-color: $ui-03;
+
+    :global(.cds--table-header-label) {
+      text-align: end;
+    }
   }
 }
 

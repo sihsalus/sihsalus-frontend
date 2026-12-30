@@ -1,16 +1,12 @@
 /**
- * Initial Priority Selector Component
+ * First classification of a patient, before triage:
  *
- * Quick 2-option selector for emergency registration:
- * - Emergencia (Emergency) → Separate pre-triage concept
- * - Urgencia (Urgency) → Separate pre-triage concept
- *
- * These are NOT mapped to Priority I-IV. The detailed 4-level priority
- * is assigned during formal triage by the nurse.
+ * - "Emergencia" -> straight to the attention, as Priority I
+ * - "Urgencia" -> to the triage queue, where the priority from I to IV is assigned
  */
 
 import { RadioButton, RadioButtonGroup, Tag } from '@carbon/react';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './initial-priority-selector.component.scss';
 
@@ -20,19 +16,29 @@ interface InitialPrioritySelectorProps {
   value?: InitialPriority;
   onChange: (value: InitialPriority) => void;
   disabled?: boolean;
+  invalid?: boolean;
 }
 
-const InitialPrioritySelector: React.FC<InitialPrioritySelectorProps> = ({ value, onChange, disabled = false }) => {
+const InitialPrioritySelector: React.FC<InitialPrioritySelectorProps> = ({
+  value,
+  onChange,
+  disabled = false,
+  invalid = false,
+}) => {
   const { t } = useTranslation();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (invalid) containerRef.current?.querySelector('input')?.focus();
+  }, [invalid]);
 
   return (
-    <div className={styles.container}>
-      <h6 className={styles.title}>{t('initialPriority', 'Prioridad inicial')}</h6>
-      <p className={styles.subtitle}>
-        {t('initialPriorityDescription', 'La prioridad detallada se asigna durante el triaje.')}
-      </p>
-
+    <div className={styles.container} ref={containerRef}>
       <RadioButtonGroup
+        disabled={disabled}
+        invalid={invalid}
+        invalidText={t('chooseInitialPriority', 'Elija una opción.')}
+        legendText={t('initialPriority', 'Prioridad inicial')}
         name="initial-priority"
         valueSelected={value || ''}
         onChange={(val: string) => onChange(val as InitialPriority)}
@@ -41,41 +47,34 @@ const InitialPrioritySelector: React.FC<InitialPrioritySelectorProps> = ({ value
       >
         <RadioButton
           value="emergency"
-          disabled={disabled}
-          className={styles.emergencyOption}
           labelText={
-            <div className={styles.optionContent}>
-              <div className={styles.optionHeader}>
+            <span className={styles.optionContent}>
+              <span className={styles.optionHeader}>
                 <span className={styles.optionLabel}>{t('emergency', 'Emergencia')}</span>
-                <Tag type="red" size="sm">
+                <Tag as="span" size="sm" type="red">
                   {t('immediateAttention', 'Atención inmediata')}
                 </Tag>
-              </div>
-              <p className={styles.optionDescription}>
-                {t(
-                  'emergencyDescription',
-                  'Paciente con riesgo vital o descompensación. Requiere evaluación prioritaria.',
-                )}
-              </p>
-            </div>
+              </span>
+              <span className={styles.optionDescription}>
+                {t('emergencyDescription', 'En riesgo inminente de muerte. Ingresa con Prioridad I.')}
+              </span>
+            </span>
           }
         />
         <RadioButton
           value="urgency"
-          disabled={disabled}
-          className={styles.urgencyOption}
           labelText={
-            <div className={styles.optionContent}>
-              <div className={styles.optionHeader}>
+            <span className={styles.optionContent}>
+              <span className={styles.optionHeader}>
                 <span className={styles.optionLabel}>{t('urgency', 'Urgencia')}</span>
-                <Tag type="green" size="sm">
+                <Tag as="span" size="sm" type="green">
                   {t('canWaitTriage', 'Puede esperar triaje')}
                 </Tag>
-              </div>
-              <p className={styles.optionDescription}>
-                {t('urgencyDescription', 'Paciente estable, sin riesgo vital inmediato. Será evaluado en triaje.')}
-              </p>
-            </div>
+              </span>
+              <span className={styles.optionDescription}>
+                {t('urgencyDescription', 'Sin riesgo inminente de muerte. Su prioridad se asigna en el triaje.')}
+              </span>
+            </span>
           }
         />
       </RadioButtonGroup>
@@ -84,18 +83,3 @@ const InitialPrioritySelector: React.FC<InitialPrioritySelectorProps> = ({ value
 };
 
 export default InitialPrioritySelector;
-
-/**
- * Maps initial priority selection to the corresponding pre-triage concept UUID and sortWeight.
- * Uses separate concepts (Emergencia/Urgencia) that are NOT Priority I-IV.
- */
-export function mapInitialPriorityToConfig(
-  priority: InitialPriority,
-  emergencyConceptUuid: string,
-  urgencyConceptUuid: string,
-): { conceptUuid: string; sortWeight: number } {
-  if (priority === 'emergency') {
-    return { conceptUuid: emergencyConceptUuid, sortWeight: 1 };
-  }
-  return { conceptUuid: urgencyConceptUuid, sortWeight: 2 };
-}

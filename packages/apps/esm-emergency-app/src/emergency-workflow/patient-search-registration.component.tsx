@@ -11,7 +11,6 @@ import {
   SelectItem,
   Stack,
   Switch,
-  Tag,
   TextArea,
   TextInput,
   Tile,
@@ -44,6 +43,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
+import { PatientSummary } from '../components/patient-summary.component';
 import type { Config } from '../config-schema';
 import {
   generateIdentifier,
@@ -101,31 +101,6 @@ function getDefaultRegistrationValues(identifierType: string, isUnknown = false)
     village: isUnknown ? '' : 'SANTA CLOTILDE',
     address: '',
   };
-}
-
-interface RegistrationSubmitError {
-  status?: number;
-  responseStatus?: number;
-  message?: string;
-  responseBody?: {
-    error?: {
-      message?: string;
-    };
-  };
-}
-
-function isSessionExpired(error: unknown): boolean {
-  if (error === null || typeof error !== 'object') {
-    return false;
-  }
-
-  const typedError = error as RegistrationSubmitError;
-  const status = typedError.status ?? typedError.responseStatus;
-  const lowerCaseMessage = `${typedError.message ?? ''} ${typedError.responseBody?.error?.message ?? ''}`.toLowerCase();
-
-  return (
-    status === 401 || status === 403 || lowerCaseMessage.includes('session') || lowerCaseMessage.includes('expired')
-  );
 }
 
 function preventInvalidAgeKey(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -191,8 +166,9 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
   const [isPatientUnknown, setIsPatientUnknown] = useState(false);
   const [registeredPatient, setRegisteredPatient] = useState<SearchedPatient | null>(null);
 
-  // Priority state
-  const [initialPriority, setInitialPriority] = useState<InitialPriority | undefined>('emergency');
+  // Nothing is chosen beforehand: a patient must not go straight to the attention by omission.
+  const [initialPriority, setInitialPriority] = useState<InitialPriority | undefined>();
+  const [isPriorityMissing, setIsPriorityMissing] = useState(false);
 
   // Submitting state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -535,17 +511,21 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         setRegisteredPatient(newPatient);
         setShowRegistrationForm(false);
       } catch (error: unknown) {
-        const isExpiredSession = isSessionExpired(error);
-
         showSnackbar({
           title: t('errorRegisteringPatient', 'Error al registrar paciente'),
-          subtitle: isExpiredSession
-            ? t('sessionExpiredError', 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.')
-            : getUserFacingErrorMessage(
-                error,
-                t('patientRegistrationFailedMessage', 'No se pudo registrar al paciente. Intente nuevamente.'),
-                { logContext: 'Emergency patient registration' },
-              ),
+          subtitle: getUserFacingErrorMessage(
+            error,
+            t('patientRegistrationFailedMessage', 'No se pudo registrar al paciente. Intente nuevamente.'),
+            {
+              logContext: 'Emergency patient registration',
+              statusMessages: {
+                403: t(
+                  'patientRegistrationForbidden',
+                  'Su perfil no puede registrar pacientes nuevos. Pida a Admisión que lo registre.',
+                ),
+              },
+            },
+          ),
           kind: 'error',
         });
       } finally {
@@ -555,8 +535,17 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
     [t, config, identityDocumentTypes, allowedNationalityConceptUuids, canLinkResponsiblePerson],
   );
 
+  const handleInitialPriorityChange = useCallback((priority: InitialPriority) => {
+    setInitialPriority(priority);
+    setIsPriorityMissing(false);
+  }, []);
+
   const handleSendToQueue = useCallback(async () => {
-    if (!readyPatient || !initialPriority) return;
+    if (!readyPatient) return;
+    if (!initialPriority) {
+      setIsPriorityMissing(true);
+      return;
+    }
     setIsSubmitting(true);
     try {
       await onPatientQueued(readyPatient.uuid, readyPatient, initialPriority);
@@ -1141,25 +1130,9 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
               <div className={styles.selectedPatientRow}>
                 <div className={styles.patientInfo}>
                   <CheckmarkFilled size={20} className={styles.successIcon} />
-                  <User size={24} />
-                  <div>
-                    <p className={styles.patientResultName}>
-                      {readyPatient.person?.personName?.display || readyPatient.person?.display || readyPatient.display}
-                    </p>
-                    <div className={styles.patientResultMeta}>
-                      {readyPatient.person?.birthdate && <span>{age(readyPatient.person.birthdate)}</span>}
-                      {readyPatient.person?.gender && (
-                        <span>{genderLabels[readyPatient.person.gender] ?? t('unknown', 'Desconocido')}</span>
-                      )}
-                      {readyPatient.identifiers?.[0] && (
-                        <Tag type="blue" size="sm">
-                          {readyPatient.identifiers[0].identifier}
-                        </Tag>
-                      )}
-                    </div>
-                  </div>
+                  <PatientSummary patient={readyPatient} />
                 </div>
-                <Button kind="ghost" size="sm" onClick={handleDeselectPatient}>
+                <Button disabled={isSubmitting} kind="ghost" size="sm" onClick={handleDeselectPatient}>
                   {t('change', 'Cambiar')}
                 </Button>
               </div>
@@ -1169,7 +1142,12 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
 
         {/* Initial Priority Selector - only when patient is ready */}
         {readyPatient && (
-          <InitialPrioritySelector value={initialPriority} onChange={setInitialPriority} disabled={isSubmitting} />
+          <InitialPrioritySelector
+            disabled={isSubmitting}
+            invalid={isPriorityMissing}
+            onChange={handleInitialPriorityChange}
+            value={initialPriority}
+          />
         )}
 
         {/* Submit Button */}
@@ -1180,15 +1158,17 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
               size="lg"
               renderIcon={SendFilled}
               onClick={handleSendToQueue}
-              disabled={!initialPriority || isSubmitting}
+              disabled={isSubmitting}
               className={styles.submitButton}
             >
               {isSubmitting ? (
                 <InlineLoading description={t('sending', 'Enviando...')} />
               ) : initialPriority === 'emergency' ? (
                 t('sendToImmediateAttention', 'Enviar a atención inmediata')
-              ) : (
+              ) : initialPriority === 'urgency' ? (
                 t('sendToTriageQueue', 'Enviar a cola de triaje')
+              ) : (
+                t('registerArrival', 'Registrar ingreso')
               )}
             </Button>
           </div>

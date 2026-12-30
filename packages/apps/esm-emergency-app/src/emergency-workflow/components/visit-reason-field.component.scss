@@ -1,0 +1,41 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.problems {
+  max-block-size: 13rem;
+  overflow-y: auto;
+  border: 1px solid $ui-03;
+  border-block-start: 0;
+  background-color: $ui-02;
+}
+
+.problem {
+  @include type.type-style('body-compact-01');
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: layout.$spacing-03;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: layout.$spacing-02 layout.$spacing-05;
+  border: 0;
+  background-color: transparent;
+  color: $ui-05;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background-color: $ui-01;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}

@@ -1,114 +1,42 @@
-@use '@carbon/styles/scss/spacing' as *;
-@use '@carbon/styles/scss/type' as *;
-@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-05;
-}
+.priorities :global(.cds--radio-button-group--vertical) {
+  inline-size: 100%;
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: $spacing-03;
-  margin-bottom: $spacing-03;
-
-  h6 {
-    @include type-style('heading-compact-01');
-    margin: 0;
-  }
-}
-
-.warningIcon {
-  color: colors.$blue-60;
-}
-
-.priorityOptions {
-  margin-top: $spacing-04;
-}
-
-.priorityOption {
-  margin-bottom: $spacing-03;
-
-  // Radio button wrapper styling
   :global(.cds--radio-button-wrapper) {
-    padding: $spacing-05;
-    border-radius: 4px;
-    border: 1px solid colors.$gray-30;
-    background: colors.$white;
-    transition: all 0.2s ease;
+    inline-size: 100%;
+    margin: 0;
+    border-block-end: 1px solid $ui-03;
 
-    &:hover {
-      background: colors.$gray-10;
-      border-color: colors.$blue-60;
-    }
-  }
-
-  // Checked state
-  :global(.cds--radio-button:checked) + :global(.cds--radio-button__label) {
-    :global(.cds--radio-button-wrapper) {
-      border-width: 2px;
-      background: colors.$gray-10;
-    }
-  }
-
-  &.priorityI {
-    :global(.cds--radio-button:checked) + :global(.cds--radio-button__label) {
-      background: rgba(218, 30, 40, 0.05);
-      border-color: colors.$red-60;
-    }
-  }
-
-  &.priorityII {
-    :global(.cds--radio-button:checked) + :global(.cds--radio-button__label) {
-      background: rgba(255, 131, 43, 0.05);
-      border-color: colors.$orange-40;
-    }
-  }
-
-  &.priorityIII {
-    :global(.cds--radio-button:checked) + :global(.cds--radio-button__label) {
-      background: rgba(253, 214, 0, 0.1);
-      border-color: #b28600;
-    }
-  }
-
-  &.priorityIV {
-    :global(.cds--radio-button:checked) + :global(.cds--radio-button__label) {
-      background: rgba(36, 161, 72, 0.05);
-      border-color: colors.$green-60;
+    :global(.cds--radio-button__label) {
+      inline-size: 100%;
+      padding-block: layout.$spacing-04;
     }
   }
 }
 
-.priorityContent {
-  flex: 1;
+.priority {
   display: flex;
-  flex-direction: column;
-  gap: $spacing-02;
-}
-
-.priorityHeader {
-  display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  gap: layout.$spacing-01 layout.$spacing-03;
 }
 
-.priorityLabel {
-  @include type-style('heading-compact-01');
-  font-weight: 600;
+.name {
+  @include type.type-style('heading-compact-01');
 }
 
-.priorityWaitTime {
-  @include type-style('label-01');
-  color: colors.$gray-70;
-  font-weight: 500;
+.wait {
+  @include type.type-style('label-01');
+
+  color: $text-02;
 }
 
-.priorityDescription {
-  @include type-style('body-compact-01');
-  color: colors.$gray-70;
-  margin: 0;
-  line-height: 1.4;
+.definition {
+  @include type.type-style('body-compact-01');
+
+  flex-basis: 100%;
+  color: $text-02;
 }

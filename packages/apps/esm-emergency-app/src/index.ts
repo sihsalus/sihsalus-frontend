@@ -14,7 +14,7 @@
  * - Pages: root
  * - Workspaces: emergencyWorkflow, attentionForm (triage vitals use the shared vitals workspace)
  * - Extensions: header, alerts, metrics, queue table, priority cards (standalone + integrated)
- * - Modals: serve, remove, transition, move, clear queue entries
+ * - Modals: serve, assign the priority, close another visit, remove and clear queue entries
  */
 import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { configSchema } from './config-schema';
@@ -170,14 +170,11 @@ export const emergencyQueueTableExtension = getAsyncLifecycle(
  */
 export const servePatientModal = getAsyncLifecycle(() => import('./modals/serve-patient.modal'), options);
 
+export const assignPriorityModal = getAsyncLifecycle(() => import('./modals/assign-priority.modal'), options);
+
+export const closeOtherVisitModal = getAsyncLifecycle(() => import('./modals/close-other-visit.modal'), options);
+
 export const removeQueueEntryModal = getAsyncLifecycle(() => import('./modals/remove-queue-entry.modal'), options);
-
-export const transitionQueueEntryModal = getAsyncLifecycle(
-  () => import('./modals/transition-queue-entry.modal'),
-  options,
-);
-
-export const moveQueueEntryModal = getAsyncLifecycle(() => import('./modals/move-queue-entry.modal'), options);
 
 export const clearQueueEntriesModal = getAsyncLifecycle(() => import('./modals/clear-queue-entries.modal'), options);
 

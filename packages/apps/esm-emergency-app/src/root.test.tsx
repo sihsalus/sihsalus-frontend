@@ -22,7 +22,7 @@
  *   https://testing-library.com/docs/guiding-principles
  */
 
-import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, UserHasAccess, useConfig } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { type Config, configSchema } from './config-schema';
@@ -58,4 +58,14 @@ it('renders the emergency dashboard', () => {
   render(<Root />);
 
   expect(screen.getByText(/emergency services/i)).toBeInTheDocument();
+});
+
+it('does not show the patients to whoever has no access to the emergency service', () => {
+  mockUseConfig.mockReturnValue(getDefaultsFromConfigSchema(configSchema) as Config);
+  vi.mocked(UserHasAccess).mockImplementation(({ fallback }) => <>{fallback}</>);
+
+  render(<Root />);
+
+  expect(screen.getByText('Sección no disponible para su usuario')).toBeInTheDocument();
+  expect(screen.queryByText(/emergency services/i)).not.toBeInTheDocument();
 });

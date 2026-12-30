@@ -6,26 +6,19 @@
  * - If in Attention Queue → opens the attention form workspace
  */
 
-import { Button, InlineNotification, ModalBody, ModalFooter, ModalHeader, Tag } from '@carbon/react';
-import {
-  age,
-  getUserFacingErrorMessage,
-  launchWorkspace,
-  launchWorkspace2,
-  showSnackbar,
-} from '@openmrs/esm-framework';
-import { getPreferredIdentifier } from '@openmrs/esm-utils';
+import { Button, InlineNotification, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
+import { getUserFacingErrorMessage, launchWorkspace, showSnackbar } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PatientSummary } from '../components/patient-summary.component';
 import { WORKSPACES } from '../constants';
-import { useTriageVitalsSavedHandler } from '../emergency-workflow/hooks/useTriageVitalsSavedHandler';
+import { useTriageForm } from '../emergency-workflow/hooks/useTriageForm';
 import { useEmergencyConfig } from '../hooks/usePriorityConfig';
 import {
   type EmergencyQueueEntry,
   updateEmergencyQueueEntry,
   useMutateEmergencyQueueEntries,
 } from '../resources/emergency.resource';
-import styles from './serve-patient.modal.scss';
 
 interface ServePatientModalProps {
   queueEntry: EmergencyQueueEntry;
@@ -34,8 +27,7 @@ interface ServePatientModalProps {
 
 const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, closeModal }) => {
   const { t } = useTranslation();
-  const { queueStatuses, emergencyTriageQueueUuid, emergencyLocationUuid, emergencyVisitTypeUuid, triageEncounter } =
-    useEmergencyConfig();
+  const { queueStatuses, emergencyTriageQueueUuid } = useEmergencyConfig();
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [openingFailed, setOpeningFailed] = useState(false);
@@ -49,16 +41,9 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       activeEntry.current = undefined;
     };
   }, [queueEntry.uuid]);
-  const handleTriageVitalsSaved = useTriageVitalsSavedHandler(queueEntry);
+  const openTriageForm = useTriageForm(queueEntry);
 
   const isTriageQueue = queueEntry.queue?.uuid === emergencyTriageQueueUuid;
-
-  const patientName = queueEntry.patient.person?.display || queueEntry.patient.display;
-  const gender = queueEntry.patient.person?.gender || '';
-  const patientAge = queueEntry.patient.person?.birthdate ? age(queueEntry.patient.person.birthdate) : null;
-  const identifiers = queueEntry.patient.identifiers || [];
-  const preferredIdentifier = getPreferredIdentifier(identifiers);
-  const otherIdentifiers = identifiers.filter((id) => id.uuid !== preferredIdentifier?.uuid);
 
   const handleServe = useCallback(async () => {
     if (pendingRef.current) return;
@@ -110,19 +95,7 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       if (activeEntry.current !== queueEntry.uuid) return;
       try {
         if (isTriageQueue) {
-          const opened = await launchWorkspace2(
-            WORKSPACES.TRIAGE_VITALS_FORM,
-            {
-              encounterTypeUuid: triageEncounter.encounterTypeUuid,
-              expectedVisitTypeUuid: emergencyVisitTypeUuid,
-              locationUuid: emergencyLocationUuid,
-              onVitalsSaved: handleTriageVitalsSaved,
-              profile: 'emergency-triage',
-            },
-            null,
-            { patientUuid: queueEntry.patient.uuid },
-          );
-          if (!opened) throw new Error('Workspace opening was not completed.');
+          if (!(await openTriageForm())) throw new Error('Workspace opening was not completed.');
         } else {
           // The legacy launcher returns void; synchronous launch failures are recoverable here.
           launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
@@ -143,27 +116,20 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
       pendingRef.current = false;
       if (activeEntry.current) setIsSubmitting(false);
     }
-  }, [
-    queueEntry,
-    queueStatuses.inService,
-    isTriageQueue,
-    triageEncounter.encounterTypeUuid,
-    emergencyLocationUuid,
-    emergencyVisitTypeUuid,
-    handleTriageVitalsSaved,
-    mutateEmergencyQueueEntries,
-    closeModal,
-    t,
-  ]);
+  }, [queueEntry, queueStatuses.inService, isTriageQueue, openTriageForm, mutateEmergencyQueueEntries, closeModal, t]);
 
   const closeWhenIdle = () => {
     if (!pendingRef.current) closeModal();
   };
 
   return (
-    <div>
-      <ModalHeader closeModal={closeWhenIdle} title={t('servePatient', 'Atender paciente')} />
-      <ModalBody className={styles.modalBody}>
+    <>
+      <ModalHeader
+        closeModal={closeWhenIdle}
+        iconDescription={t('close', 'Cerrar')}
+        title={t('servePatient', 'Atender paciente')}
+      />
+      <ModalBody>
         {openingFailed && (
           <InlineNotification
             kind="warning"
@@ -175,32 +141,7 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
             )}
           />
         )}
-        <section className={styles.modalBody}>
-          <p className={styles.p}>
-            {t('patientName', 'Nombre del paciente')}: &nbsp; {patientName}
-          </p>
-          {preferredIdentifier && (
-            <p className={styles.p}>
-              {preferredIdentifier.identifierType?.display}: &nbsp; <strong>{preferredIdentifier.identifier}</strong>
-            </p>
-          )}
-          {otherIdentifiers.map((identifier) => (
-            <p key={identifier.uuid} className={styles.p}>
-              {identifier.identifierType?.display}: &nbsp; {identifier.identifier}
-            </p>
-          ))}
-          <p className={styles.p}>
-            {t('patientGender', 'Sexo')}: &nbsp; {gender}
-          </p>
-          <p className={styles.p}>
-            {t('patientAge', 'Edad')}: &nbsp; {patientAge ?? '-'}
-          </p>
-          <div>
-            {identifiers.map((identifier) => (
-              <Tag key={identifier.uuid}>{identifier.display}</Tag>
-            ))}
-          </div>
-        </section>
+        <PatientSummary patient={queueEntry.patient} />
       </ModalBody>
       <ModalFooter>
         <Button kind="secondary" onClick={closeWhenIdle} disabled={isSubmitting}>
@@ -210,7 +151,7 @@ const ServePatientModal: React.FC<ServePatientModalProps> = ({ queueEntry, close
           {openingFailed ? t('emergencyWorkspaceRetry', 'Reintentar abrir formulario') : t('serve', 'Atender')}
         </Button>
       </ModalFooter>
-    </div>
+    </>
   );
 };
 

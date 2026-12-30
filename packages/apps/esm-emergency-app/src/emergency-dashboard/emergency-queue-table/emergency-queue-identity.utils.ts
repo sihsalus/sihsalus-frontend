@@ -1,4 +1,5 @@
 import type { Config } from '../../config-schema';
+import { communicationConditions } from '../../emergency-workflow/emergency-intake-concepts';
 import { type EmergencyQueueEntry } from '../../resources/emergency.resource';
 
 const IDENTIFICATION_STATUS_LABELS: Record<string, string> = {
@@ -76,19 +77,16 @@ function getPersonAttributeConceptUuid(
   return IDENTIFICATION_STATUS_LABELS[conceptCode];
 }
 
-function getIdentifierValue(queueEntry: EmergencyQueueEntry, pattern: RegExp) {
-  return (
-    queueEntry.patient.identifiers?.find((identifier) => pattern.test(identifier.identifierType?.display ?? ''))
-      ?.identifier ?? ''
-  );
+function findIdentifier(queueEntry: EmergencyQueueEntry, pattern: RegExp) {
+  return queueEntry.patient.identifiers?.find((identifier) => pattern.test(identifier.identifierType?.display ?? ''));
 }
 
 export function getQueueEntryMedicalRecordNumber(queueEntry: EmergencyQueueEntry) {
-  return getIdentifierValue(queueEntry, /historia|clinical|openmrs|hc/i);
+  return findIdentifier(queueEntry, /historia|clinical|openmrs|hc/i)?.identifier ?? '';
 }
 
-export function getQueueEntryDocumentNumber(queueEntry: EmergencyQueueEntry) {
-  return getIdentifierValue(
+export function getQueueEntryDocument(queueEntry: EmergencyQueueEntry) {
+  return findIdentifier(
     queueEntry,
     /dni|\bce\b|carn[eé].*extranjer|pasaporte|pass|documento|certificado de nacido vivo|cnv|\bdie\b/i,
   );
@@ -116,21 +114,23 @@ export function getQueueEntryIdentificationStatus(
   return /^true$/i.test(unknownPatient) ? 'Pendiente' : 'Confirmado';
 }
 
+export function isIdentificationIncomplete(identificationStatus: string) {
+  return /pendiente|parcial/i.test(identificationStatus);
+}
+
 export function getQueueEntryResponsibleName(queueEntry: EmergencyQueueEntry) {
   return getAttributeValue(queueEntry, /nombre del acompa[nñ]ante|responsable|companion name/i);
 }
 
-export function getQueueEntryCommunicationCondition(queueEntry: EmergencyQueueEntry) {
-  const condition = getAttributeValue(queueEntry, /condici[oó]n.*comunicaci[oó]n|communication condition/i);
-  const conditionLabels: Record<string, string> = {
-    communicates: 'Puede comunicarse',
-    unconscious: 'Inconsciente',
-    comatose: 'Comatoso',
-    disoriented: 'Desorientado',
-    non_verbal: 'No verbal',
-    minor_without_data: 'Menor sin datos',
-    other: 'Otro',
-  };
+/** Why the patient cannot communicate, or an empty text when they can. */
+export function getQueueEntryCommunicationProblem(queueEntry: EmergencyQueueEntry) {
+  const attribute = getPersonAttributeValue(queueEntry, /condici[oó]n.*comunicaci[oó]n|communication condition/i);
+  if (!attribute) return '';
 
-  return conditionLabels[condition] ?? condition;
+  // Older records keep a code instead of the concept.
+  const [code, display] =
+    typeof attribute === 'string' ? [attribute, attribute] : [attribute.uuid ?? '', attribute.display ?? ''];
+  const condition = communicationConditions.find(({ conceptUuid, value }) => value === code || conceptUuid === code);
+  if (condition?.value === 'communicates') return '';
+  return condition?.value === 'other' ? 'Problema de comunicación' : (condition?.label ?? display);
 }

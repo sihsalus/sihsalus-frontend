@@ -4,6 +4,8 @@ import {
   INSURANCE_TYPE_CONCEPT_SET_UUID,
   INSURANCE_TYPE_PERSON_ATTRIBUTE_TYPE_UUID,
 } from '@openmrs/esm-patient-common-lib';
+import { type TriageProblem, triageProblemGroups, triageProblems } from './emergency-workflow/triage-problems';
+import { triagePriorities } from './emergency-workflow/utils/priority-calculator';
 
 /**
  * Configuration schema for the Emergency module.
@@ -143,7 +145,7 @@ export const configSchema = {
         color: 'yellow',
         style: null,
         sortWeight: 3,
-        maxWaitTimeMinutes: 60,
+        maxWaitTimeMinutes: 20,
       },
       {
         code: 'PRIORITY_IV',
@@ -194,7 +196,8 @@ export const configSchema = {
       maxWaitTimeMinutes: {
         _type: Type.Number,
         _default: 0,
-        _description: 'Tiempo máximo de espera en minutos según norma técnica',
+        _description:
+          'Minutos máximos desde la llegada hasta la atención; 0 es atención inmediata. La NT 042-MINSA (Anexo 1) fija 0, 10 y 20 para I, II y III; para IV no fija ninguno y 120 es un valor local.',
       },
     },
   },
@@ -243,8 +246,36 @@ export const configSchema = {
   },
 
   /**
+   * Problemas que se ofrecen como motivo de consulta al asignar la prioridad
+   */
+  triageProblems: {
+    _type: Type.Array,
+    _default: triageProblems,
+    _description:
+      'Problemas que se ofrecen como motivo de consulta al asignar la prioridad, con la que les corresponde según la NT 042-MINSA (Anexo 4).',
+    _elements: {
+      name: {
+        _type: Type.String,
+        _description: 'Nombre del problema',
+      },
+      priority: {
+        _type: Type.String,
+        _description: 'Prioridad que le corresponde (I, II, III o IV)',
+        _validators: [validators.oneOf(triagePriorities)],
+      },
+      group: {
+        _type: Type.String,
+        _default: 'all',
+        _description:
+          'A quiénes se ofrece: a todos (all), a adultos (adults), a menores de 18 años (children) o a mujeres (women)',
+        _validators: [validators.oneOf(triageProblemGroups)],
+      },
+    },
+  },
+
+  /**
    * Configuración del encounter de triaje
-   * Encounter type y conceptos de signos vitales (CIEL estándar)
+   * Encounter type y conceptos de los signos vitales que sirven para sugerir la prioridad
    */
   triageEncounter: {
     encounterTypeUuid: {
@@ -252,6 +283,43 @@ export const configSchema = {
       _default: '978deb64-358e-4c78-bbb0-04cea73df805',
       _description:
         'UUID del tipo Triaje de Emergencia para clasificaciones nuevas, separado del registro longitudinal de signos vitales y del tipo histórico mixto.',
+    },
+    concepts: {
+      systolicBloodPressureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5085AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Presión arterial sistólica, el mismo que usa el formulario de signos vitales',
+      },
+      diastolicBloodPressureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5086AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Presión arterial diastólica, el mismo que usa el formulario de signos vitales',
+      },
+      pulseUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Pulso, el mismo que usa el formulario de signos vitales',
+      },
+      temperatureUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Temperatura, el mismo que usa el formulario de signos vitales',
+      },
+      oxygenSaturationUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5092AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Saturación de oxígeno, el mismo que usa el formulario de signos vitales',
+      },
+      respiratoryRateUuid: {
+        _type: Type.ConceptUuid,
+        _default: '5242AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        _description: 'Concepto Frecuencia respiratoria, el mismo que usa el formulario de signos vitales',
+      },
+      glasgowTotalUuid: {
+        _type: Type.ConceptUuid,
+        _default: '9ba86e50-a4fd-48b7-b8b2-f537fde5a382',
+        _description: 'Concepto Total de la escala de Glasgow, el mismo que usa el formulario de signos vitales',
+      },
     },
   },
 
@@ -473,8 +541,18 @@ export interface Config {
     emergencyConceptUuid: string;
     urgencyConceptUuid: string;
   };
+  triageProblems: Array<TriageProblem>;
   triageEncounter: {
     encounterTypeUuid: string;
+    concepts: {
+      systolicBloodPressureUuid: string;
+      diastolicBloodPressureUuid: string;
+      pulseUuid: string;
+      temperatureUuid: string;
+      oxygenSaturationUuid: string;
+      respiratoryRateUuid: string;
+      glasgowTotalUuid: string;
+    };
   };
   attentionEncounter: {
     encounterTypeUuid: string;

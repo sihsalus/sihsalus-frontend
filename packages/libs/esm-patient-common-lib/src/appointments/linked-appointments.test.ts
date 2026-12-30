@@ -1,6 +1,11 @@
-import { openmrsFetch, restBaseUrl, type Visit } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 
-import { getAppointmentStatus, getLinkedAppointmentUuids, terminalAppointmentStatuses } from './linked-appointments';
+import {
+  getAppointmentStatus,
+  getLinkedAppointmentUuids,
+  type LinkedAppointmentSource,
+  terminalAppointmentStatuses,
+} from './linked-appointments';
 
 vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
@@ -12,14 +17,21 @@ const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const linkTypeUuid = 'synthetic-appointment-link-type-uuid';
 const otherTypeUuid = 'synthetic-other-attribute-type-uuid';
 
-function visitWith(attributes: Array<{ typeUuid?: string; value?: unknown }> | undefined) {
+interface SyntheticAttribute {
+  typeUuid?: string;
+  value?: unknown;
+  voided?: boolean;
+}
+
+function visitWith(attributes?: Array<SyntheticAttribute>): LinkedAppointmentSource {
   return {
-    attributes: attributes?.map(({ typeUuid, value }, index) => ({
+    attributes: attributes?.map(({ typeUuid, value, voided }, index) => ({
       uuid: `synthetic-attribute-${index}`,
       attributeType: typeUuid ? { uuid: typeUuid } : undefined,
       value,
+      voided,
     })),
-  } as unknown as Pick<Visit, 'attributes'>;
+  };
 }
 
 function response(data: unknown) {
@@ -49,6 +61,33 @@ describe('getLinkedAppointmentUuids', () => {
     expect(getLinkedAppointmentUuids(visit, linkTypeUuid)).toEqual(['synthetic-appointment-1']);
   });
 
+  it('compares the attribute type and the appointment UUID without regard to letter case', () => {
+    const visit = visitWith([
+      { typeUuid: linkTypeUuid, value: 'synthetic-appointment-1' },
+      { typeUuid: linkTypeUuid.toUpperCase(), value: 'SYNTHETIC-APPOINTMENT-1' },
+    ]);
+
+    expect(getLinkedAppointmentUuids(visit, ` ${linkTypeUuid} `)).toEqual(['SYNTHETIC-APPOINTMENT-1']);
+  });
+
+  it('ignores a link that was voided', () => {
+    const visit = visitWith([
+      { typeUuid: linkTypeUuid, value: 'synthetic-voided-appointment', voided: true },
+      { typeUuid: linkTypeUuid, value: 'synthetic-appointment-2' },
+    ]);
+
+    expect(getLinkedAppointmentUuids(visit, linkTypeUuid)).toEqual(['synthetic-appointment-2']);
+  });
+
+  it('ignores values that are not text', () => {
+    const visit = visitWith([
+      { typeUuid: linkTypeUuid, value: { uuid: 'synthetic-appointment-1' } },
+      { typeUuid: linkTypeUuid, value: 42 },
+    ]);
+
+    expect(getLinkedAppointmentUuids(visit, linkTypeUuid)).toEqual([]);
+  });
+
   it('ignores empty values and attributes without a type', () => {
     const visit = visitWith([
       { typeUuid: linkTypeUuid, value: '   ' },
@@ -61,14 +100,20 @@ describe('getLinkedAppointmentUuids', () => {
   });
 
   it('finds no linked appointment in a visit without attributes', () => {
-    expect(getLinkedAppointmentUuids(visitWith(undefined), linkTypeUuid)).toEqual([]);
+    expect(getLinkedAppointmentUuids(visitWith(), linkTypeUuid)).toEqual([]);
     expect(getLinkedAppointmentUuids(visitWith([]), linkTypeUuid)).toEqual([]);
+    expect(getLinkedAppointmentUuids({ attributes: null }, linkTypeUuid)).toEqual([]);
   });
 
-  it('finds no linked appointment when the link attribute type is not configured', () => {
+  it.each([
+    { configured: '', reason: 'empty' },
+    { configured: '   ', reason: 'blank' },
+    { configured: undefined, reason: 'missing' },
+    { configured: null, reason: 'null' },
+  ])('finds no linked appointment when the link attribute type is $reason', ({ configured }) => {
     const visit = visitWith([{ typeUuid: linkTypeUuid, value: 'synthetic-appointment-1' }]);
 
-    expect(getLinkedAppointmentUuids(visit, '')).toEqual([]);
+    expect(getLinkedAppointmentUuids(visit, configured)).toEqual([]);
   });
 });
 

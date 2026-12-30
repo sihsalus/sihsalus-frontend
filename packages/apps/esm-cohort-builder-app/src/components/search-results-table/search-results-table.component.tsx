@@ -54,7 +54,7 @@ const SearchResultsTable: React.FC<SearchResultsTableProps> = ({ patients }) => 
 
   return (
     <div className={styles.container}>
-      <p className={mainStyle.heading}>{t('searchResults', 'Search Results')}</p>
+      <h2 className={mainStyle.heading}>{t('searchResults', 'Search Results')}</h2>
       <DataTable rows={paginatedPatients} headers={headers} useZebraStyles>
         {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
           <Table {...getTableProps()}>

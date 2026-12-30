@@ -1,56 +1,44 @@
-@use '@carbon/colors';
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.systemAdminPage {
-  background-color: colors.$white-0;
+.page {
+  padding: layout.$spacing-05;
+}
 
-  .breadCrumbsContainer {
-    nav {
-      background-color: colors.$gray-10;
-    }
-  }
+.title {
+  @include type.type-style('heading-04');
+  margin-block-end: layout.$spacing-05;
+}
 
-  .cardsView {
-    background-color: colors.$gray-10;
-    padding-top: 3rem;
-  }
+/* The cards come from other applications, which only bring the names of these classes. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: layout.$spacing-05;
 
-  .cardLinks {
-    margin-left: 1rem;
-    margin-right: 1rem;
-
+  :global(.cds--tile) {
     display: flex;
-    flex: auto;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: layout.$spacing-05;
+    max-inline-size: none;
+    min-block-size: 7rem;
+    text-decoration: none;
+  }
 
-    div {
-      margin-top: 1rem;
-    }
+  :global(.heading) {
+    @include type.type-style('body-compact-01');
+    color: $text-02;
+    margin-block-end: layout.$spacing-03;
+  }
 
-    :global(.cds--link) {
-      height: 8rem;
-      width: 14rem;
-      position: relative;
-      margin-right: 1rem;
-    }
+  :global(.content) {
+    @include type.type-style('body-compact-02');
+    color: $ui-05;
+  }
 
-    :global(.heading) {
-      color: colors.$gray-70;
-      font-size: 0.875rem;
-      margin-bottom: 0.5rem;
-    }
-
-    :global(.content) {
-      color: colors.$gray-100;
-      font-size: 1rem;
-    }
-
-    :global(.iconWrapper) {
-      position: absolute;
-      bottom: 0.5rem;
-      right: 1rem;
-      svg {
-        color: colors.$blue-60;
-      }
-    }
+  :global(.iconWrapper) {
+    align-self: flex-end;
+    color: $interactive-01;
   }
 }

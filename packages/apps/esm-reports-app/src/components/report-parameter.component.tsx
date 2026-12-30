@@ -134,9 +134,10 @@ const ReportParameter: React.FC<ReportParameterProps> = ({
       return (
         <div>
           <span className={styles.unknownParameterTypeSpan}>
-            {t('unknownParameterType', 'Unknown parameter type: {type} for parameter: {label}', {
+            {t('unknownParameterType', 'Unknown parameter type: {{type}} for parameter: {{label}}', {
               type: parameter.type,
               label: parameter.label,
+              interpolation: { escapeValue: false },
             })}
           </span>
         </div>

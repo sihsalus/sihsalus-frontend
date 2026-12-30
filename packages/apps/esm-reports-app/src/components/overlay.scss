@@ -5,7 +5,7 @@
 .desktopOverlay {
   position: fixed;
   top: layout.$spacing-09;
-  width: 700px;
+  inline-size: min(100%, 700px);
   right: 0;
   bottom: 0;
   border-left: 1px solid $text-03;

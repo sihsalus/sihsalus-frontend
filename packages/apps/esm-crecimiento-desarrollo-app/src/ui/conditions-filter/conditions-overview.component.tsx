@@ -211,7 +211,7 @@ const ConditionsOverview: React.FC<ConditionsOverviewProps> = ({ patientUuid }) 
           </div>
         </CardHeader>
         <DataTable
-          aria-label="conditions overview"
+          aria-label={headerTitle}
           rows={paginatedConditions}
           headers={headers}
           isSortable

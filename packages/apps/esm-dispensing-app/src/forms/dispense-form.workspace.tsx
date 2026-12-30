@@ -422,8 +422,8 @@ const DispenseForm: React.FC<Workspace2DefinitionProps<DispenseFormProps, {}, {}
           {isLoading && (
             <InlineLoading
               className={styles.bannerLoading}
-              iconDescription="Loading"
-              description="Loading banner"
+              iconDescription={getCoreTranslation('loading')}
+              description={getCoreTranslation('loading')}
               status="active"
             />
           )}

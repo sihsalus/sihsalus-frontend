@@ -116,12 +116,10 @@ describe('The age of the vital signs', () => {
     { language: 'pt_BR', ago: day, message: 'Estes sinais vitais foram aferidos há 1 dia' },
     { language: 'pt_BR', ago: 5 * day, message: 'Estes sinais vitais foram aferidos há 5 dias' },
   ] as const)('is written in $language with its singular and plural: $message', async ({ language, ago, message }) => {
-    await renderVitalsTaken(ago, language);
+    const { container } = await renderVitalsTaken(ago, language);
 
-    // The whole text of the tag, so that "1 dia" does not pass for "1 dias".
-    expect(screen.getByText((_, element) => element?.className === 'overdueIndicator')).toHaveTextContent(
-      new RegExp(`^${message}$`),
-    );
+    // The whole text of the tag, so that "1 dias" does not pass for "1 dia".
+    expect(container.querySelector('.cds--tag__label')).toHaveTextContent(new RegExp(`^${message}$`));
   });
 
   it('appears in red from the configured 12 hours, not before', async () => {

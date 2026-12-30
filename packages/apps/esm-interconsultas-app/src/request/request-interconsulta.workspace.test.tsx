@@ -1,6 +1,7 @@
 import { UserHasAccess, useConfig, useSession, useVisit } from '@openmrs/esm-framework';
+import type { OrderBasketItem } from '@openmrs/esm-patient-common-lib';
 import { useOrderBasket } from '@openmrs/esm-patient-common-lib';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { type ReactNode } from 'react';
 import type { ConfigObject } from '../config-schema';
@@ -394,6 +395,53 @@ describe('RequestInterconsultaWorkspace acceptance contract', () => {
         instructions: 'Destino externo/remoto: Neurología remota\nMotivo: Evaluación diagnóstica',
       }),
     ]);
+  });
+
+  it('sends the date that was written, and refuses one that has passed', async () => {
+    const user = userEvent.setup();
+    const nextYear = new Date().getFullYear() + 1;
+    render(<RequestInterconsultaWorkspace patientUuid="patient-uuid" closeWorkspace={vi.fn()} />);
+
+    await user.selectOptions(screen.getByLabelText('Consultorio o servicio destino'), 'dental-service-uuid');
+    await user.type(screen.getByLabelText('Motivo'), 'Control');
+    await user.click(screen.getByLabelText('Programada'));
+    const submit = screen.getByRole('button', { name: 'Solicitar interconsulta' });
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Fecha programada'), { target: { value: '2020-01-05' } });
+    expect(screen.getByText('La fecha ya pasó')).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Fecha programada'), { target: { value: `${nextYear}-01-05` } });
+    expect(screen.getByLabelText('Fecha programada')).toHaveValue(`05/01/${nextYear}`);
+    await user.click(submit);
+
+    expect(mockCreateInterconsulta).toHaveBeenCalledWith(
+      expect.objectContaining({ scheduledDate: new Date(nextYear, 0, 5), urgency: 'ON_SCHEDULED_DATE' }),
+      expect.anything(),
+    );
+  });
+
+  it('shows the date of a request that is being changed', () => {
+    const nextYear = new Date().getFullYear() + 1;
+    render(
+      <RequestInterconsultaWorkspace
+        patientUuid="patient-uuid"
+        order={
+          {
+            concept: { uuid: 'dental-service-uuid', display: 'Odontologia General' },
+            display: 'Odontologia General',
+            instructions: 'Control',
+            scheduledDate: new Date(nextYear, 0, 5),
+            urgency: 'ON_SCHEDULED_DATE',
+          } as OrderBasketItem
+        }
+        submissionMode="order-basket"
+        closeWorkspace={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Fecha programada')).toHaveValue(`05/01/${nextYear}`);
   });
 
   it('[AC-01] requires an active visit instead of creating a detached request', async () => {

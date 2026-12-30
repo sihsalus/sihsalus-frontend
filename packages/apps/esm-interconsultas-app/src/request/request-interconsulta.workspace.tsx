@@ -2,8 +2,6 @@ import {
   Button,
   ButtonSet,
   ComboBox,
-  DatePicker,
-  DatePickerInput,
   Form,
   InlineNotification,
   RadioButton,
@@ -14,6 +12,7 @@ import {
 } from '@carbon/react';
 import {
   getUserFacingErrorMessage,
+  OpenmrsDatePicker,
   showSnackbar,
   useAbortController,
   useConfig,
@@ -109,11 +108,13 @@ const RequestInterconsultaWorkspaceForm: React.FC<RequestInterconsultaWorkspaceC
     : Boolean(service);
   const isDirty = Boolean(service || externalSpecialist.trim() || motivo.trim());
 
+  const isPastDate = Boolean(scheduledDate) && scheduledDate < new Date(new Date().setHours(0, 0, 0, 0));
+
   const providerUuid = session?.currentProvider?.uuid;
   const locationUuid = visit?.location?.uuid;
   const canSubmit =
     Boolean(patientUuid && providerUuid && locationUuid && destinationIsComplete && motivo.trim()) &&
-    (urgency !== 'ON_SCHEDULED_DATE' || Boolean(scheduledDate)) &&
+    (urgency !== 'ON_SCHEDULED_DATE' || (Boolean(scheduledDate) && !isPastDate)) &&
     !isSubmitting;
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -366,17 +367,15 @@ const RequestInterconsultaWorkspaceForm: React.FC<RequestInterconsultaWorkspaceC
                 />
               </RadioButtonGroup>
               {urgency === 'ON_SCHEDULED_DATE' && (
-                <DatePicker
-                  datePickerType="single"
+                <OpenmrsDatePicker
+                  id="interconsulta-scheduled-date"
+                  invalid={isPastDate}
+                  invalidText={t('scheduledDateInPast', 'La fecha ya pasó')}
+                  labelText={t('scheduledDate', 'Fecha programada')}
                   minDate={new Date()}
-                  onChange={(dates: Array<Date>) => setScheduledDate(dates?.[0] ?? null)}
-                >
-                  <DatePickerInput
-                    id="interconsulta-scheduled-date"
-                    labelText={t('scheduledDate', 'Fecha programada')}
-                    placeholder="dd/mm/aaaa"
-                  />
-                </DatePicker>
+                  onChange={(date) => setScheduledDate(date ?? null)}
+                  value={scheduledDate}
+                />
               )}
             </Stack>
           </section>

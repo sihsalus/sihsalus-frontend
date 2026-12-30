@@ -3,8 +3,6 @@ import {
   ButtonSet,
   Checkbox,
   Column,
-  DatePicker,
-  DatePickerInput,
   Dropdown,
   Form,
   InlineNotification,
@@ -22,6 +20,7 @@ import type { z } from 'zod';
 
 import type { ConfigObject } from '../config-schema';
 import { useMappedRelationshipTypes } from '../family-partner-history/relationships.resource';
+import DateField from '../relationships/forms/date-field.component';
 import PatientSearchCreate from '../relationships/forms/patient-search-create-form.component';
 import { getRelationshipRetryPersonUuid, RelationshipSaveError } from '../relationships/relationship.resources';
 import type { FichaFamiliarWorkspaceProps } from '../workspace-utils';
@@ -173,24 +172,13 @@ const ContactListForm: React.FC<ContactListFormProps> = ({
               control={form.control}
               name="startDate"
               render={({ field, fieldState: { error } }) => (
-                <DatePicker
-                  className={styles.datePickerInput}
-                  dateFormat="d/m/Y"
-                  datePickerType="single"
-                  onChange={(date) => {
-                    field.onChange(date[0]);
-                  }}
-                  invalid={!!error}
-                >
-                  <DatePickerInput
-                    id={`startdate-input`}
-                    invalid={!!error}
-                    invalidText={error?.message}
-                    placeholder="mm/dd/yyyy"
-                    labelText={t('startDate', 'Start Date')}
-                    size="lg"
-                  />
-                </DatePicker>
+                <DateField
+                  id="startdate-input"
+                  invalidText={error?.message}
+                  labelText={t('startDate', 'Start Date')}
+                  onChange={field.onChange}
+                  value={field.value}
+                />
               )}
             />
           </Column>
@@ -199,24 +187,13 @@ const ContactListForm: React.FC<ContactListFormProps> = ({
               control={form.control}
               name="endDate"
               render={({ field, fieldState: { error } }) => (
-                <DatePicker
-                  className={styles.datePickerInput}
-                  dateFormat="d/m/Y"
-                  datePickerType="single"
-                  onChange={(date) => {
-                    field.onChange(date[0]);
-                  }}
-                  invalid={!!error}
-                >
-                  <DatePickerInput
-                    id="enddate-input"
-                    invalid={!!error}
-                    invalidText={error?.message}
-                    placeholder="dd/mm/yyyy"
-                    labelText={t('endDate', 'End Date')}
-                    size="lg"
-                  />
-                </DatePicker>
+                <DateField
+                  id="enddate-input"
+                  invalidText={error?.message}
+                  labelText={t('endDate', 'End Date')}
+                  onChange={field.onChange}
+                  value={field.value}
+                />
               )}
             />
           </Column>

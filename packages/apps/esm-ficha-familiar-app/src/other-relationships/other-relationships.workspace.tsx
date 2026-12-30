@@ -1,4 +1,4 @@
-import { Button, ButtonSet, Column, ComboBox, DatePicker, DatePickerInput, Form, Stack } from '@carbon/react';
+import { Button, ButtonSet, Column, ComboBox, Form, Stack } from '@carbon/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useConfig, Workspace2 } from '@openmrs/esm-framework';
 import React from 'react';
@@ -9,6 +9,7 @@ import type { z } from 'zod';
 
 import type { ConfigObject } from '../config-schema';
 import { useMappedRelationshipTypes } from '../family-partner-history/relationships.resource';
+import DateField from '../relationships/forms/date-field.component';
 import PatientSearchCreate from '../relationships/forms/patient-search-create-form.component';
 import {
   getRelationshipRetryPersonUuid,
@@ -89,24 +90,13 @@ export const OtherRelationshipsForm: React.FC<FichaFamiliarWorkspaceComponentPro
               control={form.control}
               name="startDate"
               render={({ field }) => (
-                <DatePicker
-                  locale="es"
-                  className={styles.datePickerInput}
-                  dateFormat="d/m/Y"
-                  datePickerType="single"
-                  {...field}
-                  ref={undefined}
-                  invalid={!!form.formState.errors[field.name]?.message}
-                >
-                  <DatePickerInput
-                    id="startDate"
-                    invalid={!!form.formState.errors[field.name]?.message}
-                    invalidText={form.formState.errors[field.name]?.message}
-                    placeholder="mm/dd/yyyy"
-                    labelText={t('startDate', 'Start Date')}
-                    size="lg"
-                  />
-                </DatePicker>
+                <DateField
+                  id="startDate"
+                  invalidText={form.formState.errors[field.name]?.message}
+                  labelText={t('startDate', 'Start Date')}
+                  onChange={field.onChange}
+                  value={field.value}
+                />
               )}
             />
           </Column>
@@ -115,24 +105,13 @@ export const OtherRelationshipsForm: React.FC<FichaFamiliarWorkspaceComponentPro
               control={form.control}
               name="endDate"
               render={({ field }) => (
-                <DatePicker
-                  locale="es"
-                  className={styles.datePickerInput}
-                  dateFormat="d/m/Y"
-                  datePickerType="single"
-                  {...field}
-                  ref={undefined}
-                  invalid={!!form.formState.errors[field.name]?.message}
-                >
-                  <DatePickerInput
-                    id="endDate"
-                    invalid={!!form.formState.errors[field.name]?.message}
-                    invalidText={form.formState.errors[field.name]?.message}
-                    placeholder="mm/dd/yyyy"
-                    labelText={t('endDate', 'End Date')}
-                    size="lg"
-                  />
-                </DatePicker>
+                <DateField
+                  id="endDate"
+                  invalidText={form.formState.errors[field.name]?.message}
+                  labelText={t('endDate', 'End Date')}
+                  onChange={field.onChange}
+                  value={field.value}
+                />
               )}
             />
           </Column>

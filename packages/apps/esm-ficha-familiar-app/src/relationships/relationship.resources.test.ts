@@ -6,6 +6,8 @@ import {
   fetchPerson,
   getRelationshipRetryPersonUuid,
   RelationshipSaveError,
+  relationshipFormSchema,
+  relationshipUpdateFormSchema,
   saveRelationship,
 } from './relationship.resources';
 
@@ -386,5 +388,36 @@ describe('fetchPerson', () => {
       expect.stringContaining('/person?q=Persona%20Sint%C3%A9tica&'),
       { signal: abortController.signal },
     );
+  });
+});
+
+describe('dates of a relationship', () => {
+  const relative = (birthdate?: Date) =>
+    relationshipFormSchema.safeParse({
+      mode: 'create',
+      personA: patientUuid,
+      personBInfo: { birthdate, familyName: 'Prueba', familyName2: 'Segura', gender: 'F', givenName: 'Persona' },
+      relationshipType: relationshipTypeUuid,
+    });
+  const messages = (result: ReturnType<typeof relative>) => result.error?.issues.map((issue) => issue.message);
+
+  afterEach(() => vi.useRealTimers());
+
+  it('asks for the date of birth, and refuses one in the future', () => {
+    expect(messages(relative())).toEqual(['Ingrese una fecha']);
+    expect(messages(relative(new Date(Date.now() + 86_400_000)))).toEqual(['No puede ser una fecha en el futuro']);
+    expect(relative(new Date(1990, 2, 5)).data?.personBInfo?.birthdate).toEqual(new Date(1990, 2, 5));
+  });
+
+  it('accepts who is born today when the application has been open since yesterday', () => {
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    expect(relative(tomorrow).success).toBe(false);
+
+    vi.useFakeTimers({ now: tomorrow.getTime() + 60_000, toFake: ['Date'] });
+    expect(relative(tomorrow).success).toBe(true);
+    expect(
+      relationshipUpdateFormSchema.safeParse({ relationshipType: relationshipTypeUuid, startDate: tomorrow }).success,
+    ).toBe(true);
+    expect(relative(tomorrow).data?.startDate).toEqual(new Date());
   });
 });

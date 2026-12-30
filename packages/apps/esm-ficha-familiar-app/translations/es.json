@@ -30,8 +30,8 @@
   "dataProtection": "Consentimiento (Ley 29733)",
   "dateOfBirth": "Fecha de nacimiento",
   "dateOfBirthEstimated": "estimada",
-  "dateOfBirthPlaceholder": "dd/mm/aaaa",
   "dateOfBirthUnavailable": "No disponible",
+  "dateRequired": "Ingrese una fecha",
   "dead": "Muerto",
   "declinedToAnswer": "Prefiere no responder",
   "delete": "Eliminar",
@@ -171,6 +171,7 @@
   "submit": "Enviar",
   "success": "Éxito",
   "threatened": "2. ¿Alguna vez te ha amenazado con hacerte daño?",
+  "useThisDate": "Usar esta fecha",
   "validationError": "Error de validación",
   "yes": "Sí"
 }

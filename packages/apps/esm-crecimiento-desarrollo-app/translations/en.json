@@ -731,5 +731,6 @@
   "esaviReportTimeRequired": "Enter the report time in 24-hour format (HH:mm).",
   "esaviReportOutsideVisit": "The report date and time must be within the open visit and cannot be in the future.",
   "esaviRecordedDate": "Recorded date",
-  "esaviNarrativeTimingHelp": "Describe when the event began and the symptom timeline. The report date is recorded separately."
+  "esaviNarrativeTimingHelp": "Describe when the event began and the symptom timeline. The report date is recorded separately.",
+  "editOrDeleteAntecedent": "Edit or delete antecedent"
 }

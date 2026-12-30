@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import type { OpenmrsDatePickerProps } from '@openmrs/esm-framework';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import SelectedDateContext from '../hooks/selectedDateContext';
@@ -7,6 +8,20 @@ import type { AppointmentService } from '../types';
 import AppointmentsHeader from './appointments-header.component';
 
 vi.mock('../hooks/useAppointmentService');
+
+// The real picker reports null when it is emptied; the shared mock reports an Invalid Date.
+vi.mock('@openmrs/esm-framework', async (importOriginal) => {
+  const framework = await importOriginal<typeof import('@openmrs/esm-framework')>();
+  return {
+    ...framework,
+    OpenmrsDatePicker: ({ onChange, ...props }: OpenmrsDatePickerProps) => (
+      <framework.OpenmrsDatePicker
+        {...props}
+        onChange={(date) => onChange?.(date && !Number.isNaN(date.getTime()) ? date : null)}
+      />
+    ),
+  };
+});
 
 const mockUseAppointmentServices = vi.mocked(useAppointmentServices);
 const setSelectedDate = vi.fn();
@@ -85,5 +100,23 @@ describe('AppointmentsHeader', () => {
     const header = screen.getByTestId('appointments-header');
     expect(within(header).queryByText('Service')).not.toBeInTheDocument();
     expect(within(header).getByRole('textbox', { name: 'Date' })).toBeInTheDocument();
+  });
+
+  it('keeps the last valid date when the date is emptied', () => {
+    renderAppointmentsHeader();
+    const date = screen.getByRole('textbox', { name: 'Date' });
+
+    fireEvent.change(date, { target: { value: '' } });
+
+    expect(setSelectedDate).not.toHaveBeenCalled();
+    expect(date).toHaveValue('15/07/2026');
+  });
+
+  it('selects the start of the chosen local day', () => {
+    renderAppointmentsHeader();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Date' }), { target: { value: '2026-07-20' } });
+
+    expect(setSelectedDate).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^2026-07-20T00:00:00\.000/));
   });
 });

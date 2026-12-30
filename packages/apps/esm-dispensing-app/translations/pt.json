@@ -37,6 +37,7 @@
   "dispenseAllPrescriptionsConfirmation": "Would you like to mark prescriptions ordered for <1>{{patientName}}</1> as dispensed? Orders with no refills will be marked as completed.",
   "dispensed": "Dispensado",
   "dispenseDate": "Date of Dispense",
+  "dispenseDateRequired": "Selecione a data da dispensa",
   "dispensedBy": "Dispensed by",
   "dispensedMedication": "medicamento dispensado",
   "dispensePrescription": "Dispensar prescrição",

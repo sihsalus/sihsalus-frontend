@@ -9,6 +9,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  // Only the notices should intercept clicks above the workspace footer.
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
 }
 
 .omrs-notification-mounting,

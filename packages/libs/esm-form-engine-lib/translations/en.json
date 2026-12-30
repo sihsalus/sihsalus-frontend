@@ -74,6 +74,7 @@
   "previewActionUnavailable": "This action or custom control is not available in the schema preview.",
   "previousValue": "Previous value:",
   "remove": "Remove",
+  "removeFile": "Remove file: {{name}}",
   "required": "Required",
   "reuseValue": "Reuse value",
   "save": "Save",

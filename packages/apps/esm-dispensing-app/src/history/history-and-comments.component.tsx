@@ -311,6 +311,7 @@ const MedicationDispenseActionMenu: React.FC<MedicationDispenseActionMenuProps> 
     return (
       <OverflowMenu
         aria-label={t('medicationDispenseActionMenu', 'Medication Dispense Action Menu')}
+        iconDescription={t('medicationDispenseActionMenu', 'Medication Dispense Action Menu')}
         className={styles.medicationEventActionMenu}
         flipped
       >

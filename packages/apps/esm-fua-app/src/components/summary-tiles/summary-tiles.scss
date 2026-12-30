@@ -2,37 +2,21 @@
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.tileContainer {
-  border: 0.0625rem solid $ui-03;
-  height: 7.875rem;
-  padding: layout.$spacing-05;
-  margin: 0;
+.tile {
+  block-size: 100%;
+  min-block-size: 0;
+  padding: layout.$spacing-04 layout.$spacing-05;
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
 }
 
-.tileHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: layout.$spacing-03;
-}
-
-.headerLabel {
+.label {
   @include type.type-style('heading-compact-01');
   color: $text-02;
 }
 
-.totalsLabel {
-  @include type.type-style('label-01');
-  color: $text-02;
-}
-
-.totalsValue {
+.value {
   @include type.type-style('heading-04');
+  margin-block-start: layout.$spacing-02;
   color: $ui-05;
-}
-
-.headerLabelContainer {
-  display: flex;
-  align-items: center;
-  height: layout.$spacing-07;
 }

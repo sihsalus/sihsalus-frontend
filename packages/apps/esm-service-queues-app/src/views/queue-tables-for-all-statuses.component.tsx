@@ -110,7 +110,7 @@ const QueueTablesForAllStatuses: React.FC<QueueTablesForAllStatusesProps> = ({
             ) : null}
             <div className={styles.filterSearch}>
               <Search
-                labelText=""
+                labelText={t('filterTable', 'Filter table')}
                 placeholder={t('filterTable', 'Filter table')}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 size={isDesktop(layout) ? 'sm' : 'lg'}

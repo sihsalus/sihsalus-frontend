@@ -1,8 +1,7 @@
 import { Button } from '@carbon/react';
 import { Camera, TrashCan, Upload } from '@carbon/react/icons';
 import { showModal, toOmrsIsoString, type UploadedFile, useLayoutType } from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { type ComponentProps, useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { moduleName } from '../constants';
 import { type CameraMediaUploadView } from './camera-media-uploader-types';
@@ -16,25 +15,22 @@ export interface CapturePhotoProps {
 
 const CapturePhoto: React.FC<CapturePhotoProps> = ({ initialState, onCapturePhoto, onClearPhoto }) => {
   const { t } = useTranslation(moduleName);
-  const isTablet = useLayoutType() === 'tablet';
-  const responsiveSize = isTablet ? 'lg' : 'sm';
+  const responsiveSize = useLayoutType() === 'tablet' ? 'lg' : 'sm';
   const [dataUri, setDataUri] = useState<string | null>(null);
+  const photo = dataUri ?? initialState;
 
   const openPhotoModal = useCallback(
     (initialView: CameraMediaUploadView) => {
       const close = showModal('capture-photo-modal', {
-        saveFile(file: UploadedFile) {
-          return Promise.resolve().then(() => {
-            setDataUri(file.base64Content);
-            onCapturePhoto(file.base64Content, toOmrsIsoString(new Date()));
-            close();
-          });
-        },
-        collectDescription: false,
-        closeModal: () => {
-          close();
-        },
+        allowedExtensions: ['jpg', 'jpeg', 'png'],
+        closeModal: () => close(),
+        // The photo is stored with the patient, so it has no name of its own.
+        collectName: false,
         initialView,
+        onFilesReady: ([file]: Array<UploadedFile>) => {
+          setDataUri(file.base64Content);
+          onCapturePhoto(file.base64Content, toOmrsIsoString(new Date()));
+        },
         title: initialView === 'camera' ? t('takePhoto', 'Take photo') : t('addAnImage', 'Add image'),
       });
     },
@@ -46,22 +42,13 @@ const CapturePhoto: React.FC<CapturePhotoProps> = ({ initialState, onCapturePhot
     onClearPhoto?.();
   }, [onClearPhoto]);
 
-  const showEmptyState = !dataUri && !initialState;
-
   return (
     <>
       <div className={styles.imageContainer}>
-        {showEmptyState ? (
-          <span className={styles.emptyState}>{t('noImageToDisplay', 'No image to display')}</span>
+        {photo ? (
+          <img alt={t('imagePreview', 'Image preview')} className={styles.imagePreview} src={photo} />
         ) : (
-          <img
-            alt={t('imagePreview', 'Image preview')}
-            className={classNames({
-              [styles.imagePreview]: !showEmptyState,
-              [styles.altImagePreview]: showEmptyState,
-            })}
-            src={dataUri || initialState}
-          />
+          <span className={styles.emptyState}>{t('noImageToDisplay', 'No image to display')}</span>
         )}
       </div>
       <div className={styles.buttonContainer}>
@@ -69,7 +56,7 @@ const CapturePhoto: React.FC<CapturePhotoProps> = ({ initialState, onCapturePhot
           className={styles.actionButton}
           kind="secondary"
           onClick={() => openPhotoModal('camera')}
-          renderIcon={(props: ComponentProps<typeof Camera>) => <Camera {...props} />}
+          renderIcon={Camera}
           size={responsiveSize}
         >
           {t('takePhoto', 'Take photo')}
@@ -78,7 +65,7 @@ const CapturePhoto: React.FC<CapturePhotoProps> = ({ initialState, onCapturePhot
           className={styles.actionButton}
           kind="tertiary"
           onClick={() => openPhotoModal('upload')}
-          renderIcon={(props: ComponentProps<typeof Upload>) => <Upload {...props} />}
+          renderIcon={Upload}
           size={responsiveSize}
         >
           {t('uploadImage', 'Upload image')}
@@ -88,7 +75,7 @@ const CapturePhoto: React.FC<CapturePhotoProps> = ({ initialState, onCapturePhot
             className={styles.actionButton}
             kind="danger--ghost"
             onClick={handleClearPhoto}
-            renderIcon={(props: ComponentProps<typeof TrashCan>) => <TrashCan {...props} />}
+            renderIcon={TrashCan}
             size={responsiveSize}
           >
             {t('clearSelectedImage', 'Clear')}

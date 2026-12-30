@@ -152,7 +152,7 @@ const ListsTable: React.FC<PatientListTableProps> = ({
           <Search
             className={searchClassName}
             id={`${id}-search`}
-            labelText=""
+            labelText={t('searchThisList', 'Search this list')}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
             placeholder={t('searchThisList', 'Search this list')}
             size={responsiveSize}

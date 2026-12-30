@@ -1,5 +1,5 @@
-import { act, fireEvent, screen } from '@testing-library/react';
 import { logError } from '@openmrs/esm-framework';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderWithSwr } from 'test-utils';
 import type { BatchCalcularNowResponse, RecalcularAnioResponse, SeriesResponse } from '../api/types';
@@ -21,7 +21,7 @@ vi.mock('../features/resultados/hooks', async () => ({
   useRecalcularAnio: vi.fn(),
 }));
 
-import { useAllIndicadores, notifyError, notifySuccess } from '../features/indicadores/hooks';
+import { notifyError, notifySuccess, useAllIndicadores } from '../features/indicadores/hooks';
 import { useCalcularAhora, useRecalcularAnio, useResultados, useResultadosSeries } from '../features/resultados/hooks';
 
 const mockUseAllIndicadores = vi.mocked(useAllIndicadores);
@@ -264,19 +264,22 @@ describe('ResultadosPage series granularity', () => {
     fireEvent.change(indicatorSelect, { target: { value: '1' } });
 
     // Monthly rows should appear first
+    expect(screen.queryByText(/se cuenta en cada uno/)).not.toBeInTheDocument();
     expect(screen.getByText('2026-01')).toBeInTheDocument();
     expect(screen.getByText('2026-02')).toBeInTheDocument();
 
     // Switch to quarterly
     currentData = quarterlySeries;
-    const granularitySelect = screen.getByLabelText('Granularidad');
+    const granularitySelect = screen.getByLabelText('Periodicidad');
     await act(async () => {
       fireEvent.change(granularitySelect, { target: { value: 'trimestral' } });
     });
 
     // Quarterly rows should now be displayed
-    expect(screen.getByText('Q1')).toBeInTheDocument();
-    expect(screen.getByText('Q2')).toBeInTheDocument();
+    expect(screen.getByText('Trimestre 1')).toBeInTheDocument();
+    expect(screen.getByText('Trimestre 2')).toBeInTheDocument();
+    // Adding months up is not the same as counting different patients
+    expect(screen.getByText(/se cuenta en cada uno/)).toBeInTheDocument();
     // Months available reflect the quarter size (3/3 complete, 2/3 partial)
     expect(screen.getByText('3/3')).toBeInTheDocument();
     expect(screen.getByText('2/3')).toBeInTheDocument();
@@ -310,7 +313,7 @@ describe('ResultadosPage series granularity', () => {
     expect(screen.getByText('2026-01')).toBeInTheDocument();
 
     // Default granularity should be "Mensual" visible in the select
-    const granularitySelect = screen.getByLabelText('Granularidad') as HTMLSelectElement;
+    const granularitySelect = screen.getByLabelText('Periodicidad') as HTMLSelectElement;
     expect(granularitySelect.value).toBe('mensual');
   });
 
@@ -430,6 +433,43 @@ describe('ResultadosPage period filters', () => {
     ).not.toBeInTheDocument();
     expect(lastResultadosParams().periodo_inicio).toBeUndefined();
     expect(lastResultadosParams().periodo_fin).toBe('2026-03-01');
+  });
+
+  it('shows the period with the day first and says which result is current', () => {
+    mockUseResultados.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: 9,
+            indicador_id: 1,
+            indicador_nombre: 'Control prenatal',
+            indicador_version_num: 2,
+            periodo_inicio: '2026-01-01',
+            periodo_fin: '2026-01-31T00:00:00.000Z',
+            valor: 14,
+            es_canonico: true,
+            calculado_en: '2026-02-01T15:00:00.000Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        size: 10,
+        pages: 1,
+      },
+      error: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as never);
+    renderHistoricalPage();
+
+    const table = screen.getByRole('table', { name: 'Resultados de indicadores' });
+    // The period is the first and the last day of the month, whatever the time zone.
+    const period = within(table).getAllByRole('cell')[1];
+    expect(period).toHaveTextContent(/01.*Jan.*2026 – 31.*Jan.*2026/);
+    expect(within(table).getAllByRole('cell')[0]).toHaveTextContent('Control prenatalVersión #2');
+    expect(within(table).getByRole('columnheader', { name: 'Vigente' })).toBeInTheDocument();
+    expect(within(table).getByRole('cell', { name: 'Sí' })).toBeInTheDocument();
   });
 
   it('clears the error and fires the request once the range becomes valid', () => {
@@ -602,7 +642,9 @@ describe('ResultadosPage calculate / recalculate actions', () => {
     expect(screen.getByRole('heading', { name: /Recalcular año/ })).toBeInTheDocument();
     // Confirm/Cancel buttons should be visible
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog', { name: 'Recalcular año' })).getByRole('button', { name: 'Cancelar' }),
+    ).toBeInTheDocument();
   });
 
   it('submits recalcularAnio with the selected year when confirming the modal', async () => {
@@ -869,7 +911,9 @@ describe('ResultadosPage calculate / recalculate actions', () => {
     expect(screen.getByText(/Esta acción calculará los indicadores activos/)).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cancelar cálculo' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: 'Calcular ahora' })).getByRole('button', { name: 'Cancelar' }),
+      );
     });
 
     expect(calcularMock).not.toHaveBeenCalled();
@@ -887,7 +931,9 @@ describe('ResultadosPage calculate / recalculate actions', () => {
 
     // Click Cancel
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: 'Recalcular año' })).getByRole('button', { name: 'Cancelar' }),
+      );
     });
 
     // The hook must NOT have been called

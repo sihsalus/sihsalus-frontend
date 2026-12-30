@@ -81,7 +81,7 @@ const SearchHistory: React.FC<SearchHistoryProps> = ({ isHistoryUpdated, setIsHi
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <p className={mainStyles.heading}>{t('searchHistory', 'Search History')}</p>
+        <h2 className={mainStyles.heading}>{t('searchHistory', 'Search History')}</h2>
         {searchResults.length > 0 && (
           <Button kind="danger--tertiary" onClick={launchClearSearchHistoryModal}>
             {t('clearSearchHistory', 'Clear search history')}

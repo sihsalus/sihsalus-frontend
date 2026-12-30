@@ -35,6 +35,13 @@ test('absolutizes the social preview tags with the request host', () => {
   );
 });
 
+test('makes the template error renderer available before the immutable install', () => {
+  const dockerfile = readFileSync(resolve(workspaceRoot, 'Dockerfile'), 'utf8');
+  const renderer = 'packages/tooling/scripts/webpack-error-renderer/';
+  const copy = dockerfile.indexOf(`COPY ${renderer} ./${renderer}`);
+  assert.ok(copy >= 0 && copy < dockerfile.indexOf('yarn install --immutable'));
+});
+
 test('copies the SPA assembly sources into both init images', () => {
   const dockerfile = readFileSync(resolve(workspaceRoot, 'Dockerfile'), 'utf8');
   const scriptDirectoryCopies =

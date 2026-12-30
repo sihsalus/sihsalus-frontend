@@ -53,6 +53,12 @@
   color: $text-02;
 }
 
+.scope {
+  @include type.type-style("helper-text-01");
+  margin-block-end: layout.$spacing-03;
+  color: $text-02;
+}
+
 .metricsContainer {
   display: flex;
   gap: layout.$spacing-07;

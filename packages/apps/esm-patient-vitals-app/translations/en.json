@@ -67,6 +67,7 @@
   "history": "History",
   "hoursOldVitals_one": "<0>These vitals are <1>{{count}} hour old</1></0>",
   "hoursOldVitals_other": "<0>These vitals are <1>{{count}} hours old</1></0>",
+  "lessThanOneHourOldVitals": "<0>These vitals are <1>less than 1 hour old</1></0>",
   "loading": "Loading",
   "lowAbnormalValue": "Low abnormal value",
   "makeFullscreen": "Make fullscreen",

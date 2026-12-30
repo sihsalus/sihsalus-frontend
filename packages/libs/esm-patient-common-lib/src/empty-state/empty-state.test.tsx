@@ -28,6 +28,21 @@ describe('EmptyState', () => {
     expect(screen.getByRole('button', { name: 'Record tamizaje de VIH (HTS)' })).toBeInTheDocument();
   });
 
+  it('renders a more precise message and other actions when they are provided', () => {
+    render(
+      <EmptyState displayText="allergies" headerTitle="Allergies" launchForm={vi.fn()} message="Not assessed">
+        <button type="button">Confirm none</button>
+      </EmptyState>,
+    );
+
+    expect(screen.getByText('Not assessed')).toBeInTheDocument();
+    expect(screen.queryByText(/There are no allergies/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Confirm none',
+      'Record allergies',
+    ]);
+  });
+
   it('renders a link that launches a form in the workspace when the launchForm prop is provided', async () => {
     const user = userEvent.setup();
     const launchForm = vi.fn();

@@ -19,14 +19,15 @@ import {
   CardHeader,
   EmptyState,
   ErrorState,
+  getObservationAnswer,
+  getObservationQuestion,
   launchPatientWorkspace,
   launchStartVisitPrompt,
+  useFilteredEncounter,
   useVisitOrOfflineVisit,
 } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useFilteredEncounter } from '@openmrs/esm-patient-common-lib';
 
 import { patientFormEntryWorkspace } from '../../utils/constants';
 
@@ -113,14 +114,6 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
     }
   }, [patientUuid, currentVisit, formWorkspace, headerTitle, mutate]);
 
-  const parseDisplay = useCallback((display: string) => {
-    const [category, ...rest] = display.split(': ');
-    return {
-      category,
-      value: rest.join(': ') || '',
-    };
-  }, []);
-
   // Transformar datos para la tabla expandible
   const observationGroups = useMemo((): ObservationGroup[] => {
     if (!data?.obs) return [];
@@ -128,26 +121,22 @@ const PatientObservationGroupTable: React.FC<PatientObservationGroupTableProps> 
     return data.obs
       .filter((obs) => Array.isArray(obs.groupMembers) && obs.groupMembers.length > 0)
       .map((obs, index) => {
-        const { category: title } = parseDisplay(obs.display);
-        const rows = (obs.groupMembers ?? []).map((member, idx) => {
-          const { category, value } = parseDisplay(member.display);
-          return {
-            id: `row-${member.uuid || idx}`,
-            category: { content: category },
-            value: { content: value },
-          };
-        });
+        const rows = (obs.groupMembers ?? []).map((member, idx) => ({
+          id: `row-${member.uuid || idx}`,
+          category: { content: getObservationQuestion(member) },
+          value: { content: getObservationAnswer(member) },
+        }));
 
         return {
           id: obs.uuid || `group-${index}`,
-          title,
+          title: getObservationQuestion(obs),
           date: data.encounterDatetime ? formatDate(new Date(data.encounterDatetime)) : '',
           count: rows.length,
           rows,
           encounterUuid: data.uuid,
         };
       });
-  }, [data, parseDisplay]);
+  }, [data]);
 
   // Configuración de columnas para la tabla principal
   const columns = [

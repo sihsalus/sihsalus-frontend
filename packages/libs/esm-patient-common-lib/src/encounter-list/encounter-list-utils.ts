@@ -146,17 +146,7 @@ function extractDefaultValueBasedOnType(defaultValue: string | number | NamedCon
     return String(defaultValue);
   }
   if (typeOfVal === 'string') {
-    const strValue = defaultValue as string;
-    const stringParts = strValue.split(':');
-    if (stringParts.length === 1) {
-      return strValue;
-    } else if (stringParts.length === 2) {
-      return stringParts[1];
-    } else {
-      // TODO: identify other cases to support here
-      // check for date
-      return formatDate(parseDate(strValue));
-    }
+    return defaultValue as string;
   } else if (typeof defaultValue === 'object') {
     return defaultValue?.name?.name ?? '--'; // extract the default name from the object
   }

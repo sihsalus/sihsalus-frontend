@@ -11,6 +11,7 @@ import useSWR from 'swr';
 import type { AllergiesConfigObject } from '../config-schema';
 import {
   type Allergy,
+  type AllergyStatus,
   type FHIRAllergy,
   type FHIRAllergyResponse,
   type PatientAllergyPayload,
@@ -25,19 +26,20 @@ export function useAllergies(patientUuid: string): UseAllergies {
   const { concepts } = useConfig<AllergiesConfigObject>();
   const allergiesUrl = `${restBaseUrl}/patient/${encodeURIComponent(patientUuid)}/allergy?v=full&limit=100&totalCount=true`;
 
-  const { data, error, isLoading, isValidating, mutate } = useSWR<
-    { data: RestAllergyResponse | RestAllergy[] | FHIRAllergyResponse },
-    Error
-  >(patientUuid ? allergiesUrl : null, fetchAllergies);
+  const { data, error, isLoading, isValidating, mutate } = useSWR<{ data: AllergyPayload | null }, Error>(
+    patientUuid ? allergiesUrl : null,
+    fetchAllergies,
+  );
 
-  const formattedAllergies = data?.data
+  const formattedAllergies = data
     ? getAllergyResources(data.data)
         .map((allergy) => mapAllergyProperties(allergy, concepts))
         .sort((a, b) => (b.lastUpdated > a.lastUpdated ? 1 : -1))
     : null;
 
   return {
-    allergies: data ? formattedAllergies : null,
+    allergies: formattedAllergies,
+    status: data ? getAllergyStatus(data.data, formattedAllergies.length) : undefined,
     error,
     isLoading,
     isValidating,
@@ -46,6 +48,14 @@ export function useAllergies(patientUuid: string): UseAllergies {
 }
 
 type AllergyPayload = RestAllergyResponse | RestAllergy[] | FHIRAllergyResponse;
+
+/** Only the REST list tells that "no known allergies" was confirmed; any other empty answer proves nothing. */
+function getAllergyStatus(payload: AllergyPayload | null, count: number): AllergyStatus {
+  if (count > 0) {
+    return 'listed';
+  }
+  return payload && 'results' in payload ? 'noneKnown' : 'unknown';
+}
 
 function nextAllergyPageUrl(uri: string, current: string, initial: string): string {
   const page = new URL(uri, current);
@@ -70,8 +80,11 @@ function nextAllergyPageUrl(uri: string, current: string, initial: string): stri
   return page.toString();
 }
 
-/** A single SWR value is complete only after every REST page has loaded. */
-export async function fetchAllergies(url: string): Promise<{ data: AllergyPayload }> {
+/**
+ * A single SWR value is complete only after every REST page has loaded. The server answers without
+ * content (204) while the allergy status is unknown, and that is returned as `null`.
+ */
+export async function fetchAllergies(url: string): Promise<{ data: AllergyPayload | null }> {
   const records = new Map<string, RestAllergy>();
   const visited = new Set<string>();
   let next: string | undefined = url;
@@ -82,7 +95,10 @@ export async function fetchAllergies(url: string): Promise<{ data: AllergyPayloa
     if (visited.has(current)) throw new Error('The allergy list contains a pagination cycle.');
     visited.add(current);
     const response = await openmrsFetch<AllergyPayload>(next, { rejectOnAuthFailure: true });
-    if (response.status === 204) throw new Error('The allergy status is unknown.');
+    if (response.status === 204) {
+      if (visited.size !== 1) throw new Error('The allergy list changed while loading.');
+      return { data: null };
+    }
     const page = response.data;
     if (Array.isArray(page) || (page && 'entry' in page)) {
       if (visited.size !== 1) throw new Error('The allergy pagination response changed format.');
@@ -116,9 +132,11 @@ export async function fetchAllergies(url: string): Promise<{ data: AllergyPayloa
   return { data: { results: [...records.values()] } };
 }
 
-function getAllergyResources(
-  data: RestAllergyResponse | RestAllergy[] | FHIRAllergyResponse,
-): Array<FHIRAllergy | RestAllergy> {
+function getAllergyResources(data: AllergyPayload | null): Array<FHIRAllergy | RestAllergy> {
+  if (!data) {
+    return [];
+  }
+
   if (Array.isArray(data)) {
     return data;
   }
@@ -261,6 +279,17 @@ export function saveAllergy(
       reactions: reactions,
     },
     signal: abortController.signal,
+  });
+}
+
+/** Records that the patient has no known allergies. The server refuses it when there is any on the list. */
+export function confirmNoKnownAllergies(patientUuid: string) {
+  return openmrsFetch(`${restBaseUrl}/patient/${patientUuid}/allergy`, {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    method: 'PUT',
+    body: {},
   });
 }
 

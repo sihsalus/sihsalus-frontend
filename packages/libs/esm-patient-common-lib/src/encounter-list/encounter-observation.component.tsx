@@ -1,6 +1,7 @@
 import { SkeletonText } from '@carbon/react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { getObservationAnswer } from '../observations/observation-answer';
 import { mapConceptToFormLabel, mapObsValueToFormLabel } from './encounter-list-utils';
 import styles from './encounter-observation-component.scss';
 import type { Observation } from './types';
@@ -52,7 +53,7 @@ const EncounterObservations: React.FC<EncounterObservationsProps> = ({
                           ? (member.value as NamedValue).uuid
                           : undefined,
                         formConceptMap,
-                        member.display,
+                        getObservationAnswer(member),
                       )}
                     </span>
                   </React.Fragment>
@@ -74,7 +75,7 @@ const EncounterObservations: React.FC<EncounterObservationsProps> = ({
                     obs?.concept?.uuid,
                     typeof obs?.value === 'object' && obs?.value !== null ? (obs.value as NamedValue).uuid : undefined,
                     formConceptMap,
-                    obs?.display ?? String(obs?.value ?? ''),
+                    obs.display ? getObservationAnswer(obs) : String(obs?.value ?? ''),
                   )}
                 </span>
               </React.Fragment>

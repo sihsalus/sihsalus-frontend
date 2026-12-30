@@ -4,13 +4,16 @@ import {
   shouldPreventPlainNumberPaste,
   validatePlainNumberInput,
 } from '@openmrs/esm-utils';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useState } from 'react';
 import { type ControllerFieldState, type ControllerRenderProps } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { type ImmunizationSequenceDefinition } from '../../types/fhir-immunization-domain';
 import styles from './../immunizations-form.scss';
 
 const doseNumberConstraints = { integer: true, min: 1, nonNegative: true };
+
+/** Option for doses outside the routine schedule, such as those of special populations. Never stored. */
+const otherDose = -1;
 
 export const DoseInput: React.FC<{
   vaccine: string;
@@ -21,11 +24,20 @@ export const DoseInput: React.FC<{
 }> = ({ vaccine, sequences, field, fieldState, warningMessage }) => {
   const { t } = useTranslation();
   const showWarning = !!warningMessage && !fieldState.error;
+  const [usesOtherDose, setUsesOtherDose] = useState(false);
 
-  const vaccineSequences = useMemo(
-    () => sequences?.find((sequence) => sequence.vaccineConceptUuid === vaccine)?.sequences || [],
-    [sequences, vaccine],
-  );
+  const definition = sequences?.find((sequence) => sequence.vaccineConceptUuid === vaccine);
+  const vaccineSequences = definition?.sequences ?? [];
+  const scheduledDoses = vaccineSequences.map((sequence) => sequence.sequenceNumber);
+  // A recorded number outside the schedule keeps its own option.
+  const isRecordedOutsideSchedule = !usesOtherDose && field.value != null && !scheduledDoses.includes(field.value);
+  const showsNumberInput = !vaccineSequences.length || usesOtherDose;
+  const helperText = [
+    vaccineSequences.find((sequence) => sequence.sequenceNumber === field.value)?.condition,
+    definition?.catchUpNote,
+  ]
+    .filter(Boolean)
+    .join('. ');
 
   // Dose history produces a warning in the workspace, never an eligibility
   // decision. Repeated annual doses and corrections must remain recordable.
@@ -54,33 +66,38 @@ export const DoseInput: React.FC<{
     }
   }, []);
 
+  const getDoseLabel = (doseNumber?: number | null) => {
+    if (doseNumber == null) {
+      return '';
+    }
+    return doseNumber === otherDose
+      ? t('otherDose', 'Another dose')
+      : (vaccineSequences.find((sequence) => sequence.sequenceNumber === doseNumber)?.sequenceLabel ??
+          t('doseNumber', 'Dose {{number}}', { number: doseNumber }));
+  };
+
   return (
     <div className={styles.row}>
       {vaccineSequences.length ? (
         <Dropdown
+          helperText={helperText}
           id="sequence"
-          invalid={!!fieldState.error}
+          invalid={!usesOtherDose && !!fieldState.error}
           invalidText={fieldState.error?.message}
-          items={Array.from(
-            new Set([
-              ...vaccineSequences.map((sequence) => sequence.sequenceNumber),
-              ...(field.value != null ? [field.value] : []),
-            ]),
-          )}
-          itemToString={(item) =>
-            item == null
-              ? ''
-              : (vaccineSequences.find((sequence) => sequence.sequenceNumber === item)?.sequenceLabel ??
-                t('doseNumber', 'Dose {{number}}', { number: item }))
-          }
+          items={[...scheduledDoses, ...(isRecordedOutsideSchedule ? [field.value] : []), otherDose]}
+          itemToString={getDoseLabel}
           label={t('pleaseSelect', 'Please select')}
-          onChange={(val) => field.onChange(parseInt(String(val.selectedItem || 0), 10))}
-          selectedItem={field.value}
+          onChange={({ selectedItem }) => {
+            setUsesOtherDose(selectedItem === otherDose);
+            field.onChange(selectedItem === otherDose ? null : selectedItem);
+          }}
+          selectedItem={usesOtherDose ? otherDose : field.value}
           titleText={t('sequence', 'Sequence')}
-          warn={showWarning}
+          warn={!usesOtherDose && showWarning}
           warnText={warningMessage}
         />
-      ) : (
+      ) : null}
+      {showsNumberInput ? (
         <NumberInput
           allowEmpty
           disableWheel
@@ -98,7 +115,7 @@ export const DoseInput: React.FC<{
           warn={showWarning}
           warnText={warningMessage}
         />
-      )}
+      ) : null}
     </div>
   );
 };

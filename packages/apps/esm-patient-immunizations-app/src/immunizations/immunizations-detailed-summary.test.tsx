@@ -25,6 +25,8 @@ vi.mock('../hooks/useImmunizations', async () => ({
   useImmunizations: vi.fn(),
 }));
 
+vi.mock('./scheduled-doses.component', () => ({ default: () => <div>Schedule by age</div> }));
+
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
   ...(await vi.importActual('@openmrs/esm-patient-common-lib')),
   usePatientChartStore: vi.fn(),
@@ -151,6 +153,27 @@ describe('ImmunizationsDetailedSummary', () => {
     expect(screen.getByTitle(/empty data illustration/i)).toBeInTheDocument();
     expect(screen.getByText(/there are no immunizations to display for this patient/i)).toBeInTheDocument();
     expect(screen.getByText(/record immunizations/i)).toBeInTheDocument();
+  });
+
+  it('gives the chart a single element with the schedule and the records', () => {
+    mockUseImmunizations.mockReturnValue({
+      data: mockImmunizationData,
+      isLoading: false,
+      error: null,
+      isValidating: false,
+      mutate: vi.fn(),
+      repairableEncounterUuid: null,
+      repairEncounterProvider: null,
+    });
+
+    const { container } = renderWithSwr(
+      <ImmunizationsDetailedSummary patientUuid={mockPatient.id} launchStartVisitPrompt={vi.fn()} />,
+    );
+
+    expect(screen.getByText('Schedule by age')).toBeInTheDocument();
+    expect(screen.getByText('Polio')).toBeInTheDocument();
+    // The chart stretches each element of a widget to the height of all of them.
+    expect(container.childElementCount).toBe(1);
   });
 
   it('shows error message when immunization data cannot be loaded', async () => {

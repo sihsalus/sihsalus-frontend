@@ -179,7 +179,7 @@ describe('ProgramsOverview', () => {
       `/openmrs/spa/patient/${mockPatient.id}/chart/well-child-care-dashboard`,
     );
     const actionMenuButton = within(row).getByRole('button', {
-      name: /options$/i,
+      name: 'Edit or delete program',
     });
     expect(actionMenuButton).toBeInTheDocument();
 

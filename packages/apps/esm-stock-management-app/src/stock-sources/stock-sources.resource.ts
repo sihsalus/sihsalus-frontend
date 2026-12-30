@@ -12,12 +12,19 @@ export interface StockSourceFilter extends ResourceFilterCriteria {
 export function useStockSources(filter: StockSourceFilter) {
   const apiUrl = `${restBaseUrl}/stockmanagement/stocksource${toQueryParams(filter)}`;
 
-  const { data, error, isLoading } = useSWR<{ data: PageableResult<StockSource> }, Error>(apiUrl, openmrsFetch);
+  const { data, error, isLoading, mutate } = useSWR<{ data: PageableResult<StockSource> }, Error>(
+    apiUrl,
+    openmrsFetch,
+    {
+      keepPreviousData: true,
+    },
+  );
 
   return {
     items: data?.data || <PageableResult<StockSource>>{},
     isLoading,
     error,
+    mutate,
   };
 }
 
@@ -53,18 +60,18 @@ export function deleteStockSource(ids: string[]) {
   });
 }
 
-// createOrUpdateStockSource
-export function createOrUpdateStockSource(item: StockSource) {
-  const isNew = item.uuid != null;
-
-  const apiUrl = `${restBaseUrl}/stockmanagement/stocksource${isNew ? '/' + item.uuid : ''}`;
-  const abortController = new AbortController();
-  return openmrsFetch(apiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    signal: abortController.signal,
-    body: { ...item, sourceType: item?.sourceType?.uuid },
-  });
+interface StockSourcePayload {
+  /** Cannot be missing: the server keeps an empty text when there is none. */
+  acronym: string;
+  name: string;
+  /** The uuid of its concept. */
+  sourceType: string;
 }
+
+/** Changes the source with that uuid, or registers a new one. */
+export const saveStockSource = (source: StockSourcePayload, uuid?: string) =>
+  openmrsFetch(`${restBaseUrl}/stockmanagement/stocksource${uuid ? `/${uuid}` : ''}`, {
+    body: source,
+    headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+  });

@@ -102,32 +102,30 @@ const SearchByDemographics: React.FC<SearchByProps> = ({ onSubmit }) => {
         </div>
       </Column>
       <div className={styles.column}>
-        <Column className={styles.age}>
-          <Column>
-            <NumberInput
-              data-testid="minAge"
-              hideSteppers
-              id="minAge"
-              invalidText={t('minAgeIsNotValid', 'The age must be greater than 0')}
-              label={t('ageBetween', 'Age between')}
-              min={0}
-              onChange={(_event, { value }) => setMinAge(Number(value))}
-              value={minAge}
-            />
-          </Column>
-          <Column>
-            <NumberInput
-              data-testid="maxAge"
-              hideSteppers
-              id="maxAge"
-              invalidText={t('maxAgeIsNotValid', 'The age must be less than 200')}
-              label={t('and', 'and')}
-              max={200}
-              min={0}
-              onChange={(_event, { value }) => setMaxAge(Number(value))}
-              value={maxAge}
-            />
-          </Column>
+        <Column>
+          <NumberInput
+            data-testid="minAge"
+            hideSteppers
+            id="minAge"
+            invalidText={t('minAgeIsNotValid', 'The age must be greater than 0')}
+            label={t('ageBetween', 'Age between')}
+            min={0}
+            onChange={(_event, { value }) => setMinAge(Number(value))}
+            value={minAge}
+          />
+        </Column>
+        <Column>
+          <NumberInput
+            data-testid="maxAge"
+            hideSteppers
+            id="maxAge"
+            invalidText={t('maxAgeIsNotValid', 'The age must be less than 200')}
+            label={t('and', 'and')}
+            max={200}
+            min={0}
+            onChange={(_event, { value }) => setMaxAge(Number(value))}
+            value={maxAge}
+          />
         </Column>
       </div>
       <div className={styles.column}>

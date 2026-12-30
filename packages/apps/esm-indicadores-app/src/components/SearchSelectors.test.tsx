@@ -162,10 +162,10 @@ describe('EncounterTypeSearchSelector', () => {
     const onChange = vi.fn();
     render(<EncounterTypeSearchSelector selectedItems={[]} onChange={onChange} />);
 
-    expect(screen.getByText('Tipos de encuentro', { selector: 'p' })).toBeInTheDocument();
-    typeQuery('Buscar tipos de encuentro', 'cred');
+    expect(screen.getByText('Tipos de atención', { selector: 'p' })).toBeInTheDocument();
+    typeQuery('Buscar tipos de atención', 'cred');
 
-    const results = screen.getByRole('list', { name: 'Tipos de encuentro' });
+    const results = screen.getByRole('list', { name: 'Tipos de atención' });
     expect(within(results).getByText('CRED Neonato')).toBeInTheDocument();
     fireEvent.click(within(results).getAllByRole('button', { name: 'Agregar' })[0]);
     expect(onChange).toHaveBeenCalledWith([encounterTypes[0]]);

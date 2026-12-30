@@ -163,21 +163,13 @@ export interface FacilityDetail {
   display: string;
 }
 
-export type ConceptSearchResult = {
-  uuid: string;
-  concept: {
-    uuid: string;
-    display: string;
-  };
-  display: string;
-};
-
 export type BillableItem = {
   uuid: string;
   id?: number;
   name?: string;
   commonName?: string;
   servicePrices?: ServicePrice[];
+  serviceStatus?: string;
 };
 
 export type ServicePrice = {
@@ -204,7 +196,11 @@ export interface BillableService {
     uuid: string;
     display: string;
   };
-  concept?: ConceptSearchResult;
+  /** The laboratory exam that is charged with this service each time it is ordered. */
+  concept?: {
+    uuid: string;
+    display: string;
+  };
   servicePrices: Array<ServicePrice>;
 }
 
@@ -231,24 +227,4 @@ export type UpdateBillPayload = {
   status: string;
   uuid: string;
   payments?: Array<PaymentPayload>;
-};
-
-export type CreateBillableServicePayload = {
-  name: string;
-  shortName: string;
-  serviceStatus: string;
-  serviceType?: string;
-  concept?: string;
-  servicePrices: Array<{
-    name: string;
-    price: number;
-    paymentMode: string;
-  }>;
-};
-
-export type UpdateBillableServicePayload = Partial<CreateBillableServicePayload>;
-
-export type PaymentModePayload = {
-  name: string;
-  description: string;
 };

@@ -3,8 +3,6 @@
 @use "@carbon/colors";
 
 .fieldTabletOrOverlay {
-  margin-bottom: layout.$spacing-07;
-
   input {
     min-width: unset !important;
   }

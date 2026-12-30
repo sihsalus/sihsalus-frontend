@@ -1,9 +1,8 @@
-import { navigate, useLayoutType } from '@openmrs/esm-framework';
+import { isDesktop, navigate, useLayoutType } from '@openmrs/esm-framework';
 import React, { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-
-import { PatientSearchContext } from '../patient-search-context';
 import { normalizePatientSearchTerm } from '../patient-search-constants';
+import { PatientSearchContext } from '../patient-search-context';
 import PatientSearchOverlay from '../patient-search-overlay/patient-search-overlay.component';
 import { getPatientSearchReturnUrl } from '../search-return-url';
 
@@ -15,12 +14,11 @@ type PatientSearchPageComponentProps = {};
 const PatientSearchPageComponent: React.FC<PatientSearchPageComponentProps> = () => {
   const [searchParams] = useSearchParams();
   const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
   const searchQuery = normalizePatientSearchTerm(searchParams?.get('query') ?? '');
 
-  // If a user directly falls on openmrs/spa/search?query= in a tablet view.
+  // If a user directly falls on openmrs/spa/search?query= in a tablet or phone view.
   // On clicking the <- on the overlay should take the user on the home page.
-  // P.S. The user will never be directed to the patient search page (above URL) in a tablet view otherwise.
+  // P.S. The user will never be directed to the patient search page (above URL) in those views otherwise.
   const handleCloseOverlay = useCallback(() => {
     navigate({
       to: getPatientSearchReturnUrl(),
@@ -28,7 +26,7 @@ const PatientSearchPageComponent: React.FC<PatientSearchPageComponentProps> = ()
     globalThis.sessionStorage.removeItem('searchReturnUrl');
   }, []);
 
-  if (isTablet) {
+  if (!isDesktop(layout)) {
     return <PatientSearchOverlay onClose={handleCloseOverlay} query={searchQuery} />;
   }
 
@@ -36,7 +34,7 @@ const PatientSearchPageComponent: React.FC<PatientSearchPageComponentProps> = ()
     <div className={styles.patientSearchPage}>
       <div className={styles.patientSearchComponent}>
         <PatientSearchContext.Provider value={{}}>
-          <AdvancedPatientSearchComponent inTabletOrOverlay={isTablet} query={searchQuery} stickyPagination />
+          <AdvancedPatientSearchComponent inTabletOrOverlay={false} query={searchQuery} stickyPagination />
         </PatientSearchContext.Provider>
       </div>
     </div>

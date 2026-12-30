@@ -1,96 +1,88 @@
 import {
+  Accordion,
+  AccordionItem,
   Button,
   ButtonSet,
-  ComboBox,
   Form,
   InlineLoading,
-  InlineNotification,
-  Stack,
-  TextArea,
+  Select,
+  SelectItem,
   TextInput,
 } from '@carbon/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ResponsiveWrapper, showSnackbar } from '@openmrs/esm-framework';
+import { ResponsiveWrapper, showSnackbar, useSession } from '@openmrs/esm-framework';
 import { type DefaultPatientWorkspaceProps } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { Controller, FormProvider, useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { saveRequestProcedure, useOrthancConfigurations, useRequestsByPatient } from '../../api';
-import { type CreateRequestProcedure, type OrthancConfiguration, priorityLevels } from '../../types';
-import { generateAccessionNumber } from '../utils/help';
+import { type CreateRequestProcedure, requestPriorities } from '../../types';
+import ImagingServerNotice from '../components/imaging-server-notice.component';
+import ImagingServerSelect from '../components/imaging-server-select.component';
+import styles from '../imaging-form.scss';
+import { dicomShortTextLength, dicomText, dicomTextLength } from '../utils/dicom-text';
+import { generateAccessionNumber, getSignedInName } from '../utils/help';
+import { useImagingLabels } from '../utils/use-imaging-labels';
 import { useImagingOperation } from '../utils/use-imaging-operation';
-import styles from './add-request-form.workspace.scss';
 
-const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
+/** A draft never carries over to another patient. */
+const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = (props) => (
+  <AddNewRequestForm key={props.patientUuid} {...props} />
+);
+
+const AddNewRequestForm: React.FC<DefaultPatientWorkspaceProps> = ({
   patientUuid,
   closeWorkspace,
   closeWorkspaceWithSavedChanges,
   promptBeforeClosing,
 }) => {
   const { t } = useTranslation();
+  const session = useSession();
+  const { priority: getPriorityLabel } = useImagingLabels();
   const { start, isCurrent, finish, isPending, canWrite } = useImagingOperation(patientUuid);
-  const orthancConfigurations = useOrthancConfigurations();
+  const { data: servers, error: serversError, isLoading: isLoadingServers } = useOrthancConfigurations();
   const { mutate } = useRequestsByPatient(patientUuid);
 
-  const requestFormSchema = useMemo(() => {
-    return z.object({
-      id: z.number().nullable().optional(),
-      orthancConfiguration: z.object({
-        id: z.number().int().positive(),
-        orthancBaseUrl: z.string(),
-        orthancProxyUrl: z.string().nullable().optional(),
+  const requestFormSchema = useMemo(
+    () =>
+      z.object({
+        requestDescription: dicomText(t, dicomTextLength).nonempty(
+          t('requestDescriptionMsg', 'Enter the requested exam'),
+        ),
+        priority: z.string().refine((value) => requestPriorities.includes(value)),
+        requestingPhysician: dicomText(t, dicomTextLength).nonempty(
+          t('requestingPhysicianMsg', 'Enter who requests the exam'),
+        ),
+        configurationId: z.string().nonempty(t('selectValidServer', 'Select the imaging server')),
+        accessionNumber: dicomText(t, dicomShortTextLength).nonempty(t('accessNumberWarn', 'Enter the request number')),
       }),
-      accessionNumber: z
-        .string()
-        .trim()
-        .nonempty({ message: t('accessNumberWarn', 'Accession number is required') })
-        .max(16, t('accessionNumberLength', 'Accession number must contain at most 16 characters')),
-      requestingPhysician: z
-        .string()
-        .trim()
-        .max(64, t('dicomFieldLength', 'Use at most {{count}} characters', { count: 64 }))
-        .refine((value) => !!value, {
-          message: t('requestingPhysicianMsg', 'Enter the requesting physician name'),
-        }),
-      requestDescription: z
-        .string()
-        .trim()
-        .max(64, t('dicomFieldLength', 'Use at most {{count}} characters', { count: 64 }))
-        .refine((value) => !!value, {
-          message: t('requestDescriptionMsg', 'Enter the request description'),
-        }),
-      priority: z
-        .string()
-        .refine((value) => priorityLevels.includes(value), { message: t('priorityWarn', 'Priority is required') }),
-    });
-  }, [t]);
+    [t],
+  );
 
   type NewRequestFormData = z.infer<typeof requestFormSchema>;
 
-  const formProps = useForm<NewRequestFormData>({
-    mode: 'all',
-    resolver: zodResolver(requestFormSchema),
-    defaultValues: {
-      accessionNumber: '',
-      orthancConfiguration: undefined,
-      priority: 'low',
+  const defaultValues = useMemo<NewRequestFormData>(
+    () => ({
+      accessionNumber: generateAccessionNumber(),
+      configurationId: '',
+      priority: 'routine',
       requestDescription: '',
-      requestingPhysician: '',
-    },
-  });
+      requestingPhysician: getSignedInName(session),
+    }),
+    [session],
+  );
 
   const {
     control,
     handleSubmit,
-    reset,
+    resetField,
     formState: { errors, isDirty, isSubmitting },
-  } = formProps;
+  } = useForm<NewRequestFormData>({ mode: 'onTouched', resolver: zodResolver(requestFormSchema), defaultValues });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Changing patients must discard the previous patient's procedure request draft.
   useEffect(() => {
-    reset();
-  }, [patientUuid, reset]);
+    if (servers?.length === 1) resetField('configurationId', { defaultValue: String(servers[0].id) });
+  }, [servers, resetField]);
 
   useEffect(() => {
     promptBeforeClosing(() => isDirty);
@@ -98,16 +90,15 @@ const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
 
   const onSubmit = useCallback(
     async (data: NewRequestFormData) => {
+      const orthancConfiguration = servers?.find(({ id }) => String(id) === data.configurationId);
+      if (!orthancConfiguration) return;
+
       const abortController = start();
       if (!abortController) return;
 
-      const payload: CreateRequestProcedure = {
-        orthancConfiguration: {
-          id: data.orthancConfiguration.id,
-          orthancBaseUrl: data.orthancConfiguration.orthancBaseUrl,
-          orthancProxyUrl: data.orthancConfiguration.orthancProxyUrl,
-        },
-        patientUuid: patientUuid,
+      const request: CreateRequestProcedure = {
+        orthancConfiguration,
+        patientUuid,
         accessionNumber: data.accessionNumber,
         requestingPhysician: data.requestingPhysician,
         requestDescription: data.requestDescription,
@@ -115,7 +106,7 @@ const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
       };
 
       try {
-        await saveRequestProcedure(payload, patientUuid, abortController);
+        await saveRequestProcedure(request, patientUuid, abortController);
         if (!isCurrent(abortController)) return;
         void Promise.resolve()
           .then(() => mutate())
@@ -125,12 +116,12 @@ const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
         closeWorkspaceWithSavedChanges();
         showSnackbar({
           kind: 'success',
-          title: t('requestSaved', 'Request saved successfully'),
+          title: t('requestSaved', 'Request saved'),
         });
       } catch {
         if (!isCurrent(abortController)) return;
         showSnackbar({
-          title: t('errorSavingRequest', 'An error occurred while saving the request procedure'),
+          title: t('errorSavingRequest', 'The request could not be saved'),
           kind: 'error',
           subtitle: t(
             'imagingOperationFailed',
@@ -142,75 +133,102 @@ const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
         finish(abortController);
       }
     },
-    [patientUuid, closeWorkspaceWithSavedChanges, t, mutate, start, isCurrent, finish],
+    [servers, patientUuid, closeWorkspaceWithSavedChanges, t, mutate, start, isCurrent, finish],
   );
 
+  const mustChooseServer = (servers?.length ?? 0) > 1;
+
   return (
-    <FormProvider {...formProps}>
-      <Form className={styles.form} id="newRequestForm" onSubmit={handleSubmit(onSubmit)}>
-        <Stack gap={6} className={styles.container}>
-          <p className={styles.intro}>
-            {t('imagingRequestIntro', 'Select the imaging server and enter the request details.')}
-          </p>
-          {orthancConfigurations.error && (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
-              title={t('imagingConfigurationUnavailable', 'Imaging servers could not be loaded.')}
+    <Form className={styles.form} id="newRequestForm" onSubmit={handleSubmit(onSubmit)}>
+      <div className={styles.container}>
+        <ImagingServerNotice isLoading={isLoadingServers} isUnavailable={!!serversError} servers={servers} />
+        <div className={styles.fields}>
+          <ResponsiveWrapper>
+            <Controller
+              name="requestDescription"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  {...field}
+                  enableCounter
+                  id="requestDescription"
+                  invalid={!!errors.requestDescription}
+                  invalidText={errors.requestDescription?.message}
+                  labelText={t('requestDescription', 'Requested exam')}
+                  maxCount={dicomTextLength}
+                />
+              )}
             />
-          )}
-          <section className={styles.section} aria-labelledby="imaging-request-identification">
-            <h3 className={styles.sectionTitle} id="imaging-request-identification">
-              {t('imagingRequestIdentification', 'Request identification')}
-            </h3>
+          </ResponsiveWrapper>
+          <ResponsiveWrapper>
+            <Controller
+              name="priority"
+              control={control}
+              render={({ field }) => (
+                <Select {...field} id="priority" labelText={t('priority', 'Priority')}>
+                  {requestPriorities.map((value) => (
+                    <SelectItem key={value} text={getPriorityLabel(value)} value={value} />
+                  ))}
+                </Select>
+              )}
+            />
+          </ResponsiveWrapper>
+          <ResponsiveWrapper>
+            <Controller
+              name="requestingPhysician"
+              control={control}
+              render={({ field }) => (
+                <TextInput
+                  {...field}
+                  id="requestingPhysician"
+                  invalid={!!errors.requestingPhysician}
+                  invalidText={errors.requestingPhysician?.message}
+                  labelText={t('requestingPhysician', 'Requested by')}
+                  maxLength={dicomTextLength}
+                />
+              )}
+            />
+          </ResponsiveWrapper>
+        </div>
+        <Accordion>
+          <AccordionItem
+            open={mustChooseServer || !!errors.configurationId || !!errors.accessionNumber}
+            title={t('technicalDetails', 'Technical details')}
+          >
             <div className={styles.fields}>
               <ResponsiveWrapper>
                 <Controller
-                  name="orthancConfiguration"
+                  name="configurationId"
                   control={control}
-                  render={({ field: { value, onChange } }) => (
-                    <ComboBox
-                      autoAlign
-                      titleText={t('orthancConfiguration', 'Orthanc configurations')}
-                      id="orthancConfiguration"
-                      itemToString={(item: OrthancConfiguration) => item?.orthancBaseUrl}
-                      items={orthancConfigurations.data || []}
-                      onChange={({ selectedItem }) => onChange(selectedItem)}
-                      placeholder={t('selectOrthancServer', 'Select an Orthanc server')}
-                      selectedItem={value}
-                      invalid={!!errors.orthancConfiguration}
-                      invalidText={t('selectValidServer', 'Please select a valid Orthanc server')}
+                  render={({ field }) => (
+                    <ImagingServerSelect
+                      {...field}
+                      invalid={!!errors.configurationId}
+                      invalidText={errors.configurationId?.message}
+                      servers={servers}
                     />
                   )}
                 />
               </ResponsiveWrapper>
-
               <ResponsiveWrapper>
                 <Controller
                   name="accessionNumber"
                   control={control}
-                  render={({ field: { onChange, value } }) => (
+                  render={({ field }) => (
                     <div className={styles.accessionRow}>
                       <TextInput
-                        type="text"
+                        {...field}
                         id="accessionNumber"
-                        data-testid="accessionNumber"
-                        labelText={t('accessionNumber', 'Accession Number')}
-                        value={value}
-                        onChange={(evt) => onChange(evt.target.value)}
                         invalid={!!errors.accessionNumber}
-                        invalidText={
-                          errors.accessionNumber?.message ||
-                          t('enterAccessionNumber', 'Please enter the accession number')
-                        }
+                        invalidText={errors.accessionNumber?.message}
+                        labelText={t('accessionNumber', 'Request number')}
+                        maxLength={dicomShortTextLength}
                       />
                       <Button
                         className={styles.generateButton}
                         kind="tertiary"
                         size="md"
-                        type="button"
-                        onClick={() => onChange(generateAccessionNumber())}
+                        onClick={() => field.onChange(generateAccessionNumber())}
                       >
                         {t('generateNumber', 'Generate number')}
                       </Button>
@@ -219,101 +237,27 @@ const AddNewRequestWorkspace: React.FC<DefaultPatientWorkspaceProps> = ({
                 />
               </ResponsiveWrapper>
             </div>
-          </section>
-          <section className={styles.section} aria-labelledby="imaging-request-details">
-            <h3 className={styles.sectionTitle} id="imaging-request-details">
-              {t('imagingRequestDetails', 'Request details')}
-            </h3>
-            <div className={styles.fields}>
-              <ResponsiveWrapper>
-                <Controller
-                  name="requestingPhysician"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <TextInput
-                        type="text"
-                        id="requestingPhysician"
-                        labelText={t('requestingPhysician', 'Physician')}
-                        value={value}
-                        onChange={(evt) => onChange(evt.target.value)}
-                        invalid={!!errors.requestingPhysician}
-                        invalidText={
-                          errors.requestingPhysician?.message ||
-                          t('enterRequestingPhysician', 'Please enter the physician name')
-                        }
-                      />
-                    </div>
-                  )}
-                />
-              </ResponsiveWrapper>
-
-              <ResponsiveWrapper>
-                <Controller
-                  name="requestDescription"
-                  control={control}
-                  render={({ field: { onChange, value } }) => (
-                    <div>
-                      <TextArea
-                        id="requestDescription"
-                        labelText={t('requestDescription', 'Request procedure description')}
-                        helperText={t('dicomFieldLength', 'Use at most {{count}} characters', { count: 64 })}
-                        value={value}
-                        onChange={(evt) => onChange(evt.target.value)}
-                        invalid={!!errors?.requestDescription}
-                        invalidText={
-                          errors?.requestDescription?.message ||
-                          t('enterRequestDescription', 'Please enter the request procedure description')
-                        }
-                      />
-                    </div>
-                  )}
-                />
-              </ResponsiveWrapper>
-
-              <ResponsiveWrapper>
-                <Controller
-                  name="priority"
-                  control={control}
-                  defaultValue="low"
-                  render={({ field: { value, onChange } }) => (
-                    <ComboBox
-                      autoAlign
-                      titleText={t('priority', 'Priority')}
-                      id="priority"
-                      itemToString={(item: string) => (item ? t(item, item) : '')}
-                      items={priorityLevels}
-                      onChange={({ selectedItem }) => onChange(selectedItem)}
-                      placeholder={t('selectPriority', 'Select the request priority')}
-                      selectedItem={value}
-                      invalid={!!errors.priority}
-                      invalidText={errors.priority?.message || t('selectPriority', 'Select the request priority')}
-                    />
-                  )}
-                />
-              </ResponsiveWrapper>
-            </div>
-          </section>
-        </Stack>
-        <ButtonSet className={styles.buttonSet}>
-          <Button className={styles.button} onClick={() => closeWorkspace()} disabled={isPending} kind="secondary">
-            {t('discard', 'Discard')}
-          </Button>
-          <Button
-            className={styles.button}
-            kind="primary"
-            disabled={isSubmitting || isPending || !canWrite}
-            type="submit"
-          >
-            {isSubmitting ? (
-              <InlineLoading description={t('saving', 'Saving') + '...'} />
-            ) : (
-              t('saveAndClose', 'Save and Close')
-            )}
-          </Button>
-        </ButtonSet>
-      </Form>
-    </FormProvider>
+          </AccordionItem>
+        </Accordion>
+      </div>
+      <ButtonSet className={styles.buttonSet}>
+        <Button className={styles.button} onClick={() => closeWorkspace()} disabled={isPending} kind="secondary">
+          {t('discard', 'Discard')}
+        </Button>
+        <Button
+          className={styles.button}
+          kind="primary"
+          disabled={isSubmitting || isPending || !canWrite || !servers?.length}
+          type="submit"
+        >
+          {isSubmitting ? (
+            <InlineLoading description={t('saving', 'Saving') + '...'} />
+          ) : (
+            t('saveAndClose', 'Save and Close')
+          )}
+        </Button>
+      </ButtonSet>
+    </Form>
   );
 };
 

@@ -73,38 +73,47 @@ Changing the patient discards that queue entirely.
 - A study already assigned to another patient must be reviewed and explicitly
   unlinked in the original chart before assignment here. Backend authorization
   and ownership enforcement remain authoritative.
-- Sorted/expanded tables resolve studies and procedure requests by stable IDs,
-  preserving their patient/resource context across sorting and pagination. When
-  a collection shrinks, the framework paginator moves to an existing page; changing
-  a filter returns to page one.
+- The newest studies and requests come first, and candidate studies start with the
+  best match. Rows keep a stable ID across pages. When a collection shrinks, the
+  table moves to an existing page; a new search or filter returns to page one.
 - Future procedure dates are allowed. `stepStartDate` uses DICOM DA `yyyyMMdd`,
   `stepStartTime` uses TM `HHmmss`, AET values are at most 16 printable ASCII
   characters, and generated accession numbers fit DICOM SH's 16-character limit.
   Physician and description fields allow at most 64 characters; optional station
   and procedure location fields allow 16. Inputs are rejected rather than truncated.
-- A procedure workspace rejects a request belonging to a different patient.
-  These are imaging-module worklists, not OpenMRS encounter/order creation; the
+- A procedure workspace rejects a request belonging to a different patient, which
+  the module identifies as `mrsPatientUuid`. These are imaging-module worklists, not OpenMRS encounter/order creation; the
   existing backend patient/request relationship remains the write contract.
 - Worklist completion through Orthanc callbacks requires separately configured
   and validated infrastructure. It is not established by saving a frontend request.
+  Marking a scheduled exam as performed changes only that step, not its request.
+- Imaging 1.2.9 returns the requesting physician in `requestDescription`. Until the
+  module returns the requested exam, the table shows `Request <number>` and the
+  exam appears in the schedule.
+- A study that Orthanc links with differences offers a comparison with its request.
+  Only a different patient name or date of birth shows a warning in the table.
 
 Reading studies, series, instances or steps distinguishes loading, empty and error
 states. Metadata reads request fresh network data; imaging writes are not queued
 for offline replay. User errors are translated and do not expose backend messages.
 
-## Request form presentation
+## Forms
 
-The new imaging request groups server/accession identification separately from
-physician, procedure description and priority. Its content scrolls within the
-workspace while discard/save actions remain visible. The accession generator
-keeps a readable label and moves below the input in narrow panels. Priority labels
-use the selected language; the stored `low`, `medium` and `high` values stay the
-same. These styles belong only to the request form.
+The five workspaces share `imaging-form.scss`: their content scrolls while the
+actions stay visible. A new request asks first for the exam, its priority and who
+requests it. The server and the request number are under **Technical details**, which
+opens when there are several servers or one of those values has an error. The only
+configured server is chosen automatically, and a notice says when there is none.
+
+New requests store the DICOM priorities `routine`, `high` or `stat`; earlier requests
+with `low` or `medium` keep their label. Codes such as modalities, statuses and
+priorities have names in the user's language in `use-imaging-labels.ts`; a code
+without a name is shown as received.
 
 Check 320 px and 420 px workspace panels and tablet widths in Spanish and English,
-including server/priority menus, validation messages, number generation and
-keyboard access to the footer. Browser previews use synthetic data and simulated
-services; they do not validate a deployed worklist or PACS.
+including validation messages, number generation and keyboard access to the footer.
+Browser previews use synthetic data and simulated services; they do not validate a
+deployed worklist or PACS.
 
 ## Permissions
 
@@ -115,7 +124,8 @@ require an authenticated editing session and network connectivity. Pending brows
 operations are aborted when the user, permissions or connectivity change; already
 accepted server writes still require reconciliation. Read-only users can open
 images online, and offline viewer controls are disabled. Server-side privileges
-are separate and must be assigned and tested for the intended role:
+are separate and must be assigned and tested for the intended role; without them the
+server answers 403 and the tab says that the user cannot see the information:
 
 | Operation                | Backend privilege               |
 | ------------------------ | ------------------------------- |
@@ -124,7 +134,7 @@ are separate and must be assigned and tested for the intended role:
 | Associate/synchronize    | `Task: Link Image Studies`      |
 | Modify                   | `Task: Modify Image Data`       |
 | Delete image data        | `Task: Delete Image Data`       |
-| Edit worklist            | `Task: Edit Worklist`           |
+| Read or edit worklist    | `Task: Edit Worklist`           |
 | Receive Orthanc callback | `Task: Receive Orthanc Updates` |
 
 ## Validation and remaining operational gates
@@ -151,7 +161,8 @@ the old fixtures before enabling it. No production or real-patient testing is al
 ## Studies and worklist presentation
 
 The patient dashboard uses Carbon **Studies** and **Requests** tabs with the
-standard line indicator. Studies provides compact ghost link/upload actions.
+standard line indicator and the number of rows. Studies provides compact ghost
+link/upload actions.
 Both tabs reuse the patient-chart `EmptyState`, including its heading, illustration
 and translated message. Requests uses its standard record action when empty and
 one compact ghost action above the populated table, leaving room for its filters
@@ -161,9 +172,11 @@ loading, error, empty or populated state; only the selected panel is visible. Bo
 sources still load independently, and changing patients resets the tab and table
 state. Actions retain the existing online/edit-permission requirements.
 
-The actions wrap at narrow widths. Linking and uploading use the same scrollable
-content and fixed two-button footer pattern as the request form, with translated
-workspace titles. File restrictions, queue reconciliation, patient association,
+`ImagingTable` draws studies, series, images, requests and candidate studies. The
+main action of each row is visible and the others are in its menu; the details hold
+the series or the schedule and the technical identifiers. Collapsible columns move to
+the details when the table is narrow, and on a phone the remaining values go below
+the name of the row. File restrictions, queue reconciliation, patient association,
 permissions and network checks retain their existing contracts.
 
 Validate desktop, tablet and 320/420 px workspaces, long filenames, open server

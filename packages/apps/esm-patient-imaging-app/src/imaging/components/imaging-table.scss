@@ -1,0 +1,186 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.imagingTable {
+  container-type: inline-size;
+  min-inline-size: 0;
+  border: 1px solid $ui-03;
+
+  .actionsHeader :global(.cds--table-header-label) {
+    text-align: end;
+  }
+
+  // The chart makes every table as wide as its longest text. Here the texts take several lines.
+  :global(table.cds--data-table) {
+    min-inline-size: 0;
+  }
+}
+
+.search,
+.filters {
+  margin-block-end: layout.$spacing-05;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 16rem));
+  gap: layout.$spacing-05;
+}
+
+:global(.omrs-breakpoint-lt-tablet) .filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.noMatches {
+  @include type.type-style('body-compact-01');
+
+  color: $text-02;
+}
+
+.cell {
+  padding-block: layout.$spacing-03;
+  overflow-wrap: break-word;
+}
+
+/* A name made of one long code breaks instead of pushing the other columns out. */
+.nameCell {
+  min-inline-size: 7rem;
+  overflow-wrap: anywhere;
+}
+
+.noWrap {
+  white-space: nowrap;
+}
+
+.nameWithTag,
+.stackedColumns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: layout.$spacing-02 layout.$spacing-03;
+}
+
+.stackedColumns {
+  margin-block-start: layout.$spacing-02;
+}
+
+.secondaryText {
+  @include type.type-style('label-01');
+
+  display: block;
+  color: $text-02;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: layout.$spacing-02;
+}
+
+.rowButton {
+  white-space: nowrap;
+}
+
+.menuItem {
+  max-inline-size: none;
+}
+
+.unavailable {
+  @include type.type-style('label-01');
+
+  max-inline-size: 10rem;
+  color: $text-02;
+  overflow-wrap: normal;
+}
+
+.details {
+  display: grid;
+  gap: layout.$spacing-05;
+  min-inline-size: 0;
+}
+
+/* Carbon indents every cell below an open row, even in a table nested there: this needs more specificity than that. */
+.imagingTable :global([data-child-row]) .details .imagingTable {
+  .cell {
+    padding-inline-start: layout.$spacing-05;
+  }
+
+  :global(.cds--table-expand) {
+    padding-inline-start: layout.$spacing-03;
+  }
+}
+
+.detailList {
+  @include type.type-style('body-compact-01');
+
+  display: grid;
+  gap: layout.$spacing-03;
+  margin: 0;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: layout.$spacing-03;
+  }
+
+  dt {
+    color: $text-02;
+  }
+
+  dd {
+    margin: 0;
+    color: $ui-05;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Secondary columns stay in the row while they fit; otherwise the row details show them. */
+@container (min-width: 56rem) {
+  .collapsedColumns {
+    display: none;
+  }
+}
+
+@container (max-width: 55.99rem) {
+  .collapsible {
+    display: none;
+  }
+
+  /* The details need the width more than the indentation. */
+  .imagingTable :global(.cds--data-table .cds--expandable-row[data-child-row]) > td {
+    padding-inline: layout.$spacing-03;
+  }
+}
+
+/* The icon stays and the accessible name still says what the button does. */
+@container (max-width: 40rem) {
+  .rowButton {
+    justify-content: center;
+    inline-size: layout.$spacing-09;
+    min-inline-size: layout.$spacing-09;
+    padding-inline: 0;
+
+    :global(.cds--btn__icon) {
+      position: static;
+      margin: 0;
+    }
+  }
+
+  .rowButtonText {
+    position: absolute;
+    overflow: hidden;
+    block-size: 1px;
+    inline-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container (max-width: 30rem) {
+  .imagingTable .actionsCell,
+  .imagingTable .details .imagingTable .actionsCell {
+    padding-inline: 0;
+  }
+}

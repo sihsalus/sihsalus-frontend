@@ -12,7 +12,6 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteStudy, useStudiesByPatient } from '../../api';
 import { useImagingOperation } from '../utils/use-imaging-operation';
-import styles from './modal.scss';
 
 interface DeleteStudyModalProps {
   closeDeleteModal: () => void;
@@ -31,10 +30,6 @@ const DeleteStudyModal: React.FC<DeleteStudyModalProps> = ({ closeDeleteModal, s
     canWrite,
   } = useImagingOperation(`${patientUuid}:${studyId}`);
   const [selectedOption, setSelectedOption] = useState('openmrs');
-
-  const handleOptionChange = (valueOrEvent) => {
-    setSelectedOption(valueOrEvent?.target?.value || valueOrEvent);
-  };
 
   const handleDelete = useCallback(async () => {
     const controller = start();
@@ -72,20 +67,27 @@ const DeleteStudyModal: React.FC<DeleteStudyModalProps> = ({ closeDeleteModal, s
 
   return (
     <div>
-      <ModalHeader closeModal={closeDeleteModal} title={t('deletePatientStudy', 'Delete the image study')} />
+      <ModalHeader closeModal={closeDeleteModal} title={t('deletePatientStudy', 'Delete study')} />
       <ModalBody>
-        <p>{t('deleteModalConfirmationTextStudy', 'Are you sure you want to delete this study?')}</p>
         <RadioButtonGroup
+          legendText={t('deleteModalConfirmationTextStudy', 'Where do you want to delete it from?')}
           name="delete-study-option"
-          className={styles.radioButtonGroup}
-          onChange={(value) => handleOptionChange(value)}
+          onChange={(value) => setSelectedOption(String(value))}
+          orientation="vertical"
           valueSelected={selectedOption}
         >
-          <RadioButton value="openmrs" id="openmrs" labelText={t('deleteFromOpenMRS', 'From SIHSALUS')} />
+          <RadioButton
+            value="openmrs"
+            id="openmrs"
+            labelText={t('deleteFromOpenMRS', 'Only from SIHSALUS. The images stay on the imaging server.')}
+          />
           <RadioButton
             value="openmrsOrthanc"
             id="openmrsOrthanc"
-            labelText={t('deleteFromOrthancOpenMRS', 'From Orthanc & SIHSALUS')}
+            labelText={t(
+              'deleteFromOrthancOpenMRS',
+              'From SIHSALUS and the imaging server. The images are lost and cannot be recovered.',
+            )}
           />
         </RadioButtonGroup>
       </ModalBody>

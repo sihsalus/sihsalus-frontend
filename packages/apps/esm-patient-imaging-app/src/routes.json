@@ -81,7 +81,7 @@
   "workspaces": [
     {
       "name": "upload-studies-form-workspace",
-      "title": "uploadStudy",
+      "title": "uploadDicom",
       "component": "uploadStudiesFormWorkspace",
       "type": "form",
       "privileges": "app:hoja.clinica.imagenes.editar"
@@ -95,7 +95,7 @@
     },
     {
       "name": "assign-studies-form-workspace",
-      "title": "Assign studies",
+      "title": "linkStudiesTitle",
       "component": "assignStudiesFormWorkspace",
       "type": "form",
       "privileges": "app:hoja.clinica.imagenes.editar",
@@ -104,7 +104,7 @@
     },
     {
       "name": "add-request-form-workspace",
-      "title": "Add request",
+      "title": "newRequest",
       "component": "addNewRequestWorkspace",
       "type": "form",
       "privileges": "app:hoja.clinica.imagenes.editar",
@@ -112,7 +112,7 @@
     },
     {
       "name": "add-procedureStep-form-workspace",
-      "title": "Add procedure step",
+      "title": "scheduleExamTitle",
       "component": "addNewProcedureStepWorkspace",
       "type": "form",
       "privileges": "app:hoja.clinica.imagenes.editar",

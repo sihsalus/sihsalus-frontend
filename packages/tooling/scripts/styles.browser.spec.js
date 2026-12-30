@@ -120,7 +120,7 @@ test('imaging actions remain visible and clinical tray filters do not overlap th
   const outputPath = path.join(fixture, 'dist');
   await writeFile(
     path.join(fixture, 'entry.js'),
-    `import imaging from ${JSON.stringify(path.join(workspace, 'src/imaging/studies/study-form.scss'))};
+    `import imaging from ${JSON.stringify(path.join(workspace, 'src/imaging/imaging-form.scss'))};
 import tray from ${JSON.stringify(path.join(repositoryRoot, 'packages/apps/esm-interconsultas-app/src/dashboard/interconsultas-table.scss'))};
 import laboratory from ${JSON.stringify(path.join(repositoryRoot, 'packages/apps/esm-laboratory-app/src/components/orders-table/orders-data-table.scss'))};
 window.clinicalStyles = { imaging, tray, laboratory };`,
@@ -144,7 +144,7 @@ window.clinicalStyles = { imaging, tray, laboratory };`,
   t.after(() => context.close());
   const page = await context.newPage();
   await page.setContent(
-    '<main id="workspace"><form id="form"><div id="content" class="cds--stack-vertical cds--stack-scale-6">' +
+    '<main id="workspace"><form id="form"><div id="content">' +
       '<section id="server" style="height:64px">Servidor de imágenes</section>' +
       '<section id="files"><p>Selecciona archivos DICOM</p></section></div>' +
       '<div id="buttons" class="cds--btn-set"><button class="cds--btn cds--btn--secondary">Cancelar</button>' +
@@ -172,7 +172,7 @@ window.clinicalStyles = { imaging, tray, laboratory };`,
   });
   await page.evaluate(() => {
     const { imaging, tray } = window.clinicalStyles;
-    for (const [id, key] of Object.entries({ form: 'form', content: 'formContent', buttons: 'buttonSet' })) {
+    for (const [id, key] of Object.entries({ form: 'form', content: 'container', buttons: 'buttonSet' })) {
       document.getElementById(id).classList.add(imaging[key]);
     }
     document.querySelectorAll('#buttons button').forEach((button) => {

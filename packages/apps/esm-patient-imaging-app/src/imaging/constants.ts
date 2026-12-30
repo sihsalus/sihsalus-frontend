@@ -11,12 +11,11 @@ export const studyDeleteConfirmationDialog = 'study-delete-confirmation-dialog';
 export const seriesDeleteConfirmationDialog = 'series-delete-confirmation-dialog';
 export const requestDeleteConfirmationDialog = 'request-delete-confirmation-dialog';
 export const procedureSteptDeleteConfirmationDialog = 'procedureStep-delete-confirmation-dialog';
+export const studyUnlinkConfirmationDialog = 'study-unlink-confirmation-dialog';
+export const studyComparisonDialog = 'link-study-confirmation-dialog';
+export const updateProcedureStepStatusDialog = 'update-procedureStep-status-dialog';
 export const instancePreviewDialog = 'instance-preview-dialog';
-export const studiesCount = 5;
-export const seriesCount = 5;
-export const instancesCount = 10;
-export const requestCount = 5;
-export const procedureStepCount = 5;
+export const imagingPageSize = 10;
 export const maxUploadImageDataSize = 200000000; // 200MB
 
 export const imagingUrl = restBaseUrl + '/imaging';

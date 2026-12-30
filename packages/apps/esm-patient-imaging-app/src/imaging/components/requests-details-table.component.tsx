@@ -1,77 +1,65 @@
-import {
-  Button,
-  DataTable,
-  IconButton,
-  InlineLoading,
-  SelectItem,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
-import {
-  AddIcon,
-  launchWorkspace,
-  showModal,
-  TrashCanIcon,
-  useLayoutType,
-  usePagination,
-} from '@openmrs/esm-framework';
-import {
-  CardHeader,
-  compare,
-  type DefaultPatientWorkspaceProps,
-  EmptyState,
-  PatientChartPagination,
-} from '@openmrs/esm-patient-common-lib';
-import React, { useCallback, useMemo, useState } from 'react';
-
+import { OverflowMenuItem, Select, SelectItem, Tag, type TagProps } from '@carbon/react';
+import { EventSchedule } from '@carbon/react/icons';
+import { isDesktop, launchWorkspace, showModal, useLayoutType } from '@openmrs/esm-framework';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type RequestProcedure } from '../../types';
-import {
-  addNewProcedureStepWorkspace,
-  addNewRequestWorkspace,
-  requestCount,
-  requestDeleteConfirmationDialog,
-} from '../constants';
+import { type DicomStudy, type RequestProcedure } from '../../types';
+import { addNewProcedureStepWorkspace, imagingPageSize, requestDeleteConfirmationDialog } from '../constants';
 import { normalizeRequestStatus } from '../utils/help';
 import { useImagingAccess } from '../utils/use-imaging-access';
-import { usePaginationBounds } from '../utils/use-pagination-bounds';
+import { useImagingLabels } from '../utils/use-imaging-labels';
 import { type AddNewProcedureStepWorkspaceProps } from '../worklist/add-procedureStep-form.workspace';
-import styles from './details-table.scss';
-import ProcedureStepTable from './procedureStep-details-table.component';
+import { RowButton, RowMenu, ViewImagesLink } from './imaging-row-actions.component';
+import { DetailList, ImagingTable } from './imaging-table.component';
+import styles from './imaging-table.scss';
+import ProcedureStepList from './procedure-step-list.component';
+
+const requestStatuses = ['scheduled', 'progress', 'completed'];
+
+const statusTagTypes: Record<string, TagProps<'div'>['type']> = {
+  completed: 'green',
+  progress: 'blue',
+};
 
 export interface RequestProcedureTableProps {
-  isValidating?: boolean;
-  requests?: Array<RequestProcedure> | null;
-  showDeleteButton?: boolean;
-  showCreateButton?: boolean;
+  requests: Array<RequestProcedure>;
+  /** The patient's studies, to open the images received for each request. */
+  studies?: Array<DicomStudy>;
   patientUuid: string;
 }
 
-const RequestProcedureTable: React.FC<RequestProcedureTableProps> = ({
-  isValidating,
-  requests = [],
-  patientUuid,
-  showDeleteButton = true,
-  showCreateButton = true,
-}) => {
+const RequestProcedureTable: React.FC<RequestProcedureTableProps> = ({ requests, studies, patientUuid }) => {
   const { t } = useTranslation();
   const { canWrite } = useImagingAccess();
-  const displayText = t('requests', 'Requests');
-  const headerTitle = t('requestProcedure', 'RequestProcedure');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [priorityFilter, setPriorityFilter] = useState<string>('all');
-  const [expandedRows, setExpandedRows] = useState({});
-  const layout = useLayoutType();
-  const isTablet = layout === 'tablet';
-  const launchAddNewRequestWorkspace = useCallback(
-    () => launchWorkspace<DefaultPatientWorkspaceProps>(addNewRequestWorkspace, { patientUuid }),
-    [patientUuid],
+  const { priority, requestName, requestStatus } = useImagingLabels();
+  const filterSize = isDesktop(useLayoutType()) ? 'sm' : 'lg';
+  const [selectedStatus, setSelectedStatus] = useState('');
+  const [selectedPriority, setSelectedPriority] = useState('');
+  const hasFilters = requests.length > imagingPageSize;
+  // A filter that can no longer be seen must not keep hiding requests.
+  const statusFilter = hasFilters ? selectedStatus : '';
+  const priorityFilter = hasFilters ? selectedPriority : '';
+
+  const priorities = useMemo(() => [...new Set(requests.map(getPriority))].filter(Boolean), [requests]);
+  const studiesByUid = useMemo(
+    () => new Map((studies ?? []).map((study) => [study.studyInstanceUID, study])),
+    [studies],
   );
+  const matchingRequests = useMemo(
+    () =>
+      requests
+        .filter(
+          (request) =>
+            (!statusFilter || normalizeRequestStatus(request.status) === statusFilter) &&
+            (!priorityFilter || getPriority(request) === priorityFilter),
+        )
+        .sort((a, b) => b.id - a.id),
+    [requests, statusFilter, priorityFilter],
+  );
+
+  const launchScheduleWorkspace = (request: RequestProcedure) =>
+    launchWorkspace<AddNewProcedureStepWorkspaceProps>(addNewProcedureStepWorkspace, { patientUuid, request });
+
   const launchDeleteRequestDialog = (requestId: number) => {
     const dispose = showModal(requestDeleteConfirmationDialog, {
       closeDeleteModal: () => dispose(),
@@ -80,254 +68,142 @@ const RequestProcedureTable: React.FC<RequestProcedureTableProps> = ({
     });
   };
 
-  const filteredRequests = (requests ?? []).filter((item) => {
-    const statusMatch = statusFilter === 'all' || normalizeRequestStatus(item.status) === statusFilter;
-    const priorityMatch = priorityFilter === 'all' || (item.priority ?? '').toLowerCase() === priorityFilter;
-    return statusMatch && priorityMatch;
-  });
-
-  const { results, goTo, currentPage, totalPages } = usePagination(filteredRequests, requestCount);
-  usePaginationBounds({ currentPage, totalPages, goTo });
-  const requestsById = new Map(filteredRequests.map((request) => [String(request.id), request]));
-
-  const tableHeaders = useMemo(
-    () => [
-      { key: 'id', header: t('requestID', 'RequestID'), isSortable: true },
-      { key: 'status', header: t('status', 'Status'), isSortable: true, isVisible: true },
-      { key: 'priority', header: t('priority', 'Priority'), isSortable: true, isVisible: true },
-      {
-        key: 'requestingPhysician',
-        header: t('requestingPhysician', 'requestingPhysician'),
-        isSortable: true,
-        isVisible: true,
-      },
-      { key: 'studyInstanceUID', header: t('studyInstanceUID', 'StudyInstanceUID'), isSortable: true },
-      { key: 'requestDescription', header: t('description', 'description'), isSortable: true },
-      { key: 'orthancConfiguration', header: t('orthancBaseUrl', 'OrthancBaseUrl'), isSortable: true },
-      { key: 'action', header: t('action', 'Action'), isSortable: false },
-    ],
-    [t],
-  );
-
-  const statusText = useMemo(() => {
-    return {
-      completed: t('requestStatusCompleted', 'completed'),
-      progress: t('requestStatusInProgress', 'in progress'),
-      scheduled: t('requestStatusInScheduled', 'scheduled'),
-    };
-  }, [t]);
-
-  const tableRows = results?.map((request, _id) => ({
-    id: String(request.id),
-    status: {
-      sortKey: statusText[normalizeRequestStatus(request.status)],
-      content: (
-        <div>
-          <span>{statusText[normalizeRequestStatus(request.status)]}</span>
-        </div>
-      ),
-    },
-    priority: {
-      sortKey: request.priority,
-      content: (
-        <div>
-          <span>{request.priority}</span>
-        </div>
-      ),
-    },
-    requestingPhysician: {
-      sortKey: request.requestingPhysician,
-      content: (
-        <div>
-          <span>{request.requestingPhysician}</span>
-        </div>
-      ),
-    },
-    studyInstanceUID: {
-      sortKey: request.studyInstanceUID,
-      content: <div className={styles.wrapText}>{request.studyInstanceUID}</div>,
-    },
-    requestDescription: request.requestDescription,
-    orthancConfiguration: request.orthancConfiguration.orthancBaseUrl,
-    action: {
-      content: (
-        <div className="requestBtn" style={{ display: 'flex' }}>
-          {showDeleteButton && (
-            <IconButton
-              kind="ghost"
-              align="left"
-              size={isTablet ? 'lg' : 'sm'}
-              label={t('removeRequst', 'Remove requst')}
-              disabled={!canWrite}
-              onClick={() => {
-                launchDeleteRequestDialog(request.id);
-              }}
-            >
-              <TrashCanIcon className={styles.removeButton} />
-            </IconButton>
-          )}
-          <IconButton
-            kind="ghost"
-            align="left"
-            size={isTablet ? 'lg' : 'sm'}
-            label={t('addProcedureStep', 'Add procedure step')}
-            disabled={!canWrite}
-            onClick={() => {
-              launchWorkspace<AddNewProcedureStepWorkspaceProps>(addNewProcedureStepWorkspace, {
-                patientUuid,
-                request,
-              });
-            }}
+  return (
+    <>
+      {hasFilters && (
+        <div className={styles.filters}>
+          <Select
+            hideLabel
+            id="imaging-request-status"
+            labelText={t('statusFilter', 'Status filter')}
+            onChange={(event) => setSelectedStatus(event.target.value)}
+            size={filterSize}
+            value={statusFilter}
           >
-            <AddIcon className={styles.addButton} />
-          </IconButton>
+            <SelectItem text={t('allStatuses', 'All statuses')} value="" />
+            {requestStatuses.map((status) => (
+              <SelectItem key={status} text={requestStatus(status)} value={status} />
+            ))}
+          </Select>
+          <Select
+            hideLabel
+            id="imaging-request-priority"
+            labelText={t('priorityFilter', 'Priority filter')}
+            onChange={(event) => setSelectedPriority(event.target.value)}
+            size={filterSize}
+            value={priorityFilter}
+          >
+            <SelectItem text={t('allPriorities', 'All priorities')} value="" />
+            {priorities.map((value) => (
+              <SelectItem key={value} text={priority(value)} value={value} />
+            ))}
+          </Select>
         </div>
-      ),
-    },
-  }));
-  const sortRow = (cellA, cellB, { sortDirection, sortStates }) => {
-    return sortDirection === sortStates.DESC
-      ? compare(cellB?.sortKey ?? cellB, cellA?.sortKey ?? cellA)
-      : compare(cellA?.sortKey ?? cellA, cellB?.sortKey ?? cellB);
-  };
+      )}
+      {matchingRequests.length ? (
+        <ImagingTable
+          key={`${statusFilter}:${priorityFilter}`}
+          columns={[
+            { key: 'exam', header: t('exam', 'Exam'), render: requestName },
+            {
+              key: 'priority',
+              header: t('priority', 'Priority'),
+              render: (request) =>
+                getPriority(request) === 'stat' ? (
+                  <Tag size="sm" type="red">
+                    {priority(request.priority)}
+                  </Tag>
+                ) : (
+                  priority(request.priority)
+                ),
+            },
+            {
+              key: 'status',
+              header: t('status', 'Status'),
+              render: (request) => (
+                <Tag size="sm" type={statusTagTypes[normalizeRequestStatus(request.status)] ?? 'gray'}>
+                  {requestStatus(request.status)}
+                </Tag>
+              ),
+            },
+            {
+              key: 'requestingPhysician',
+              header: t('requestingPhysician', 'Requested by'),
+              collapsible: true,
+              render: (request) => request.requestingPhysician,
+            },
+            {
+              key: 'accessionNumber',
+              header: t('accessionNumber', 'Request number'),
+              collapsible: true,
+              noWrap: true,
+              render: (request) => request.accessionNumber,
+            },
+          ]}
+          getId={(request) => request.id}
+          getName={requestName}
+          items={matchingRequests}
+          label={t('requests', 'Requests')}
+          renderActions={(request) => {
+            const name = requestName(request);
+            const study = studiesByUid.get(request.studyInstanceUID);
+            const isAnswered = !!study || normalizeRequestStatus(request.status) === 'completed';
 
-  if (requests?.length) {
-    return (
-      <div className={styles.widgetCard}>
-        <CardHeader title={headerTitle}>
-          <span>{isValidating ? <InlineLoading /> : null}</span>
-          {showCreateButton && (
-            <div className={styles.buttons}>
-              <Button
-                kind="ghost"
-                renderIcon={(props) => <AddIcon size={16} {...props} />}
-                iconDescription={t('add', 'Add')}
-                onClick={launchAddNewRequestWorkspace}
-                disabled={!canWrite}
-              >
-                <strong>{t('Add', 'Add')}</strong>
-              </Button>
-            </div>
+            return (
+              <>
+                {study && (
+                  <ViewImagesLink
+                    name={name}
+                    orthancConfiguration={study.orthancConfiguration}
+                    studyInstanceUID={study.studyInstanceUID}
+                  />
+                )}
+                {canWrite && !isAnswered && (
+                  <RowButton name={name} onClick={() => launchScheduleWorkspace(request)} renderIcon={EventSchedule}>
+                    {t('scheduleExam', 'Schedule')}
+                  </RowButton>
+                )}
+                <RowMenu name={name}>
+                  {canWrite && isAnswered && (
+                    <OverflowMenuItem
+                      className={styles.menuItem}
+                      itemText={t('scheduleExamAgain', 'Schedule again')}
+                      onClick={() => launchScheduleWorkspace(request)}
+                    />
+                  )}
+                  {canWrite && (
+                    <OverflowMenuItem
+                      className={styles.menuItem}
+                      isDelete
+                      itemText={t('removeRequest', 'Delete request')}
+                      onClick={() => launchDeleteRequestDialog(request.id)}
+                    />
+                  )}
+                </RowMenu>
+              </>
+            );
+          }}
+          renderDetails={(request) => (
+            <>
+              <ProcedureStepList requestProcedure={request} />
+              <DetailList
+                items={[
+                  { label: t('studyInstanceUID', 'Study UID'), value: request.studyInstanceUID },
+                  { label: t('imagingServer', 'Imaging server'), value: request.orthancConfiguration.orthancBaseUrl },
+                ]}
+              />
+            </>
           )}
-          <div className={styles.filterContainer}>
-            <select
-              id="status-filter"
-              aria-label={t('statusFilter', 'Status filter')}
-              style={{ marginRight: '20px' }}
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                goTo(1);
-              }}
-              className={styles.filterInput}
-            >
-              <SelectItem value="all" text={t('all', 'All')} />
-              <SelectItem value="completed" text={t('completed', 'completed')} />
-              <SelectItem value="progress" text={t('progress', 'progress')} />
-              <SelectItem value="scheduled" text={t('scheduled', 'scheduled')} />
-            </select>
-            <select
-              id="priority-filter"
-              aria-label={t('priorityFilter', 'Priority filter')}
-              value={priorityFilter}
-              onChange={(e) => {
-                setPriorityFilter(e.target.value);
-                goTo(1);
-              }}
-              className={styles.filterInput}
-            >
-              <SelectItem value="all" text={t('all', 'All')} />
-              <SelectItem value="low" text={t('low', 'low')} />
-              <SelectItem value="medium" text={t('medium', 'medium')} />
-              <SelectItem value="high" text={t('high', 'high')} />
-            </select>
-          </div>
-        </CardHeader>
-        <DataTable
-          rows={tableRows}
-          headers={tableHeaders}
-          sortRow={sortRow}
-          isSortable
-          useZebraStyles
-          data-floating-menu-container
-          size={isTablet ? 'lg' : 'sm'}
-        >
-          {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
-            <TableContainer>
-              <Table
-                aria-label={t('requestsSummary', 'Requests summary')}
-                className={styles.table}
-                {...getTableProps()}
-              >
-                <TableHead>
-                  <TableRow>
-                    {headers.map((header) => {
-                      const { key, ...headerProps } = getHeaderProps({ header });
-                      return (
-                        <TableHeader key={key} {...headerProps}>
-                          {header.header}
-                        </TableHeader>
-                      );
-                    })}
-                    <TableHeader />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rows.map((row) => {
-                    const isExpanded = expandedRows[row.id];
-                    const request = requestsById.get(row.id);
-                    const { key, ...rowProps } = getRowProps({ row });
-                    return (
-                      <React.Fragment key={row.id}>
-                        <TableRow
-                          key={key}
-                          className={styles.row}
-                          {...rowProps}
-                          onDoubleClick={() =>
-                            setExpandedRows((prev) => ({
-                              ...prev,
-                              [row.id]: !prev[row.id],
-                            }))
-                          }
-                        >
-                          {row.cells.map((cell) => (
-                            <TableCell className={styles.tableCell} key={cell.id}>
-                              {cell.value?.content ?? cell.value}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                        {isExpanded && request && (
-                          <TableRow className={styles.expandedRow}>
-                            <TableCell colSpan={headers.length}>
-                              <div
-                                className={styles.procedureStepTableDiv}
-                                role="region"
-                                aria-label={t('procedureStepRegion', 'Procedure step')}
-                              >
-                                <ProcedureStepTable key={row.id} requestProcedure={request} />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </DataTable>
-        <PatientChartPagination
-          pageNumber={currentPage}
-          totalItems={filteredRequests.length}
-          currentItems={results.length}
-          pageSize={requestCount}
-          onPageNumberChange={({ page }) => goTo(page)}
         />
-      </div>
-    );
-  }
-  return <EmptyState displayText={displayText} headerTitle={headerTitle} />;
+      ) : (
+        <p className={styles.noMatches}>{t('noMatchingRequests', 'No request matches the filters.')}</p>
+      )}
+    </>
+  );
 };
+
+function getPriority(request: RequestProcedure) {
+  return (request.priority ?? '').trim().toLowerCase();
+}
 
 export default RequestProcedureTable;

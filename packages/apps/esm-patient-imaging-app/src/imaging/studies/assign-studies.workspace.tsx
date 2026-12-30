@@ -1,14 +1,14 @@
-import { Button, ButtonSet, DataTableSkeleton, Form, Row, Stack } from '@carbon/react';
-import { ErrorState, ExtensionSlot, ResponsiveWrapper, showSnackbar, useLayoutType } from '@openmrs/esm-framework';
-import { type DefaultPatientWorkspaceProps, EmptyState } from '@openmrs/esm-patient-common-lib';
-import classNames from 'classnames';
+import { Button, ButtonSet, DataTableSkeleton, Form, Row } from '@carbon/react';
+import { ExtensionSlot, showSnackbar, useLayoutType } from '@openmrs/esm-framework';
+import { type DefaultPatientWorkspaceProps } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { assignStudy, useStudiesByConfig, useStudiesByPatient } from '../../api';
 import { type DicomStudy, type OrthancConfiguration } from '../../types';
 import AssignStudiesTable from '../components/assign-studies-table.component';
+import ImagingReadError from '../components/imaging-read-error.component';
+import styles from '../imaging-form.scss';
 import { useImagingOperation } from '../utils/use-imaging-operation';
-import styles from './studies.scss';
 
 interface AssignStudiesWorkspaceProps extends DefaultPatientWorkspaceProps {
   configuration: OrthancConfiguration;
@@ -57,16 +57,16 @@ const AssignStudiesWorkspace: React.FC<AssignStudiesWorkspaceProps> = ({
       showSnackbar({
         kind: 'success',
         title: isAssign
-          ? t('studyAssigned', 'The study has been successfully assigned')
-          : t('removeAssign', 'Assignment of the study is removed'),
+          ? t('studyAssigned', 'Study linked to this patient')
+          : t('studyUnlinked', 'Study unlinked from this patient'),
       });
       return true;
     } catch {
       if (!isCurrent(abortController)) return false;
       showSnackbar({
         title: isAssign
-          ? t('errorAssignStudy', 'An error occurred while assign the study to the patient')
-          : t('errorRemoveAssignStudy', 'An error occurred while removing the assigned study from the patient'),
+          ? t('errorAssignStudy', 'The study could not be linked')
+          : t('errorUnlinkingStudy', 'The study could not be unlinked'),
         kind: 'error',
         subtitle: t(
           'imagingOperationFailed',
@@ -81,50 +81,33 @@ const AssignStudiesWorkspace: React.FC<AssignStudiesWorkspaceProps> = ({
   }
 
   return (
-    <>
-      <Form className={styles.formContainer} id="assignStudies">
-        {isTablet ? (
-          <Row className={styles.header}>
-            <ExtensionSlot className={styles.content} name="patient-details-header-slot" state={patientState} />
-          </Row>
-        ) : null}
-        {(() => {
-          const displayText = t('Studies', 'Studies');
-          const headerTitle = t('Studies', 'Studies');
-
-          if (isLoadingStudies) return <DataTableSkeleton role="progressbar" zebra />;
-
-          if (assignStudyError) return <ErrorState error={assignStudyError} headerTitle={headerTitle} />;
-
-          return (
-            <Stack gap={2} className={styles.formContent}>
-              {studiesData?.studies?.length > 0 ? (
-                <section>
-                  <ResponsiveWrapper>
-                    <div style={{ marginTop: '1rem', marginBottom: '1rem' }}>
-                      <AssignStudiesTable
-                        key={`${patientUuid}:${configuration.id}`}
-                        isPending={isPending || !canWrite}
-                        data={studiesData}
-                        patientUuid={patientUuid}
-                        assignStudyFunction={assignStudyFunction}
-                      />
-                    </div>
-                  </ResponsiveWrapper>
-                </section>
-              ) : (
-                <EmptyState displayText={displayText} headerTitle={headerTitle} />
-              )}
-              <ButtonSet className={classNames(isTablet ? styles.tabletButtons : styles.desktopButtons)}>
-                <Button kind="secondary" onClick={() => closeWorkspace()}>
-                  {t('close', 'Close')}
-                </Button>
-              </ButtonSet>
-            </Stack>
-          );
-        })()}
-      </Form>
-    </>
+    <Form className={styles.form} id="assignStudies">
+      {isTablet ? (
+        <Row className={styles.header}>
+          <ExtensionSlot name="patient-details-header-slot" state={patientState} />
+        </Row>
+      ) : null}
+      <div className={styles.container}>
+        {isLoadingStudies ? (
+          <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} zebra />
+        ) : assignStudyError ? (
+          <ImagingReadError error={assignStudyError} headerTitle={t('Studies', 'Studies')} />
+        ) : (
+          <AssignStudiesTable
+            key={`${patientUuid}:${configuration.id}`}
+            isPending={isPending || !canWrite}
+            data={studiesData}
+            patientUuid={patientUuid}
+            assignStudyFunction={assignStudyFunction}
+          />
+        )}
+      </div>
+      <ButtonSet className={styles.buttonSet}>
+        <Button className={styles.button} kind="secondary" onClick={() => closeWorkspace()}>
+          {t('close', 'Close')}
+        </Button>
+      </ButtonSet>
+    </Form>
   );
 };
 

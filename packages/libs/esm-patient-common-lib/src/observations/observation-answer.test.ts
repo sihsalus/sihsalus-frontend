@@ -34,16 +34,20 @@ describe('getObservationAnswer', () => {
     expect(answer).not.toContain('4:10:00');
   });
 
-  it('keeps the day of a date without time', () => {
-    const answer = getObservationAnswer({
-      concept: { display: 'Último período menstrual' },
-      display: 'Último período menstrual: 2026-03-05',
-      value: '2026-03-05T00:00:00.000+0000',
-    });
+  // The server sends the value of a date without time in one way or the other, depending on its version.
+  it.each(['2026-03-05T00:00:00.000+0000', '2026-03-05'])(
+    'keeps the day of a date without time, sent as %s',
+    (value) => {
+      const answer = getObservationAnswer({
+        concept: { display: 'Último período menstrual' },
+        display: 'Último período menstrual: 2026-03-05',
+        value,
+      });
 
-    expect(answer).toMatch(/05.*Mar.*2026/);
-    expect(answer).not.toMatch(/\d:\d/);
-  });
+      expect(answer).toMatch(/05.*Mar.*2026/);
+      expect(answer).not.toMatch(/\d:\d/);
+    },
+  );
 
   it('does not mistake part of the question for the answer', () => {
     expect(

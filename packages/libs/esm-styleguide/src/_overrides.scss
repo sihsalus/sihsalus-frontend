@@ -205,27 +205,18 @@
 }
 
 /* Tabs */
-.cds--tabs--scrollable
-  .cds--tabs--scrollable__nav-item--selected
-  .cds--tabs--scrollable__nav-link,
-.cds--tabs--scrollable
-  .cds--tabs--scrollable__nav-item--selected
-  .cds--tabs--scrollable__nav-link:active,
-.cds--tabs--scrollable
-  .cds--tabs--scrollable__nav-item--selected
-  .cds--tabs--scrollable__nav-link:focus {
-  border-bottom: 2px solid var(--brand-03);
+.cds--tabs .cds--tabs__nav-item--selected {
+  border-block-end-color: var(--brand-03);
 }
 
-.cds--tabs--scrollable.cds--tabs--scrollable--container
-  .cds--tabs--scrollable__nav-item--selected
-  .cds--tabs--scrollable__nav-link {
+.cds--tabs.cds--tabs--contained:not(.cds--tabs--vertical)
+  .cds--tabs__nav-item.cds--tabs__nav-item--selected {
   box-shadow: inset 0 2px 0 0 var(--brand-03);
 }
 
-.cds--tabs--scrollable .cds--tabs--scrollable__nav-link:active,
-.cds--tabs--scrollable .cds--tabs--scrollable__nav-link:focus {
-  outline: 2px solid var(--brand-03);
+.cds--tabs.cds--tabs--vertical
+  .cds--tabs__nav-item.cds--tabs__nav-item--selected {
+  box-shadow: inset 3px 0 0 0 var(--brand-03);
 }
 
 /* DataTables */
@@ -352,6 +343,35 @@
 /* Pagination */
 .cds--pagination {
   container: unset;
+}
+
+// Carbon asks that container how much room there is. Without it, the arrows of every table were left out of the screen
+// of a phone. This repeats what Carbon does, with the width of the screen: its 42rem and the margins of a page.
+.cds--pagination .cds--pagination__left {
+  padding-inline: layout.$spacing-05;
+}
+
+@media (max-width: 44rem) {
+  .cds--pagination .cds--pagination__left {
+    padding-inline: 0;
+  }
+
+  .cds--pagination .cds--pagination__right {
+    border-inline: 0;
+  }
+
+  .cds--pagination .cds--pagination__left > *,
+  .cds--pagination .cds--pagination__right > * {
+    display: none;
+  }
+
+  .cds--pagination .cds--pagination__items-count {
+    display: initial;
+  }
+
+  .cds--pagination .cds--pagination__control-buttons {
+    display: flex;
+  }
 }
 
 .cds--pagination-nav__page:not(.cds--pagination-nav__page--direction) {

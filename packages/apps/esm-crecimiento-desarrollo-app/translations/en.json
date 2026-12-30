@@ -731,5 +731,6 @@
   "withData": "With data",
   "yes": "Yes",
   "zScoreMode": "Z-scores",
-  "zScoreView": "Z-scores"
+  "zScoreView": "Z-scores",
+  "editOrDeleteAntecedent": "Edit or delete antecedent"
 }

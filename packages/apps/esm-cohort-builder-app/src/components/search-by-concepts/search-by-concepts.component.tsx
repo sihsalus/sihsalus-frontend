@@ -179,19 +179,17 @@ const SearchByConcepts: React.FC<SearchByProps> = ({ onSubmit }) => {
         {concept?.hl7Abbrev === 'NM' ? (
           <>
             <Column className={styles.column}>
-              <div style={{ display: 'flex' }}>
-                <div className={styles.multipleInputs}>
-                  <p style={{ paddingRight: 20 }}>{t('whatObservations', 'What observations')}</p>
-                  <Dropdown
-                    id="timeModifier"
-                    onChange={(data) => setTimeModifier(data.selectedItem.value)}
-                    initialSelectedItem={whichObservation[0]}
-                    items={whichObservation}
-                    className={styles.timeModifier}
-                    label=""
-                    titleText=""
-                  />
-                </div>
+              <div className={styles.multipleInputs}>
+                <p>{t('whatObservations', 'What observations')}</p>
+                <Dropdown
+                  id="timeModifier"
+                  onChange={(data) => setTimeModifier(data.selectedItem.value)}
+                  initialSelectedItem={whichObservation[0]}
+                  items={whichObservation}
+                  className={styles.timeModifier}
+                  label=""
+                  titleText=""
+                />
               </div>
             </Column>
             <Column className={styles.column}>
@@ -214,7 +212,7 @@ const SearchByConcepts: React.FC<SearchByProps> = ({ onSubmit }) => {
                     hideSteppers
                     id="operator-value"
                     invalidText={t('numberIsNotValid', 'Number is not valid')}
-                    label={t('valueIn', 'Enter a value in ') + concept.units}
+                    label={t('valueIn', 'Enter a value in ') + (concept.units ?? '')}
                     min={0}
                     size="sm"
                     value={operatorValue}
@@ -237,7 +235,7 @@ const SearchByConcepts: React.FC<SearchByProps> = ({ onSubmit }) => {
             />
           </Column>
         )}
-        <Column className={styles.dateRange}>
+        <div className={styles.dateRange}>
           <Column>
             <NumberInput
               hideSteppers
@@ -262,7 +260,7 @@ const SearchByConcepts: React.FC<SearchByProps> = ({ onSubmit }) => {
               onChange={(_event, { value }) => setLastDays(Number(value))}
             />
           </Column>
-        </Column>
+        </div>
         <div className={styles.dateRange}>
           <Column>
             <DatePicker

@@ -739,5 +739,6 @@
   "withData": "Con datos",
   "yes": "Sí",
   "zScoreMode": "Puntajes Z",
-  "zScoreView": "Puntajes Z"
+  "zScoreView": "Puntajes Z",
+  "editOrDeleteAntecedent": "Editar o eliminar antecedente"
 }

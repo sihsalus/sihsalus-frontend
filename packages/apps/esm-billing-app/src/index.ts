@@ -1,15 +1,10 @@
-import { Settings, Wallet } from '@carbon/react/icons';
+import { Purchase, Receipt, Store } from '@carbon/react/icons';
 import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
 import BillHistory from './bill-history/bill-history.component';
 import EditBillLineItemModal from './bill-item-actions/edit-bill-item.modal';
-import BillableServiceHome from './billable-services/billable-services-home.component';
 import { createBillableServicesLeftPanelLink } from './billable-services/billable-services-left-panel-link.component';
-import { createBillableServicesLeftPanelMenu } from './billable-services/billable-services-left-panel-menu.component';
 import appMenu from './billable-services/billable-services-menu-item/item.component';
-import AddCashPointModal from './billable-services/cash-point/add-cash-point.modal';
-import DeletePaymentModeModal from './billable-services/payment-modes/delete-payment-mode.modal';
-import PaymentModeFormModal from './billable-services/payment-modes/payment-mode-form.modal';
 import BillableServicesCardLink from './billable-services-admin-card-link.component';
 import { configSchema } from './config-schema';
 import { dashboardMeta } from './dashboard.meta';
@@ -51,17 +46,14 @@ export const billableServicesAppMenuItem = getSyncLifecycle(appMenu, options);
 
 export const billableServicesCardLink = getSyncLifecycle(BillableServicesCardLink, options);
 
-export const billableServicesHome = getSyncLifecycle(BillableServiceHome, options);
+export const billableServicesHome = getAsyncLifecycle(
+  () => import('./billable-services/billable-services-home.component'),
+  options,
+);
 
 export const billingPatientSummary = getSyncLifecycle(BillHistory, options);
 
 export const requirePaymentModal = getSyncLifecycle(RequirePaymentModal, options);
-
-export const paymentModeFormModal = getSyncLifecycle(PaymentModeFormModal, options);
-
-export const deletePaymentModeModal = getSyncLifecycle(DeletePaymentModeModal, options);
-
-export const addCashPointModal = getSyncLifecycle(AddCashPointModal, options);
 
 export const editBillLineItemModal = getSyncLifecycle(EditBillLineItemModal, options);
 
@@ -76,54 +68,33 @@ export const billableServiceFormWorkspace = getAsyncLifecycle(
   options,
 );
 
-// t('billableServices', 'Billable services')
-export const billableServicesLeftPanelLink = getSyncLifecycle(
-  createBillableServicesLeftPanelLink({
-    name: 'billable-services',
-    title: 'billableServices',
-    path: '',
-    icon: Wallet,
-  }),
+export const cashPointFormWorkspace = getAsyncLifecycle(
+  () => import('./billable-services/cash-point/cash-point-form.workspace'),
   options,
 );
 
-// t('billWaiver', 'Bill waiver')
-// Bill waiver feature disabled - O3-5057
-// The following export is commented out along with:
-// - BillWaiver component import and route in billable-services-home.component.tsx
-// - bill-waiver-left-panel-link extension removed from routes.json
-// export const billWaiverLeftPanelLink = getSyncLifecycle(
-//   createBillableServicesLeftPanelLink({
-//     name: 'bill-waiver',
-//     title: 'billWaiver',
-//     path: 'waive-bill',
-//     icon: Money,
-//     privilege: 'coreapps.systemAdministration',
-//   }),
-//   options,
-// );
+export const paymentMethodFormWorkspace = getAsyncLifecycle(
+  () => import('./billable-services/payment-method/payment-method-form.workspace'),
+  options,
+);
 
-// t('billingSettings', 'Billing settings')
-// t('cashPointConfig', 'Cash point configuration')
-// t('paymentModesConfig', 'Payment modes configuration')
-export const billingSettingsLeftPanelMenu = getSyncLifecycle(
-  createBillableServicesLeftPanelMenu({
-    title: 'billingSettings',
-    icon: Settings,
-    privilege: 'coreapps.systemAdministration',
-    items: [
-      {
-        name: 'cash-point-config',
-        title: 'cashPointConfig',
-        path: 'cash-point-config',
-      },
-      {
-        name: 'payment-modes-config',
-        title: 'paymentModesConfig',
-        path: 'payment-modes-config',
-      },
-    ],
-  }),
+export const removalModal = getAsyncLifecycle(() => import('./removal.modal'), options);
+
+// t('services', 'Services')
+export const billableServicesLeftPanelLink = getSyncLifecycle(
+  createBillableServicesLeftPanelLink({ icon: Receipt, path: '', title: 'services' }),
+  options,
+);
+
+// t('cashPoints', 'Cash points')
+export const cashPointsLeftPanelLink = getSyncLifecycle(
+  createBillableServicesLeftPanelLink({ icon: Store, path: 'cash-point-config', title: 'cashPoints' }),
+  options,
+);
+
+// t('paymentMethods', 'Payment methods')
+export const paymentMethodsLeftPanelLink = getSyncLifecycle(
+  createBillableServicesLeftPanelLink({ icon: Purchase, path: 'payment-modes-config', title: 'paymentMethods' }),
   options,
 );
 

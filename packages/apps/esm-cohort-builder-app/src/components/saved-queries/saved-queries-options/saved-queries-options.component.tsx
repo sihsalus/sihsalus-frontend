@@ -40,7 +40,7 @@ const SavedQueriesOptions: React.FC<SavedQueriesOptionsProps> = ({ query, onView
         title: t('QueryDeleteError', 'Something went wrong'),
         kind: 'error',
         isLowContrast: true,
-        subtitle: error?.message,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
       });
     }
   };

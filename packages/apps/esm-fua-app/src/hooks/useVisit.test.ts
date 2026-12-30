@@ -5,6 +5,9 @@ import {
   SIS_ACCREDITATION_CHECKED_AT_VISIT_ATTRIBUTE_TYPE_UUID,
   SIS_ACCREDITATION_STATUS_VISIT_ATTRIBUTE_TYPE_UUID,
 } from '@openmrs/esm-patient-common-lib';
+import { renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { SWRConfig } from 'swr';
 
 import { resolveFuaGeneratorEndpoint } from '../constant';
 
@@ -19,6 +22,7 @@ import {
   getVisitFinanciadorUuid,
   getVisitInsuranceNumber,
   isSisFinanciador,
+  useVisits,
   type VisitSummary,
 } from './useVisit';
 
@@ -176,6 +180,82 @@ describe('visit financiador helpers', () => {
     expect(isSisFinanciador('legacy-gratuito-uuid', sisConceptUuid, legacySisUuids)).toBe(true);
     expect(isSisFinanciador('private-concept-uuid', sisConceptUuid, legacySisUuids)).toBe(false);
     expect(isSisFinanciador(null, sisConceptUuid, legacySisUuids)).toBe(false);
+  });
+});
+
+describe('useVisits', () => {
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(SWRConfig, { value: { provider: () => new Map(), shouldRetryOnError: false } }, children);
+
+  const respondWith = (uuids: Array<string>, hasNext = false) =>
+    mockOpenmrsFetch.mockResolvedValueOnce({
+      ok: true,
+      data: { results: uuids.map((uuid) => ({ uuid })), links: hasNext ? [{ rel: 'next', uri: 'unused' }] : [] },
+    } as unknown as Awaited<ReturnType<typeof openmrsFetch>>);
+
+  const getRequestedStartIndexes = () =>
+    mockOpenmrsFetch.mock.calls.map(([url]) => /&startIndex=(\d+)$/.exec(String(url))?.[1] ?? null);
+
+  beforeEach(() => {
+    mockOpenmrsFetch.mockReset();
+  });
+
+  it('makes a single request when the server returns every visit in one page', async () => {
+    respondWith(['visit-1']);
+
+    const { result } = renderHook(() => useVisits(), { wrapper });
+
+    await waitFor(() => expect(result.current.hasLoadedVisits).toBe(true));
+    expect(result.current.visits.map(({ uuid }) => uuid)).toEqual(['visit-1']);
+    expect(getRequestedStartIndexes()).toEqual([null]);
+  });
+
+  it('keeps older visits that fall outside the first page', async () => {
+    respondWith(['visit-5', 'visit-4'], true);
+    respondWith(['visit-3', 'visit-2'], true);
+    respondWith(['visit-1']);
+
+    const { result } = renderHook(() => useVisits(), { wrapper });
+
+    await waitFor(() => expect(result.current.hasLoadedVisits).toBe(true));
+    expect(result.current.visits.map(({ uuid }) => uuid)).toEqual([
+      'visit-5',
+      'visit-4',
+      'visit-3',
+      'visit-2',
+      'visit-1',
+    ]);
+    expect(getRequestedStartIndexes()).toEqual([null, '2', '4']);
+  });
+
+  it('does not repeat a visit pushed to the next page by a new arrival', async () => {
+    respondWith(['visit-3', 'visit-2'], true);
+    respondWith(['visit-2', 'visit-1']);
+
+    const { result } = renderHook(() => useVisits(), { wrapper });
+
+    await waitFor(() => expect(result.current.hasLoadedVisits).toBe(true));
+    expect(result.current.visits.map(({ uuid }) => uuid)).toEqual(['visit-3', 'visit-2', 'visit-1']);
+  });
+
+  it('reports an error instead of an incomplete list when a page fails', async () => {
+    respondWith(['visit-2'], true);
+    mockOpenmrsFetch.mockRejectedValueOnce(new Error('Server unavailable'));
+
+    const { result } = renderHook(() => useVisits(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBeInstanceOf(Error));
+    expect(result.current.hasLoadedVisits).toBe(false);
+    expect(result.current.visits).toEqual([]);
+  });
+
+  it('stops with an error when the server announces more visits but returns none', async () => {
+    respondWith([], true);
+
+    const { result } = renderHook(() => useVisits(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBeInstanceOf(Error));
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
   });
 });
 

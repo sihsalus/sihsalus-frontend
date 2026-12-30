@@ -1,12 +1,13 @@
 import { makeUrl, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import {
   FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID,
-  INSURANCE_NUMBER_VISIT_ATTRIBUTE_TYPE_UUID,
-  SIS_ACCREDITATION_CHECKED_AT_VISIT_ATTRIBUTE_TYPE_UUID,
-  SIS_ACCREDITATION_STATUS_VISIT_ATTRIBUTE_TYPE_UUID,
+  fetchAllOrders,
   getCodedValueUuid,
   getTextValue,
+  INSURANCE_NUMBER_VISIT_ATTRIBUTE_TYPE_UUID,
   type RestAttributeValue,
+  SIS_ACCREDITATION_CHECKED_AT_VISIT_ATTRIBUTE_TYPE_UUID,
+  SIS_ACCREDITATION_STATUS_VISIT_ATTRIBUTE_TYPE_UUID,
 } from '@openmrs/esm-patient-common-lib';
 import { getPreferredIdentifier } from '@openmrs/esm-utils';
 import useSWR from 'swr';
@@ -161,15 +162,18 @@ export function useVisit(visitUuid: string | null | undefined) {
   return { patient, patientIdentifier, dni: patientIdentifier, isLoading, error };
 }
 
+const visitsUrl = `${restBaseUrl}/visit?v=custom:(uuid,patient:(person:(names:(display))),location:(display),startDatetime,attributes:(uuid,value,attributeType:(uuid)))`;
+
 export function useVisits() {
-  const url = `${restBaseUrl}/visit?v=custom:(uuid,patient:(person:(names:(display))),location:(display),startDatetime,attributes:(uuid,value,attributeType:(uuid)))`;
-  const { data, error, isLoading, isValidating, mutate } = useSWR<{ data: { results: Array<VisitSummary> } }>(
-    url,
-    openmrsFetch,
+  // El servidor pagina de la visita más reciente a la más antigua. Se leen todas las páginas: una
+  // visita SIS cerrada sin FUA debe seguir en la lista aunque haya muchas más nuevas.
+  const { data, error, isLoading, isValidating, mutate } = useSWR<Array<VisitSummary>>(
+    visitsUrl,
+    fetchAllOrders<VisitSummary & { uuid: string }>,
   );
 
   return {
-    visits: data?.data?.results ?? [],
+    visits: data ?? [],
     // An empty array is a valid server response. Keep this signal separate so
     // consumers can distinguish cached/loaded data from an initial load error.
     hasLoadedVisits: data !== undefined,

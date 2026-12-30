@@ -30,7 +30,6 @@ import {
   isLessUrgent,
   type TriageFindingCode,
   type TriagePriority,
-  type TriageVitals,
   validateTriageComplete,
 } from '../emergency-workflow/utils';
 import {
@@ -40,14 +39,12 @@ import {
   transitionEmergencyQueueEntry,
   useMutateEmergencyQueueEntries,
 } from '../resources/emergency.resource';
-import { useTriageVitals } from '../resources/triage-vitals.resource';
+import { type MeasuredSign, useTriageVitals } from '../resources/triage-vitals.resource';
 import { getAgeInMonths } from '../utils/patient-age';
 import { getVisitReason, maxExplanationLength, toPriorityComment } from '../utils/priority-comment';
 import { getAssignedPriority, getPriorityConfigByLevel } from '../utils/priority-helpers';
 import { isBeforeAttention } from '../utils/stage';
 import styles from './assign-priority.modal.scss';
-
-type MeasuredSign = Exclude<keyof TriageVitals, 'onSupplementalOxygen' | 'consciousness'>;
 
 const measuredSigns: Array<MeasuredSign> = [
   'systolicBp',
@@ -68,7 +65,7 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
   const { t } = useTranslation();
   const config = useConfig<Config>();
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
-  const { hasFailed, isLoading, recordedAt, vitals } = useTriageVitals(queueEntry.visit?.uuid);
+  const { earlierTimes, hasFailed, isLoading, recordedAt, vitals } = useTriageVitals(queueEntry.visit?.uuid);
 
   const needsTriage = isBeforeAttention(queueEntry, config);
   const currentPriority = getAssignedPriority(queueEntry, config);
@@ -115,6 +112,11 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
     temperature: t('temperature', 'Temperatura (°C)'),
     glasgowComaScale: t('glasgow', 'Escala de Glasgow'),
   };
+  /** When a sign was measured, if it was not with the last ones. */
+  const getEarlierTime = (sign: MeasuredSign) => {
+    const time = earlierTimes[sign];
+    return time && t('measuredAt', 'Medido: {{datetime}}', { datetime: formatDatetime(parseDate(time)) });
+  };
   const describeFinding = (code: TriageFindingCode) => {
     switch (code) {
       case 'news2':
@@ -124,7 +126,7 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
       case 'consciousness':
         return t('alteredConsciousness', 'Conciencia alterada');
       default:
-        return `${signLabels[code]}: ${vitals[code]}`;
+        return [`${signLabels[code]}: ${vitals[code]}`, getEarlierTime(code)].filter(Boolean).join('. ');
     }
   };
   const findings = vitalsPriority === suggestedPriority ? assessment.findings.map(({ code }) => code) : [];
@@ -224,6 +226,7 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
                   <div key={sign}>
                     <dt>{signLabels[sign]}</dt>
                     <dd className={classNames({ [styles.altered]: findings.includes(sign) })}>{vitals[sign]}</dd>
+                    {earlierTimes[sign] && <dd className={styles.earlier}>{getEarlierTime(sign)}</dd>}
                   </div>
                 ))}
               </dl>

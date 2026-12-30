@@ -166,6 +166,7 @@
   "matchingDiagnoses": "Diagnósticos que coinciden",
   "matchingProblems": "Problemas que coinciden",
   "maternalLastName": "Apellido Materno",
+  "measuredAt": "Medido: {{datetime}}",
   "medicalDischarge": "Alta médica",
   "missingVitals": "Falta medir",
   "moreActions": "Más acciones",

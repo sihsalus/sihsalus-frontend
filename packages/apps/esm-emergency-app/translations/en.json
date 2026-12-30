@@ -166,6 +166,7 @@
   "matchingDiagnoses": "Matching diagnoses",
   "matchingProblems": "Matching problems",
   "maternalLastName": "Apellido Materno",
+  "measuredAt": "Measured: {{datetime}}",
   "medicalDischarge": "Medical discharge",
   "missingVitals": "Not measured",
   "moreActions": "More actions",

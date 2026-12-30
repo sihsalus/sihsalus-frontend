@@ -70,6 +70,7 @@ function getBirthdate(age: number, unit: 'month' | 'year') {
 
 function mockVitals(vitals: TriageVitals, changes: Partial<ReturnType<typeof useTriageVitals>> = {}) {
   mockUseTriageVitals.mockReturnValue({
+    earlierTimes: {},
     hasFailed: false,
     isLoading: false,
     recordedAt: Object.keys(vitals).length ? '2026-08-12T14:10:00.000Z' : null,
@@ -253,6 +254,16 @@ describe('AssignPriorityModal', () => {
       expect(screen.getByText('Se sugiere Prioridad II')).toBeInTheDocument();
       expect(screen.getByText('Temperatura (°C): 38.2')).toBeInTheDocument();
     });
+  });
+
+  it('says when a sign is from before the last record', () => {
+    mockVitals(
+      { ...normalVitals, glasgowComaScale: 8 },
+      { earlierTimes: { glasgowComaScale: '2026-08-12T13:50:00.000Z' } },
+    );
+    renderModal();
+    expect(screen.getAllByText(/Medido:/)).toHaveLength(2);
+    expect(screen.getByText(/Escala de Glasgow: 8\. Medido:/)).toBeInTheDocument();
   });
 
   it('says which vital signs are missing', () => {

@@ -44,6 +44,10 @@
   .altered {
     color: $danger;
   }
+
+  .earlier {
+    @include type.type-style('label-01');
+  }
 }
 
 .suggestion {

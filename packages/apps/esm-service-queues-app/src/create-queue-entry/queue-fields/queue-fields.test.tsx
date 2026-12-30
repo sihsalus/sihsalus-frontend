@@ -1,6 +1,7 @@
 import {
   type FetchResponse,
   getDefaultsFromConfigSchema,
+  showSnackbar,
   useConfig,
   useLayoutType,
   useSession,
@@ -24,6 +25,7 @@ import { useQueueLocations } from '../hooks/useQueueLocations';
 import QueueFields, { type QueueFieldsCallbacks } from './queue-fields.component';
 import { postQueueEntry, postQueueEntryWithoutVisit } from './queue-fields.resource';
 
+const mockShowSnackbar = vi.mocked(showSnackbar);
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
 const mockUseLayoutType = vi.mocked(useLayoutType);
 const mockUseSession = vi.mocked(useSession);
@@ -172,6 +174,41 @@ describe('QueueFields', () => {
     expect(callbacks).toBeDefined();
     await act(async () => expect(callbacks?.onBeforeVisitSave()).toBe(false));
     expect(mockPostQueueEntry).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['UPSS', () => mockUseQueueLocations.mockReturnValue({ queueLocations: [], isLoading: true, error: undefined })],
+    [
+      'services',
+      () =>
+        mockUseQueues.mockReturnValue({ queues: [], isLoading: true, error: undefined } as unknown as ReturnType<
+          typeof useQueues
+        >),
+    ],
+  ])('says that nothing was saved when submitted while the queue %s are loading', async (_, keepLoading) => {
+    let callbacks: QueueFieldsCallbacks | undefined;
+    keepLoading();
+    const fields = (
+      <QueueFields
+        currentQueueLocationUuid="1"
+        currentServiceQueueUuid={queues[0].uuid}
+        setCallbacks={(value) => (callbacks = value)}
+      />
+    );
+    const { rerender } = render(fields);
+
+    await act(async () => expect(callbacks?.onBeforeVisitSave()).toBe(false));
+    expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
+    expect(mockShowSnackbar).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'warning', title: 'The queue is still loading' }),
+    );
+
+    mockUseQueueLocations.mockReturnValue({ queueLocations, isLoading: false, error: undefined });
+    mockUseQueues.mockReturnValue({ queues, isLoading: false, error: undefined } as ReturnType<typeof useQueues>);
+    rerender(<QueueFields {...fields.props} />);
+
+    await waitFor(() => expect(callbacks?.onBeforeVisitSave()).toBe(true));
+    expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
   });
 
   it('does not enqueue a triage visit without active SIS financing', async () => {

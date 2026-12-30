@@ -1,5 +1,5 @@
-import { userHasAccess } from '@openmrs/esm-framework';
-import { render, screen } from '@testing-library/react';
+import { launchWorkspace, userHasAccess } from '@openmrs/esm-framework';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useOdontogramEncounter } from '../hooks/useOdontogramEncounter';
@@ -82,3 +82,80 @@ it.each([
   },
   20_000,
 );
+
+function withEvolution(history: ReturnType<typeof historyOf>) {
+  const [base] = history.baseRecords;
+  const attention = {
+    ...base,
+    encounterUuid: 'evolution-of-patient-a',
+    parentBaseEncounterUuid: base.encounterUuid,
+    type: 'attention' as const,
+    date: '2026-12-02T10:00:00.000Z',
+    label: 'Evolution of patient-a',
+    data: { ...createEmptyOdontogramData(adultConfig), observaciones: 'Latest note' },
+  };
+  return {
+    ...history,
+    attentionRecords: [attention],
+    groups: [{ base, attentions: [attention] }],
+  };
+}
+
+it.each(['loading', 'error'])(
+  'opens the latest evolution when the initial odontogram arrives first (%s)',
+  async (state) => {
+    const user = userEvent.setup();
+    const history = historyOf('patient-a');
+    vi.mocked(useOdontogramHistory).mockReturnValue({
+      ...history,
+      isLoading: state === 'loading',
+      error: state === 'error' ? new Error('Synthetic history error') : null,
+    });
+    const { rerender } = render(<OdontologiaDashboard patientUuid="patient-a" />);
+
+    const complete = withEvolution(history);
+    vi.mocked(useOdontogramHistory).mockReturnValue(complete);
+    rerender(<OdontologiaDashboard patientUuid="patient-a" />);
+    expect(screen.getByDisplayValue('Latest note')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation')).getByRole('button', { current: true })).toHaveTextContent(
+      'Evolutivo 1',
+    );
+
+    // A deliberate selection must survive a subsequent refresh.
+    await user.click(screen.getByText('Initial of patient-a'));
+    vi.mocked(useOdontogramHistory).mockReturnValue({ ...complete, groups: [...complete.groups] });
+    rerender(<OdontologiaDashboard patientUuid="patient-a" />);
+    expect(screen.getByDisplayValue('Saved note of patient-a')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  },
+  20_000,
+);
+
+it('selects the new evolution after the expanded editor refreshes the history', async () => {
+  const user = userEvent.setup();
+  const history = historyOf('patient-a');
+  let finishRefresh: () => void;
+  const refresh = new Promise<Awaited<ReturnType<typeof history.mutate>>>((resolve) => {
+    finishRefresh = () => resolve([undefined, undefined]);
+  });
+  history.mutate = vi.fn(() => refresh);
+  vi.mocked(useOdontogramHistory).mockReturnValue(history);
+  const { rerender } = render(<OdontologiaDashboard patientUuid="patient-a" />);
+  await user.click(screen.getByTestId('add-attention-btn'));
+  await user.click(screen.getByTestId('expand-odontogram-btn'));
+  expect(launchWorkspace).toHaveBeenCalledOnce();
+  const { onSaved } = vi.mocked(launchWorkspace).mock.calls[0][1] as { onSaved: () => void };
+  act(() => {
+    onSaved();
+  });
+  expect(history.mutate).toHaveBeenCalledOnce();
+  expect(screen.getByDisplayValue('Saved note of patient-a')).toBeInTheDocument();
+
+  vi.mocked(useOdontogramHistory).mockReturnValue(withEvolution(history));
+  rerender(<OdontologiaDashboard patientUuid="patient-a" />);
+  await act(async () => {
+    finishRefresh();
+    await refresh;
+  });
+  expect(screen.getByDisplayValue('Latest note')).toBeInTheDocument();
+}, 20_000);

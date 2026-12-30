@@ -98,8 +98,11 @@ const OdontogramDashboard: React.FC<OdontogramDashboardProps> = ({ patientUuid }
     if (!groups.length) {
       return null;
     }
-    return groups.find((group) => group.base.encounterUuid === activeBaseEncounterUuid) ?? groups[groups.length - 1];
-  }, [groups, activeBaseEncounterUuid]);
+    // A new record clears the selection, even if the previously viewed initial still exists.
+    const selectedGroup =
+      selectedEncounterUuid && groups.find((group) => group.base.encounterUuid === activeBaseEncounterUuid);
+    return selectedGroup || groups[groups.length - 1];
+  }, [groups, activeBaseEncounterUuid, selectedEncounterUuid]);
 
   const activeBase = activeGroup?.base ?? null;
   const attentions = activeGroup?.attentions ?? [];
@@ -108,6 +111,11 @@ const OdontogramDashboard: React.FC<OdontogramDashboardProps> = ({ patientUuid }
   const selectedRecord = useMemo(() => {
     if (!activeGroup) {
       return null;
+    }
+    // The initial and its evolutions load separately. Derive the default from
+    // the available history so a partial response cannot pin the initial.
+    if (!selectedEncounterUuid) {
+      return activeGroup.attentions.at(-1) ?? activeGroup.base;
     }
     if (activeGroup.base.encounterUuid === selectedEncounterUuid) {
       return activeGroup.base;
@@ -143,20 +151,6 @@ const OdontogramDashboard: React.FC<OdontogramDashboardProps> = ({ patientUuid }
   useEffect(() => {
     setPatient(patientUuid);
   }, [patientUuid, setPatient]);
-
-  // Open on the most recent evolutive of the vigente initial (fallback: the initial)
-  useEffect(() => {
-    if (selectedEncounterUuid || !vigenteBaseUuid) {
-      return;
-    }
-    const vigenteGroup = groups.find((group) => group.base.encounterUuid === vigenteBaseUuid);
-    if (!vigenteGroup) {
-      return;
-    }
-    const latestAttention = vigenteGroup.attentions[vigenteGroup.attentions.length - 1];
-    setActiveBaseEncounterUuid(vigenteBaseUuid);
-    setSelectedEncounterUuid((latestAttention ?? vigenteGroup.base).encounterUuid);
-  }, [groups, vigenteBaseUuid, selectedEncounterUuid, setActiveBaseEncounterUuid, setSelectedEncounterUuid]);
 
   // --- Navigation (parks the editor without discarding the buffer) ----------
   // Selecting the record currently being edited resumes the editor (with its
@@ -417,7 +411,7 @@ const OdontogramDashboard: React.FC<OdontogramDashboardProps> = ({ patientUuid }
           <OdontogramRecordList
             groups={groups}
             vigenteBaseUuid={vigenteBaseUuid}
-            selectedEncounterUuid={selectedEncounterUuid}
+            selectedEncounterUuid={selectedRecord?.encounterUuid ?? null}
             canEdit={canEdit}
             disableAdd={isEditing}
             draft={draft}

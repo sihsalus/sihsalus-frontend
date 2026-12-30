@@ -40,6 +40,11 @@ y acción de registro estándar. En modo de solo lectura oculta esa acción.
 La carga del historial usa `DataTableSkeleton` de Carbon con nombre accesible;
 no muestra el editor ni ofrece registrar mientras la lectura está pendiente.
 
+Al abrir la ficha se muestra el último evolutivo del inicial vigente. Si no hay
+evolutivos, se muestra el inicial. El orden en que llegan las respuestas del
+servidor no cambia esa selección. Si el profesional elige otro registro, la
+actualización del historial respeta su elección.
+
 Un error al leer el historial muestra el estado de error compartido, sin ofrecer
 un odontograma inicial como si la lectura hubiera devuelto cero registros. Si la
 lectura se recupera, conserva el borrador en curso. La aceptación de la integración

@@ -69,7 +69,12 @@ const AppointmentsHeader: React.FC<AppointmentHeaderProps> = ({ appointmentServi
           data-testid="appointment-date-picker"
           id="appointment-date-picker"
           labelText={t('date', 'Date')}
-          onChange={(date) => setSelectedDate(dayjs(date).startOf('day').format(omrsDateFormat))}
+          onChange={(date) => {
+            // The agenda always shows one day, so emptying the picker (null) keeps the last valid date.
+            if (date) {
+              setSelectedDate(dayjs(date).startOf('day').format(omrsDateFormat));
+            }
+          }}
           value={dayjs(selectedDate).toDate()}
         />
       </div>

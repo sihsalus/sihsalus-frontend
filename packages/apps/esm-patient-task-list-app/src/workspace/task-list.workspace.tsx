@@ -17,6 +17,7 @@ const TaskListWorkspace: React.FC<PatientWorkspace2DefinitionProps<{}, {}>> = ({
   const { t } = useTranslation();
   const [view, setView] = useState<View>('list');
   const [selectedTaskUuid, setSelectedTaskUuid] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const handleTaskClick = (task: Task) => {
     setSelectedTaskUuid(task.uuid);
@@ -45,7 +46,7 @@ const TaskListWorkspace: React.FC<PatientWorkspace2DefinitionProps<{}, {}>> = ({
     view === 'edit' ? t('backToTaskDetails', 'Back to task details') : t('backToTaskList', 'Back to task list');
 
   return (
-    <Workspace2 title={t('taskListWorkspaceTitle', 'Task List')}>
+    <Workspace2 title={t('taskListWorkspaceTitle', 'Task List')} hasUnsavedChanges={hasUnsavedChanges}>
       <div className={styles.workspaceContainer}>
         {['form', 'details', 'edit'].includes(view) && (
           <div className={styles.backButton}>
@@ -60,7 +61,12 @@ const TaskListWorkspace: React.FC<PatientWorkspace2DefinitionProps<{}, {}>> = ({
           </div>
         )}
         {view === 'form' && (
-          <AddTaskForm patientUuid={patientUuid} activeVisit={visitContext} onClose={() => setView('list')} />
+          <AddTaskForm
+            patientUuid={patientUuid}
+            activeVisit={visitContext}
+            onClose={() => setView('list')}
+            onUnsavedChanges={setHasUnsavedChanges}
+          />
         )}
         {view === 'list' && <TaskListView patientUuid={patientUuid} onTaskClick={handleTaskClick} />}
         {view === 'list' && (
@@ -88,6 +94,7 @@ const TaskListWorkspace: React.FC<PatientWorkspace2DefinitionProps<{}, {}>> = ({
             patientUuid={patientUuid}
             activeVisit={visitContext}
             onClose={handleEditComplete}
+            onUnsavedChanges={setHasUnsavedChanges}
             editTaskUuid={selectedTaskUuid}
           />
         )}

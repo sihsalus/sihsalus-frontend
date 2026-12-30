@@ -101,7 +101,7 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
   useEffect(() => {
     const value =
       !isStartDateKnown && estimatedYear ? (estimatedMonth ? `${estimatedYear}-${estimatedMonth}` : estimatedYear) : '';
-    setValue('estimatedStartDate', value);
+    setValue('estimatedStartDate', value, { shouldDirty: true });
     if (isSubmitted) {
       trigger('startDateTime');
     }
@@ -169,12 +169,15 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
 
     const estimatedStartDate = getValues('estimatedStartDate');
     const hasDuration = typeof duration === 'number' && !Number.isNaN(duration);
+    // An edit that keeps an estimated date still sends the start the server derived; the server recalculates it.
+    const derivedStart = estimatedStartDate && procedure?.estimatedStartDate ? procedure.startDateTime : null;
+    const start = startDateTime ?? derivedStart;
 
     const payload = {
       procedureCoded: getValues('procedureCoded'),
       procedureType: procedureType,
       bodySite: getValues('bodySite') || null,
-      startDateTime: startDateTime ? dayjs(startDateTime).format() : null,
+      startDateTime: start ? dayjs(start).format() : null,
       endDateTime: endDateTime ? dayjs(endDateTime).format() : null,
       status: getValues('status'),
       notes: notes,
@@ -215,7 +218,7 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
       });
     }
     closeWorkspaceAfterSave();
-  }, [closeWorkspaceAfterSave, getValues, mutate, patientUuid, procedure?.uuid, t]);
+  }, [closeWorkspaceAfterSave, getValues, mutate, patientUuid, procedure, t]);
 
   const onError = () => setIsSubmittingForm(false);
 
@@ -231,7 +234,7 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
               selectedConcept={procedureConcept}
               onChange={(concept) => {
                 setProcedureConcept(concept);
-                setValue('procedureCoded', concept?.uuid ?? '', { shouldValidate: true });
+                setValue('procedureCoded', concept?.uuid ?? '', { shouldDirty: true, shouldValidate: true });
               }}
               invalid={Boolean(errors.procedureCoded)}
               invalidText={errors.procedureCoded?.message}
@@ -286,7 +289,7 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
               selectedConcept={bodySiteConcept}
               onChange={(concept) => {
                 setBodySiteConcept(concept);
-                setValue('bodySite', concept?.uuid ?? '', { shouldValidate: true });
+                setValue('bodySite', concept?.uuid ?? '', { shouldDirty: true, shouldValidate: true });
               }}
               invalid={Boolean(errors.bodySite)}
               invalidText={errors.bodySite?.message}
@@ -301,7 +304,7 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
                 setIsStartDateKnown(isKnown);
 
                 if (!isKnown) {
-                  setValue('startDateTime', null);
+                  setValue('startDateTime', null, { shouldDirty: true });
                 }
 
                 setEstimatedYear('');

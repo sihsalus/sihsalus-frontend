@@ -65,7 +65,7 @@ interface FormState {
   selectedStatus: string;
   priorityComment: string;
   modifyDefaultTransitionDateTime: boolean;
-  transitionDate: Date;
+  transitionDate: Date | null; // null while the date picker is empty
   transitionTime: string;
   transitionTimeFormat: amPm;
 }
@@ -188,7 +188,7 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
     setFormState((prev) => ({ ...prev, priorityComment }));
   };
 
-  const setTransitionDate = (transitionDate: Date) => {
+  const setTransitionDate = (transitionDate: Date | null) => {
     setFormState((prev) => ({ ...prev, transitionDate }));
   };
 
@@ -260,10 +260,15 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
       });
   };
 
+  const isTransitionDateMissing = !formState.transitionDate;
+
   // non-null if the selected date+time is invalid
   const timeInvalidMessage = useMemo(() => {
     if (!TIME_REGEX_12H.test(formState.transitionTime)) {
       return getTimeFormatError(formState.transitionTime, t);
+    }
+    if (!formState.transitionDate) {
+      return null; // reported by the date picker; new Date(null) would be 1970
     }
     const now = new Date();
     const startAtDate = new Date(formState.transitionDate);
@@ -479,6 +484,8 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
                       maxDate={new Date()}
                       onChange={setTransitionDate}
                       value={formState.transitionDate}
+                      invalid={isTransitionDateMissing}
+                      invalidText={isTransitionDateMissing ? t('required', 'Required') : undefined}
                     />
 
                     <TimePicker
@@ -530,7 +537,9 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
             !hasValidQueueConfiguration ||
             isCommentTooLong ||
             disableSubmit(queueEntry, formState) ||
-            (isEdit && formState.modifyDefaultTransitionDateTime && timeInvalidMessage !== null)
+            (isEdit &&
+              formState.modifyDefaultTransitionDateTime &&
+              (isTransitionDateMissing || timeInvalidMessage !== null))
           }
           onClick={submitForm}
         >

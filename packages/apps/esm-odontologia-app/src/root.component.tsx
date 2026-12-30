@@ -1,28 +1,36 @@
-import '@carbon/styles/css/styles.css';
+import { DentistryPictogram, ExtensionSlot, navigate, PageHeader, PageHeaderContent } from '@openmrs/esm-framework';
+import { EmptyState } from '@openmrs/esm-patient-common-lib';
 import { AppErrorBoundary } from '@sihsalus/esm-rbac';
-import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import OdontogramCanvas from './odontogram/components/Odontogram';
-import { getOdontogramConfig } from './odontogram/config/dentition';
-import type { OdontogramData } from './odontogram/types/odontogram';
-import useOdontogramDataStore from './store/odontogramDataStore';
+import { odontologiaChartPath } from './constants';
+import styles from './root.scss';
 
+const openDentalChart = (patientUuid: string) =>
+  navigate({ to: `${globalThis.getOpenmrsSpaBase()}patient/${patientUuid}/chart/${odontologiaChartPath}` });
+
+/** This page opens outside the patient chart: without a patient there is no odontogram to show or record. */
 export default function OdontologiaRoot() {
-  const data = useOdontogramDataStore((state) => state.data);
-  const setData = useOdontogramDataStore((state) => state.setData);
-
-  const handleChange = useCallback(
-    (nextData: OdontogramData) => {
-      setData(nextData);
-    },
-    [setData],
-  );
+  const { t } = useTranslation();
 
   return (
     <AppErrorBoundary appName="esm-odontologia-app">
-      <div style={{ padding: '1rem 0' }}>
-        <OdontogramCanvas config={getOdontogramConfig(data)} allowDentitionChange data={data} onChange={handleChange} />
-      </div>
+      <main className="omrs-main-content">
+        <PageHeader>
+          <PageHeaderContent title={t('dentalAttention', 'Dental care')} illustration={<DentistryPictogram />} />
+        </PageHeader>
+        <div className={styles.content}>
+          <EmptyState
+            headerTitle={t('noPatientSelected', 'No patient selected')}
+            displayText={t('odontogram', 'Odontogram')}
+            message={t('searchPatientForOdontogram', 'Search for a patient to open Dental care in their chart.')}
+          />
+          <ExtensionSlot
+            name="patient-search-bar-slot"
+            state={{ selectPatientAction: openDentalChart, buttonProps: { kind: 'secondary' } }}
+          />
+        </div>
+      </main>
     </AppErrorBoundary>
   );
 }

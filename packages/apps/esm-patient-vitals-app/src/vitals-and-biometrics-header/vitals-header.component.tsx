@@ -108,14 +108,22 @@ const VitalsHeader: React.FC<VitalsHeaderProps> = ({
     const vitalsTakenTimeAgo = dayjs.duration(dayjs().diff(date));
     const areVitalsOverdue = isActiveVisit && vitalsTakenTimeAgo.asHours() >= vitalsOverdueThresholdHours;
 
-    const now = dayjs();
-    const vitalsOverdueDayCount = Math.round(dayjs.duration(now.diff(date)).asDays());
-    const hoursSinceVitalsTaken = Math.round(vitalsTakenTimeAgo.asHours());
+    // Only whole units that have passed: rounding up would show 13 hours as 1 day.
+    const vitalsOverdueDayCount = Math.floor(vitalsTakenTimeAgo.asDays());
+    const hoursSinceVitalsTaken = Math.floor(vitalsTakenTimeAgo.asHours());
 
     // The translations number the children: the text is <0> and the age is <1>. A separate {' '} would take that place
     // and the age would not be shown.
     let overdueVitalsTagContent: React.ReactNode;
-    if (vitalsOverdueDayCount < 1) {
+    if (hoursSinceVitalsTaken < 1) {
+      overdueVitalsTagContent = (
+        <Trans i18nKey="lessThanOneHourOldVitals">
+          <span>
+            These vitals are <strong>less than 1 hour old</strong>
+          </span>
+        </Trans>
+      );
+    } else if (vitalsOverdueDayCount < 1) {
       const hoursLabel = hoursSinceVitalsTaken === 1 ? 'hour old' : 'hours old';
       overdueVitalsTagContent = (
         <Trans

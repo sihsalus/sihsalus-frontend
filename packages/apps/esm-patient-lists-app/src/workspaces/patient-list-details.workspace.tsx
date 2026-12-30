@@ -1,6 +1,6 @@
 import { Button } from '@carbon/react';
 import { ArrowLeftIcon, formatDate, parseDate, Workspace2 } from '@openmrs/esm-framework';
-import { type PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
+import { ErrorState, type PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
 import React, { type ComponentProps, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type MappedList, usePatientListMembers } from '../patient-lists.resource';
@@ -15,15 +15,13 @@ const PatientListDetailsWorkspace: React.FC<
   PatientWorkspace2DefinitionProps<PatientListDetailsWorkspaceProps, object>
 > = ({ workspaceProps: { list }, closeWorkspace }) => {
   const { t } = useTranslation();
-  const { listMembers, isLoading } = usePatientListMembers(list.id);
+  const { listMembers, isLoading, error } = usePatientListMembers(list.id);
+  const title = list.name || t('patientListDetailWorkspaceTitle', 'Patient List Details');
 
   const closeListDetailsWorkspace = useCallback(() => closeWorkspace(), [closeWorkspace]);
 
   return (
-    <Workspace2
-      title={list.name || t('patientListDetailWorkspaceTitle', 'Patient List Details')}
-      hasUnsavedChanges={false}
-    >
+    <Workspace2 title={title} hasUnsavedChanges={false}>
       <main className={styles.container}>
         <section className={styles.header}>
           <h4 className={styles.description}>{list.description ?? '--'}</h4>
@@ -45,7 +43,13 @@ const PatientListDetailsWorkspace: React.FC<
           </Button>
         </div>
         <section className={styles.tableContainer}>
-          <PatientListDetailsTable isLoading={isLoading} listMembers={listMembers} />
+          {error ? (
+            <div className={styles.errorContainer}>
+              <ErrorState error={error} headerTitle={title} />
+            </div>
+          ) : (
+            <PatientListDetailsTable isLoading={isLoading} listMembers={listMembers} />
+          )}
         </section>
       </main>
     </Workspace2>

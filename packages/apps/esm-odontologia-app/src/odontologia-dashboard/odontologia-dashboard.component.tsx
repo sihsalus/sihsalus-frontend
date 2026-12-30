@@ -10,7 +10,8 @@ type OdontologiaDashboardProps = {
 const OdontologiaDashboard: React.FC<OdontologiaDashboardProps> = ({ patientUuid }) => (
   <div className={styles.page}>
     <section className={styles.section} aria-labelledby="odontologia-odontogram-section-title">
-      <OdontogramDashboard patientUuid={patientUuid} />
+      {/* The chart can change the patient without a new mount: an open record must not pass to the next one. */}
+      <OdontogramDashboard key={patientUuid} patientUuid={patientUuid} />
     </section>
   </div>
 );

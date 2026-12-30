@@ -14,13 +14,7 @@ import {
   TableRow,
   Tile,
 } from '@carbon/react';
-import {
-  AddIcon,
-  formatPartialDate,
-  isDesktop as isDesktopLayout,
-  useConfig,
-  useLayoutType,
-} from '@openmrs/esm-framework';
+import { AddIcon, isDesktop as isDesktopLayout, useConfig, useLayoutType } from '@openmrs/esm-framework';
 import {
   CardHeader,
   EmptyState,
@@ -48,6 +42,7 @@ import {
   workspaceNamesBySection,
 } from './conditions-categories';
 import styles from './conditions-overview.scss';
+import { compareDates, formatOnsetDate } from './utils';
 
 interface ConditionTableRow extends Condition {
   id: string;
@@ -162,10 +157,7 @@ const ConditionsOverview: React.FC<ConditionsOverviewProps> = ({ patientUuid, se
         key: 'onsetDateTimeRender',
         header: t('dateOfOnset', 'Date of onset'),
         isSortable: true,
-        sortFunc: (valueA, valueB) =>
-          valueA.onsetDateTime && valueB.onsetDateTime
-            ? new Date(valueA.onsetDateTime).getTime() - new Date(valueB.onsetDateTime).getTime()
-            : 0,
+        sortFunc: (valueA, valueB) => compareDates(valueA.onsetDateTime, valueB.onsetDateTime),
       },
       {
         key: 'status',
@@ -187,9 +179,7 @@ const ConditionsOverview: React.FC<ConditionsOverviewProps> = ({ patientUuid, se
         antecedentTypeRender: condition.antecedentType
           ? getAntecedentTypeLabel(condition.antecedentType, t)
           : (condition.categoryText ?? '--'),
-        onsetDateTimeRender: condition.onsetDateTime
-          ? formatPartialDate(condition.onsetDateTime, { mode: 'wide', time: 'for today' })
-          : '--',
+        onsetDateTimeRender: formatOnsetDate(condition.onsetDateTime),
         status: t(condition.clinicalStatus.toLowerCase(), condition.clinicalStatus),
       };
     });

@@ -42,7 +42,7 @@ interface FormState {
   selectedStatus: string;
   prioritycomment: string;
   modifyDefaultTransitionDateTime: boolean;
-  transitionDate: Date;
+  transitionDate: Date | null; // null while the date picker is empty
   transitionTime: string;
   transitionTimeFormat: amPm;
 }
@@ -127,7 +127,7 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
     setFormState({ ...formState, prioritycomment });
   };
 
-  const setTransitionDate = (transitionDate: Date) => {
+  const setTransitionDate = (transitionDate: Date | null) => {
     setFormState({ ...formState, transitionDate });
   };
 
@@ -179,8 +179,13 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
       });
   };
 
+  const isTransitionDateMissing = formState.modifyDefaultTransitionDateTime && !formState.transitionDate;
+
   // non-null if the selected date+time is invalid
   const timeInvalidMessage = useMemo(() => {
+    if (!formState.transitionDate) {
+      return null; // reported by the date picker; new Date(null) would be 1970
+    }
     const now = new Date();
     const startAtDate = new Date(formState.transitionDate);
     const [hour, minute] = convertTime12to24(formState.transitionTime, formState.transitionTimeFormat);
@@ -362,6 +367,8 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
                     data-testid="datePickerInput"
                     labelText={t('date', 'Date')}
                     isDisabled={!formState.modifyDefaultTransitionDateTime}
+                    invalid={isTransitionDateMissing}
+                    invalidText={isTransitionDateMissing ? t('required', 'Required') : undefined}
                   />
 
                   <TimePicker
@@ -395,7 +402,7 @@ export const QueueEntryActionModal: React.FC<QueueEntryActionModalProps> = ({
           {t('cancel', 'Cancel')}
         </Button>
         <Button
-          disabled={isSubmitting || isCommentTooLong || disableSubmit(queueEntry, formState)}
+          disabled={isSubmitting || isCommentTooLong || isTransitionDateMissing || disableSubmit(queueEntry, formState)}
           onClick={submitForm}
         >
           {submitButtonText}

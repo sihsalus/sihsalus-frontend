@@ -80,14 +80,20 @@
   min-height: layout.$spacing-09;
 }
 
-.tag {
+// Carbon cuts the text of a tag at 13rem. The age is at the end of this text, so it goes on to another line.
+.tag:global(.cds--tag) {
   margin-right: 0;
+  max-inline-size: 100%;
+  padding-block: layout.$spacing-01;
+
+  :global(.cds--tag__label) {
+    white-space: normal;
+  }
 }
 
 .overdueIndicator {
   display: flex;
   align-items: center;
-  min-inline-size: max-content;
   color: colors.$red-70;
 
   svg {

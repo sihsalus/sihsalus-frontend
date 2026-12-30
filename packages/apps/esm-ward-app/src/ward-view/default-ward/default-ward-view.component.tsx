@@ -1,4 +1,5 @@
 import { useDefineAppContext } from '@openmrs/esm-framework';
+import { useMemo } from 'react';
 import { useWardPatientGrouping } from '../../hooks/useWardPatientGrouping';
 import { type WardViewContext } from '../../types';
 import WardMetrics from '../../ward-view-header/ward-metrics.component';
@@ -11,20 +12,21 @@ import DefaultWardUnassignedPatients from './default-ward-unassigned-patients.co
 
 const DefaultWardView = () => {
   const wardPatientGroupDetails = useWardPatientGrouping();
-  useDefineAppContext<WardViewContext>('ward-view-context', {
-    wardPatientGroupDetails,
-    WardPatientHeader: DefaultWardPatientCardHeader,
-  });
-
-  const wardBeds = <DefaultWardBeds />;
-  const wardMetrics = <WardMetrics />;
-  const wardUnassignedPatients = <DefaultWardUnassignedPatients />;
-  const wardPendingPatients = <DefaultWardPendingPatients />;
+  // A new value takes the shared one away for a moment from the panels that are reading it.
+  const wardViewContext = useMemo<WardViewContext>(
+    () => ({
+      wardPatientGroupDetails,
+      WardPatientHeader: DefaultWardPatientCardHeader,
+      WardPendingPatients: DefaultWardPendingPatients,
+    }),
+    [wardPatientGroupDetails],
+  );
+  useDefineAppContext<WardViewContext>('ward-view-context', wardViewContext);
 
   return (
     <>
-      <WardViewHeader {...{ wardPendingPatients, wardMetrics }} />
-      <Ward {...{ wardBeds, wardUnassignedPatients }} />
+      <WardViewHeader wardMetrics={<WardMetrics />} />
+      <Ward wardBeds={<DefaultWardBeds />} wardUnassignedPatients={<DefaultWardUnassignedPatients />} />
     </>
   );
 };

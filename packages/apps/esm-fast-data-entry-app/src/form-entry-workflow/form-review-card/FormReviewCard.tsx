@@ -1,9 +1,21 @@
 import { Accordion, AccordionItem, Button } from '@carbon/react';
+import {
+  type AnsweredObservation,
+  getObservationAnswer,
+  getObservationQuestion,
+} from '@openmrs/esm-patient-common-lib';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import FormWorkflowContext from '../../context/FormWorkflowContext';
 import { useGetEncounter, useGetPatient } from '../../hooks';
 import styles from './styles.scss';
+
+interface ReviewedObservation extends AnsweredObservation {
+  groupMembers?: Array<AnsweredObservation> | null;
+}
+
+const describeObservation = (observation: AnsweredObservation) =>
+  `${getObservationQuestion(observation)}: ${getObservationAnswer(observation)}`;
 
 const FormReviewCard = ({ patientUuid }) => {
   const { encounters, editEncounter } = useContext(FormWorkflowContext);
@@ -32,9 +44,11 @@ const FormReviewCard = ({ patientUuid }) => {
           {encounter && encounter?.obs && encounter.obs?.length && (
             <div className={styles.dataField}>
               <ul>
-                {encounter.obs.map((obs, index) => (
-                  <li key={index}>{obs.display}</li>
-                ))}
+                {encounter.obs
+                  .flatMap((obs: ReviewedObservation) => (obs.groupMembers?.length ? obs.groupMembers : [obs]))
+                  .map((obs: AnsweredObservation, index: number) => (
+                    <li key={index}>{describeObservation(obs)}</li>
+                  ))}
               </ul>
             </div>
           )}

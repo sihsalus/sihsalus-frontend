@@ -40,4 +40,15 @@ describe('EncounterObservations', () => {
     expect(screen.getByText('Blood pressure')).toBeInTheDocument();
     expect(screen.getByText('120/80')).toBeInTheDocument();
   });
+
+  it('keeps the whole answer when it has colons', () => {
+    render(
+      <EncounterObservations
+        observations={[{ ...observations[0], display: 'Blood pressure: 120/80 at 10:30: resting', value: null }]}
+        formConceptMap={{}}
+      />,
+    );
+
+    expect(screen.getByText('120/80 at 10:30: resting')).toBeInTheDocument();
+  });
 });

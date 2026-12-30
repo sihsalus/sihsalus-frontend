@@ -12,12 +12,13 @@ import {
   TableRow,
 } from '@carbon/react';
 import { AddIcon, formatDate, parseDate, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
-import { CardHeader, EmptyState, ErrorState, launchPatientWorkspace } from '@openmrs/esm-patient-common-lib';
+import { CardHeader, ErrorState, launchPatientWorkspace } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { allergiesEditPrivilege, patientAllergiesFormWorkspace } from '../constants';
 import { AllergiesActionMenu } from './allergies-action-menu.component';
 import styles from './allergies-detailed-summary.scss';
+import AllergiesEmptyState from './allergies-empty-state.component';
 import { useAllergies } from './allergy-intolerance.resource';
 
 interface AllergiesDetailedSummaryProps {
@@ -29,10 +30,9 @@ const AllergiesDetailedSummary: React.FC<AllergiesDetailedSummaryProps> = ({ pat
   const session = useSession();
   const canEdit = userHasAccess(allergiesEditPrivilege, session?.user);
   const layout = useLayoutType();
-  const { allergies, error, isLoading, isValidating } = useAllergies(patient.id);
+  const { allergies, error, isLoading, isValidating, mutate, status } = useAllergies(patient.id);
   const isTablet = layout === 'tablet';
   const isDesktop = layout === 'small-desktop' || layout === 'large-desktop';
-  const displayText = t('allergyIntolerances', 'allergy intolerances');
   const headerTitle = t('allergies', 'Allergies');
 
   const launchAllergiesForm = useCallback(() => launchPatientWorkspace(patientAllergiesFormWorkspace), []);
@@ -131,13 +131,7 @@ const AllergiesDetailedSummary: React.FC<AllergiesDetailedSummaryProps> = ({ pat
     );
   }
 
-  return (
-    <EmptyState
-      displayText={displayText}
-      headerTitle={headerTitle}
-      launchForm={canEdit ? launchAllergiesForm : undefined}
-    />
-  );
+  return <AllergiesEmptyState patientUuid={patient.id} reload={mutate} status={status} />;
 };
 
 export default AllergiesDetailedSummary;

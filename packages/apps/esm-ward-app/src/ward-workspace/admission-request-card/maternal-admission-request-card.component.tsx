@@ -1,135 +1,69 @@
-import { Checkbox, CheckboxGroup } from '@carbon/react';
+import { Checkbox } from '@carbon/react';
 import { useAppContext } from '@openmrs/esm-framework';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { InpatientRequest, MaternalWardViewContext, WardPatient } from '../../types';
-import AdmissionRequestNoteRow from '../../ward-patient-card/card-rows/admission-request-note-row.component';
+import type { MaternalWardViewContext, PatientAndAdmission, WardPatient } from '../../types';
 import CodedObsTagsRow from '../../ward-patient-card/card-rows/coded-obs-tags-row.component';
 import MotherOrChild from '../../ward-patient-card/row-elements/ward-mother-or-child.component';
-import styles from './admission-request-card.scss';
-import AdmissionRequestCardActions from './admission-request-card-actions.component';
-import AdmissionRequestCardHeader from './admission-request-card-header.component';
-import { makeWardPatient } from './maternal-admission-request-card.resource';
+import AdmissionRequestCard from './admission-request-card.component';
 
 interface MaternalAdmissionRequestCardProps {
+  /** Everybody who is waiting for a place on the ward. */
+  requestedPatients: Array<WardPatient>;
   wardPatient: WardPatient;
-  inpatientRequestsOfWardByPatientUuid: Record<string, InpatientRequest>;
 }
 
+/** The request of a mother or of a child, which can be attended together with those of their family. */
 const MaternalAdmissionRequestCard: React.FC<MaternalAdmissionRequestCardProps> = ({
+  requestedPatients,
   wardPatient,
-  inpatientRequestsOfWardByPatientUuid,
 }) => {
-  const { motherChildRelationships } = useAppContext<MaternalWardViewContext>('maternal-ward-view-context') ?? {};
-  const [selectedRelatedPatient, setCheckedRelatedPatient] = useState<string[]>([]);
   const { t } = useTranslation();
+  const { motherChildRelationships } = useAppContext<MaternalWardViewContext>('maternal-ward-view-context') ?? {};
+  const [chosenUuids, setChosenUuids] = useState<Array<string>>([]);
+  const mother = motherChildRelationships?.motherByChildUuid.get(wardPatient.patient.uuid);
+  const children = motherChildRelationships?.childrenByMotherUuid.get(wardPatient.patient.uuid) ?? [];
+  const findRequest = (uuid: string) => requestedPatients.find(({ patient }) => patient.uuid === uuid);
 
-  const { childrenByMotherUuid, motherByChildUuid } = motherChildRelationships ?? {};
+  const renderRelative = ({ currentAdmission, patient }: PatientAndAdmission, isMother: boolean) => {
+    const relativeRequest = findRequest(patient.uuid);
 
-  const motherOfPatient = useMemo(
-    () => motherByChildUuid?.get(wardPatient.patient.uuid) ?? null,
-    [motherByChildUuid, wardPatient.patient.uuid],
-  );
-
-  const childrenOfPatient = useMemo(
-    () => childrenByMotherUuid?.get(wardPatient.patient.uuid) ?? [],
-    [childrenByMotherUuid, wardPatient.patient.uuid],
-  );
-
-  const relatedPendingWardMother: WardPatient | null = useMemo(() => {
-    if (!motherOfPatient) return null;
-    const request = inpatientRequestsOfWardByPatientUuid[motherOfPatient.patient.uuid];
-    return request ? makeWardPatient(request) : null;
-  }, [motherOfPatient, inpatientRequestsOfWardByPatientUuid]);
-
-  const relatedPendingWardChildren: WardPatient[] = useMemo(() => {
-    const wardPatients: WardPatient[] = [];
-    for (const child of childrenOfPatient ?? []) {
-      const request = inpatientRequestsOfWardByPatientUuid[child.patient.uuid];
-      if (request) wardPatients.push(makeWardPatient(request));
-    }
-    return wardPatients;
-  }, [childrenOfPatient, inpatientRequestsOfWardByPatientUuid]);
-
-  const selectedRelatedWardPatients = useMemo(
-    () =>
-      [...(relatedPendingWardMother ? [relatedPendingWardMother] : []), ...relatedPendingWardChildren].filter((wp) =>
-        selectedRelatedPatient.includes(wp.patient.uuid),
-      ),
-    [relatedPendingWardMother, relatedPendingWardChildren, selectedRelatedPatient],
-  );
+    return (
+      <MotherOrChild
+        isOtherPatientTheMother={isMother}
+        key={patient.uuid}
+        otherPatient={patient}
+        otherPatientAdmission={currentAdmission}
+      >
+        {relativeRequest ? (
+          <Checkbox
+            checked={chosenUuids.includes(patient.uuid)}
+            id={`${wardPatient.patient.uuid}-${patient.uuid}`}
+            labelText={
+              relativeRequest.inpatientRequest.dispositionType === 'ADMIT'
+                ? t('alsoAdmitOrCancel', 'Also admit / cancel:')
+                : t('alsoTransferOrCancel', 'Also transfer / cancel:')
+            }
+            onChange={(_event, { checked }) =>
+              setChosenUuids((uuids) =>
+                checked ? [...uuids, patient.uuid] : uuids.filter((uuid) => uuid !== patient.uuid),
+              )
+            }
+          />
+        ) : null}
+      </MotherOrChild>
+    );
+  };
 
   return (
-    <div className={styles.admissionRequestCard}>
-      <AdmissionRequestCardHeader {...{ wardPatient }} />
-      <CodedObsTagsRow id="pregnancy-complications" {...wardPatient} />
-      {motherOfPatient && (
-        <MotherOrChild
-          otherPatient={motherOfPatient.patient}
-          otherPatientAdmission={motherOfPatient.currentAdmission}
-          isOtherPatientTheMother={true}
-        >
-          {relatedPendingWardMother && (
-            <div>
-              <CheckboxGroup legendText={''}>
-                <Checkbox
-                  checked={selectedRelatedPatient.includes(motherOfPatient.patient.uuid)}
-                  className={styles.checkbox}
-                  id={motherOfPatient.patient.uuid}
-                  key={'also-transfer-' + motherOfPatient.patient.uuid}
-                  labelText={
-                    relatedPendingWardMother.inpatientRequest.dispositionType === 'ADMIT'
-                      ? t('alsoAdmitOrCancel', 'Also admit / cancel:')
-                      : t('alsoTransferOrCancel', 'Also transfer / cancel:')
-                  }
-                  onChange={(_, { checked, id }) => {
-                    const currentValue = selectedRelatedPatient;
-                    setCheckedRelatedPatient(
-                      checked ? [...currentValue, id] : currentValue.filter((item) => item !== id),
-                    );
-                  }}
-                />
-              </CheckboxGroup>
-            </div>
-          )}
-        </MotherOrChild>
-      )}
-      {childrenOfPatient?.map((childOfPatient) => (
-        <MotherOrChild
-          key={childOfPatient.patient.uuid}
-          otherPatient={childOfPatient.patient}
-          otherPatientAdmission={childOfPatient.currentAdmission}
-          isOtherPatientTheMother={false}
-        >
-          {relatedPendingWardChildren.some((wp) => wp.patient.uuid === childOfPatient.patient.uuid) && (
-            <div>
-              <CheckboxGroup legendText={''}>
-                <Checkbox
-                  checked={selectedRelatedPatient.includes(childOfPatient.patient.uuid)}
-                  className={styles.checkbox}
-                  id={childOfPatient.patient.uuid}
-                  key={'also-transfer-' + childOfPatient.patient.uuid}
-                  labelText={
-                    relatedPendingWardChildren.find((wp) => wp.patient.uuid === childOfPatient.patient.uuid)
-                      ?.inpatientRequest.dispositionType === 'ADMIT'
-                      ? t('alsoAdmitOrCancel', 'Also admit / cancel:')
-                      : t('alsoTransferOrCancel', 'Also transfer / cancel:')
-                  }
-                  onChange={(_, { checked, id }) => {
-                    const currentValue = selectedRelatedPatient;
-                    setCheckedRelatedPatient(
-                      checked ? [...currentValue, id] : currentValue.filter((item) => item !== id),
-                    );
-                  }}
-                />
-              </CheckboxGroup>
-            </div>
-          )}
-        </MotherOrChild>
-      ))}
-      <AdmissionRequestNoteRow id={'admission-request-note'} wardPatient={wardPatient} />
-      <AdmissionRequestCardActions wardPatient={wardPatient} relatedTransferPatients={selectedRelatedWardPatients} />
-    </div>
+    <AdmissionRequestCard
+      relatedTransferPatients={requestedPatients.filter(({ patient }) => chosenUuids.includes(patient.uuid))}
+      wardPatient={wardPatient}
+    >
+      <CodedObsTagsRow id="pregnancy-complications" patient={wardPatient.patient} visit={wardPatient.visit} />
+      {mother ? renderRelative(mother, true) : null}
+      {children.map((child) => renderRelative(child, false))}
+    </AdmissionRequestCard>
   );
 };
 

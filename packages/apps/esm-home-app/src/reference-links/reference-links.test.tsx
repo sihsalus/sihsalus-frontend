@@ -1,17 +1,21 @@
 import { useConfig, useConnectivity } from '@openmrs/esm-framework';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ReferenceLinks from './reference-links.component';
 
 vi.mock('@openmrs/esm-framework', () => ({
+  // Like the real one, it only draws the icons that exist in the shared library.
+  MaybeIcon: ({ fallback, icon }: { fallback?: ReactNode; icon?: string }) =>
+    icon?.startsWith('omrs-icon-') ? <span data-testid={icon} /> : <>{fallback}</>,
   useConfig: vi.fn(),
   useConnectivity: vi.fn(),
 }));
 
 vi.mock('@carbon/react/icons', () => ({
-  Launch: (props: { className?: string }) => <span {...props}>Launch</span>,
+  Launch: () => <span data-testid="opens-elsewhere" />,
+  Link: () => <span data-testid="plain-link" />,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -24,8 +28,13 @@ const mockUseConfig = vi.mocked(useConfig);
 const mockUseConnectivity = vi.mocked(useConnectivity);
 
 const clinicalReferenceLinks = [
-  { label: 'MDCalc', description: 'Calculadoras y scores clínicos', url: 'https://www.mdcalc.com/' },
-  { label: 'CIE-10 (OMS)', url: 'https://icd.who.int/browse10/2019/en' },
+  {
+    label: 'MDCalc',
+    description: 'Calculadoras, en inglés',
+    icon: 'omrs-icon-calculator',
+    url: 'https://www.mdcalc.com/',
+  },
+  { label: 'CIE-10', icon: '', url: 'https://icd.who.int/browse10/2019/en' },
 ];
 
 describe('ReferenceLinks', () => {
@@ -56,7 +65,17 @@ describe('ReferenceLinks', () => {
     render(<ReferenceLinks />);
 
     expect(screen.getByRole('heading', { name: 'Enlaces de referencia' })).toBeVisible();
-    expect(screen.getByText(/Servicios externos a SIH Salus/)).toBeVisible();
+    expect(screen.getByText(/Sitios externos a SIH Salus/)).toBeVisible();
+    expect(screen.getAllByTestId('opens-elsewhere')).toHaveLength(clinicalReferenceLinks.length);
+  });
+
+  it('gives each site its icon, and a plain link icon when it has none', () => {
+    render(<ReferenceLinks />);
+
+    const [mdcalc, icd] = screen.getAllByRole('link');
+    expect(within(mdcalc).getByTestId('omrs-icon-calculator')).toBeInTheDocument();
+    expect(within(mdcalc).queryByTestId('plain-link')).not.toBeInTheDocument();
+    expect(within(icd).getByTestId('plain-link')).toBeInTheDocument();
   });
 
   it('renders a link with no description', () => {

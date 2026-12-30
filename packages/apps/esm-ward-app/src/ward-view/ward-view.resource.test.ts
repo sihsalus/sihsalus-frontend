@@ -104,37 +104,32 @@ describe('Ward View Resource', () => {
   });
 
   describe('getWardMetrics', () => {
-    const createAndGetWardPatientGroupingResults = createAndGetWardPatientGrouping(
-      inpatientAdmissionsAtCurrentLocation,
-      admissionLocationFetchResponse,
-      null,
-      null,
-      currentWardLocation,
-    );
     const wardPatientGrouping: WardPatientGroupDetails = {
-      allWardPatientUuids: createAndGetWardPatientGroupingResults.allWardPatientUuids,
-      bedLayouts: createAndGetWardPatientGroupingResults.bedLayouts,
-      inpatientAdmissionsByPatientUuid: createAndGetWardPatientGroupingResults.inpatientAdmissionsByPatientUuid,
-      wardAdmittedPatientsWithBed: createAndGetWardPatientGroupingResults.wardAdmittedPatientsWithBed,
-      wardPatientPendingCount: createAndGetWardPatientGroupingResults.wardPatientPendingCount,
-      wardUnadmittedPatientsWithBed: createAndGetWardPatientGroupingResults.wardUnadmittedPatientsWithBed,
-      wardUnassignedPatientsList: createAndGetWardPatientGroupingResults.wardUnassignedPatientsList,
-      inpatientRequestResponse: undefined,
-      inpatientAdmissionResponse: undefined,
-      admissionLocationResponse: undefined,
+      ...createAndGetWardPatientGrouping(
+        inpatientAdmissionsAtCurrentLocation,
+        admissionLocationFetchResponse,
+        null,
+        null,
+        currentWardLocation,
+      ),
+      admissionsFailure: undefined,
+      areAdmissionsKnown: true,
+      areBedsKnown: true,
+      arePatientsKnown: true,
+      bedsFailure: undefined,
+      inpatientRequests: [],
       isLoading: false,
-      async mutate(): Promise<void> {
-        return Promise.resolve(undefined);
-      },
+      mutate: async () => {},
+      requestsFailure: undefined,
     };
 
     it('should return metrics', () => {
       const metrics = getWardMetrics(wardPatientGrouping);
-      expect(metrics.patients).toBe('2');
-      expect(metrics.freeBeds).toBe('0');
-      expect(metrics.totalBeds).toBe('1');
-      expect(metrics.newborns).toBe('1');
-      expect(metrics.femalesOfReproductiveAge).toBe('1');
+      expect(metrics.patients).toBe(2);
+      expect(metrics.freeBeds).toBe(0);
+      expect(metrics.totalBeds).toBe(1);
+      expect(metrics.newborns).toBe(1);
+      expect(metrics.femalesOfReproductiveAge).toBe(1);
     });
 
     it('counts as free only the empty beds that are ready for a patient', () => {
@@ -146,8 +141,8 @@ describe('Ward View Resource', () => {
       }));
       const metrics = getWardMetrics({ ...wardPatientGrouping, bedLayouts: [bed, ...emptyBeds] });
 
-      expect(metrics.freeBeds).toBe('1');
-      expect(metrics.totalBeds).toBe('5');
+      expect(metrics.freeBeds).toBe(1);
+      expect(metrics.totalBeds).toBe(5);
     });
   });
 });

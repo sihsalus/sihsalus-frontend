@@ -224,7 +224,7 @@ const ConditionsWidget = React.forwardRef<ConditionsWidgetHandle, ConditionsWidg
                   ),
                   CONDITION_CODED_DIAGNOSIS_REQUIRED: t(
                     'antecedentCodedDiagnosisRequired',
-                    'A definitive diagnosis requires a coded concept.',
+                    'A past diagnosis requires a coded concept.',
                   ),
                   CONDITION_TEXT_TOO_LONG: t(
                     'antecedentTextTooLong',
@@ -350,7 +350,7 @@ const ConditionsWidget = React.forwardRef<ConditionsWidgetHandle, ConditionsWidg
                   ),
                   CONDITION_CODED_DIAGNOSIS_REQUIRED: t(
                     'antecedentCodedDiagnosisRequired',
-                    'A definitive diagnosis requires a coded concept.',
+                    'A past diagnosis requires a coded concept.',
                   ),
                   CONDITION_TEXT_TOO_LONG: t(
                     'antecedentTextTooLong',
@@ -607,6 +607,17 @@ const ConditionsWidget = React.forwardRef<ConditionsWidgetHandle, ConditionsWidg
               </p>
             )}
           </FormGroup>
+          {antecedentType === 'definitive-diagnosis' && matchesConditionStatusFilter(clinicalStatus, 'Active') && (
+            <InlineNotification
+              kind="info"
+              lowContrast
+              hideCloseButton
+              title={t(
+                'pastDiagnosisStillActive',
+                'This record stays under past diagnoses. If the problem is still active, record it as Pathological so it appears in active problems.',
+              )}
+            />
+          )}
           {matchesConditionStatusFilter(clinicalStatus, 'Inactive') && (
             <FormGroup legendText="">
               <Controller

@@ -35,6 +35,8 @@ describe('antecedent type helpers', () => {
     expect(normalizeAntecedentTypeCode('pathological')).toBe('pathological');
     expect(normalizeAntecedentTypeCode('Patológico')).toBe('pathological');
     expect(normalizeAntecedentTypeCode('diagnosticos')).toBe('definitive-diagnosis');
+    expect(normalizeAntecedentTypeCode('Diagnóstico definitivo')).toBe('definitive-diagnosis');
+    expect(normalizeAntecedentTypeCode('Diagnóstico pasado')).toBe('definitive-diagnosis');
     expect(normalizeAntecedentTypeCode('hospitalizaciones')).toBe('previous-hospitalization');
     expect(normalizeAntecedentTypeCode('otros')).toBe('other');
   });

@@ -352,6 +352,24 @@ describe('Conditions form', () => {
     );
   });
 
+  it('tells where an active past diagnosis is kept and how to list it as an active problem', () => {
+    const notice = /record it as pathological so it appears in active problems/i;
+    renderConditionsForm({
+      defaultAntecedentType: 'definitive-diagnosis',
+      defaultClinicalStatus: 'inactive',
+      formContext: 'creating',
+    });
+
+    expect(screen.getByRole('radio', { name: 'Diagnóstico pasado' })).toBeChecked();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Active' }));
+    expect(screen.getByText(notice)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Patológico' }));
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+  });
+
   it('renders an error notification if there was a problem recording a condition', async () => {
     const user = userEvent.setup();
 
@@ -890,7 +908,7 @@ it('blocks reclassifying a narrative antecedent as a definitive diagnosis withou
     expect(result.error.issues).toContainEqual(
       expect.objectContaining({
         path: ['antecedentType'],
-        message: 'A definitive diagnosis requires a coded concept.',
+        message: 'A past diagnosis requires a coded concept.',
       }),
     );
   }

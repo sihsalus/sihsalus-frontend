@@ -27,6 +27,7 @@ describe('PatientSearchPageComponent', () => {
   });
 
   it('should render advanced search component on desktop layout', () => {
+    mockUseLayoutType.mockReturnValue('large-desktop');
     render(<PatientSearchPageComponent />);
 
     const searchBtn = screen.getByRole('button', { name: /^search$/i });

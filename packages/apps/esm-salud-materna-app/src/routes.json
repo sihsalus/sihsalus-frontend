@@ -216,13 +216,6 @@
       "order": 1
     },
     {
-      "name": "fp-counseling-widget",
-      "component": "fpCounseling",
-      "slot": "family-planning-counseling-slot",
-      "privileges": "app:hoja.clinica.planificacionFamiliar",
-      "order": 1
-    },
-    {
       "name": "fp-followup-widget",
       "component": "fpFollowup",
       "slot": "family-planning-followup-slot",
@@ -240,13 +233,6 @@
       "name": "breast-screening-widget",
       "component": "breastScreening",
       "slot": "cancer-prevention-breast-slot",
-      "privileges": "app:hoja.clinica.prevencionCancer",
-      "order": 1
-    },
-    {
-      "name": "cancer-followup-widget",
-      "component": "cancerFollowup",
-      "slot": "cancer-prevention-followup-slot",
       "privileges": "app:hoja.clinica.prevencionCancer",
       "order": 1
     },

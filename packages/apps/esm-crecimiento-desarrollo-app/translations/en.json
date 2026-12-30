@@ -690,5 +690,6 @@
   "growthIndicator": "Indicator",
   "noAnemia": "No anemia",
   "credFormsShort": "Growth",
-  "editOrDeleteAntecedent": "Edit or delete antecedent"
+  "editOrDeleteAntecedent": "Edit or delete antecedent",
+  "immunizationTabs": "Child immunization sections"
 }

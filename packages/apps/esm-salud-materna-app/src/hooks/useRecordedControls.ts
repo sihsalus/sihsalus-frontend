@@ -24,8 +24,11 @@ export interface RecordedControl {
 export interface RecordedControls {
   /** In the order in which they happened. */
   controls: RecordedControl[];
-  /** Without it, the controls of other pregnancies cannot be told apart, so all of them are returned. */
-  hasPregnancyRecord: boolean;
+  /**
+   * Only for the controls of a pregnancy. When it is false, those of other pregnancies cannot be told apart, so all
+   * of them are returned.
+   */
+  hasPregnancyRecord?: boolean;
   error: Error | null;
   isLoading: boolean;
   isValidating: boolean;
@@ -66,24 +69,25 @@ function readControls(encounters: MaternalEncounter[] | undefined, source: Contr
     });
 }
 
-function useRecordedControls(patientUuid: string, source: ControlSource, otherSource: ControlSource = {}) {
-  const pregnancy = useCurrentPregnancy(patientUuid);
+function useRecordedControls(
+  patientUuid: string,
+  source: ControlSource,
+  otherSource: ControlSource = {},
+): RecordedControls {
   const encounters = useMaternalEncounters(patientUuid, source.encounterTypeUuid);
   const otherEncounters = useMaternalEncounters(patientUuid, otherSource.encounterTypeUuid);
-  const { pregnancyStartDate } = pregnancy;
-  const error = pregnancy.error ?? encounters.error ?? otherEncounters.error ?? null;
-  const isLoading = pregnancy.isLoading || encounters.isLoading || otherEncounters.isLoading;
+  const error = encounters.error ?? otherEncounters.error ?? null;
+  const isLoading = encounters.isLoading || otherEncounters.isLoading;
 
   const controls =
     error || isLoading
       ? []
-      : [...readControls(encounters.data, source), ...readControls(otherEncounters.data, otherSource)]
-          .filter(({ date }) => !pregnancyStartDate || isWithinPregnancyEpisode(date, pregnancyStartDate))
-          .sort((first, second) => new Date(first.date).getTime() - new Date(second.date).getTime());
+      : [...readControls(encounters.data, source), ...readControls(otherEncounters.data, otherSource)].sort(
+          (first, second) => new Date(first.date).getTime() - new Date(second.date).getTime(),
+        );
 
   return {
     controls,
-    hasPregnancyRecord: Boolean(pregnancyStartDate),
     error,
     isLoading,
     isValidating: isLoading || encounters.isValidating || otherEncounters.isValidating,
@@ -94,9 +98,34 @@ function useRecordedControls(patientUuid: string, source: ControlSource, otherSo
   };
 }
 
+/** The controls of the current pregnancy. */
+function usePregnancyControls(patientUuid: string, source: ControlSource, otherSource?: ControlSource) {
+  const { error, isLoading, pregnancyStartDate } = useCurrentPregnancy(patientUuid);
+  const recorded = useRecordedControls(patientUuid, source, otherSource);
+
+  return {
+    ...recorded,
+    controls:
+      error || isLoading
+        ? []
+        : recorded.controls.filter(
+            ({ date }) => !pregnancyStartDate || isWithinPregnancyEpisode(date, pregnancyStartDate),
+          ),
+    hasPregnancyRecord: Boolean(pregnancyStartDate),
+    error: error ?? recorded.error,
+    isLoading: isLoading || recorded.isLoading,
+    isValidating: isLoading || recorded.isValidating,
+  };
+}
+
+/** Everything that was recorded with a form, whichever the pregnancy. */
+export function useFormControls(patientUuid: string, encounterTypeUuid: string, formIdentifier: string) {
+  return useRecordedControls(patientUuid, { encounterTypeUuid, formIdentifier });
+}
+
 export function usePrenatalControls(patientUuid: string): RecordedControls {
   const { encounterTypes, formsList } = useConfig<ConfigObject>();
-  return useRecordedControls(patientUuid, {
+  return usePregnancyControls(patientUuid, {
     encounterTypeUuid: encounterTypes.prenatalControl,
     formIdentifier: formsList.atencionPrenatal,
   });
@@ -104,7 +133,7 @@ export function usePrenatalControls(patientUuid: string): RecordedControls {
 
 export function usePostpartumControls(patientUuid: string): RecordedControls {
   const { encounterTypes, formsList } = useConfig<ConfigObject>();
-  return useRecordedControls(patientUuid, {
+  return usePregnancyControls(patientUuid, {
     encounterTypeUuid: encounterTypes.postnatalControl,
     formIdentifier: formsList.postpartumControl,
   });
@@ -117,7 +146,7 @@ export function useImmediatePostpartumControls(patientUuid: string): RecordedCon
     () => ({ conceptUuid: immediatePostpartum.groupConceptUuid, timeConceptUuid: immediatePostpartum.timeConceptUuid }),
     [immediatePostpartum],
   );
-  return useRecordedControls(
+  return usePregnancyControls(
     patientUuid,
     { encounterTypeUuid: encounterTypes.prenatalControl, formIdentifier: formsList.immediatePostpartumPeriod, group },
     {

@@ -349,4 +349,221 @@ describe('outpatient triage workflow', () => {
       },
     });
   });
+
+  describe('visit shared by more than one appointment', () => {
+    const laterDestinationQueueUuid = 'later-destination-queue-uuid';
+    const laterCheckedIn = {
+      ...checkedIn,
+      uuid: 'later-appointment-uuid',
+      service: { uuid: 'later-appointment-service-uuid' },
+    };
+    const earlierLink = { value: 'appointment-uuid', dateCreated: '2026-08-13T08:00:00.000-05:00' };
+    const laterLink = { value: 'later-appointment-uuid', dateCreated: '2026-08-13T10:00:00.000-05:00' };
+    const sourceUnconfirmed = 'No se pudo confirmar el origen de la derivación de triaje.';
+    const arrivalUnverified = 'No se pudo verificar la llegada del paciente a la cita de triaje.';
+    const linkMissing = 'La consulta no conserva el vínculo con la cita que originó el triaje.';
+
+    type SyntheticLink = { value?: string; dateCreated?: string; voided?: boolean };
+
+    function toLinkAttributes(links: Array<SyntheticLink>) {
+      return links.map((link) => ({ attributeType: { uuid: appointmentAttributeTypeUuid }, ...link }));
+    }
+
+    /** Queue entry as the worklist holds it: the links arrive without their creation date. */
+    function makeSharedVisitEntry(links: Array<SyntheticLink> = [earlierLink, laterLink]): QueueEntry {
+      const entry = makeQueueEntry({ triaged: true });
+      const attributes = toLinkAttributes(links.map(({ value, voided }) => ({ value, voided })));
+      return { ...entry, visit: { ...entry.visit, attributes } } as unknown as QueueEntry;
+    }
+
+    /** Fresh read of the visit links that the transition makes before choosing an appointment. */
+    function mockFreshVisitLinks(links: Array<SyntheticLink>) {
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(
+        mockFetchResponse({ uuid: 'visit-uuid', attributes: toLinkAttributes(links) }),
+      );
+    }
+
+    beforeEach(() => {
+      vi.mocked(getConfig).mockResolvedValue({
+        appointmentTriage: {
+          ...appointmentConfig,
+          appointmentArrivalRules: [
+            ...appointmentConfig.appointmentArrivalRules,
+            {
+              appointmentLocationUuid: 'appointment-location-uuid',
+              appointmentServiceUuid: 'later-appointment-service-uuid',
+              queueUuid: laterDestinationQueueUuid,
+            },
+          ],
+        },
+        concepts: { defaultStatusConceptUuid: waitingStatusUuid },
+      });
+      vi.mocked(transitionQueueEntry).mockResolvedValue(mockFetchResponse(makeQueueEntry({ triaged: true })));
+    });
+
+    it.each([
+      { order: 'last', freshLinks: [earlierLink, laterLink] },
+      { order: 'first', freshLinks: [laterLink, earlierLink] },
+    ])('routes to the queue of the latest arrival when its link is listed $order', async ({ freshLinks }) => {
+      mockFreshVisitLinks(freshLinks);
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(laterCheckedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry());
+
+      expect(openmrsFetch).toHaveBeenCalledTimes(2);
+      expect(openmrsFetch).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('/visit/visit-uuid'),
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+      expect(openmrsFetch).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('/appointments/later-appointment-uuid'),
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+      expect(transitionQueueEntry).toHaveBeenCalledTimes(1);
+      expect(transitionQueueEntry).toHaveBeenCalledWith({
+        queueEntryToTransition: 'queue-entry-uuid',
+        newQueue: laterDestinationQueueUuid,
+        newPriority: 'priority-uuid',
+        newStatus: waitingStatusUuid,
+        expectedSource: {
+          appointmentUuid: 'later-appointment-uuid',
+          appointmentAttributeTypeUuid,
+          priorityUuid: 'priority-uuid',
+          patientUuid: 'patient-uuid',
+          visitUuid: 'visit-uuid',
+          queueUuid: triageQueueUuid,
+        },
+      });
+    });
+
+    it('follows the link dates and not the order in which the worklist received the links', async () => {
+      mockFreshVisitLinks([{ ...earlierLink, dateCreated: '2026-08-13T11:00:00.000-05:00' }, laterLink]);
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry());
+
+      expect(transitionQueueEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          newQueue: destinationQueueUuid,
+          expectedSource: expect.objectContaining({ appointmentUuid: 'appointment-uuid' }),
+        }),
+      );
+    });
+
+    it('shows the appointment of the latest active link in the worklist', () => {
+      expect(getLinkedAppointmentUuid(makeSharedVisitEntry(), appointmentConfig)).toBe('later-appointment-uuid');
+    });
+
+    it('never reads a voided link', () => {
+      const voidedLaterLink = { ...laterLink, voided: true };
+      const shownAppointmentUuid = (links: Array<SyntheticLink>) =>
+        getLinkedAppointmentUuid(makeSharedVisitEntry(links), appointmentConfig);
+
+      expect(shownAppointmentUuid([voidedLaterLink, earlierLink])).toBe('appointment-uuid');
+      expect(shownAppointmentUuid([earlierLink, voidedLaterLink])).toBe('appointment-uuid');
+      expect(shownAppointmentUuid([voidedLaterLink])).toBeNull();
+    });
+
+    it('routes by the only active link when the first link of the visit is voided', async () => {
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry([{ ...laterLink, voided: true }, earlierLink]));
+
+      expect(openmrsFetch).toHaveBeenCalledTimes(1);
+      expect(openmrsFetch).toHaveBeenCalledWith(
+        expect.stringContaining('/appointments/appointment-uuid'),
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+      expect(transitionQueueEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          newQueue: destinationQueueUuid,
+          expectedSource: expect.objectContaining({ appointmentUuid: 'appointment-uuid' }),
+        }),
+      );
+    });
+
+    it('ignores a later link that the fresh read reports as voided', async () => {
+      mockFreshVisitLinks([earlierLink, { ...laterLink, voided: true }]);
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry());
+
+      expect(openmrsFetch).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('/appointments/appointment-uuid'),
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+      expect(transitionQueueEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          newQueue: destinationQueueUuid,
+          expectedSource: expect.objectContaining({ appointmentUuid: 'appointment-uuid' }),
+        }),
+      );
+    });
+
+    it('does not route when every link of the visit is voided', async () => {
+      const entry = makeSharedVisitEntry([
+        { ...earlierLink, voided: true },
+        { ...laterLink, voided: true },
+      ]);
+
+      await expect(transitionTriagedPatient(entry)).rejects.toThrow(linkMissing);
+      expect(openmrsFetch).not.toHaveBeenCalled();
+      expect(transitionQueueEntry).not.toHaveBeenCalled();
+    });
+
+    it('reads a repeated link to the same appointment as a single appointment', async () => {
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse(checkedIn));
+
+      await transitionTriagedPatient(makeSharedVisitEntry([earlierLink, earlierLink]));
+
+      expect(openmrsFetch).toHaveBeenCalledTimes(1);
+      expect(transitionQueueEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedSource: expect.objectContaining({ appointmentUuid: 'appointment-uuid' }) }),
+      );
+    });
+
+    it.each([
+      { patient: { uuid: 'other-patient-uuid' } },
+      { voided: true },
+      { status: 'Cancelled' },
+      { status: 'Scheduled' },
+    ])('stops instead of falling back to the earlier appointment when the chosen one is %j', async (change) => {
+      mockFreshVisitLinks([earlierLink, laterLink]);
+      vi.mocked(openmrsFetch).mockResolvedValueOnce(mockFetchResponse({ ...laterCheckedIn, ...change }));
+
+      await expect(transitionTriagedPatient(makeSharedVisitEntry())).rejects.toThrow(arrivalUnverified);
+      expect(openmrsFetch).toHaveBeenCalledTimes(2);
+      expect(transitionQueueEntry).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { reason: 'a link has no creation date', freshLinks: [earlierLink, { value: laterLink.value }] },
+      {
+        reason: 'a link has an unreadable creation date',
+        freshLinks: [earlierLink, { ...laterLink, dateCreated: 'not-a-date' }],
+      },
+      {
+        reason: 'two appointments were linked at the same instant',
+        freshLinks: [earlierLink, { ...laterLink, dateCreated: earlierLink.dateCreated }],
+      },
+      { reason: 'the fresh read has no active link', freshLinks: [{ ...laterLink, voided: true }] },
+    ])('does not route when $reason', async ({ freshLinks }) => {
+      mockFreshVisitLinks(freshLinks);
+
+      await expect(transitionTriagedPatient(makeSharedVisitEntry())).rejects.toThrow(sourceUnconfirmed);
+      expect(openmrsFetch).toHaveBeenCalledTimes(1);
+      expect(transitionQueueEntry).not.toHaveBeenCalled();
+    });
+
+    it('does not route when the visit links cannot be read online', async () => {
+      vi.mocked(openmrsFetch).mockRejectedValueOnce(new Error('Synthetic network failure'));
+
+      await expect(transitionTriagedPatient(makeSharedVisitEntry())).rejects.toThrow('Synthetic network failure');
+      expect(openmrsFetch).toHaveBeenCalledTimes(1);
+      expect(transitionQueueEntry).not.toHaveBeenCalled();
+    });
+  });
 });

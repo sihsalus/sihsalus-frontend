@@ -74,19 +74,51 @@ export interface QueueWorkflowMetadata {
   triageState: TriageState;
 }
 
-function getAttributeValue(queueEntry: QueueEntry, attributeTypeUuid: string): AttributeValue {
-  const attributes = (queueEntry.visit?.attributes ?? []) as Array<{
-    attributeType?: { uuid?: string };
-    value?: AttributeValue;
-  }>;
-  return attributes.find((attribute) => attribute.attributeType?.uuid === attributeTypeUuid)?.value;
+interface VisitAttributeSummary {
+  attributeType?: { uuid?: string };
+  dateCreated?: string;
+  value?: AttributeValue;
+  voided?: boolean;
 }
 
-export function getLinkedAppointmentUuid(queueEntry: QueueEntry, config?: AppointmentTriageConfig): string | null {
-  if (!config?.appointmentVisitAttributeTypeUuid) {
-    return null;
+type VisitAttributesSource = { attributes?: unknown } | null | undefined;
+
+/** Atributos vigentes de un tipo, en el orden recibido. Un atributo anulado nunca cuenta. */
+function getActiveAttributes(visit: VisitAttributesSource, attributeTypeUuid: string): Array<VisitAttributeSummary> {
+  const attributes = (visit?.attributes ?? []) as Array<VisitAttributeSummary>;
+  return attributes.filter((attribute) => !attribute.voided && attribute.attributeType?.uuid === attributeTypeUuid);
+}
+
+function getAttributeValue(queueEntry: QueueEntry, attributeTypeUuid: string): AttributeValue {
+  return getActiveAttributes(queueEntry.visit, attributeTypeUuid)[0]?.value;
+}
+
+/**
+ * Citas vinculadas vigentes de una visita, sin repetir y en el orden recibido.
+ * Una visita compartida conserva un vínculo por cada cita que registró llegada.
+ */
+function getLinkedAppointmentUuids(visit: VisitAttributesSource, attributeTypeUuid: string | undefined): Array<string> {
+  if (!attributeTypeUuid) {
+    return [];
   }
-  return getCodedValueUuid(getAttributeValue(queueEntry, config.appointmentVisitAttributeTypeUuid));
+  return Array.from(
+    new Set(
+      getActiveAttributes(visit, attributeTypeUuid)
+        .map((attribute) => getCodedValueUuid(attribute.value))
+        .filter((uuid): uuid is string => Boolean(uuid)),
+    ),
+  );
+}
+
+/**
+ * Cita que la tabla muestra para una entrada. Cada llegada a una visita compartida
+ * agrega su vínculo después de los anteriores, así que el último vigente es el de
+ * la llegada más reciente. La decisión de enrutar no depende de este orden: la
+ * confirma `transitionTriagedPatient` con la fecha de cada vínculo.
+ */
+export function getLinkedAppointmentUuid(queueEntry: QueueEntry, config?: AppointmentTriageConfig): string | null {
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(queueEntry.visit, config?.appointmentVisitAttributeTypeUuid);
+  return linkedAppointmentUuids[linkedAppointmentUuids.length - 1] ?? null;
 }
 
 function getQueueEntryReferenceDate(queueEntry: QueueEntry): dayjs.Dayjs | null {
@@ -284,6 +316,39 @@ async function fetchAppointment(appointmentUuid: string, options?: { cache: 'no-
   return response.data;
 }
 
+const visitLinksRepresentation = 'custom:(uuid,attributes:(uuid,voided,dateCreated,value,attributeType:(uuid)))';
+
+/**
+ * En una visita compartida cada llegada agrega su propio vínculo con la cita, así
+ * que la cita de esta llegada es la del vínculo vigente creado más recientemente.
+ * Se lee del servidor porque la entrada de la tabla no trae esas fechas. Devuelve
+ * null cuando los datos no permiten decidirlo: un vínculo sin fecha válida o dos
+ * citas distintas vinculadas en el mismo instante. Nunca se elige por descarte.
+ */
+async function fetchLatestLinkedAppointmentUuid(visitUuid: string, attributeTypeUuid: string): Promise<string | null> {
+  const response = await openmrsFetch<{ attributes?: Array<VisitAttributeSummary> }>(
+    `${restBaseUrl}/visit/${encodeURIComponent(visitUuid)}?v=${encodeURIComponent(visitLinksRepresentation)}`,
+    { cache: 'no-store' },
+  );
+  const linkedAtByAppointment = new Map<string, number>();
+  for (const link of getActiveAttributes(response.data, attributeTypeUuid)) {
+    const appointmentUuid = getCodedValueUuid(link.value);
+    if (!appointmentUuid) {
+      continue;
+    }
+    const linkedAt = toAppointmentDate(link.dateCreated)?.valueOf();
+    if (linkedAt === undefined) {
+      return null;
+    }
+    linkedAtByAppointment.set(
+      appointmentUuid,
+      Math.max(linkedAt, linkedAtByAppointment.get(appointmentUuid) ?? linkedAt),
+    );
+  }
+  const [latest, previous] = Array.from(linkedAtByAppointment).sort((left, right) => right[1] - left[1]);
+  return latest && latest[1] !== previous?.[1] ? latest[0] : null;
+}
+
 async function fetchAppointmentsForDate(date: string): Promise<Array<AppointmentSummary>> {
   const startDate = dayjs.tz(date, timeZone).startOf('day').format(omrsDateFormat);
   const endDate = dayjs.tz(date, timeZone).endOf('day').format(omrsDateFormat);
@@ -421,8 +486,8 @@ export function useQueueWorkflowMetadata(queueEntries: Array<QueueEntry>) {
 
 export async function transitionTriagedPatient(queueEntry: QueueEntry): Promise<FetchResponse<QueueEntry>> {
   const config = await getAppointmentTriageConfig();
-  const appointmentUuid = getLinkedAppointmentUuid(queueEntry, config);
-  if (!appointmentUuid) {
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(queueEntry.visit, config?.appointmentVisitAttributeTypeUuid);
+  if (linkedAppointmentUuids.length === 0) {
     throw new Error('La consulta no conserva el vínculo con la cita que originó el triaje.');
   }
   const patientUuid = queueEntry.patient?.uuid;
@@ -436,6 +501,15 @@ export async function transitionTriagedPatient(queueEntry: QueueEntry): Promise<
     !visitUuid ||
     !queueEntry.uuid
   ) {
+    throw new Error('No se pudo confirmar el origen de la derivación de triaje.');
+  }
+  // Con una sola cita vinculada no hay nada que decidir. En una visita compartida
+  // el paciente va a la cola de la cita de esta llegada, no a la primera vinculada.
+  const appointmentUuid =
+    linkedAppointmentUuids.length === 1
+      ? linkedAppointmentUuids[0]
+      : await fetchLatestLinkedAppointmentUuid(visitUuid, config.appointmentVisitAttributeTypeUuid);
+  if (!appointmentUuid) {
     throw new Error('No se pudo confirmar el origen de la derivación de triaje.');
   }
   const appointment = await fetchAppointment(appointmentUuid, {

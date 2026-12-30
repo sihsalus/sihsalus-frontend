@@ -68,7 +68,10 @@
 }
 
 .workflowNotice {
+  // Carbon gives notices the full width: with margins they would leave the panel.
+  inline-size: auto;
   margin: layout.$spacing-05 layout.$spacing-05 0;
+  max-inline-size: none;
 }
 
 @media screen and (max-width: 600px) {

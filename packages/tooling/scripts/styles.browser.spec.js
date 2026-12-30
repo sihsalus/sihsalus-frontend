@@ -2263,3 +2263,86 @@ test('patient registration keeps every button whole inside its card on a phone 3
     }
   }
 });
+
+test('the age of the vital signs is read whole at every width', async (t) => {
+  const { page, styles } = await createCarbonStyleFixture(
+    t,
+    'esm-patient-vitals-app',
+    'src/vitals-and-biometrics-header/vitals-header.scss',
+  );
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Button, Tag } = require('@carbon/react');
+  for (const age of ['5 días de antigüedad', 'más de una semana de antigüedad']) {
+    const markup = renderToStaticMarkup(
+      h(
+        'div',
+        { className: styles.container, id: 'vitals' },
+        h(
+          'div',
+          { className: styles.vitalsHeader },
+          h(
+            'div',
+            { className: styles.headerItems },
+            h('span', { className: styles.heading }, 'Signos vitales y biometría'),
+            h('span', { className: styles.bodyText }, '24 dic 2026, 21:57'),
+            h(
+              Tag,
+              { className: styles.tag, id: 'age', type: 'red' },
+              h(
+                'span',
+                { className: styles.overdueIndicator },
+                h('span', null, 'Estos signos vitales tienen ', h('strong', null, age)),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: styles.buttonContainer },
+            h('a', { className: styles.link, href: '#vitals' }, 'Historial'),
+            h(Button, { className: styles.recordVitalsButton, kind: 'ghost', size: 'sm' }, 'Registrar signos vitales'),
+          ),
+        ),
+      ),
+    );
+    await page.locator('#fixture').evaluate((node, html) => {
+      node.innerHTML = html;
+    }, markup);
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate((mobile) => {
+        document.body.classList.toggle('omrs-breakpoint-lt-tablet', mobile);
+      }, width < 672);
+      const where = `"${age}" at ${width}px`;
+      const tag = await page.locator('#age').evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(node);
+        const label = node.querySelector('.cds--tag__label');
+        const container = document.getElementById('vitals');
+        return {
+          height: box.height,
+          textInside: Array.from(text.getClientRects()).every(
+            (line) =>
+              line.left >= box.left - 1 &&
+              line.right <= box.right + 1 &&
+              line.top >= box.top - 1 &&
+              line.bottom <= box.bottom + 1,
+          ),
+          labelCut: label.scrollWidth > label.clientWidth || label.scrollHeight > label.clientHeight,
+          insideHeader: box.right <= container.getBoundingClientRect().right + 1,
+          headerOverflows: container.scrollWidth > container.clientWidth,
+        };
+      });
+      assert.ok(tag.textInside, `the text stays inside its tag: ${where}`);
+      assert.ok(!tag.labelCut, `the text is not cut: ${where}`);
+      assert.ok(tag.insideHeader && !tag.headerOverflows, `the tag stays inside the header: ${where}`);
+      if (width === 1440) {
+        assert.equal(tag.height, 24, `one line keeps the height of a Carbon tag: ${where}`);
+      }
+      if (width === 320) {
+        assert.ok(tag.height > 24, `the text goes on to another line: ${where}`);
+      }
+    }
+  }
+});

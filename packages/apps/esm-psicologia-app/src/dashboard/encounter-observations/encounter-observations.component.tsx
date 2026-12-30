@@ -1,5 +1,6 @@
 import { SkeletonText } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
+import { getObservationAnswer } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,11 +16,6 @@ interface EncounterObservationsProps {
 const EncounterObservations: React.FC<EncounterObservationsProps> = ({ observations }) => {
   const { t } = useTranslation();
   const { obsConceptUuidsToHide = [] } = useConfig<ConfigObject>();
-
-  function getAnswerFromDisplay(display: string): string {
-    const colonIndex = display.indexOf(':');
-    return colonIndex === -1 ? '' : display.substring(colonIndex + 1).trim();
-  }
 
   if (!observations) {
     return <SkeletonText />;
@@ -48,7 +44,7 @@ const EncounterObservations: React.FC<EncounterObservationsProps> = ({ observati
               {obs.groupMembers.map((member) => (
                 <React.Fragment key={member.uuid}>
                   <span className={styles.childConcept}>{member.concept.display}</span>
-                  <span>{getAnswerFromDisplay(member.display)}</span>
+                  <span>{getObservationAnswer(member)}</span>
                 </React.Fragment>
               ))}
             </React.Fragment>
@@ -58,7 +54,7 @@ const EncounterObservations: React.FC<EncounterObservationsProps> = ({ observati
         return (
           <React.Fragment key={obs.uuid}>
             <span>{obs.concept.display}</span>
-            <span>{getAnswerFromDisplay(obs.display)}</span>
+            <span>{getObservationAnswer(obs)}</span>
           </React.Fragment>
         );
       })}

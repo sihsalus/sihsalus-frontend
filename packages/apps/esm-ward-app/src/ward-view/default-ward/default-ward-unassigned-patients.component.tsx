@@ -1,33 +1,21 @@
 import { useAppContext } from '@openmrs/esm-framework';
 import { type WardViewContext } from '../../types';
+import { getAdmittedPatient } from '../ward-view.resource';
 import DefaultWardPatientCard from './default-ward-patient-card.component';
 
-/**
- * Renders a list of patients in the ward that are admitted but not assigned a bed
- * @returns
- */
+/** Renders a list of patients in the ward that are admitted but not assigned a bed */
 function DefaultWardUnassignedPatients() {
   const { wardPatientGroupDetails } = useAppContext<WardViewContext>('ward-view-context') ?? {};
-  const { wardUnassignedPatientsList } = wardPatientGroupDetails ?? {};
 
-  const wardUnassignedPatients = wardUnassignedPatientsList
-    ?.filter((inpatientAdmission) => inpatientAdmission?.patient)
-    .map((inpatientAdmission) => {
-      return (
-        <DefaultWardPatientCard
-          wardPatient={{
-            patient: inpatientAdmission.patient,
-            visit: inpatientAdmission.visit,
-            bed: null,
-            inpatientAdmission,
-            inpatientRequest: inpatientAdmission.currentInpatientRequest,
-          }}
-          key={inpatientAdmission.patient.uuid}
-        />
-      );
-    });
-
-  return <>{wardUnassignedPatients}</>;
+  return (
+    <>
+      {wardPatientGroupDetails?.wardUnassignedPatientsList.map((inpatientAdmission) => (
+        <li key={inpatientAdmission.patient.uuid}>
+          <DefaultWardPatientCard wardPatient={getAdmittedPatient(inpatientAdmission)} />
+        </li>
+      ))}
+    </>
+  );
 }
 
 export default DefaultWardUnassignedPatients;

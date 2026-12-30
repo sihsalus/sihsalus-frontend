@@ -285,7 +285,8 @@ const VisitTable: React.FC<VisitTableProps> = ({ showAllEncounters, visits, pati
                                   <Layer className={styles.layer}>
                                     <OverflowMenu
                                       data-floating-menu-container
-                                      aria-label="Encounter table actions menu"
+                                      aria-label={t('actions', 'Actions')}
+                                      iconDescription={t('actions', 'Actions')}
                                       size={desktopLayout ? 'sm' : 'lg'}
                                       flipped
                                       align="left"

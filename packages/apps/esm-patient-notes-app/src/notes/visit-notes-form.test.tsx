@@ -1,12 +1,15 @@
 import {
+  createAttachment,
   getDefaultsFromConfigSchema,
+  showModal,
   showSnackbar,
+  type UploadedFile,
   useConfig,
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
 import { type PatientWorkspace2DefinitionProps } from '@openmrs/esm-patient-common-lib';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import {
@@ -1247,4 +1250,79 @@ test('requires primary diagnosis when isPrimaryDiagnosisRequired is true', async
 
   // Reset mock for other tests
   mockUseConfig.mockReturnValue(getMockConfig());
+});
+
+describe('images of the visit note', () => {
+  /** Opens the image window and confirms these files, as the attachments app does. */
+  async function addImages(user: ReturnType<typeof userEvent.setup>, ...fileNames: Array<string>) {
+    await user.click(screen.getByRole('button', { name: /add image/i }));
+    const props = vi.mocked(showModal).mock.lastCall?.[1] as { onFilesReady: (files: Array<UploadedFile>) => void };
+    act(() =>
+      props.onFilesReady(
+        fileNames.map((fileName) => ({
+          base64Content: 'data:image/png;base64,c3ludGhldGlj',
+          file: new File(['synthetic'], fileName),
+          fileDescription: '',
+          fileName,
+          fileType: 'image',
+        })),
+      ),
+    );
+  }
+  const saveButton = () => screen.getByRole('button', { name: /save and close/i });
+
+  it('keeps every image that was added and removes only the chosen one', async () => {
+    const user = userEvent.setup();
+    renderVisitNotesForm();
+
+    await addImages(user, 'first.png', 'second.png');
+    await addImages(user, 'third.png');
+    await user.click(screen.getByRole('button', { name: 'Remove image: second.png' }));
+
+    expect(screen.getByRole('img', { name: 'first.png' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'second.png' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'third.png' })).toBeInTheDocument();
+  });
+
+  it('counts an image as a change that has not been saved', async () => {
+    const user = userEvent.setup();
+    renderVisitNotesForm();
+    expect(saveButton()).toBeDisabled();
+
+    await addImages(user, 'first.png');
+    expect(saveButton()).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Remove image: first.png' }));
+
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it('saves the note and names the images that were not saved', async () => {
+    const user = userEvent.setup();
+    mockUseConfig.mockReturnValue(getMockConfig({ isPrimaryDiagnosisRequired: false }));
+    mockSaveCanonicalVisitNote.mockResolvedValueOnce({
+      status: 201,
+      data: { uuid: 'created' },
+    } as Awaited<ReturnType<typeof saveCanonicalVisitNote>>);
+    vi.mocked(createAttachment).mockImplementation(async (_, { fileName }) => {
+      if (fileName === 'second.png') {
+        throw new Error('private backend detail');
+      }
+      return {} as Awaited<ReturnType<typeof createAttachment>>;
+    });
+    renderVisitNotesForm();
+
+    await addImages(user, 'first.png', 'second.png', 'third.png');
+    await selectCodigoPrestacional(user);
+    await user.click(saveButton());
+
+    await waitFor(() => expect(createAttachment).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'warning',
+          subtitle: expect.stringMatching(/^These images were not saved: second\.png\./),
+        }),
+      ),
+    );
+  });
 });

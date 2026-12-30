@@ -2,7 +2,6 @@ import { Button, ContentSwitcher, DataTableSkeleton, IconSwitch, InlineNotificat
 import { List, Thumbnail_2 } from '@carbon/react/icons';
 import {
   AddIcon,
-  type Attachment,
   createAttachment,
   deleteAttachmentPermanently,
   getAttachmentErrorStatus,
@@ -15,10 +14,10 @@ import {
   useSession,
 } from '@openmrs/esm-framework';
 import { CardHeader, EmptyState, ErrorState, useAllowedFileExtensions } from '@openmrs/esm-patient-common-lib';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { moduleName } from '../constants';
-import { createGalleryEntry } from '../utils';
+import { type AttachmentTableData, createGalleryEntry } from '../utils';
 import AttachmentPreview from './attachment-preview.component';
 import AttachmentsGridOverview from './attachments-grid-overview.component';
 import styles from './attachments-overview.scss';
@@ -79,12 +78,12 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
   } = useAllowedFileExtensions();
 
   const [attachmentPreview, setAttachmentToPreview] = useState<{
-    attachment: Attachment;
+    attachment: AttachmentTableData;
     cacheScope: string;
     patientUuid: string;
   } | null>(null);
-  const [hasUploadError, setHasUploadError] = useState(false);
   const [view, setView] = useState<ViewType>('grid');
+  const isUploaderOpen = useRef(false);
 
   const headerTitle = t('attachmentsInProperFormat', 'Attachments');
   const attachments = useMemo(() => data.map((item) => createGalleryEntry(item)), [data]);
@@ -107,25 +106,11 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
     }
   }, [attachmentCacheScope, attachmentPreview, canDisplayCachedData, canRead, error, patientUuid]);
 
-  useEffect(() => {
-    if (hasUploadError) {
-      showSnackbar({
-        isLowContrast: true,
-        kind: 'error',
-        subtitle: t('unsupportedFileType', 'Unsupported file type'),
-        title: t('uploadError', 'Error uploading file'),
-      });
-      setHasUploadError(false);
-    }
-  }, [hasUploadError, t]);
-
   const deleteAttachment = useCallback(
-    (attachment: Attachment) => {
+    (attachment: AttachmentTableData) => {
       deleteAttachmentPermanently(attachment.id, new AbortController())
         .then(() => {
           mutate();
-          setAttachmentToPreview(null);
-
           showSnackbar({
             title: t('fileDeleted', 'File deleted'),
             subtitle: `${attachment.filename} ${t('successfullyDeleted', 'successfully deleted')}`,
@@ -133,10 +118,13 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
             isLowContrast: true,
           });
         })
-        .catch(() => {
+        .catch((deleteError) => {
           showSnackbar({
-            title: t('error', 'Error'),
-            subtitle: `${attachment.filename} ${t('failedDeleting', "couldn't be deleted")}`,
+            title: `${attachment.filename} ${t('failedDeleting', "couldn't be deleted")}`,
+            subtitle:
+              getAttachmentErrorStatus(deleteError) === 403
+                ? t('deleteNotAllowed', 'Your user does not have permission to delete attachments.')
+                : t('deleteFailed', 'The attachment is still saved. Try again.'),
             kind: 'error',
           });
         });
@@ -145,7 +133,7 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
   );
 
   const openAttachment = useCallback(
-    (attachment: Attachment) => {
+    (attachment: AttachmentTableData) => {
       if (attachment.bytesContentFamily === 'IMAGE' || attachment.bytesContentFamily === 'PDF') {
         if (!attachmentCacheScope) {
           return;
@@ -154,7 +142,7 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
       } else {
         const anchor = document.createElement('a');
         anchor.setAttribute('href', attachment.src);
-        anchor.setAttribute('download', attachment.filename);
+        anchor.setAttribute('download', attachment.originalFilename);
         anchor.click();
       }
     },
@@ -162,7 +150,8 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
   );
 
   const showAddAttachmentModal = useCallback(() => {
-    if (!canEdit) {
+    // Dragging a file over the list calls this many times before the window appears.
+    if (!canEdit || isUploaderOpen.current) {
       return;
     }
 
@@ -189,19 +178,21 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
       return;
     }
 
-    const close = showModal('capture-photo-modal', {
-      saveFile: (file: UploadedFile) => {
-        if (file.capturedFromWebcam && !file.fileName.includes('.')) {
-          file.fileName = `${file.fileName}.png`;
-        }
-        return createAttachment(patientUuid, file);
+    isUploaderOpen.current = true;
+    const close = showModal(
+      'capture-photo-modal',
+      {
+        saveFile: (file: UploadedFile) => createAttachment(patientUuid, file),
+        allowedExtensions: allowedFileExtensions,
+        closeModal: () => close(),
+        onCompletion: () => mutate(),
+        multipleFiles: true,
+        collectDescription: true,
       },
-      allowedExtensions: allowedFileExtensions,
-      closeModal: () => close(),
-      onCompletion: () => mutate(),
-      multipleFiles: true,
-      collectDescription: true,
-    });
+      () => {
+        isUploaderOpen.current = false;
+      },
+    );
   }, [
     allowedFileExtensions,
     attachmentConfigurationError,
@@ -213,11 +204,17 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
     t,
   ]);
 
-  const showDeleteAttachmentModal = useCallback(
-    (attachment: Attachment) => {
-      if (!canEdit) {
-        return;
+  const openUploaderOnDrag = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (event.dataTransfer.types.includes('Files')) {
+        showAddAttachmentModal();
       }
+    },
+    [showAddAttachmentModal],
+  );
+
+  const showDeleteAttachmentModal = useCallback(
+    (attachment: AttachmentTableData) => {
       const close = showModal('delete-attachment-modal', {
         attachment: attachment,
         close: () => close(),
@@ -227,7 +224,7 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
         },
       });
     },
-    [canEdit, deleteAttachment],
+    [deleteAttachment],
   );
 
   if (!canRead) {
@@ -254,7 +251,7 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
 
   return (
     <>
-      <div onDragOverCapture={canEdit ? showAddAttachmentModal : undefined} className={styles.overview}>
+      <div onDragOverCapture={canEdit ? openUploaderOnDrag : undefined} className={styles.overview}>
         <>
           <CardHeader title={headerTitle}>
             <div className={styles.validatingDataIcon}>{isValidating && <Loading withOverlay={false} small />}</div>
@@ -271,16 +268,13 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
                   <List size={16} />
                 </IconSwitch>
               </ContentSwitcher>
-              <div className={styles.divider} />
               {canEdit ? (
-                <Button
-                  kind="ghost"
-                  renderIcon={AddIcon}
-                  iconDescription="Add attachment"
-                  onClick={showAddAttachmentModal}
-                >
-                  {t('add', 'Add')}
-                </Button>
+                <>
+                  <div className={styles.divider} />
+                  <Button kind="ghost" renderIcon={AddIcon} onClick={showAddAttachmentModal}>
+                    {t('add', 'Add')}
+                  </Button>
+                </>
               ) : null}
             </div>
           </CardHeader>
@@ -298,16 +292,11 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
             />
           ) : null}
           {view === 'grid' ? (
-            <AttachmentsGridOverview
-              attachments={attachments}
-              isLoading={isLoading}
-              onOpenAttachment={openAttachment}
-            />
+            <AttachmentsGridOverview attachments={attachments} onOpenAttachment={openAttachment} />
           ) : (
             <AttachmentsTableOverview
               attachments={attachments}
-              isLoading={isLoading}
-              onDeleteAttachment={showDeleteAttachmentModal}
+              onDeleteAttachment={canEdit ? showDeleteAttachmentModal : undefined}
               onOpenAttachment={openAttachment}
             />
           )}
@@ -318,7 +307,7 @@ const AttachmentsOverview: React.FC<AttachmentsOverviewProps> = ({ patientUuid }
           key={attachmentToPreview.id}
           attachmentToPreview={attachmentToPreview}
           onClosePreview={closeImageOrPdfPreview}
-          onDeleteAttachment={showDeleteAttachmentModal}
+          onDeleteAttachment={canEdit ? showDeleteAttachmentModal : undefined}
         />
       )}
     </>

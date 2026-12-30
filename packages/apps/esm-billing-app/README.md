@@ -4,12 +4,11 @@
 
 A frontend module for O3 that manages healthcare billing workflows. It allows users to:
 
-- Generate and manage bills
-- Capture payments and insurance details
+- Make, change, charge, print and remove bills
+- See the bills of a patient in their chart
 - Configure billable services and their prices, cash points and payment methods
-- Integrate with visits and patient dashboards
 
-This frontend module depends on the backend [Billing Module](https://github.com/openmrs/openmrs-module-billing). It also uses core OpenMRS REST APIs for visit attributes (to track payment status on visits) and concept lookups (to resolve service types and patient categories).
+This frontend module depends on the backend [Billing Module](https://github.com/openmrs/openmrs-module-billing). It also uses core OpenMRS REST APIs for visit attributes (to know who pays for a visit) and concept lookups (to resolve service types and exams).
 
 For more information, please see the
 [OpenMRS Frontend Developer Documentation](https://openmrs.atlassian.net/wiki/x/IABBHg).
@@ -34,7 +33,31 @@ yarn start
 
 Once the dev server launches, log in and select a location. You will get redirected to the home page. Once there:
 
-- Navigate to the Billing dashboard on the left panel to view the billing history. Additional billing functionality exists in the Patient Chart. You'll also find the Billable Services dashboard in the System Administration page.
+- Navigate to the Billing dashboard on the left panel to view and charge the bills. Additional billing functionality exists in the Patient Chart. You'll also find the Billable Services dashboard in the System Administration page.
+
+## Bills
+
+`/openmrs/spa/home/billing` lists the bills of every patient, at first only those to be paid, and opens each one to charge it. The chart of a patient lists only theirs.
+
+| What | Privilege of the application |
+| --- | --- |
+| Seeing and printing bills | `app:home.facturacion` |
+| Making, changing, charging and removing them there | `app:home.facturacion.editar` too |
+| Seeing the bills of a patient in the chart | `app:hoja.clinica.facturacion` |
+| Making a bill in the chart | `app:hoja.clinica.facturacion.editar` too |
+
+The backend asks for its own privileges besides these: `View Cashier Bills`, `Manage Cashier Bills`, `Delete Cashier Bills` and, to choose a cash point, `Manage Cashier Metadata`. Whoever makes or charges a bill also has to be registered as a provider. Version 2.5.0 of the backend module asks for `Delete Cashier Bills` but never creates it, so the content package has to define it before anybody can remove a bill; until then the button is not offered.
+
+What the backend does with a bill, and the pages take into account:
+
+- A bill needs a cash point. The form remembers the last one that was chosen in each computer.
+- The services of a bill can only change until its first payment.
+- The lines that do not come back to the backend when a bill changes are deleted for good, those removed before included. The form reads the bill again and sends all of them.
+- A payment cannot be corrected: the backend can void it, but the bill stays as paid. That is why the pages do not offer it, and read the bill again before recording one.
+- The backend makes bills by itself, for each laboratory order whose exam has a service and for each prescription of a drug that is in the inventory. When the order is cancelled, its bill remains without services.
+- There is no search of payments by date, so there is no daily closing of a cash point.
+
+What is printed is an internal document, and does not replace a tax invoice or receipt.
 
 ## Administration pages
 
@@ -101,27 +124,9 @@ You can customize billing behavior using OpenMRS frontend config overrides.
 {
   "@openmrs/esm-billing-app": {
     "defaultCurrency": "UGX",
-    "pageSize": 20,
     "patientCategory": {
-      "paymentDetails": "<visit-attribute-type-uuid>",
-      "paymentMethods": "<visit-attribute-type-uuid>",
       "policyNumber": "<visit-attribute-type-uuid>",
-      "insuranceScheme": "<visit-attribute-type-uuid>",
-      "patientCategory": "<visit-attribute-type-uuid>",
-      "formPayloadPending": "<visit-attribute-type-uuid>"
-    },
-    "categoryConcepts": {
-      "payingDetails": "<concept-uuid>",
-      "nonPayingDetails": "<concept-uuid>",
-      "insuranceDetails": "<concept-uuid>"
-    },
-    "nonPayingPatientCategories": {
-      "childUnder5": "<concept-uuid>",
-      "student": "<concept-uuid>"
-    },
-    "postBilledItems": {
-      "cashPoint": "<cash-point-uuid>",
-      "cashier": "<provider-uuid>"
+      "insuranceScheme": "<visit-attribute-type-uuid>"
     },
     "serviceTypes": {
       "billableService": "<concept-set-uuid>"
@@ -134,24 +139,16 @@ All UUIDs must reference resources that exist in your OpenMRS instance. See `src
 
 #### Visit attribute types
 
-The `patientCategory` config keys map to visit attribute types that store billing information on each visit. The following must exist in your backend:
+The `patientCategory` config keys map to the visit attribute types that say who pays for a visit. They are shown with the visit, and the following must exist in your backend:
 
 | Config key | Purpose | Default UUID |
 | --- | --- | --- |
-| `paymentDetails` | Whether the patient is paying or non-paying | `fbc0702d-b4c9-4968-be63-af8ad3ad6239` |
-| `paymentMethods` | Payment method (cash, insurance, etc.) | `8553afa0-bdb9-4d3c-8a98-05fa9350aa85` |
 | `policyNumber` | Insurance policy number | `aac48226-d143-4274-80e0-264db4e368ee` |
 | `insuranceScheme` | Insurance scheme name | `3a988e33-a6c0-4b76-b924-01abb998944b` |
-| `patientCategory` | Patient category classification | `3b9dfac8-9e4d-11ee-8c90-0242ac120002` |
-| `formPayloadPending` | Whether a billing form submission is pending | `919b51c9-8e2e-468f-8354-181bf3e55786` |
 
 #### Service types
 
 `serviceTypes.billableService` is optional. When it has the UUID of a concept set, a service can have one of its members as its type. Without it, services have no type.
-
-#### Bill creation prerequisites
-
-Creating a bill requires a valid cash point and cashier (provider) UUID. The backend's `BillResource.save()` will attempt to load these from the cashier's active timesheet if the `billing.timesheetRequired` global property is set. Otherwise, the values from `postBilledItems.cashPoint` and `postBilledItems.cashier` in the frontend config are used. If neither is available, bill creation will fail.
 
 ### Demo content alignment
 
@@ -167,19 +164,8 @@ The following frontend config defaults match UUIDs seeded by the demo content:
 
 | Config key | Default UUID | Demo content match |
 | --- | --- | --- |
-| `patientCategory.paymentDetails` | `fbc0702d...` | "Patient Type" visit attribute type |
-| `patientCategory.paymentMethods` | `8553afa0...` | "Payment Method" visit attribute type |
 | `patientCategory.policyNumber` | `aac48226...` | "Insurance Policy Number" visit attribute type |
 | `patientCategory.insuranceScheme` | `3a988e33...` | "Insurance Scheme" visit attribute type |
-| `postBilledItems.cashPoint` | `54065383...` | "OPD Cash Point" cash point |
-
-The following defaults are **not seeded** by the demo content and must be created manually or overridden:
-
-| Config key | Default UUID | What's needed |
-| --- | --- | --- |
-| `patientCategory.patientCategory` | `3b9dfac8...` | A visit attribute type for patient category classification |
-| `patientCategory.formPayloadPending` | `919b51c9...` | A visit attribute type for pending form status |
-| `postBilledItems.cashier` | `f9badd80...` | A provider UUID for the default cashier |
 
 ## Troubleshooting
 

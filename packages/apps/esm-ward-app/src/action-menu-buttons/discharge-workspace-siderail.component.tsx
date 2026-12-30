@@ -1,19 +1,19 @@
 import { Exit } from '@carbon/react/icons';
-import { ActionMenuButton2, useConfig, useSession, userHasAccess } from '@openmrs/esm-framework';
+import { ActionMenuButton2, useConfig, useSession } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
-import { wardEditPrivilege } from '../constant';
+import { useCanEditWards } from '../hooks/useCanEditWards';
 import { type DischargeWorkspaceSiderailConfig } from './discharge-workspace-siderail-config-schema';
 
 export default function PatientDischargeSideRailIcon() {
   const { t } = useTranslation();
-  const { sessionLocation, user } = useSession();
+  const { sessionLocation } = useSession();
+  const canEdit = useCanEditWards();
   const { allowedSessionLocationUuids } = useConfig<DischargeWorkspaceSiderailConfig>();
 
-  if (!userHasAccess(wardEditPrivilege, user)) {
-    return null;
-  }
-
-  if (allowedSessionLocationUuids.length > 0 && !allowedSessionLocationUuids.includes(sessionLocation?.uuid)) {
+  if (
+    !canEdit ||
+    (allowedSessionLocationUuids.length > 0 && !allowedSessionLocationUuids.includes(sessionLocation?.uuid))
+  ) {
     return null;
   }
 

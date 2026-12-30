@@ -136,10 +136,10 @@ const BiometricsBase: React.FC<BiometricsBaseProps> = ({ patientUuid, pageSize, 
           </div>
           <div className={styles.biometricsHeaderActionItems}>
             <ContentSwitcher onChange={(evt) => setChartView(evt.name === 'chartView')} size={isTablet ? 'md' : 'sm'}>
-              <IconSwitch name="tableView" text="Table view">
+              <IconSwitch name="tableView" text={t('tableView', 'Table view')}>
                 <Table size={16} />
               </IconSwitch>
-              <IconSwitch name="chartView" text="Chart view">
+              <IconSwitch name="chartView" text={t('chartView', 'Chart view')}>
                 <Analytics size={16} />
               </IconSwitch>
             </ContentSwitcher>

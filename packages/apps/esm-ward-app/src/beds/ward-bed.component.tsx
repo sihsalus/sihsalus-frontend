@@ -26,9 +26,9 @@ const OccupiedBed: React.FC<WardBedProps> = ({ patientCards, isLoadingDivider, b
   });
 
   return (
-    <div id={`bed-${bed.bedNumber}`} className={styles.occupiedBed}>
+    <li id={`bed-${bed.bedNumber}`} className={styles.occupiedBed}>
       {patientCardsWithDividers}
-    </div>
+    </li>
   );
 };
 

@@ -590,6 +590,7 @@ export function DrugOrderForm({
                 )}
                 actionButtonLabel={t('retry', 'Retry')}
                 onActionButtonClick={() => void reloadOrderConfig()}
+                role="alert"
               />
             ) : null}
             <h1 className={styles.orderFormHeading}>{t('orderForm', 'Medication prescription')}</h1>

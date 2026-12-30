@@ -2,11 +2,12 @@ import type { i18n } from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { useConfig } from '@openmrs/esm-react-utils/mock';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import styles from './datepicker.module.scss';
 import { DEFAULT_MIN_DATE_FLOOR } from './defaults';
-import { OpenmrsDateRangePicker } from './index';
+import { OpenmrsDateRangePicker, type OpenmrsDateRangePickerProps } from './index';
 
 describe('OpenmrsDateRangePicker', () => {
   beforeEach(() => {
@@ -137,6 +138,36 @@ describe('OpenmrsDateRangePicker', () => {
     });
   });
 
+  describe('typing a range', () => {
+    it('keeps the first date while the second one is missing', () => {
+      const onChange = vi.fn();
+      render(<ControlledPicker onChange={onChange} />);
+      const [day, month, year, endDay, endMonth, endYear] = screen.getAllByRole('spinbutton');
+
+      typeIn(day, '23');
+      typeIn(month, '12');
+      typeIn(year, '2026');
+      expect(screen.getByLabelText('datepicker')).toHaveTextContent('23/12/2026–dd/mm/yyyy');
+      expect(onChange).not.toHaveBeenCalled();
+
+      typeIn(endDay, '24');
+      typeIn(endMonth, '12');
+      typeIn(endYear, '2026');
+      expect(screen.getByLabelText('datepicker')).toHaveTextContent('23/12/2026–24/12/2026');
+      expect(onChange).toHaveBeenLastCalledWith([new Date(2026, 11, 23), new Date(2026, 11, 24)]);
+    });
+
+    it('replaces one of the dates of a complete range', () => {
+      const onChange = vi.fn();
+      render(<ControlledPicker initial={[new Date(2026, 11, 24), new Date(2026, 11, 24)]} onChange={onChange} />);
+
+      typeIn(screen.getAllByRole('spinbutton')[0], '19');
+
+      expect(screen.getByLabelText('datepicker')).toHaveTextContent('19/12/2026–24/12/2026');
+      expect(onChange).toHaveBeenLastCalledWith([new Date(2026, 11, 19), new Date(2026, 11, 24)]);
+    });
+  });
+
   describe('onChange callbacks', () => {
     it('should log an error when both onChange and onChangeRaw are provided', () => {
       const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -221,3 +252,34 @@ describe('OpenmrsDateRangePicker', () => {
     });
   });
 });
+
+/** Writes in one part of a date, as the browser does. */
+function typeIn(segment: HTMLElement, text: string) {
+  for (const character of text) {
+    fireEvent(
+      segment,
+      new InputEvent('beforeinput', { bubbles: true, cancelable: true, data: character, inputType: 'insertText' }),
+    );
+  }
+}
+
+/** A field whose value lives in the screen, as in the filters. It starts empty. */
+function ControlledPicker({
+  initial = [null, null],
+  onChange,
+}: {
+  initial?: [Date | null, Date | null];
+  onChange: OpenmrsDateRangePickerProps['onChange'];
+}) {
+  const [value, setValue] = useState<OpenmrsDateRangePickerProps['value']>(initial);
+  return (
+    <OpenmrsDateRangePicker
+      aria-label="datepicker"
+      value={value}
+      onChange={(range) => {
+        setValue(range);
+        onChange?.(range);
+      }}
+    />
+  );
+}

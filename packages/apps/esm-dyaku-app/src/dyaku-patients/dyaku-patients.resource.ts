@@ -3,89 +3,104 @@ import useSWR from 'swr';
 
 import type { ConfigObject } from '../config-schema';
 
+import {
+  type DemographicField,
+  type Demographics,
+  getMissingToRegister,
+  readMinsaDemographics,
+  splitGivenNames,
+} from './demographics';
+import { type DyakuPatient, type LocalName, type LocalPatient, namePartKeys } from './dyaku-patients.types';
+
 /** OID del sistema de identificación DNI en Perú (Dyaku/RENHICE FHIR) */
-export const DNI_SYSTEM = 'urn:oid:2.16.840.1.113883.3.9143.2.1.5';
+const DNI_SYSTEM = 'urn:oid:2.16.840.1.113883.3.9143.2.1.5';
 const DNI_TYPE_SYSTEM = 'https://www.gob.pe/minsa/RENHICE/fhir/CodeSystem/IdspersonaPeru';
+const REQUEST_TIMEOUT_MS = 20_000;
 
-export interface DyakuPatient {
-  resourceType: 'Patient';
-  id: string;
-  meta?: {
-    profile?: string[];
-  };
-  active?: boolean;
-  identifier?: Array<{
-    system?: string;
-    type?: {
-      coding?: Array<{
-        system?: string;
-        code?: string;
-        display?: string;
-      }>;
-    };
-    value?: string;
-  }>;
-  name?: Array<{
-    family?: string;
-    given?: string[];
-  }>;
-  telecom?: Array<{
-    system?: 'email' | 'phone';
-    value?: string;
-  }>;
-  gender?: 'male' | 'female' | 'other' | 'unknown';
-  birthDate?: string;
-}
-
-export interface DyakuPatientsResponse {
+interface DyakuPatientsResponse {
   resourceType: 'Bundle';
-  id: string;
   type: 'searchset';
-  total?: number;
-  entry?: Array<{
-    resource: DyakuPatient;
-  }>;
+  entry?: Array<{ resource: DyakuPatient }>;
 }
 
-export interface SyncResult {
-  success: boolean;
-  synchronized: number;
-  failed: number;
-  errors: DyakuSyncErrorCode[];
+interface DyakuPatientsSearch {
+  patients: Array<DyakuPatient>;
+  /** MINSA has records with that number, but none of them identifies it as a DNI. */
+  hasOnlyOtherDocuments: boolean;
 }
 
-export function useDyakuPatients(page?: number, size: number = 10) {
-  const config = useConfig<ConfigObject>();
-  const dyakuConfig = config.dyaku;
+export type DyakuProblem =
+  | 'syncIdentityInvalid'
+  | 'syncIdentityAmbiguous'
+  | 'syncInProgress'
+  | 'syncLocalLookupFailed'
+  | 'syncLocalRecordChanged'
+  | 'syncMetadataInvalid'
+  | 'syncPatientDataInvalid'
+  | 'syncWriteUnconfirmed'
+  | 'syncRemoteResponseInvalid'
+  | 'syncImportFailed';
 
-  const searchParams = new URLSearchParams();
-  if (page) searchParams.append('_page', page.toString());
-  searchParams.append('_count', size.toString());
+class DyakuSyncError extends Error {
+  constructor(readonly code: DyakuProblem) {
+    super(code);
+  }
+}
 
-  const url = `${dyakuConfig.fhirBaseUrl}/Patient?${searchParams.toString()}`;
+// Only controlled translation keys leave the resource layer, never remote error
+// text, URLs, document numbers, names or resource IDs.
+export function getDyakuProblem(error: unknown): DyakuProblem {
+  return error instanceof DyakuSyncError ? error.code : 'syncImportFailed';
+}
 
-  const { data, error, isLoading, mutate } = useSWR<{ data: DyakuPatientsResponse }, Error>(url, () =>
-    fetchDyakuPatients(url),
+const searchOptions = {
+  revalidateOnFocus: false,
+  revalidateOnReconnect: false,
+  shouldRetryOnError: false,
+};
+
+/** `dni` must be complete: a partial number would tell MINSA about searches for other people. */
+export function useDyakuPatients(dni: string) {
+  const { fhirBaseUrl } = useConfig<ConfigObject>().dyaku;
+  const { data, error, isLoading, mutate } = useSWR<DyakuPatientsSearch, Error>(
+    ['dyaku-patients', fhirBaseUrl, dni],
+    () => fetchDyakuPatients(fhirBaseUrl, dni),
+    searchOptions,
   );
 
   return {
-    data: data?.data?.entry?.map((entry) => entry.resource) || [],
-    total: data?.data?.total || 0,
+    patients: data?.patients ?? [],
+    hasOnlyOtherDocuments: data?.hasOnlyOtherDocuments ?? false,
     error,
     isLoading,
     mutate,
   };
 }
 
-async function fetchDyakuPatients(url: string): Promise<{ data: DyakuPatientsResponse }> {
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/fhir+json',
-      'Content-Type': 'application/fhir+json',
-    },
+export function useLocalPatient(dni: string) {
+  const config = useConfig<ConfigObject>();
+  const { data, error, isLoading, mutate } = useSWR<LocalPatient | null, Error>(
+    ['dyaku-local-patient', config.dyaku.dniIdentifierTypeUuid, dni],
+    () => findLocalPatient(dni, config.dyaku.dniIdentifierTypeUuid),
+    searchOptions,
+  );
+
+  return { localPatient: data ?? null, error, isLoading, mutate };
+}
+
+export async function fetchDyakuPatients(fhirBaseUrl: string, dni: string): Promise<DyakuPatientsSearch> {
+  if (!isPeruvianDni(dni)) {
+    throw new DyakuSyncError('syncIdentityInvalid');
+  }
+
+  // Without a system, because MINSA receives the DNI under more than one. Each
+  // record must still prove that the number is a DNI.
+  const query = new URLSearchParams({ identifier: dni, _count: '50' });
+  const response = await fetch(`${fhirBaseUrl}/Patient?${query}`, {
+    headers: { Accept: 'application/fhir+json' },
     mode: 'cors',
     cache: 'no-store',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -101,54 +116,16 @@ async function fetchDyakuPatients(url: string): Promise<{ data: DyakuPatientsRes
   ) {
     throw new DyakuSyncError('syncRemoteResponseInvalid');
   }
-  return { data };
-}
 
-export async function getDyakuPatientById(patientId: string, fhirBaseUrl: string): Promise<DyakuPatient> {
-  const url = `${fhirBaseUrl}/Patient/${encodeURIComponent(patientId)}`;
-
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Accept: 'application/fhir+json',
-      'Content-Type': 'application/fhir+json',
-    },
-    mode: 'cors',
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    throw new DyakuSyncError('syncRemoteResponseInvalid');
-  }
-
-  const patient: DyakuPatient = await response.json();
-  if (!isPatientResource(patient) || patient.id !== patientId) {
-    throw new DyakuSyncError('syncRemoteResponseInvalid');
-  }
-  return patient;
-}
-
-export type DyakuSyncErrorCode =
-  | 'syncIdentityInvalid'
-  | 'syncIdentityAmbiguous'
-  | 'syncLocalLookupFailed'
-  | 'syncMetadataInvalid'
-  | 'syncPatientDataInvalid'
-  | 'syncWriteUnconfirmed'
-  | 'syncDuplicateInBatch'
-  | 'syncRemoteResponseInvalid'
-  | 'syncImportFailed';
-
-class DyakuSyncError extends Error {
-  constructor(readonly code: DyakuSyncErrorCode) {
-    super(code);
-  }
-}
-
-// Only controlled translation keys leave the resource layer, never remote error
-// text, URLs, document numbers, names or resource IDs.
-export function getDyakuSyncErrorCode(error: unknown): DyakuSyncErrorCode {
-  return error instanceof DyakuSyncError ? error.code : 'syncImportFailed';
+  const found = data.entry?.map(({ resource }) => resource) ?? [];
+  const patients = found
+    .filter((patient) => getDniFromDyakuPatient(patient) === dni)
+    .sort(
+      (first, second) =>
+        Number(first.active === false) - Number(second.active === false) ||
+        (second.meta?.lastUpdated ?? '').localeCompare(first.meta?.lastUpdated ?? ''),
+    );
+  return { patients, hasOnlyOtherDocuments: found.length > 0 && patients.length === 0 };
 }
 
 function isPatientResource(patient: DyakuPatient): boolean {
@@ -160,12 +137,19 @@ function isPatientResource(patient: DyakuPatient): boolean {
     (patient.active === undefined || typeof patient.active === 'boolean') &&
     (patient.gender === undefined || ['male', 'female', 'other', 'unknown'].includes(patient.gender)) &&
     optionalString(patient.birthDate) &&
+    optionalString(patient.meta?.lastUpdated) &&
     (patient.name === undefined ||
       (Array.isArray(patient.name) &&
         patient.name.every(
           (name) =>
             name &&
+            optionalString(name.use) &&
             optionalString(name.family) &&
+            (name._family?.extension === undefined ||
+              (Array.isArray(name._family.extension) &&
+                name._family.extension.every(
+                  (extension) => extension && optionalString(extension.url) && optionalString(extension.valueString),
+                ))) &&
             (name.given === undefined ||
               (Array.isArray(name.given) && name.given.every((given) => typeof given === 'string'))),
         ))) &&
@@ -192,8 +176,8 @@ function isPatientResource(patient: DyakuPatient): boolean {
 }
 
 /** Validation only. Identity values must never be silently repaired or truncated. */
-export function validateAndFixPeruvianDNI(dni: string): string | null {
-  return typeof dni === 'string' && /^[0-9]{8}$/.test(dni) ? dni : null;
+export function isPeruvianDni(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9]{8}$/.test(value);
 }
 
 /** The legacy identifier OID and the official Peruvian type are explicit DNI evidence. */
@@ -206,9 +190,8 @@ export function getDniFromDyakuPatient(patient: DyakuPatient): string | null {
     const isDni = identifier?.system === DNI_SYSTEM || officialTypes.some((coding) => coding.code === '1');
     if (!isDni) continue;
     if (officialTypes.some((coding) => coding.code !== '1')) return null;
-    const dni = identifier.value && validateAndFixPeruvianDNI(identifier.value);
-    if (!dni) return null;
-    values.add(dni);
+    if (!isPeruvianDni(identifier.value)) return null;
+    values.add(identifier.value);
   }
   return values.size === 1 ? [...values][0] : null;
 }
@@ -219,21 +202,16 @@ const freshReadOptions = {
   headers: { [omrsOfflineCachingStrategyHttpHeaderName]: 'network-only-or-cache-only' },
 };
 
-interface LocalPatient {
-  uuid: string;
-  voided: boolean;
-  identifiers: Array<{
-    identifier: string;
-    voided: boolean;
-    identifierType: { uuid: string };
-  }>;
-}
+const localPatientRepresentation =
+  'custom:(uuid,voided,identifiers:(identifier,voided,identifierType:(uuid)),' +
+  `person:(gender,birthdate,preferredName:(${namePartKeys.join(',')}),attributes:(value,attributeType:(uuid))))`;
 
-async function findPatientByIdentifier(identifier: string, identifierType: string): Promise<LocalPatient | null> {
-  const representation = 'custom:(uuid,voided,identifiers:(identifier,voided,identifierType:(uuid)))';
+export async function findLocalPatient(identifier: string, identifierType: string): Promise<LocalPatient | null> {
   const query = new URLSearchParams({
+    // Named, because with a parameter it does not know the server skips this search and finds nobody.
+    s: 'patientByIdentifier',
     identifier,
-    v: representation,
+    v: localPatientRepresentation,
     // A unique URL also prevents an offline service-worker cache hit from
     // establishing that a patient does not exist. Same pattern as registration.
     _dyakuIdentityCheck: globalThis.crypto.randomUUID(),
@@ -255,78 +233,90 @@ async function findPatientByIdentifier(identifier: string, identifierType: strin
     if (patients.length === 0) return null;
     // Do not guess among duplicates, fuzzy results, voided patients, malformed
     // data or identifiers of another type, even when the server returned them.
+    const [patient] = patients;
     if (
       patients.length !== 1 ||
-      typeof patients[0]?.uuid !== 'string' ||
-      !patients[0].uuid.trim() ||
-      patients[0].voided !== false ||
-      !Array.isArray(patients[0].identifiers) ||
-      !patients[0].identifiers.some(
+      typeof patient?.uuid !== 'string' ||
+      !patient.uuid.trim() ||
+      patient.voided !== false ||
+      !Array.isArray(patient.identifiers) ||
+      !patient.identifiers.some(
         (id) => id?.voided === false && id.identifier === identifier && id.identifierType?.uuid === identifierType,
       )
     ) {
       throw new DyakuSyncError('syncIdentityAmbiguous');
     }
-    return patients[0];
+    // Without the name's uuid an update would add a second name instead of correcting it.
+    if (
+      typeof patient.person?.preferredName?.uuid !== 'string' ||
+      !patient.person.preferredName.uuid ||
+      !Array.isArray(patient.person.attributes)
+    ) {
+      throw new DyakuSyncError('syncLocalLookupFailed');
+    }
+    return patient;
   } catch (error) {
     if (error instanceof DyakuSyncError) throw error;
     throw new DyakuSyncError('syncLocalLookupFailed');
   }
 }
 
-function mapPerson(patient: DyakuPatient, config: ConfigObject, creating: boolean): Record<string, unknown> {
-  const person: Record<string, unknown> = {};
-  if (patient.name !== undefined && !Array.isArray(patient.name)) {
+function buildAttributes({ email, phone }: Partial<Demographics>, config: ConfigObject) {
+  return [
+    { attributeType: config.dyaku.emailAttributeTypeUuid, value: email },
+    { attributeType: config.dyaku.phoneAttributeTypeUuid, value: phone },
+  ].filter(({ value }) => value);
+}
+
+function buildNewPerson(minsa: Demographics, config: ConfigObject): Record<string, unknown> {
+  if (getMissingToRegister(minsa).length) {
     throw new DyakuSyncError('syncPatientDataInvalid');
   }
-  if (patient.name?.length) {
-    const name = patient.name[0];
-    if (
-      !name?.family?.trim() ||
-      !Array.isArray(name.given) ||
-      !name.given.length ||
-      name.given.some((given) => typeof given !== 'string' || !given.trim())
-    ) {
-      throw new DyakuSyncError('syncPatientDataInvalid');
-    }
-    person.names = [{ givenName: name.given.join(' '), familyName: name.family, preferred: true }];
-  }
-  if (patient.gender !== undefined) {
-    const gender = { male: 'M', female: 'F', other: 'U', unknown: 'U' }[patient.gender];
-    if (!gender) throw new DyakuSyncError('syncPatientDataInvalid');
-    person.gender = gender;
-  }
-  if (patient.birthDate !== undefined) {
-    const value = patient.birthDate;
-    const date = new Date(`${value}T00:00:00Z`);
-    if (
-      typeof value !== 'string' ||
-      !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) ||
-      value.startsWith('0000') ||
-      !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== value
-    ) {
-      throw new DyakuSyncError('syncPatientDataInvalid');
-    }
-    person.birthdate = value;
-  }
-  if (creating && (!person.names || !person.gender || !person.birthdate)) {
-    throw new DyakuSyncError('syncPatientDataInvalid');
-  }
-  if (patient.telecom !== undefined && !Array.isArray(patient.telecom)) {
-    throw new DyakuSyncError('syncPatientDataInvalid');
-  }
-  const attributes = (['email', 'phone'] as const).flatMap((system) => {
-    const value = patient.telecom?.find((telecom) => telecom.system === system)?.value;
-    if (value === undefined || value === '') return [];
-    if (typeof value !== 'string' || !value.trim()) throw new DyakuSyncError('syncPatientDataInvalid');
-    return [
+  return {
+    names: [
       {
-        attributeType: system === 'email' ? config.dyaku.emailAttributeTypeUuid : config.dyaku.phoneAttributeTypeUuid,
-        value,
+        ...splitGivenNames(minsa.givenNames),
+        familyName: minsa.familyName,
+        familyName2: minsa.familyName2,
+        preferred: true,
       },
-    ];
-  });
+    ],
+    gender: minsa.gender,
+    birthdate: minsa.birthdate,
+    birthdateEstimated: false,
+    attributes: buildAttributes(minsa, config),
+  };
+}
+
+/** Sends only the chosen values; OpenMRS keeps every value that is absent from the update. */
+function buildPersonUpdate(
+  minsa: Demographics,
+  localName: LocalName,
+  fields: ReadonlyArray<DemographicField>,
+  config: ConfigObject,
+): Record<string, unknown> {
+  const chosen: Partial<Demographics> = Object.fromEntries(
+    fields.filter((field) => minsa[field]).map((field) => [field, minsa[field]]),
+  );
+  const person: Record<string, unknown> = {};
+
+  if (chosen.familyName || chosen.familyName2 || chosen.givenNames) {
+    // The server replaces the whole name, so the parts that do not change go too.
+    const name: Record<string, unknown> = {
+      ...Object.fromEntries(namePartKeys.filter((key) => localName[key]).map((key) => [key, localName[key]])),
+      preferred: true,
+    };
+    if (chosen.familyName) name.familyName = chosen.familyName;
+    if (chosen.familyName2) name.familyName2 = chosen.familyName2;
+    if (chosen.givenNames) Object.assign(name, splitGivenNames(chosen.givenNames));
+    person.names = [name];
+  }
+  if (chosen.gender) person.gender = chosen.gender;
+  if (chosen.birthdate) {
+    person.birthdate = chosen.birthdate;
+    person.birthdateEstimated = false;
+  }
+  const attributes = buildAttributes(chosen, config);
   if (attributes.length) person.attributes = attributes;
   return person;
 }
@@ -353,8 +343,7 @@ async function identifierLocation(identifierType: string, configuredLocation: st
   return { location: configuredLocation };
 }
 
-async function createPatientInOpenMRS(patient: DyakuPatient, dni: string, config: ConfigObject): Promise<void> {
-  const person = mapPerson(patient, config, true);
+async function createPatientInOpenMRS(person: Record<string, unknown>, dni: string, config: ConfigObject) {
   const { identifierSourceUuid, dniIdentifierTypeUuid, hscIdentifierTypeUuid, defaultLocationUuid } = config.dyaku;
   const [hceLocation, dniLocation] = await Promise.all([
     identifierLocation(hscIdentifierTypeUuid, defaultLocationUuid),
@@ -404,134 +393,46 @@ async function savePatient(body: Record<string, unknown>, uuid?: string): Promis
 
 // In-memory only: concurrent buttons in this browser must not race the same DNI.
 // Uniqueness across different clients remains the backend's responsibility.
-const syncingDnis = new Set<string>();
+const savingDnis = new Set<string>();
 
-async function syncPatient(patient: DyakuPatient, config: ConfigObject): Promise<void> {
+async function saveWithFreshIdentity(
+  patient: DyakuPatient,
+  config: ConfigObject,
+  save: (dni: string, localPatient: LocalPatient | null) => Promise<void>,
+): Promise<void> {
   if (!isPatientResource(patient)) throw new DyakuSyncError('syncRemoteResponseInvalid');
   const dni = getDniFromDyakuPatient(patient);
   if (patient.active === false || !dni) {
     throw new DyakuSyncError('syncIdentityInvalid');
   }
-  if (syncingDnis.has(dni)) throw new DyakuSyncError('syncDuplicateInBatch');
-  syncingDnis.add(dni);
+  if (savingDnis.has(dni)) throw new DyakuSyncError('syncInProgress');
+  savingDnis.add(dni);
   try {
-    const existing = await findPatientByIdentifier(dni, config.dyaku.dniIdentifierTypeUuid);
-    if (existing) {
-      // Do not send identifiers, default demographics or empty collections.
-      // OpenMRS retains every local value absent from this update payload.
-      const person = mapPerson(patient, config, false);
-      if (Object.keys(person).length) await savePatient({ person }, existing.uuid);
-    } else {
-      await createPatientInOpenMRS(patient, dni, config);
-    }
+    await save(dni, await findLocalPatient(dni, config.dyaku.dniIdentifierTypeUuid));
   } finally {
-    syncingDnis.delete(dni);
+    savingDnis.delete(dni);
   }
 }
 
-const CHUNK_SIZE = 10;
+/** Creates the local record of a patient that nobody registered since it was shown as absent. */
+export function registerDyakuPatient(patient: DyakuPatient, config: ConfigObject): Promise<void> {
+  return saveWithFreshIdentity(patient, config, async (dni, localPatient) => {
+    if (localPatient) throw new DyakuSyncError('syncLocalRecordChanged');
+    await createPatientInOpenMRS(buildNewPerson(readMinsaDemographics(patient), config), dni, config);
+  });
+}
 
-/** Imports at most the requested first page; this is not RENHICE IPS exchange. */
-export async function syncDyakuPatientsToOpenMRS(
-  fhirBaseUrl: string,
-  batchSize: number = 50,
+/** Replaces the chosen fields of the same local record that the user compared. */
+export function updateFromDyakuPatient(
+  patient: DyakuPatient,
+  localPatientUuid: string,
+  fields: ReadonlyArray<DemographicField>,
   config: ConfigObject,
-  onProgress?: (processed: number, total: number) => void,
-): Promise<SyncResult> {
-  const result: SyncResult = { success: false, synchronized: 0, failed: 0, errors: [] };
-  const response = await fetchDyakuPatients(`${fhirBaseUrl}/Patient?_count=${batchSize}`);
-  const patients = response.data.entry?.map((entry) => entry.resource) ?? [];
-  const dniCounts = new Map<string, number>();
-  const idCounts = new Map<string, number>();
-  for (const patient of patients) {
-    const dni = getDniFromDyakuPatient(patient);
-    if (dni) dniCounts.set(dni, (dniCounts.get(dni) ?? 0) + 1);
-    idCounts.set(patient.id, (idCounts.get(patient.id) ?? 0) + 1);
-  }
-  let processed = 0;
-  for (let i = 0; i < patients.length; i += CHUNK_SIZE) {
-    await Promise.all(
-      patients.slice(i, i + CHUNK_SIZE).map(async (patient) => {
-        try {
-          const dni = getDniFromDyakuPatient(patient);
-          if ((dni && (dniCounts.get(dni) ?? 0) > 1) || (idCounts.get(patient.id) ?? 0) > 1) {
-            throw new DyakuSyncError('syncDuplicateInBatch');
-          }
-          await syncPatient(patient, config);
-          result.synchronized++;
-        } catch (error) {
-          result.failed++;
-          result.errors.push(getDyakuSyncErrorCode(error));
-        } finally {
-          onProgress?.(++processed, patients.length);
-        }
-      }),
-    );
-  }
-  result.success = result.failed === 0;
-  return result;
-}
-
-export async function syncSinglePatientToOpenMRS(patient: DyakuPatient, config: ConfigObject): Promise<SyncResult> {
-  try {
-    await syncPatient(patient, config);
-    return { success: true, synchronized: 1, failed: 0, errors: [] };
-  } catch (error) {
-    return { success: false, synchronized: 0, failed: 1, errors: [getDyakuSyncErrorCode(error)] };
-  }
-}
-
-export function useDyakuPatientsByIdentifier(identifier: string) {
-  const config = useConfig<ConfigObject>();
-  const dyakuConfig = config.dyaku;
-
-  // System-scoped search: DNI_SYSTEM|<value> → exact match, no false positives
-  const url = identifier
-    ? `${dyakuConfig.fhirBaseUrl}/Patient?identifier=${encodeURIComponent(`${DNI_SYSTEM}|${identifier}`)}`
-    : null;
-
-  const { data, error, isLoading, mutate } = useSWR<{ data: DyakuPatientsResponse }, Error>(
-    url,
-    (key: string) => fetchDyakuPatients(key),
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      dedupingInterval: 60000,
-    },
-  );
-
-  return {
-    data: data?.data?.entry?.map((entry) => entry.resource) || [],
-    total: data?.data?.total || 0,
-    error,
-    isLoading,
-    mutate,
-  };
-}
-
-export function useDyakuSync() {
-  const config = useConfig<ConfigObject>();
-  const dyakuConfig = config.dyaku;
-
-  const syncPatients = (onProgress?: (processed: number, total: number) => void): Promise<SyncResult> => {
-    if (!dyakuConfig.syncEnabled) {
-      throw new Error('Sincronización deshabilitada en la configuración');
-    }
-    return syncDyakuPatientsToOpenMRS(dyakuConfig.fhirBaseUrl, dyakuConfig.syncBatchSize, config, onProgress);
-  };
-
-  const syncSinglePatient = (patient: DyakuPatient): Promise<SyncResult> => {
-    if (!dyakuConfig.syncEnabled) {
-      throw new Error('Sincronización deshabilitada en la configuración');
-    }
-    return syncSinglePatientToOpenMRS(patient, config);
-  };
-
-  return {
-    syncPatients,
-    syncSinglePatient,
-    isEnabled: dyakuConfig.syncEnabled,
-    batchSize: dyakuConfig.syncBatchSize,
-    intervalMinutes: dyakuConfig.syncIntervalMinutes,
-  };
+): Promise<void> {
+  return saveWithFreshIdentity(patient, config, async (_dni, localPatient) => {
+    if (localPatient?.uuid !== localPatientUuid) throw new DyakuSyncError('syncLocalRecordChanged');
+    const minsa = readMinsaDemographics(patient);
+    const person = buildPersonUpdate(minsa, localPatient.person.preferredName, fields, config);
+    if (Object.keys(person).length) await savePatient({ person }, localPatient.uuid);
+  });
 }

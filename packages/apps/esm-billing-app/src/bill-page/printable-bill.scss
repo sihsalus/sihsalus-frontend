@@ -1,0 +1,82 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+@page bill {
+  margin: layout.$spacing-08;
+}
+
+.document {
+  background-color: $ui-02;
+  color: $ui-05;
+  page: bill;
+
+  h1 {
+    @include type.type-style('heading-04');
+
+    margin-block: layout.$spacing-06 layout.$spacing-05;
+  }
+
+  h2 {
+    @include type.type-style('heading-02');
+
+    margin-block: layout.$spacing-06 layout.$spacing-03;
+  }
+
+  // Without a border around them, the tables begin where the titles do.
+  > table {
+    inline-size: calc(100% + 2 * #{layout.$spacing-05});
+    margin-inline: -#{layout.$spacing-05};
+  }
+}
+
+.header {
+  align-items: center;
+  border-block-end: 1px solid $ui-03;
+  display: flex;
+  gap: layout.$spacing-05;
+  padding-block-end: layout.$spacing-05;
+
+  p {
+    @include type.type-style('body-01');
+  }
+
+  img {
+    block-size: layout.$spacing-09;
+    max-inline-size: 12rem;
+    object-fit: contain;
+  }
+
+  .facility {
+    @include type.type-style('heading-02');
+  }
+}
+
+.facts {
+  @include type.type-style('body-01');
+
+  display: grid;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  margin-block-end: layout.$spacing-06;
+
+  dt {
+    color: $text-02;
+  }
+
+  dd {
+    overflow-wrap: anywhere;
+  }
+}
+
+.footer {
+  border-block-start: 1px solid $ui-03;
+  margin-block-start: layout.$spacing-07;
+  padding-block-start: layout.$spacing-03;
+
+  p {
+    @include type.type-style('helper-text-01');
+
+    color: $text-02;
+  }
+}

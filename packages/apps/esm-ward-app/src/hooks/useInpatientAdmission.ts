@@ -1,6 +1,20 @@
-import { restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { restBaseUrl } from '@openmrs/esm-framework';
 import { type InpatientAdmission } from '../types';
+import { useEmrapiList } from './useEmrapiList';
 import useWardLocation from './useWardLocation';
+
+// prettier-ignore
+const representation =
+  'custom:(visit,' +
+  'patient:(uuid,identifiers:(uuid,display,identifier,identifierType),voided,' +
+  'person:(uuid,display,gender,age,birthdate,birthtime,preferredName,preferredAddress,dead,deathDate)),' +
+  'encounterAssigningToCurrentInpatientLocation:(encounterDatetime),' +
+  'currentInpatientRequest:(dispositionLocation,dispositionType,disposition:(uuid,display),dispositionEncounter:(uuid,display),dispositionObsGroup:(uuid,display),visit:(uuid),patient:(uuid)),' +
+  'firstAdmissionOrTransferEncounter:(encounterDatetime),' +
+  'currentInpatientLocation)';
+
+export const getInpatientAdmissionsUrl = (criteria: Array<[string, string]>) =>
+  `${restBaseUrl}/emrapi/inpatient/admission?${new URLSearchParams([...criteria, ['v', representation]])}`;
 
 /**
  * fetches a list of inpatient admissions for the current ward location
@@ -8,20 +22,7 @@ import useWardLocation from './useWardLocation';
 export function useInpatientAdmission() {
   const { location } = useWardLocation();
 
-  // prettier-ignore
-  const customRepresentation =
-    'custom:(visit,' +
-    'patient:(uuid,identifiers:(uuid,display,identifier,identifierType),voided,' +
-    'person:(uuid,display,gender,age,birthdate,birthtime,preferredName,preferredAddress,dead,deathDate)),' +
-    'encounterAssigningToCurrentInpatientLocation:(encounterDatetime),' +
-    'currentInpatientRequest:(dispositionLocation,dispositionType,disposition:(uuid,display),dispositionEncounter:(uuid,display),dispositionObsGroup:(uuid,display),visit:(uuid),patient:(uuid)),' +
-    'firstAdmissionOrTransferEncounter:(encounterDatetime),' +
-    'currentInpatientLocation,' +
-    ')';
-
-  return useOpenmrsFetchAll<InpatientAdmission>(
-    location
-      ? `${restBaseUrl}/emrapi/inpatient/admission?currentInpatientLocation=${location.uuid}&v=${customRepresentation}`
-      : null,
+  return useEmrapiList<InpatientAdmission>(
+    location?.uuid ? getInpatientAdmissionsUrl([['currentInpatientLocation', location.uuid]]) : null,
   );
 }

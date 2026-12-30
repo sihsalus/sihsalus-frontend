@@ -1,18 +1,25 @@
-import { openmrsFetch, restBaseUrl, type Visit } from '@openmrs/esm-framework';
+import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 import dayjs from 'dayjs';
 import useSWR from 'swr';
 
 const useTotalVisits = () => {
-  const customRepresentation = 'custom:(uuid,startDatetime,stopDatetime)';
+  // Ask the server for the total instead of counting the list: a list stops at the page size, so on a
+  // busy day it would report fewer visits than there were.
+  const searchParams = new URLSearchParams({
+    fromStartDate: dayjs().format('YYYY-MM-DD'),
+    includeInactive: 'true',
+    limit: '1',
+    totalCount: 'true',
+    v: 'custom:(uuid)',
+  });
 
-  const visitsUrl = `${restBaseUrl}/visit?includeInactive=true&v=${customRepresentation}&fromStartDate=${dayjs().format(
-    'YYYY-MM-DD',
-  )}`;
-
-  const { data, error, isLoading } = useSWR<{ data: { results: Array<Visit> } }>(visitsUrl, openmrsFetch);
+  const { data, error, isLoading } = useSWR<{ data: { totalCount?: number } }, Error>(
+    `${restBaseUrl}/visit?${searchParams.toString()}`,
+    openmrsFetch,
+  );
 
   return {
-    data: data?.data?.results,
+    count: data?.data?.totalCount,
     error,
     isLoading,
   };

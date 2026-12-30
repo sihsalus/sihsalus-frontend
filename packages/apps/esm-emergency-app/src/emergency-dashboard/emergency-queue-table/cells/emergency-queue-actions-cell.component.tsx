@@ -5,7 +5,7 @@
  * - In triage, without vital signs -> "Registrar triaje"
  * - With vital signs and no priority yet -> "Asignar prioridad", which sends the patient to the attention
  * - Waiting for the attention -> "Atender"
- * - In attention -> "Registrar atención"
+ * - In attention -> "Registrar atención" and, once the first note is written, "Evolución o salida"
  *
  * The menu has the rest.
  */
@@ -14,9 +14,8 @@ import { Button, OverflowMenu, OverflowMenuItem } from '@carbon/react';
 import {
   getUserFacingErrorMessage,
   isDesktop,
-  launchWorkspace,
+  launchWorkspace2,
   navigate,
-  restBaseUrl,
   showSnackbar,
   useConfig,
   useLayoutType,
@@ -26,12 +25,18 @@ import {
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Config } from '../../../config-schema';
-import { emergencyEditPrivilege, MODALS, WORKSPACES } from '../../../constants';
+import {
+  emergencyEditPrivilege,
+  emergencyPrivilege,
+  MODALS,
+  patientIdentityPrintPrivilege,
+  WORKSPACES,
+} from '../../../constants';
 import { useTriageForm } from '../../../emergency-workflow/hooks/useTriageForm';
 import { updateEmergencyQueueEntry, useMutateEmergencyQueueEntries } from '../../../resources/emergency.resource';
-import { showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
+import { showIdentityPrintModal, showQueueEntryModal, showRemovalModal } from '../../../utils/queue-entry-modal';
 import { getStage, isBeforeAttention } from '../../../utils/stage';
-import { hasTriageRecord } from '../../../utils/triage';
+import { hasAttentionRecord, hasTriageRecord } from '../../../utils/visit-records';
 import styles from './emergency-queue-actions-cell.scss';
 import { type EmergencyQueueTableCellProps } from './emergency-queue-name-cell.component';
 
@@ -39,7 +44,9 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
   const { t } = useTranslation();
   const size = isDesktop(useLayoutType()) ? 'sm' : 'lg';
   const config = useConfig<Config>();
-  const canEdit = userHasAccess(emergencyEditPrivilege, useSession()?.user);
+  const user = useSession()?.user;
+  const canEdit = userHasAccess(emergencyEditPrivilege, user);
+  const canPrintLabel = userHasAccess([emergencyPrivilege, patientIdentityPrintPrivilege, 'Get Patients'], user);
   const { mutateEmergencyQueueEntries } = useMutateEmergencyQueueEntries();
   const openTriageForm = useTriageForm(queueEntry);
 
@@ -53,7 +60,7 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
     interpolation: { escapeValue: false },
   });
 
-  const openAttentionForm = () => launchWorkspace(WORKSPACES.ATTENTION_FORM, { queueEntry });
+  const openAttentionForm = () => void launchWorkspace2(WORKSPACES.ATTENTION_FORM, { queueEntry });
   const openPriorityModal = () => showQueueEntryModal(MODALS.ASSIGN_PRIORITY, queueEntry);
 
   const openServeModal = () => showQueueEntryModal(MODALS.SERVE_PATIENT, queueEntry);
@@ -70,7 +77,12 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
       case 'waitingAttention':
         return { label: t('serve', 'Atender'), onClick: openServeModal };
       case 'inAttention':
-        return { label: t('recordAttention', 'Registrar atención'), onClick: openAttentionForm };
+        return {
+          label: hasAttentionRecord(queueEntry, config)
+            ? t('recordEvolution', 'Evolución o salida')
+            : t('recordAttention', 'Registrar atención'),
+          onClick: openAttentionForm,
+        };
     }
   };
   const nextStep = getNextStep();
@@ -90,13 +102,6 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
     } finally {
       void mutateEmergencyQueueEntries();
     }
-  };
-
-  const printSticker = () => {
-    globalThis.open(
-      `${globalThis.openmrsBase}${restBaseUrl}/patientdocuments/patientIdSticker?patientUuid=${queueEntry.patient.uuid}&inline=true`,
-      '_blank',
-    );
   };
 
   return (
@@ -139,7 +144,12 @@ export const EmergencyQueueActionsCell: React.FC<EmergencyQueueTableCellProps> =
             navigate({ to: `${globalThis.spaBase}/patient/${queueEntry.patient.uuid}/chart/Patient%20Summary` })
           }
         />
-        <OverflowMenuItem itemText={t('printSticker', 'Imprimir etiqueta')} onClick={printSticker} />
+        {canPrintLabel && (
+          <OverflowMenuItem
+            itemText={t('printSticker', 'Imprimir etiqueta')}
+            onClick={() => showIdentityPrintModal(queueEntry.patient.uuid)}
+          />
+        )}
         {canEdit && (
           <OverflowMenuItem
             hasDivider

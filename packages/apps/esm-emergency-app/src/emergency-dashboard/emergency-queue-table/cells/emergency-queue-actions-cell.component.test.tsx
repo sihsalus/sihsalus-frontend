@@ -1,16 +1,9 @@
-import {
-  launchWorkspace,
-  launchWorkspace2,
-  showModal,
-  showSnackbar,
-  useConfig,
-  userHasAccess,
-} from '@openmrs/esm-framework';
+import { launchWorkspace2, showModal, showSnackbar, useConfig, userHasAccess } from '@openmrs/esm-framework';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockConfig, mockQueueEntry } from '../../../../test-utils/queue-entry';
 import type { Config } from '../../../config-schema';
-import { MODALS, WORKSPACES } from '../../../constants';
+import { MODALS, patientIdentityPrintPrivilege, WORKSPACES } from '../../../constants';
 import { type EmergencyQueueEntry, updateEmergencyQueueEntry } from '../../../resources/emergency.resource';
 import type { Stage } from '../../../utils/stage';
 import { EmergencyQueueActionsCell } from './emergency-queue-actions-cell.component';
@@ -26,15 +19,19 @@ vi.mock('../../../resources/emergency.resource', async () => ({
 const mockShowModal = vi.mocked(showModal);
 const mockUpdateEmergencyQueueEntry = vi.mocked(updateEmergencyQueueEntry);
 
-const triageRecord = {
-  uuid: 'triage',
-  encounterType: { uuid: mockConfig.triageEncounter.encounterTypeUuid },
+const getRecord = (encounterTypeUuid: string) => ({
+  uuid: `record of ${encounterTypeUuid}`,
+  encounterType: { uuid: encounterTypeUuid },
   voided: false,
-};
+});
 
-function getPatient(stage: Stage, { hasTriage = false } = {}): EmergencyQueueEntry {
+function getPatient(stage: Stage, { hasAttention = false, hasTriage = false } = {}): EmergencyQueueEntry {
   const patient = mockQueueEntry('ANA QUISPE', { stage });
-  return hasTriage ? { ...patient, visit: { ...patient.visit, encounters: [triageRecord] } } : patient;
+  const encounters = [
+    ...(hasTriage ? [getRecord(mockConfig.triageEncounter.encounterTypeUuid)] : []),
+    ...(hasAttention ? [getRecord(mockConfig.attentionEncounter.encounterTypeUuid)] : []),
+  ];
+  return { ...patient, visit: { ...patient.visit, encounters } };
 }
 
 function renderCell(queueEntry: EmergencyQueueEntry) {
@@ -94,11 +91,14 @@ describe('the next step', () => {
     expectTriageForm(queueEntry);
   });
 
-  it('in the attention is recording it', async () => {
-    const queueEntry = getPatient('inAttention');
+  it.each([
+    ['is recording it', 'Registrar atención', false],
+    ['is recording the evolution or the exit, once somebody has recorded it', 'Evolución o salida', true],
+  ])('in the attention %s', async (_step, name, hasAttention) => {
+    const queueEntry = getPatient('inAttention', { hasAttention });
     const user = renderCell(queueEntry);
-    await user.click(screen.getByRole('button', { name: 'Registrar atención' }));
-    expect(launchWorkspace).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry });
+    await user.click(screen.getByRole('button', { name }));
+    expect(launchWorkspace2).toHaveBeenCalledWith(WORKSPACES.ATTENTION_FORM, { queueEntry });
   });
 });
 
@@ -143,6 +143,25 @@ describe('the menu', () => {
       MODALS.REMOVE_QUEUE_ENTRIES,
       expect.objectContaining({ queueEntries: [queueEntry] }),
     );
+  });
+
+  it('prints the label of the patient in the shared dialog', async () => {
+    const queueEntry = getPatient('waitingTriage');
+    const user = await openMenu(queueEntry);
+    await user.click(screen.getByText('Imprimir etiqueta'));
+    expect(mockShowModal).toHaveBeenCalledWith(
+      MODALS.PRINT_PATIENT_IDENTITY,
+      expect.objectContaining({ context: 'emergency', patientUuid: queueEntry.patient.uuid }),
+    );
+  });
+
+  it('does not offer the label to whom the server would refuse it', async () => {
+    vi.mocked(userHasAccess).mockImplementation(
+      (required) => !(Array.isArray(required) ? required : [required]).includes(patientIdentityPrintPrivilege),
+    );
+    await openMenu(getPatient('waitingTriage'));
+    expect(screen.queryByText('Imprimir etiqueta')).not.toBeInTheDocument();
+    expect(screen.getByText('Retirar de la cola')).toBeInTheDocument();
   });
 
   it('returns the patient to waiting', async () => {

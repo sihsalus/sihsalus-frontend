@@ -8,7 +8,7 @@ interface PriorityTagProps {
   label: string;
 }
 
-/** A priority from I to IV or, before triage, the initial classification of the patient. */
+/** A priority from I to IV or, before triage, whether the patient arrived as an emergency. */
 export const PriorityTag: React.FC<PriorityTagProps> = ({ color, label }) => (
   <Tag
     as="span"

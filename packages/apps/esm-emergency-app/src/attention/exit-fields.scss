@@ -1,0 +1,22 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: layout.$spacing-05;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-05;
+
+  p {
+    @include type.type-style('body-compact-01');
+
+    color: $ui-05;
+  }
+}

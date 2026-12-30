@@ -7,6 +7,15 @@ export function showQueueEntryModal(name: string, queueEntry: EmergencyQueueEntr
   const closeModal = showModal(name, { closeModal: () => closeModal(), queueEntry });
 }
 
+/** Prints the label of a patient. */
+export function showIdentityPrintModal(patientUuid: string) {
+  const closeModal = showModal(MODALS.PRINT_PATIENT_IDENTITY, {
+    closeModal: () => closeModal(),
+    context: 'emergency',
+    patientUuid,
+  });
+}
+
 /** Asks before taking patients out of the queue. */
 export function showRemovalModal(queueEntries: Array<EmergencyQueueEntry>) {
   const closeModal = showModal(MODALS.REMOVE_QUEUE_ENTRIES, {

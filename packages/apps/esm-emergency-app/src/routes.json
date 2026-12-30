@@ -21,14 +21,34 @@
       "type": "form",
       "privileges": "app:home.emergencia.editar",
       "preferredWindowSize": "wider"
-    },
+    }
+  ],
+  "workspaces2": [
     {
       "name": "attention-form-workspace",
-      "title": "emergencyAttention",
       "component": "attentionFormWorkspace",
-      "type": "clinical-form",
-      "privileges": "app:home.emergencia.editar",
-      "preferredWindowSize": "wider"
+      "window": "emergency-attention-window",
+      "privileges": "app:home.emergencia.editar"
+    },
+    {
+      "name": "emergency-attention-vitals-workspace",
+      "component": "@sihsalus/esm-patient-vitals-app#vitalsBiometricsFormWorkspace",
+      "window": "emergency-attention-window",
+      "privileges": "app:hoja.clinica.signosVitales.editar"
+    }
+  ],
+  "workspaceWindows2": [
+    {
+      "name": "emergency-attention-window",
+      "group": "emergency-attention-group",
+      "width": "wider",
+      "canMaximize": true
+    }
+  ],
+  "workspaceGroups2": [
+    {
+      "name": "emergency-attention-group",
+      "scopePattern": "/(emergency|home/service-queues)"
     }
   ],
   "modals": [

@@ -1,4 +1,5 @@
 import { type Encounter, openmrsFetch, restBaseUrl, useConfig } from '@openmrs/esm-framework';
+import { conceptMappingsRepresentation, TIPO_DX_FORM_FIELD_NAMESPACE } from '@openmrs/esm-patient-common-lib';
 import useSWR from 'swr';
 import { v5 as uuidv5 } from 'uuid';
 import { type ConfigObject } from '../config-schema';
@@ -10,10 +11,15 @@ import type {
   RESTPatientNote,
   VisitNotePayload,
 } from '../types';
-import { formatPrestacionalDisplay, getCie10MappedCode } from './catalog-concept.utils';
+import { formatPrestacionalDisplay } from './catalog-concept.utils';
 import { defaultVisitNoteClinicalConceptUuids } from './visit-note-config-schema';
 
-export { useProviderSignatureDetails } from '@openmrs/esm-patient-common-lib';
+export {
+  fetchDiagnosisConceptByUuid,
+  fetchDiagnosisConceptsByName,
+  parseTipoDxObs,
+  useProviderSignatureDetails,
+} from '@openmrs/esm-patient-common-lib';
 
 interface UseVisitNotes {
   visitNotes: Array<PatientNote> | null;
@@ -41,10 +47,6 @@ export type CanonicalVisitNoteResolution =
   | { status: 'ambiguous' | 'error'; encounter: null; mutate: () => unknown };
 
 const encounterPageSize = 100;
-const catalogConceptMappingsRepresentation =
-  'conceptMappings:(conceptReferenceTerm:(conceptSource:(name,display),code))';
-// The MINSA CIE-10 catalog carries the code as the concept's SHORT name.
-const catalogConceptNamesRepresentation = 'names:(display,conceptNameType,locale)';
 const canonicalEncounterUuidNamespace = uuidv5('sihsalus:canonical-visit-note:v1', uuidv5.URL);
 
 export class AmbiguousVisitNoteSaveError extends Error {
@@ -127,7 +129,7 @@ const canonicalVisitNoteRepresentation =
   'provider:(uuid,display,person:(uuid,display))),' +
   'obs:(uuid,obsDatetime,display,concept:(uuid,display),value,' +
   'formFieldNamespace,formFieldPath,voided),' +
-  `diagnoses:(uuid,display,certainty,rank,voided,diagnosis:(coded:(uuid,display,${catalogConceptMappingsRepresentation}))))`;
+  `diagnoses:(uuid,display,certainty,rank,voided,diagnosis:(coded:(uuid,display,${conceptMappingsRepresentation}))))`;
 
 function getResourceUuid(value: unknown): string | undefined {
   if (typeof value === 'string') return value;
@@ -428,85 +430,10 @@ export function useCanonicalVisitNoteEncounter(
     : { status: 'error', encounter: null, mutate: mutateResolution };
 }
 
-function getDiagnosisSearchPlan(searchTerm: string) {
-  const trimmedSearchTerm = searchTerm.trim();
-  if (!trimmedSearchTerm) {
-    return { exactCode: undefined, searchTerms: [] };
-  }
-
-  const compactCode = trimmedSearchTerm.replace(/[.\s]/g, '').toLocaleUpperCase('es-PE');
-  const isCie10Code = /^[A-Z0-9.\s]+$/i.test(trimmedSearchTerm) && /^[A-Z][0-9][A-Z0-9]{1,4}$/.test(compactCode);
-
-  if (!isCie10Code) {
-    return { exactCode: undefined, searchTerms: [trimmedSearchTerm] };
-  }
-
-  const dottedCode = compactCode.length > 3 ? `${compactCode.slice(0, 3)}.${compactCode.slice(3)}` : compactCode;
-
-  return {
-    exactCode: compactCode,
-    searchTerms: [...new Set([compactCode, dottedCode])],
-  };
-}
-
-function normalizeCie10Code(code?: string) {
-  return code?.replace(/[.\s]/g, '').toLocaleUpperCase('es-PE');
-}
-
-export async function fetchDiagnosisConceptsByName(searchTerm: string, diagnosisConceptClass: string) {
-  const { exactCode, searchTerms } = getDiagnosisSearchPlan(searchTerm);
-  if (!searchTerms.length) {
-    return [];
-  }
-
-  const customRepresentation = `custom:(uuid,display,${catalogConceptMappingsRepresentation},${catalogConceptNamesRepresentation})`;
-  const responses = await Promise.all(
-    searchTerms.map((term) => {
-      const url = `${restBaseUrl}/concept?name=${encodeURIComponent(term)}&searchType=fuzzy&class=${encodeURIComponent(diagnosisConceptClass)}&v=${customRepresentation}`;
-
-      return openmrsFetch<Array<Concept>>(url).then(({ data }) => data['results'] ?? []);
-    }),
-  );
-
-  const uniqueConcepts = new Map<string, Concept>();
-  responses.flat().forEach((concept) => {
-    if (!uniqueConcepts.has(concept.uuid)) {
-      uniqueConcepts.set(concept.uuid, concept);
-    }
-  });
-  const concepts = [...uniqueConcepts.values()];
-
-  if (!exactCode) {
-    return concepts;
-  }
-
-  return concepts
-    .map((concept, index) => ({
-      concept,
-      index,
-      isExact: normalizeCie10Code(getCie10MappedCode(concept)) === exactCode,
-    }))
-    .sort((left, right) => Number(right.isExact) - Number(left.isExact) || left.index - right.index)
-    .map(({ concept }) => concept);
-}
-
-/** Encounter diagnoses do not consistently include catalog mappings or SHORT names in their nested concept. */
-export async function fetchDiagnosisConceptByUuid(conceptUuid: string): Promise<Concept> {
-  const representation = `custom:(uuid,display,${catalogConceptMappingsRepresentation},${catalogConceptNamesRepresentation})`;
-  const { data } = await openmrsFetch<Concept>(
-    `${restBaseUrl}/concept/${encodeURIComponent(conceptUuid)}?v=${representation}`,
-    { cache: 'no-store', rejectOnAuthFailure: true },
-  );
-  if (!data || data.uuid !== conceptUuid) {
-    throw new Error('The diagnosis catalog entry could not be verified.');
-  }
-  return data;
-}
-
 export function fetchPrestacionalConceptsByName(searchTerm: string, conceptSourceName = 'Codigos Prestacionales') {
   const configuredConceptSetNames = getConfiguredConceptSourceNames(conceptSourceName);
   const conceptSetQuery = encodeURIComponent(configuredConceptSetNames[0] ?? conceptSourceName);
-  const customRepresentation = `custom:(uuid,display,setMembers:(uuid,display,${catalogConceptMappingsRepresentation}))`;
+  const customRepresentation = `custom:(uuid,display,setMembers:(uuid,display,${conceptMappingsRepresentation}))`;
   const url = `${restBaseUrl}/concept?q=${conceptSetQuery}&searchType=fuzzy&v=${customRepresentation}&limit=20`;
 
   return openmrsFetch<Array<Concept>>(url).then(({ data }) => {
@@ -804,73 +731,4 @@ export function deletePatientDiagnosis(abortController: AbortController, diagnos
     method: 'DELETE',
     signal: abortController.signal,
   });
-}
-
-/**
- * Tipo de diagnóstico MINSA (NTS-139): P (Presuntivo), D (Definitivo), R (Repetitivo).
- *
- * OpenMRS solo guarda `certainty` (CONFIRMED/PROVISIONAL) en `patientdiagnoses`,
- * que no distingue P de R. Para no perder el tipo exacto, el visit note guarda
- * además un obs por diagnóstico cuyo `formFieldPath` es `tipo-dx-{conceptUuid}`,
- * ligando el tipo a su diagnóstico CIE-10. Estos helpers centralizan ese mapeo.
- */
-export const TIPO_DX_FORM_FIELD_NAMESPACE = 'visit-notes';
-export const TIPO_DX_FIELD_PREFIX = 'tipo-dx-';
-
-/** NTS-139: Definitivo → CONFIRMED; Presuntivo/Repetitivo → PROVISIONAL. */
-export function getCertaintyForTipo(tipoUuid: string, definitivoUuid: string): 'CONFIRMED' | 'PROVISIONAL' {
-  return tipoUuid === definitivoUuid ? 'CONFIRMED' : 'PROVISIONAL';
-}
-
-export interface TipoDxObs {
-  concept: { uuid: string; display: string };
-  value: string;
-  formFieldNamespace: string;
-  formFieldPath: string;
-}
-
-/** Construye el obs que persiste el tipo MINSA (P/D/R) ligado a su diagnóstico CIE-10. */
-export function buildTipoDxObs(
-  diagnosisTypeConceptUuid: string,
-  codedDiagnosisUuid: string,
-  tipoUuid: string,
-): TipoDxObs {
-  return {
-    concept: { uuid: diagnosisTypeConceptUuid, display: '' },
-    value: tipoUuid,
-    formFieldNamespace: TIPO_DX_FORM_FIELD_NAMESPACE,
-    formFieldPath: `${TIPO_DX_FIELD_PREFIX}${codedDiagnosisUuid}`,
-  };
-}
-
-type TipoDxObsValue = string | number | boolean | { uuid?: string; display?: string } | null | undefined;
-
-interface TipoDxSourceObs {
-  formFieldNamespace?: string;
-  formFieldPath?: string;
-  value?: TipoDxObsValue;
-}
-
-/**
- * Reconstruye el mapa `{ conceptUuid CIE-10 → tipo UUID (P/D/R) }` a partir de los
- * obs del encounter. Inverso de {@link buildTipoDxObs}.
- */
-export function parseTipoDxObs(obs: Array<TipoDxSourceObs>): Record<string, string> {
-  const tipos: Record<string, string> = {};
-  for (const o of obs) {
-    if (
-      o.formFieldNamespace !== TIPO_DX_FORM_FIELD_NAMESPACE ||
-      typeof o.formFieldPath !== 'string' ||
-      !o.formFieldPath.startsWith(TIPO_DX_FIELD_PREFIX)
-    ) {
-      continue;
-    }
-    const codedUuid = o.formFieldPath.slice(TIPO_DX_FIELD_PREFIX.length);
-    const valueUuid =
-      typeof o.value === 'object' && o.value !== null ? o.value.uuid : o.value != null ? String(o.value) : undefined;
-    if (codedUuid && valueUuid) {
-      tipos[codedUuid] = valueUuid;
-    }
-  }
-  return tipos;
 }

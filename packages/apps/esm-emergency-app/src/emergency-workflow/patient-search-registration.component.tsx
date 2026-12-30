@@ -421,8 +421,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         };
 
         // 7. Crear paciente en el backend
-        const response = await saveEmergencyPatient(patientPayload);
-        const savedPatient = response.data;
+        const savedPatient = await saveEmergencyPatient(patientPayload);
 
         // 7.5. Vincular a quien acompaña o representa al paciente. Si el perfil no puede hacerlo o el
         // servidor falla, la atención sigue y el dato pasa a las observaciones de la visita.
@@ -448,48 +447,17 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
             ? [data.administrativeNotes, describeEmergencyResponsiblePerson(data)].filter(Boolean).join('\n')
             : data.administrativeNotes;
 
-        const savedPatientIdentifiers = Array.isArray(savedPatient.identifiers)
-          ? savedPatient.identifiers
-              .map((identifier) => ({
-                uuid: identifier.uuid ?? '',
-                identifier: identifier.identifier || identifier.display || '',
-                identifierType: identifier.identifierType,
-              }))
-              .filter((identifier) => identifier.identifier)
-          : [];
-
-        const fallbackIdentifiers = identifiers.map(
-          (id: { identifier: string; identifierType: string }, i: number) => ({
-            uuid: `temp-${i}`,
-            identifier: id.identifier,
-            identifierType: {
-              uuid: id.identifierType,
-              display:
-                i === 0
-                  ? t('medicalRecordNumber', 'HCE / code')
-                  : identityDocumentTypes.find((type) => type.value === id.identifierType)?.label,
-            },
-          }),
-        );
-
         // 8. Mapear respuesta al formato SearchedPatient
-        const displayName = [familyName, familyName2, givenName].filter(Boolean).join(' ');
-        const newPatient = {
-          uuid: savedPatient.uuid,
-          display: savedPatient.display || displayName,
-          identifiers: savedPatientIdentifiers.length > 0 ? savedPatientIdentifiers : fallbackIdentifiers,
+        const displayName =
+          savedPatient.person?.display || [givenName, familyName, familyName2].filter(Boolean).join(' ');
+        const newPatient: SearchedPatient = {
+          ...savedPatient,
           person: {
             age: data.yearsEstimated ?? undefined,
             gender: data.gender,
             birthdate: calculatedBirthdate,
             birthdateEstimated,
             display: displayName,
-            personName: {
-              givenName,
-              familyName,
-              familyName2: familyName2 || undefined,
-              display: displayName,
-            },
           },
           emergencyRegistrationContext: {
             arrivalDateTime: data.arrivalDateTime,
@@ -532,7 +500,7 @@ const PatientSearchRegistration: React.FC<PatientSearchRegistrationProps> = ({ o
         setIsRegistering(false);
       }
     },
-    [t, config, identityDocumentTypes, allowedNationalityConceptUuids, canLinkResponsiblePerson],
+    [t, config, allowedNationalityConceptUuids, canLinkResponsiblePerson],
   );
 
   const handleInitialPriorityChange = useCallback((priority: InitialPriority) => {

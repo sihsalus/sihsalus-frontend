@@ -82,7 +82,7 @@ describe('PatientSearchRegistration', () => {
       totalResults: 0,
     });
     vi.mocked(generateIdentifier).mockResolvedValue({ data: { identifier: '10045' } } as never);
-    mockSaveEmergencyPatient.mockResolvedValue({ data: { uuid: 'patient-uuid' } } as never);
+    mockSaveEmergencyPatient.mockResolvedValue({ uuid: 'patient-uuid' } as never);
     mockSaveResponsiblePerson.mockResolvedValue(undefined);
     signInWith('Add People', 'Add Relationships');
   });
@@ -142,6 +142,24 @@ describe('PatientSearchRegistration', () => {
       gender: 'M',
     });
     expect(person).not.toHaveProperty('addresses');
+  }, 15_000);
+
+  it('names the new patient the way the list of emergency will', async () => {
+    mockSaveEmergencyPatient.mockResolvedValue({
+      uuid: 'patient-uuid',
+      display: '10045 - DESCONOCIDO (10045)',
+      identifiers: [
+        { uuid: 'hc', identifier: '10045', identifierType: { uuid: 'number', display: 'N° Historia Clínica' } },
+      ],
+      person: { display: 'DESCONOCIDO (10045)' },
+    });
+    const user = userEvent.setup({ delay: null });
+    render(<PatientSearchRegistration onPatientQueued={vi.fn()} />);
+
+    await registerUnidentifiedPatient(user);
+
+    expect(await screen.findByText('DESCONOCIDO (10045)')).toBeInTheDocument();
+    expect(screen.getByText(/N° Historia Clínica 10045$/)).toBeInTheDocument();
   }, 15_000);
 
   async function expectResponsiblePersonInVisitNotes() {

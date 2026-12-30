@@ -5,21 +5,23 @@ import { useTranslation } from 'react-i18next';
 import { useSWRConfig } from 'swr';
 import { useStickerPdfPrinter } from '../hooks/useStickerPdfPrinter';
 
+/** The page that opens the dialog and the privilege to read it. */
+const contextPrivileges = {
+  appointments: 'app:home.citas',
+  emergency: 'app:home.emergencia',
+  'patient-chart-appointments': 'app:hoja.clinica.citas',
+} as const;
+
 interface PrintPatientIdentityProps {
   patientUuid: string;
-  context: 'appointments' | 'patient-chart-appointments';
+  context: keyof typeof contextPrivileges;
   closeModal: () => void;
 }
 
 export default function PrintPatientIdentityModal(props: PrintPatientIdentityProps) {
   const { t } = useTranslation();
   const session = useSession();
-  const contextPrivilege =
-    props.context === 'appointments'
-      ? 'app:home.citas'
-      : props.context === 'patient-chart-appointments'
-        ? 'app:hoja.clinica.citas'
-        : null;
+  const contextPrivilege = contextPrivileges[props.context];
   const allowed = Boolean(
     props.patientUuid?.trim() &&
       contextPrivilege &&

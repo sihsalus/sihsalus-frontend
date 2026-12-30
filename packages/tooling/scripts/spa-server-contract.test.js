@@ -35,11 +35,13 @@ test('absolutizes the social preview tags with the request host', () => {
   );
 });
 
-test('makes the template error renderer available before the immutable install', () => {
+test('makes the local packages of the HTML plugin available before the immutable install', () => {
   const dockerfile = readFileSync(resolve(workspaceRoot, 'Dockerfile'), 'utf8');
-  const renderer = 'packages/tooling/scripts/webpack-error-renderer/';
-  const copy = dockerfile.indexOf(`COPY ${renderer} ./${renderer}`);
-  assert.ok(copy >= 0 && copy < dockerfile.indexOf('yarn install --immutable'));
+  for (const name of ['webpack-error-renderer', 'webpack-html-minifier']) {
+    const directory = `packages/tooling/scripts/${name}/`;
+    const copy = dockerfile.indexOf(`COPY ${directory} ./${directory}`);
+    assert.ok(copy >= 0 && copy < dockerfile.indexOf('yarn install --immutable'), name);
+  }
 });
 
 test('copies the SPA assembly sources into both init images', () => {

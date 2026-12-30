@@ -738,7 +738,7 @@ function patchIndexHtml() {
 
   fs.writeFileSync(path.join(outDir, errorUiFile), sihsalusErrorUiSource);
   const sihsalusErrorUiScript = `<script src="${joinUrl(spaPath, errorUiFile)}"></script>`;
-  const appShellScript = /(<body><script src="[^"]+"><\/script>)/;
+  const appShellScript = /(<body>\s*<script src="[^"]+"><\/script>)/;
   html = appShellScript.test(html)
     ? html.replace(appShellScript, `$1${sihsalusErrorUiScript}`)
     : html.replace('</head>', `${sihsalusErrorUiScript}</head>`);

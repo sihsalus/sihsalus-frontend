@@ -11,11 +11,37 @@ const HtmlWebpackPlugin = shellRequire('html-webpack-plugin');
 const pluginRequire = createRequire(shellRequire.resolve('html-webpack-plugin'));
 const formatError = pluginRequire('./lib/errors.js');
 
-test('the installed plugin uses the renderer shipped with the assembly scripts', () => {
+test('the installed plugin uses the local packages shipped with the assembly scripts', () => {
   assert.equal(
     realpathSync(pluginRequire.resolve('pretty-error')),
     path.join(__dirname, 'webpack-error-renderer', 'index.js'),
   );
+  assert.equal(
+    realpathSync(pluginRequire.resolve('html-minifier-terser')),
+    path.join(__dirname, 'webpack-html-minifier', 'index.js'),
+  );
+});
+
+test('in production the plugin writes the template as it is', async (t) => {
+  const output = mkdtempSync(path.join(tmpdir(), 'shell-template-'));
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+  const page = '<!DOCTYPE html>\n<html>\n  <body>\n    <p>SIH.SALUS</p>\n  </body>\n</html>\n';
+  const stats = await new Promise((resolve, reject) => {
+    webpack(
+      {
+        mode: 'production',
+        // Webpack has its own minimizer for HTML; the shell is built with Rspack, which has none.
+        optimization: { minimize: false },
+        entry: {},
+        output: { path: output },
+        plugins: [new HtmlWebpackPlugin({ inject: false, templateContent: page })],
+      },
+      (error, result) => (error ? reject(error) : resolve(result)),
+    );
+  });
+
+  assert.equal(stats.hasErrors(), false);
+  assert.equal(readFileSync(path.join(output, 'index.html'), 'utf8'), page);
 });
 
 test('template errors retain source locations and omit internal frames', () => {

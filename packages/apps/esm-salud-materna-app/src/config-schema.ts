@@ -937,6 +937,23 @@ export const configSchema = {
     },
   },
 
+  followUpConcepts: {
+    _type: Type.Object,
+    _description:
+      'Concepts of the answers shown in the tables of cancer screening (CANCER-001, CANCER-002) and family planning (PF-001, PF-002)',
+    _default: {
+      screeningMethod: 'f0000020-0000-4000-8000-000000000020',
+      screeningResult: 'f0000001-0000-4000-8000-000000000001',
+      counselingGiven: 'f0000011-0000-4000-8000-000000000011',
+      contraceptiveMethod: 'f0000014-0000-4000-8000-000000000014',
+      adherence: 'f0000016-0000-4000-8000-000000000016',
+      adverseEffects: 'f0000015-0000-4000-8000-000000000015',
+      remarks: 'f0000002-0000-4000-8000-000000000002',
+      plan: 'f0000003-0000-4000-8000-000000000003',
+      nextDate: 'f0000004-0000-4000-8000-000000000004',
+    },
+  },
+
   prenatalMeasurements: {
     _type: Type.Object,
     _description: 'Concepts recorded by OBST-003 and displayed in prenatal measurement charts',
@@ -1752,6 +1769,7 @@ export interface ConfigObject {
     timeConceptUuid: string;
   };
   controlConcepts: Record<string, string>;
+  followUpConcepts: Record<string, string>;
   prenatalMeasurements: {
     gestationalAgeConceptUuid: string;
     uterineHeightConceptUuid: string;

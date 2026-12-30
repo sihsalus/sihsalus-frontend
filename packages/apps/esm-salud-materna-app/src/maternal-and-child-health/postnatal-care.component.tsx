@@ -7,6 +7,10 @@ import React, { useMemo } from 'react';
 
 const translationNamespace = '@sihsalus/esm-salud-materna-app';
 
+// t('postnatalCare', 'Postpartum care')
+// t('postnatalCareTabs', 'Sections of postpartum care')
+// t('postnatalControls', 'Postpartum controls')
+
 export interface PostnatalCareProps {
   patient?: fhir.Patient | null;
   patientUuid?: string | null;

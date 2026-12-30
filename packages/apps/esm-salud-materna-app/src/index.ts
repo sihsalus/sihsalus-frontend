@@ -6,12 +6,14 @@ import { configSchema } from './config-schema';
 
 // Maternal and Child Health Components
 import { CancerPrevention } from './maternal-and-child-health/cancer-prevention.component';
-import BreastScreening from './maternal-and-child-health/components/cancer-prevention/breast-screening/breast-screening.component';
-import CancerFollowup from './maternal-and-child-health/components/cancer-prevention/cancer-followup/cancer-followup.component';
-import CervicalScreening from './maternal-and-child-health/components/cancer-prevention/cervical-screening/cervical-screening.component';
-import ContraceptiveMethods from './maternal-and-child-health/components/family-planning/contraceptive-methods/contraceptive-methods.component';
-import FpCounseling from './maternal-and-child-health/components/family-planning/fp-counseling/fp-counseling.component';
-import FpFollowup from './maternal-and-child-health/components/family-planning/fp-followup/fp-followup.component';
+import {
+  BreastScreenings,
+  CervicalScreenings,
+} from './maternal-and-child-health/components/cancer-prevention/cancer-screenings.component';
+import {
+  ContraceptiveMethods,
+  FamilyPlanningFollowUp,
+} from './maternal-and-child-health/components/family-planning/family-planning-records.component';
 import DeliveryOrAbortionTable from './maternal-and-child-health/components/labour-delivery/deliveryOrAbortion.component';
 import SummaryOfLaborAndPostpartumTable from './maternal-and-child-health/components/labour-delivery/summaryOfLaborAndPostpartum.component';
 import ImmediatePostpartumTable from './maternal-and-child-health/components/postnatal-care/immediatePostpartum.component';
@@ -115,13 +117,11 @@ export const prenatalSupplementation = getSyncLifecycle(PrenatalSupplementationW
 
 // Family Planning Widgets
 export const contraceptiveMethods = getSyncLifecycle(ContraceptiveMethods, options);
-export const fpCounseling = getSyncLifecycle(FpCounseling, options);
-export const fpFollowup = getSyncLifecycle(FpFollowup, options);
+export const fpFollowup = getSyncLifecycle(FamilyPlanningFollowUp, options);
 
 // Cancer Prevention Widgets
-export const cervicalScreening = getSyncLifecycle(CervicalScreening, options);
-export const breastScreening = getSyncLifecycle(BreastScreening, options);
-export const cancerFollowup = getSyncLifecycle(CancerFollowup, options);
+export const cervicalScreening = getSyncLifecycle(CervicalScreenings, options);
+export const breastScreening = getSyncLifecycle(BreastScreenings, options);
 
 // Hidden Dashboard Route Markers
 const HiddenDashboardMarker: React.FC = () => null;

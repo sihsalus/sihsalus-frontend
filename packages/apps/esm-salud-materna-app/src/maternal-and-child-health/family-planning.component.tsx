@@ -1,4 +1,4 @@
-import { ChartLineData, Favorite, UserFollow } from '@carbon/react/icons';
+import { ChartLineData, Favorite } from '@carbon/react/icons';
 import { usePatient } from '@openmrs/esm-framework';
 import type { TabConfig } from '@openmrs/esm-patient-common-lib';
 
@@ -6,6 +6,11 @@ import { TabbedDashboard } from '@openmrs/esm-patient-common-lib';
 import React, { useMemo } from 'react';
 
 const translationNamespace = '@sihsalus/esm-salud-materna-app';
+
+// t('familyPlanning', 'Family planning')
+// t('familyPlanningTabs', 'Sections of family planning')
+// t('counselingAndMethod', 'Counseling and method')
+// t('fpFollowUp', 'Follow-up')
 
 export interface FamilyPlanningProps {
   patient?: fhir.Patient | null;
@@ -22,14 +27,9 @@ export const FamilyPlanning: React.FC<FamilyPlanningProps> = ({
   const tabs: TabConfig[] = useMemo(
     () => [
       {
-        labelKey: 'contraceptiveMethods',
+        labelKey: 'counselingAndMethod',
         icon: Favorite,
         slotName: 'family-planning-methods-slot',
-      },
-      {
-        labelKey: 'fpCounseling',
-        icon: UserFollow,
-        slotName: 'family-planning-counseling-slot',
       },
       {
         labelKey: 'fpFollowUp',

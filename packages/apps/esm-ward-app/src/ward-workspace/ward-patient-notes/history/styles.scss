@@ -1,87 +1,83 @@
-@use "@carbon/layout";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.notesContainer {
-  margin: layout.$spacing-04;
-  padding-bottom: layout.$spacing-04;
+.history {
+  padding: layout.$spacing-05;
 }
 
-.notesContainerHeader {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-02;
+.notes {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.notesContainerTitle {
-  font-weight: 600;
-  font-size: layout.$spacing-05;
-  color: #393939;
-}
-
-.noteTile {
-  padding: layout.$spacing-04;
-  margin-bottom: layout.$spacing-04;
+.note {
   background-color: $ui-01;
+  display: grid;
+  gap: layout.$spacing-03;
+  grid-template-columns: minmax(0, 1fr);
+  padding: layout.$spacing-05;
 }
 
 .noteHeader {
-  display: flex;
-  justify-content: flex-end;
   align-items: center;
+  display: flex;
+  gap: layout.$spacing-03;
+  justify-content: space-between;
 }
 
-.noteProviderRole {
-  flex-grow: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
+// The button is taller than the line of text beside it.
+.noteMenu {
+  flex-shrink: 0;
+  margin-block: calc(-1 * #{layout.$spacing-04});
+  margin-inline-end: calc(-1 * #{layout.$spacing-04});
+}
+
+// As wide as the menu, so that no part of an option does nothing.
+.menuItem {
+  max-inline-size: none;
+}
+
+.noteDetails,
+.noNotes {
+  @include type.type-style('body-compact-01');
+
   color: $text-02;
 }
 
-.noteBody {
-  font-size: 1rem;
-  color: $text-02;
+.noteText {
+  @include type.type-style('body-01');
+
+  color: $ui-05;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.noteDateAndTime {
-  font-size: layout.$spacing-04;
-  color: $text-02;
+.editor {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+
+  > :global(.cds--inline-notification) {
+    margin: 0;
+  }
 }
 
-.noteProviderName {
-  font-size: 0.75rem;
-  margin-top: layout.$spacing-04;
-  color: $text-02;
-}
-
-.noteSkeletonContainer {
-  height: layout.$spacing-13;
-}
-
-.editFields {
+.editorButtons {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: layout.$spacing-03;
 }
 
-.editButtons {
-  display: flex;
+// The texts of a note, one after the other.
+.version {
+  display: grid;
   gap: layout.$spacing-02;
-  justify-content: flex-end;
-}
+  grid-template-columns: minmax(0, 1fr);
 
-.noteEditedBy {
-  font-size: 0.75rem;
-  margin-top: layout.$spacing-02;
-  color: $text-02;
-}
-
-.menuItem {
-  .menuItem {
-    max-width: none;
-    max-inline-size: none;
+  & + & {
+    border-block-start: 1px solid $ui-03;
+    padding-block-start: layout.$spacing-05;
   }
 }

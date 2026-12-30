@@ -5,8 +5,7 @@ import type {} from '@openmrs/esm-globals';
 import { getCoreTranslation } from '@openmrs/esm-translations';
 import React, { type ComponentType, type ErrorInfo, Suspense } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { type Cache, SWRConfig, type SWRConfiguration } from 'swr';
-import { initCache } from 'swr/_internal';
+import { SWRConfig, type SWRConfiguration } from 'swr';
 import { ComponentContext } from './ComponentContext';
 
 const defaultOpts = {
@@ -16,12 +15,8 @@ const defaultOpts = {
 };
 
 // Read more about the available config options here: https://swr.vercel.app/docs/api#configuration
-// Keep SWR state alive across independently mounted microfrontend roots.
-// Initialize it outside of any SWRConfig boundary so unmounting one root
-// cannot invalidate the state used by another root.
-const swrCache: Cache = new Map();
-initCache(swrCache);
-
+// No cache provider: every root uses SWR's default cache. It belongs to no root, so unmounting one
+// cannot invalidate the others, and it is the cache that the `mutate` exported by `swr` refreshes.
 const defaultSwrConfig: SWRConfiguration = {
   // max number of retries after requests have failed
   errorRetryCount: 3,
@@ -138,7 +133,7 @@ export function openmrsComponentDecorator<T>(userOpts: ComponentDecoratorOptions
         } else {
           const content = (
             <Suspense fallback={null}>
-              <SWRConfig value={{ ...swrConfig, provider: () => swrCache }}>
+              <SWRConfig value={swrConfig}>
                 <ComponentContext.Provider value={this.state.config}>
                   {opts.disableTranslations ? (
                     <Comp {...this.props} />

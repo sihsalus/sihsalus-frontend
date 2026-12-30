@@ -14,6 +14,7 @@ export const iconIds = [
   'omrs-icon-arrow-right',
   'omrs-icon-arrow-up',
   'omrs-icon-baby',
+  'omrs-icon-calculator',
   'omrs-icon-calendar-heat-map',
   'omrs-icon-calendar',
   'omrs-icon-caret-down',
@@ -36,6 +37,7 @@ export const iconIds = [
   'omrs-icon-document-attachment',
   'omrs-icon-download',
   'omrs-icon-drug-order',
+  'omrs-icon-earth',
   'omrs-icon-edit',
   'omrs-icon-event-schedule',
   'omrs-icon-events',
@@ -161,6 +163,14 @@ export const ArrowUpIcon = memo(
 export const BabyIcon = memo(
   forwardRef<SVGSVGElement, IconProps>(function BabyIcon(props: IconProps, ref) {
     return <Icon ref={ref} icon="omrs-icon-baby" iconProps={props} />;
+  }),
+);
+
+/**
+ */
+export const CalculatorIcon = memo(
+  forwardRef<SVGSVGElement, IconProps>(function CalculatorIcon(props, ref) {
+    return <Icon ref={ref} icon="omrs-icon-calculator" iconProps={props} />;
   }),
 );
 
@@ -337,6 +347,14 @@ export const DownloadIcon = memo(
 export const DrugOrderIcon = memo(
   forwardRef<SVGSVGElement, IconProps>(function DrugOrderIcon(props, ref) {
     return <Icon ref={ref} icon="omrs-icon-drug-order" iconProps={props} />;
+  }),
+);
+
+/**
+ */
+export const EarthIcon = memo(
+  forwardRef<SVGSVGElement, IconProps>(function EarthIcon(props, ref) {
+    return <Icon ref={ref} icon="omrs-icon-earth" iconProps={props} />;
   }),
 );
 

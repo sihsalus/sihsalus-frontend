@@ -1,8 +1,9 @@
 /** @module @category UI */
 
-import { ActionableNotification, Button, FeatureFlags, ToastNotification } from '@carbon/react';
+import { Button, FeatureFlags, ToastNotification } from '@carbon/react';
 import { getCoreTranslation } from '@openmrs/esm-translations';
 import React, { useCallback, useState } from 'react';
+import { PoliteNotification } from '../notifications/polite-notification.component';
 import { NotificationDetailsModal, type NotificationDetailsSection } from './notification-details.modal';
 import styles from './toast.module.scss';
 
@@ -78,7 +79,7 @@ export const Toast: React.FC<ToastProps> = ({ toast, closeToast }) => {
             onClose={closeToast}
           />
         ) : (
-          <ActionableNotification
+          <PoliteNotification
             actionButtonLabel={actionButtonLabel}
             kind={kind || 'info'}
             lowContrast={critical}

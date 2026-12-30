@@ -35,7 +35,16 @@ export const DatePickerInput = /*#__PURE__*/ forwardRef<HTMLDivElement, DateInpu
     });
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const { fieldProps, inputProps } = useDateField({ ...dateFieldProps, inputRef }, state, fieldRef);
+    // React Aria keeps the last full date while part of it is deleted, so the field would show 31/mm/2025 and the form
+    // would still hold 31/07/2025. Leaving the field puts back what the form holds: the last full date, or nothing.
+    const onBlur = () => {
+      // Switching to another window also fires blur, but the field stays active and what was typed is still useful.
+      const isStillActive = fieldRef.current?.contains(document.activeElement);
+      if (!isStillActive && state.segments.some((segment) => segment.isEditable && segment.isPlaceholder)) {
+        state.setValue(state.value);
+      }
+    };
+    const { fieldProps, inputProps } = useDateField({ ...dateFieldProps, inputRef, onBlur }, state, fieldRef);
 
     const onClick = useCallback(
       (event: ReactMouseEvent<HTMLDivElement>) => {

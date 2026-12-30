@@ -3,21 +3,10 @@ import React from 'react';
 import type { WardPatientWorkspaceProps } from '../../types';
 import CancelAdmissionRequest from './cancel-admission-request.component';
 
-/**
- * This is the workspace that is rendered when clicking on the 'Cancel' button on a AdmissionRequestCard
- * for a patient with a pending admission / transfer request to the current location
- */
+/** Cancels a request for this ward, from the list of its requests. */
 const CancelAdmissionRequestWorkspace: React.FC<Workspace2DefinitionProps<WardPatientWorkspaceProps, {}, {}>> = ({
   closeWorkspace,
-  workspaceProps: { wardPatient, relatedTransferPatients },
-}) => {
-  return (
-    <CancelAdmissionRequest
-      closeWorkspace={closeWorkspace}
-      wardPatient={wardPatient}
-      relatedTransferPatients={relatedTransferPatients}
-    />
-  );
-};
+  workspaceProps,
+}) => <CancelAdmissionRequest {...workspaceProps} closeWorkspace={closeWorkspace} />;
 
 export default CancelAdmissionRequestWorkspace;

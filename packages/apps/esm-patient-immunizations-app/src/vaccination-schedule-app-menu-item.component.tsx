@@ -11,7 +11,7 @@ export default function VaccinationScheduleAppMenuItem() {
   return (
     <ClickableTile className={styles.tile} href={schedulingUrl}>
       <Calendar size={32} className={styles.icon} />
-      <span className={styles.label}>{t('vaccinationScheduleBuilder', 'Gestor del calendario de vacunacion')}</span>
+      <span className={styles.label}>{t('vaccinationCalendar', 'Vaccination calendar')}</span>
     </ClickableTile>
   );
 }

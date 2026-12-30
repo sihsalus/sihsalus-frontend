@@ -1,12 +1,9 @@
 import { Document } from '@carbon/react/icons';
 import { ActionMenuButton2 } from '@openmrs/esm-framework';
-import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WardPatientWorkspaceDefinition } from '../types';
 
-const ClinicalFormsWorkspaceSideRailIcon: React.FC<WardPatientWorkspaceDefinition> = ({
-  groupProps: { wardPatient },
-}) => {
+/** The forms are those of the patient's chart, which takes the patient from what every panel of the ward shares. */
+export default function ClinicalFormsWorkspaceSideRailIcon() {
   const { t } = useTranslation();
 
   return (
@@ -14,16 +11,9 @@ const ClinicalFormsWorkspaceSideRailIcon: React.FC<WardPatientWorkspaceDefinitio
       icon={(props) => <Document {...props} />}
       label={t('clinicalForms', 'Clinical forms')}
       workspaceToLaunch={{
+        windowProps: { formEntryWorkspaceName: 'ward-patient-form-entry-workspace' },
         workspaceName: 'ward-patient-clinical-forms-workspace',
-        windowProps: {
-          formEntryWorkspaceName: 'ward-patient-form-entry-workspace',
-          patient: wardPatient.patient,
-          patientUuid: wardPatient.patient.uuid,
-          visitContext: wardPatient.visit,
-        },
       }}
     />
   );
-};
-
-export default ClinicalFormsWorkspaceSideRailIcon;
+}

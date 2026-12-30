@@ -2,7 +2,7 @@ import type { i18n } from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { useConfig } from '@openmrs/esm-react-utils/mock';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import styles from './datepicker.module.scss';
 import { DEFAULT_MIN_DATE_FLOOR } from './defaults';
@@ -160,6 +160,39 @@ describe('OpenmrsDatePicker', () => {
         'An OpenmrsDatePicker component was created with both onChange and onChangeRaw handlers defined. Only onChangeRaw will be used.',
       );
       consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe('a date left incomplete', () => {
+    function deleteMonth() {
+      const input = screen.getByLabelText('datepicker');
+      const month = input.querySelector<HTMLElement>('[data-type="month"]');
+      if (!month) {
+        throw new Error('Expected the month of the date to be rendered');
+      }
+      act(() => month.focus());
+      fireEvent.keyDown(month, { key: 'Backspace' });
+      return { input, month };
+    }
+
+    it('shows again the date that the form still holds', () => {
+      const onChange = vi.fn();
+      render(<OpenmrsDatePicker aria-label="datepicker" value={new Date(2025, 6, 31)} onChange={onChange} />);
+
+      const { input, month } = deleteMonth();
+      expect(input).toHaveTextContent('31/mm/2025');
+
+      act(() => month.blur());
+      expect(input).toHaveTextContent('31/07/2025');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps what was typed when only the window loses focus', () => {
+      render(<OpenmrsDatePicker aria-label="datepicker" value={new Date(2025, 6, 31)} />);
+
+      const { input, month } = deleteMonth();
+      fireEvent.blur(month);
+      expect(input).toHaveTextContent('31/mm/2025');
     });
   });
 

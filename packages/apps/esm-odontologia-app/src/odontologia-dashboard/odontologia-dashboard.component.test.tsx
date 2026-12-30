@@ -54,7 +54,9 @@ it.each([
   const user = userEvent.setup();
   const { rerender } = render(<OdontologiaDashboard patientUuid="patient-a" />);
   await user.click(screen.getByTestId(add));
-  await user.type(screen.getByRole('textbox', { name: /Observaciones/ }), 'Draft A');
+  // Every key redraws all the teeth, and a search by role reads each of them, so the note is pasted at once.
+  await user.click(screen.getByLabelText(/Observaciones/, { selector: 'textarea' }));
+  await user.paste('Draft A');
   expect(screen.getByDisplayValue('Draft A')).toBeInTheDocument();
 
   rerender(<OdontologiaDashboard patientUuid="patient-b" />);

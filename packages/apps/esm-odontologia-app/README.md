@@ -23,6 +23,11 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - UI especializada para la vista dental.
 - Rutas y configuración del módulo odontológico.
 
+La página `/odontologia` se abre fuera de la hoja clínica y por eso no tiene paciente.
+Solo muestra un aviso (`EmptyState`) y el buscador compartido
+(`patient-search-bar-slot`); al elegir a un paciente abre su hoja clínica en Atención
+odontológica. No dibuja un odontograma, no pide datos clínicos ni ofrece guardar.
+
 El odontograma completo también se muestra en CRED → Cuidado del niño sano →
 Servicios adicionales mediante la extensión `cred-odontogram-dashboard`.
 Reutiliza `odontologiaDashboard`, el mismo paciente, historial, editor, workspace
@@ -73,6 +78,9 @@ en EmrApi. Reutiliza `useVisit`, `useSession` y `useEmrConfiguration`; no infier
 el profesional ni añade un UUID de rol alternativo. Si el contexto está pendiente,
 falla o está incompleto, no envía el encuentro y conserva el borrador con una ayuda
 traducida. El payload nuevo vincula explícitamente visita, ubicación y profesional.
+
+El tablero se monta de nuevo para cada paciente: un registro abierto y sin guardar no
+pasa al siguiente, aunque la hoja clínica cambie de paciente sin recargar la vista.
 
 La edición verifica por GET el paciente y UUID del encuentro antes de reutilizar
 sus UUID de observaciones. Envía únicamente las observaciones: conserva la visita,

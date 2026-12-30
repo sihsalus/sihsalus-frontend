@@ -146,6 +146,56 @@ describe('ProceduresOverview', () => {
 
     expect(screen.getByRole('row', { name: /custom procedure/i })).toBeInTheDocument();
   });
+
+  it.each([
+    ['has no list of procedures', {}],
+    ['announces a procedure it does not return', { data: { results: [], links: [], totalCount: 1 } }],
+  ])('shows an error, not an empty history, when the response %s', async (_case, response) => {
+    mockOpenmrsFetch.mockResolvedValueOnce(response as FetchResponse);
+
+    renderWithSwr(<ProceduresOverview patientUuid={mockPatient.id} />);
+
+    expect(await screen.findByText('Error State')).toBeInTheDocument();
+    expect(screen.queryByText(/there are no procedures/i)).not.toBeInTheDocument();
+  });
+
+  it('tells a procedure that was not done from a completed one', async () => {
+    const [completed, other] = mockProceduresResponse.results;
+    mockOpenmrsFetch.mockResolvedValueOnce({
+      data: {
+        results: [completed, { ...other, status: { uuid: 'status-uuid-3', display: 'Not done' } }],
+        links: [],
+        totalCount: 2,
+      },
+    } as FetchResponse);
+
+    renderWithSwr(<ProceduresOverview patientUuid={mockPatient.id} />);
+
+    expect(await screen.findByRole('row', { name: /appendectomy.*completed/i })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /colonoscopy.*not done/i })).toBeInTheDocument();
+  });
+
+  it('shows an estimated date in the current year as that year, not as today', async () => {
+    const currentYear = String(new Date().getFullYear());
+    mockOpenmrsFetch.mockResolvedValueOnce({
+      data: {
+        results: [
+          {
+            ...mockProceduresResponse.results[0],
+            estimatedStartDate: currentYear,
+            startDateTime: `${currentYear}-01-01T00:00:00.000+0000`,
+          },
+        ],
+        links: [],
+        totalCount: 1,
+      },
+    } as FetchResponse);
+
+    renderWithSwr(<ProceduresOverview patientUuid={mockPatient.id} />);
+
+    expect(await screen.findByRole('cell', { name: currentYear })).toBeInTheDocument();
+    expect(screen.queryByText(/today/i)).not.toBeInTheDocument();
+  });
 });
 
 it('starts from the first page when the open patient changes', async () => {

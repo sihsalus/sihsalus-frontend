@@ -80,7 +80,10 @@ const ProceduresFormWorkspace: React.FC<PatientWorkspace2DefinitionProps<Procedu
       procedureCoded: procedure?.procedureCoded?.uuid ?? '',
       procedureType: procedure?.procedureType?.uuid ?? '',
       bodySite: procedure?.bodySite?.uuid ?? '',
-      startDateTime: procedure?.startDateTime ? new Date(procedure.startDateTime) : null,
+      // For an estimated date the server fills startDateTime with the first day of that year or month.
+      // Nobody recorded that day, so the form must not offer it as an exact date.
+      startDateTime:
+        procedure?.startDateTime && !procedure.estimatedStartDate ? new Date(procedure.startDateTime) : null,
       endDateTime: procedure?.endDateTime ? new Date(procedure.endDateTime) : null,
       status: procedure?.status?.uuid ?? '',
       notes: procedure?.notes ?? '',

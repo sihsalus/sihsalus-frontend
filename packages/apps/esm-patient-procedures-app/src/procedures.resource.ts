@@ -2,7 +2,13 @@ import { openmrsFetch, restBaseUrl, useDebounce } from '@openmrs/esm-framework';
 import { useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import type { ConceptSourceType } from './config-schema';
-import type { ConceptReference, ProcedureApiResponse, ProcedureTypeApiResponse, RawProcedure } from './types';
+import type {
+  ConceptReference,
+  Procedure,
+  ProcedureApiResponse,
+  ProcedureTypeApiResponse,
+  RawProcedure,
+} from './types';
 
 export type ConceptSource = { uuid: string; sourceType: ConceptSourceType };
 
@@ -90,19 +96,40 @@ export const useMutatePatientProcedures = (patientUuid: string) => {
     mutate((key) => typeof key === 'string' && key.startsWith(`${restBaseUrl}/procedure?patient=${patientUuid}`));
 };
 
-export const useProcedures = (patientUuid: string, startIndex = 0, limit = 100) => {
-  const url = `${restBaseUrl}/procedure?patient=${patientUuid}&v=full&startIndex=${startIndex}&limit=${limit}&totalCount=true`;
-  const { data, error, isLoading, isValidating } = useSWR<{ data: ProcedureApiResponse }, Error>(
+const historyPageSize = 100;
+
+/** Reads every page: a partial list would pass for the whole history and could not be sorted by date. */
+const fetchAllProcedures = async (url: string): Promise<Array<Procedure>> => {
+  const procedures = new Map<string, Procedure>();
+  let startIndex = 0;
+  let hasMore = true;
+  while (hasMore) {
+    const { data } = await openmrsFetch<ProcedureApiResponse>(`${url}&startIndex=${startIndex}`);
+    if (!Array.isArray(data?.results)) {
+      throw new Error('Invalid procedure search response.');
+    }
+    for (const procedure of data.results) {
+      procedures.set(procedure.uuid, procedure);
+    }
+    startIndex += data.results.length;
+    hasMore =
+      typeof data.totalCount === 'number'
+        ? procedures.size < data.totalCount
+        : Boolean(data.links?.some((link) => link.rel === 'next'));
+    if (hasMore && !data.results.length) {
+      throw new Error('The procedure history is incomplete.');
+    }
+  }
+  return [...procedures.values()];
+};
+
+export const useProcedures = (patientUuid: string) => {
+  const url = `${restBaseUrl}/procedure?patient=${patientUuid}&v=full&limit=${historyPageSize}&totalCount=true`;
+  const { data, error, isLoading, isValidating } = useSWR<Array<Procedure>, Error>(
     patientUuid ? url : null,
-    openmrsFetch,
+    fetchAllProcedures,
   );
-  return {
-    procedures: data ? (data.data?.results ?? []) : null,
-    totalCount: data?.data?.totalCount ?? 0,
-    error,
-    isLoading,
-    isValidating,
-  };
+  return { procedures: data ?? null, error, isLoading, isValidating };
 };
 
 export const deleteProcedure = async (procedureId: string, reason: string) => {

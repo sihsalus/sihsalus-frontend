@@ -53,7 +53,14 @@ const mockWorkspaceProps = {
 // Mock the child components
 vi.mock('./medication-dispense-review.component', () => ({
   __esModule: true,
-  default: () => <div>Medication Dispense Review</div>,
+  default: ({ updateMedicationDispense }) => (
+    <div>
+      Medication Dispense Review
+      <button type="button" onClick={() => updateMedicationDispense({ whenHandedOver: null })}>
+        Empty date
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('./stock-dispense/stock-dispense.component', () => ({
@@ -152,6 +159,7 @@ const createMockMedicationDispense = (): MedicationDispense => ({
   substitution: {
     wasSubstituted: false,
   },
+  whenHandedOver: '2026-03-12T10:00:00.000Z',
 });
 
 const createMockMedicationRequestBundle = (numberOfRepeatsAllowed: number | null): MedicationRequestBundle => ({
@@ -389,6 +397,43 @@ describe('DispenseForm - order completion persistence', () => {
     );
 
     expect(screen.getByRole('button', { name: /dispense prescription/i })).toBeDisabled();
+  });
+
+  test('does not save once the dispense date is emptied', async () => {
+    renderForm(createMockMedicationDispense(), createMockMedicationRequestBundle(0));
+    const submit = screen.getByRole('button', { name: /dispense prescription/i });
+    expect(submit).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Empty date' }));
+
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(mockSaveMedicationDispense).not.toHaveBeenCalled();
+  });
+
+  test('does not save an older dispense that was prepared but has no dispense date', () => {
+    render(
+      <DispenseForm
+        {...mockWorkspaceProps}
+        workspaceProps={{
+          medicationDispense: {
+            ...createMockMedicationDispense(),
+            id: 'older-dispense',
+            whenPrepared: '2023-01-10T15:52:22.000Z',
+            whenHandedOver: undefined,
+          },
+          medicationRequestBundle: createMockMedicationRequestBundle(0),
+          mode: 'edit',
+          patientUuid: 'patient-uuid',
+          encounterUuid: 'encounter-uuid',
+          quantityRemaining: null,
+          quantityDispensed: 30,
+        }}
+        closeWorkspace={mockCloseWorkspace}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled();
   });
 
   test('warns against another dispense when the dispense is saved but the status update fails', async () => {

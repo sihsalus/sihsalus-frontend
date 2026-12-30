@@ -63,7 +63,9 @@ Dependencias: endpoints REST de encounters/obs de OpenMRS y los formularios,
 conceptos y tipos de encuentro configurados en `config-schema.ts`. Se mantienen
 los controles de acceso existentes; el dashboard requiere
 `app:hoja.clinica.odontologia.editar` para iniciar edición. Los errores de guardado
-conservan el borrador y usan la notificación segura existente.
+conservan el borrador y usan la notificación segura existente. La ventana de
+pantalla completa se abre con `app:hoja.clinica.odontologia`, para que quien solo
+lee pueda ver un registro en grande; sin el permiso de edición no ofrece guardar.
 
 La creación de iniciales y evolutivos requiere una consulta activa del mismo
 paciente, el profesional y la ubicación de la sesión y el rol clínico configurado

@@ -40,10 +40,10 @@
     "url": "https://github.com/sihsalus/sihsalus-esm-modules/issues"
   },
   "dependencies": {
-    "@carbon/react": "^1.121.0",
+    "@carbon/react": "^1.123.0",
     "@sihsalus/esm-rbac": "workspace:*",
     "classnames": "^2.5.1",
-    "react-hook-form": "^7.92.0",
+    "react-hook-form": "^7.94.0",
     "react-to-print": "^3.1.1"
   },
   "peerDependencies": {
@@ -58,7 +58,7 @@
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
     "@openmrs/esm-patient-common-lib": "workspace:*",
-    "@rspack/cli": "2.3.4",
+    "@rspack/cli": "2.3.7",
     "@typescript/native": "npm:typescript@7.0.2",
     "openmrs": "workspace:*",
     "vite": "8.3.7",

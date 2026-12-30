@@ -32,6 +32,8 @@ export interface Patient {
   firstname?: string;
   lastname?: string;
   patientId?: number;
+  /** The preferred one: the history number or the document. */
+  identifier?: string;
 }
 
 export interface Concept {
@@ -52,12 +54,17 @@ export interface DataType {
 }
 
 export interface Cohort {
-  id?: string;
-  uuid?: string;
-  display?: string;
+  uuid: string;
   name: string;
   description: string;
-  memberIds?: number[];
+}
+
+export interface NewCohort {
+  name: string;
+  description: string;
+  cohortType: string;
+  location: string | undefined;
+  patients: Array<Patient>;
 }
 
 export interface SearchHistoryItem {
@@ -95,26 +102,17 @@ export interface Response {
 }
 
 export interface EncounterDetails {
-  onOrAfter: string;
-  onOrBefore: string;
-  atLeastCount: number;
-  atMostCount: number;
+  atLeastCount: number | '';
+  atMostCount: number | '';
   encounterForms: DropdownValue[];
   encounterLocations: DropdownValue[];
+  from: Date | null;
   selectedEncounterTypes: DropdownValue[];
+  to: Date | null;
 }
 
 export interface DefinitionDataRow {
   id: string;
   name: string;
   description: string;
-}
-
-export interface DrugOrderDetails {
-  selectedDrugs: DropdownValue[];
-  selectedCareSetting: DropdownValue;
-  activeOnOrBefore: string;
-  activeOnOrAfter: string;
-  activatedOnOrBefore: string;
-  activatedOnOrAfter: string;
 }

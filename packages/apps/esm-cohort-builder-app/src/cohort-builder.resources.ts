@@ -1,6 +1,6 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWRImmutable from 'swr/immutable';
-import type { DropdownValue, Patient, Response, SearchParams } from './types';
+import type { Patient, SearchParams } from './types';
+import { useOptions } from './use-options';
 
 /**
  * @param searchParams query details
@@ -22,29 +22,7 @@ export const search = async (searchParams: SearchParams) => {
   return searchResults;
 };
 
-/**
- * @returns Locations
- */
-export const useLocations = () => {
-  const { data, error } = useSWRImmutable<{
-    data: { results: Response[] };
-  }>(`${restBaseUrl}/location`, openmrsFetch);
-
-  const locations: DropdownValue[] = [];
-  data?.data.results.forEach((location: Response, index: number) => {
-    locations.push({
-      id: index,
-      label: location.display,
-      value: location.uuid,
-    });
-  });
-
-  return {
-    isLoading: !data && !error,
-    locations,
-    locationsError: error,
-  };
-};
+export const useLocations = () => useOptions('location');
 
 export const getDataSet = async (queryID: string) => {
   const results: FetchResponse<SearchResults> = await openmrsFetch(`${restBaseUrl}/reportingrest/dataSet/${queryID}`, {
@@ -61,17 +39,38 @@ export const getDataSet = async (queryID: string) => {
   return dataset;
 };
 
-export const getCohortMembers = async (cohortId: string) => {
-  const results: FetchResponse<SearchResults> = await openmrsFetch(`${restBaseUrl}/cohort/${cohortId}/member?v=full`, {
-    method: 'GET',
-  });
+const membersPerPage = 100;
 
-  const dataset = results.data.rows.map((patient: Patient) => {
-    patient.id = patient.patientId.toString();
-    patient.name = `${patient.firstname} ${patient.lastname}`;
+interface CohortMember {
+  patient: {
+    patientId: number;
+    identifiers: Array<{ identifier: string; preferred: boolean }>;
+    person: { age: number; display: string; gender: string };
+  };
+  voided: boolean;
+}
 
-    return patient;
-  });
+/** The people of a saved cohort, which is a patient list. */
+export const getCohortMembers = async (cohortId: string): Promise<Array<Patient>> => {
+  const representation =
+    'custom:(voided,patient:(patientId,identifiers:(identifier,preferred),person:(display,age,gender)))';
+  const members: Array<CohortMember> = [];
+  for (let isLast = false; !isLast; ) {
+    const { data } = await openmrsFetch<{ results: Array<CohortMember> }>(
+      `${restBaseUrl}/cohortm/cohortmember?cohort=${cohortId}&v=${representation}&limit=${membersPerPage}&startIndex=${members.length}`,
+    );
+    members.push(...data.results);
+    isLast = data.results.length < membersPerPage;
+  }
 
-  return dataset;
+  return members
+    .filter(({ voided }) => !voided)
+    .map(({ patient: { identifiers, patientId, person } }) => ({
+      id: String(patientId),
+      identifier: (identifiers.find(({ preferred }) => preferred) ?? identifiers[0])?.identifier,
+      patientId,
+      name: person.display,
+      age: person.age,
+      gender: person.gender,
+    }));
 };

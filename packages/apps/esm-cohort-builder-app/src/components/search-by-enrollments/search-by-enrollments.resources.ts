@@ -1,30 +1,3 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
-import useSWRImmutable from 'swr/immutable';
-import { type DropdownValue, type Response } from '../../types';
+import { useOptions } from '../../use-options';
 
-interface ProgramsResponse extends Response {
-  name: string;
-}
-
-/**
- * @returns Programs
- */
-export function usePrograms() {
-  const { data, error } = useSWRImmutable<{
-    data: { results: ProgramsResponse[] };
-  }>(`${restBaseUrl}/program`, openmrsFetch);
-
-  const programs: DropdownValue[] = [];
-  data?.data.results.forEach((program: ProgramsResponse, index: number) => {
-    programs.push({
-      id: index,
-      label: program.name,
-      value: program.uuid,
-    });
-  });
-  return {
-    isLoading: !data && !error,
-    programs,
-    programsError: error,
-  };
-}
+export const usePrograms = () => useOptions('program');

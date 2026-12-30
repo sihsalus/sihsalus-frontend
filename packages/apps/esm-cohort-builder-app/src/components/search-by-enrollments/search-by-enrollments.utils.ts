@@ -1,62 +1,51 @@
+import type { TFunction } from 'i18next';
 import { composeJson } from '../../cohort-builder.utils';
+import { describeSearch, endOfDay, inWords, startOfDay, toValues } from '../../search-criteria';
 import { type DropdownValue } from '../../types';
 
-interface EnrollmentsSearchParams {
-  enrolledOnOrAfter: string;
-  enrolledOnOrBefore: string;
-  completedOnOrAfter: string;
-  completedOnOrBefore: string;
-  selectedPrograms: DropdownValue[];
+export interface EnrollmentsSearchParams {
+  completedFrom: Date | null;
+  completedTo: Date | null;
+  enrolledFrom: Date | null;
+  enrolledTo: Date | null;
   selectedLocations: DropdownValue[];
+  selectedPrograms: DropdownValue[];
 }
 
 export const getQueryDetails = ({
-  enrolledOnOrAfter,
-  enrolledOnOrBefore,
-  completedOnOrAfter,
-  completedOnOrBefore,
-  selectedPrograms,
+  completedFrom,
+  completedTo,
+  enrolledFrom,
+  enrolledTo,
   selectedLocations,
-}: EnrollmentsSearchParams) => {
-  const searchParameter = {
+  selectedPrograms,
+}: EnrollmentsSearchParams) =>
+  composeJson({
     patientsWithEnrollment: [
-      {
-        name: 'programs',
-        value: selectedPrograms?.map((location) => location.value),
-      },
-      enrolledOnOrAfter && {
-        name: 'enrolledOnOrAfter',
-        value: enrolledOnOrAfter,
-      },
-      enrolledOnOrBefore && {
-        name: 'enrolledOnOrBefore',
-        value: enrolledOnOrBefore,
-      },
-      completedOnOrAfter && {
-        name: 'completedOnOrAfter',
-        value: completedOnOrAfter,
-      },
-      completedOnOrBefore && {
-        name: 'completedOnOrBefore',
-        value: completedOnOrBefore,
-      },
-      {
-        name: 'locationList',
-        value: selectedLocations?.map((location) => location.value),
-      },
+      { name: 'programs', value: toValues(selectedPrograms) },
+      { name: 'enrolledOnOrAfter', value: startOfDay(enrolledFrom) },
+      { name: 'enrolledOnOrBefore', value: endOfDay(enrolledTo) },
+      { name: 'completedOnOrAfter', value: startOfDay(completedFrom) },
+      { name: 'completedOnOrBefore', value: endOfDay(completedTo) },
+      // Only this search calls them so. With the name that they have in the others, the server left them out.
+      { name: 'locations', value: toValues(selectedLocations) },
     ],
-  };
-  const queryDetails = composeJson(searchParameter);
+  });
 
-  return queryDetails;
-};
-
-export const getDescription = ({ selectedPrograms, selectedLocations }: EnrollmentsSearchParams) => {
-  let description = `Patients enrolled in ${selectedPrograms?.map((location) => location.label).join(', ')}`;
-
-  if (selectedLocations?.length) {
-    description = description + ` at ${selectedLocations?.map((location) => location.label).join(', ')}`;
-  }
-
-  return description;
-};
+export const getDescription = (
+  {
+    completedFrom,
+    completedTo,
+    enrolledFrom,
+    enrolledTo,
+    selectedLocations,
+    selectedPrograms,
+  }: EnrollmentsSearchParams,
+  t: TFunction,
+) =>
+  describeSearch([
+    [t('programs', 'Programs'), inWords.options(selectedPrograms)],
+    [t('location', 'Location'), inWords.options(selectedLocations)],
+    [t('enrolled', 'Enrolled'), inWords.days(enrolledFrom, enrolledTo, t)],
+    [t('completed', 'Completed'), inWords.days(completedFrom, completedTo, t)],
+  ]);

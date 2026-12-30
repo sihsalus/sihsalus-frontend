@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { type Concept } from '../../types';
@@ -15,52 +15,6 @@ vi.mock('./search-concept/search-concept.resource.ts', () => ({
     return Promise.resolve([]);
   }),
 }));
-
-const createExpectedQuery = (date: dayjs.Dayjs) => ({
-  query: {
-    type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
-    columns: [
-      {
-        name: 'firstname',
-        key: 'reporting.library.patientDataDefinition.builtIn.preferredName.givenName',
-        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
-      },
-      {
-        name: 'lastname',
-        key: 'reporting.library.patientDataDefinition.builtIn.preferredName.familyName',
-        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
-      },
-      {
-        name: 'gender',
-        key: 'reporting.library.patientDataDefinition.builtIn.gender',
-        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
-      },
-      {
-        name: 'age',
-        key: 'reporting.library.patientDataDefinition.builtIn.ageOnDate.fullYears',
-        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
-      },
-      {
-        name: 'patientId',
-        key: 'reporting.library.patientDataDefinition.builtIn.patientId',
-        type: 'org.openmrs.module.reporting.data.patient.definition.PatientDataDefinition',
-      },
-    ],
-    rowFilters: [
-      {
-        key: 'reporting.library.cohortDefinition.builtIn.numericObsSearchAdvanced',
-        parameterValues: {
-          onOrBefore: date.format(),
-          operator1: 'LESS_THAN',
-          question: '2a08da66-f326-4cac-b4cc-6efd68333847',
-          timeModifier: 'ANY',
-        },
-        type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
-      },
-    ],
-    customRowFilterCombination: '1',
-  },
-});
 
 const concepts: Concept[] = [
   {
@@ -93,71 +47,79 @@ const concepts: Concept[] = [
   },
 ];
 
+const search = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.type(screen.getByRole('searchbox', { name: 'Search Concepts' }), 'blood sugar');
+  await user.click(await screen.findByRole('button', { name }));
+};
+
 describe('Test the search by concept component', () => {
-  it('should be able to select input values', async () => {
+  it('searches the last months and days, up to today', async () => {
     const user = userEvent.setup();
     const mockSubmit = vi.fn();
-    const testDate = dayjs().subtract(15, 'days').subtract(4, 'months');
+    const since = dayjs().subtract(4, 'months').subtract(15, 'days');
 
     render(<SearchByConcepts onSubmit={mockSubmit} />);
 
-    const searchInput = screen.getByPlaceholderText('Search Concepts');
-    const lastDaysInput = screen.getByTestId('last-days');
-    const lastMonthsInput = screen.getByTestId('last-months');
-
-    await user.click(searchInput);
-    await user.type(searchInput, 'blood sugar');
-
-    await waitFor(() => {
-      expect(mockGetConcepts).toBeCalledWith('blood sugar');
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText('BLOOD SUGAR')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByText('BLOOD SUGAR'));
-    await user.click(lastDaysInput);
-    await user.clear(lastDaysInput);
-    await user.type(lastDaysInput, '15');
-    await user.click(lastMonthsInput);
-    await user.clear(lastMonthsInput);
-    await user.type(lastMonthsInput, '4');
-    await user.click(screen.getByText('Any'));
+    await search(user, 'BLOOD SUGAR');
+    expect(mockGetConcepts).toHaveBeenCalledWith('blood sugar');
+    await user.type(screen.getByTestId('last-days'), '15');
+    await user.type(screen.getByTestId('last-months'), '4');
     await user.click(screen.getByTestId('search-btn'));
 
-    // Verify the mock was called
-    expect(mockSubmit).toHaveBeenCalled();
+    const [{ query }, description] = mockSubmit.mock.calls[0];
+    expect(query.customRowFilterCombination).toBe('1');
+    expect(query.rowFilters).toEqual([
+      {
+        key: 'reporting.library.cohortDefinition.builtIn.numericObsSearchAdvanced',
+        parameterValues: {
+          onOrAfter: since.startOf('day').format(),
+          question: concepts[1].uuid,
+          timeModifier: 'ANY',
+        },
+        type: 'org.openmrs.module.reporting.dataset.definition.PatientDataSetDefinition',
+      },
+    ]);
+    expect(description).toBe(`BLOOD SUGAR: Any; Dates: from ${since.format('DD/MM/YYYY')}`);
+  });
 
-    // Get the actual call arguments
-    const [actualQuery, actualDescription] = mockSubmit.mock.calls[0];
+  it('compares a number, also with zero', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
 
-    // Verify the query structure matches expected
-    const expectedQuery = createExpectedQuery(testDate);
-    expect(actualQuery.query.type).toBe(expectedQuery.query.type);
-    expect(actualQuery.query.columns).toEqual(expectedQuery.query.columns);
-    expect(actualQuery.query.customRowFilterCombination).toBe(expectedQuery.query.customRowFilterCombination);
+    render(<SearchByConcepts onSubmit={mockSubmit} />);
 
-    // Verify the row filter structure matches expected
-    expect(actualQuery.query.rowFilters[0].key).toBe(expectedQuery.query.rowFilters[0].key);
-    expect(actualQuery.query.rowFilters[0].type).toBe(expectedQuery.query.rowFilters[0].type);
-    expect(actualQuery.query.rowFilters[0].parameterValues.operator1).toBe(
-      expectedQuery.query.rowFilters[0].parameterValues.operator1,
-    );
-    expect(actualQuery.query.rowFilters[0].parameterValues.question).toBe(
-      expectedQuery.query.rowFilters[0].parameterValues.question,
-    );
-    expect(actualQuery.query.rowFilters[0].parameterValues.timeModifier).toBe(
-      expectedQuery.query.rowFilters[0].parameterValues.timeModifier,
-    );
+    await search(user, 'BLOOD SUGAR');
+    await user.click(screen.getByText('>='));
+    await user.type(screen.getByLabelText('Value (mg/dl)'), '0');
+    await user.click(screen.getByTestId('search-btn'));
 
-    // Verify the date is within a reasonable range
-    const actualDate = dayjs(actualQuery.query.rowFilters[0].parameterValues.onOrBefore);
-    expect(actualDate.isValid()).toBe(true);
-    // Verify the date is approximately correct (within 5 seconds)
-    expect(Math.abs(actualDate.diff(testDate, 'second'))).toBeLessThanOrEqual(5);
+    const [{ query }, description] = mockSubmit.mock.calls[0];
+    expect(query.rowFilters[0].parameterValues).toEqual({
+      operator1: 'GREATER_EQUAL',
+      question: concepts[1].uuid,
+      timeModifier: 'ANY',
+      value1: 0,
+    });
+    expect(description).toBe('BLOOD SUGAR: Any, >= 0 mg/dl');
+  });
 
-    // Verify the description format
-    expect(actualDescription).toMatch(/^Patients with ANY BLOOD SUGAR\s+until\s+\d{1,2}\/\d{1,2}\/\d{4}$/);
+  it('finds who has a concept without values and forgets it when it is reset', async () => {
+    const user = userEvent.setup();
+    const mockSubmit = vi.fn();
+
+    render(<SearchByConcepts onSubmit={mockSubmit} />);
+
+    await search(user, 'Whole blood sample');
+    expect(screen.queryByText('>=')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('search-btn'));
+
+    const [{ query }, description] = mockSubmit.mock.calls[0];
+    expect(query.rowFilters[0].key).toBe('reporting.library.cohortDefinition.builtIn.codedObsSearchAdvanced');
+    expect(query.rowFilters[0].parameterValues).toEqual({ question: concepts[0].uuid, timeModifier: 'ANY' });
+    expect(description).toBe('Whole blood sample: Patients who have these observations');
+
+    await user.click(screen.getByTestId('reset-btn'));
+    await user.click(screen.getByTestId('search-btn'));
+    expect(mockSubmit.mock.calls[1][0].query.rowFilters).toEqual([]);
   });
 });

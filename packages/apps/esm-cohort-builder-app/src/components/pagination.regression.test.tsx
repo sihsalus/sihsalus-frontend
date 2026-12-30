@@ -5,11 +5,11 @@ import type { DefinitionDataRow, Patient } from '../types';
 import SavedCohorts from './saved-cohorts/saved-cohorts.component';
 import { onDeleteCohort, useCohorts } from './saved-cohorts/saved-cohorts.resources';
 import SavedQueries from './saved-queries/saved-queries.component';
-import { deleteDataSet, getQueries } from './saved-queries/saved-queries.resources';
+import { deleteDataSet, useQueries } from './saved-queries/saved-queries.resources';
 import SearchResultsTable from './search-results-table/search-results-table.component';
 
 vi.mock('./saved-cohorts/saved-cohorts.resources', () => ({ useCohorts: vi.fn(), onDeleteCohort: vi.fn() }));
-vi.mock('./saved-queries/saved-queries.resources', () => ({ getQueries: vi.fn(), deleteDataSet: vi.fn() }));
+vi.mock('./saved-queries/saved-queries.resources', () => ({ useQueries: vi.fn(), deleteDataSet: vi.fn() }));
 
 const definitions: DefinitionDataRow[] = Array.from({ length: 25 }, (_, index) => ({
   id: `synthetic-definition-${index + 1}`,
@@ -27,8 +27,13 @@ function table(kind: TableKind, onView = vi.fn()) {
 }
 
 beforeEach(() => {
-  vi.mocked(getQueries).mockResolvedValue(definitions);
-  vi.mocked(useCohorts).mockReturnValue({ cohorts: definitions, isLoading: false, isValidating: false });
+  vi.mocked(useQueries).mockReturnValue({ queries: definitions, mutate: vi.fn() });
+  vi.mocked(useCohorts).mockReturnValue({
+    cohorts: definitions,
+    isLoading: false,
+    isValidating: false,
+    mutate: vi.fn(),
+  });
 });
 
 it.each(['cohorts', 'queries'] as const)('views the displayed %s entry on page two', async (kind) => {
@@ -111,7 +116,12 @@ it('keeps a valid page when a cohort refresh removes the last page', async () =>
   const { rerender } = render(table('cohorts'));
   await user.click(screen.getByRole('button', { name: 'Next page' }));
 
-  vi.mocked(useCohorts).mockReturnValue({ cohorts: definitions.slice(0, 10), isLoading: false, isValidating: false });
+  vi.mocked(useCohorts).mockReturnValue({
+    cohorts: definitions.slice(0, 10),
+    isLoading: false,
+    isValidating: false,
+    mutate: vi.fn(),
+  });
   rerender(table('cohorts'));
 
   expect(screen.getByText('Synthetic definition 1')).toBeInTheDocument();

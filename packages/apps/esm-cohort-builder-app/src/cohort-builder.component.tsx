@@ -12,7 +12,6 @@ import SavedCohorts from './components/saved-cohorts/saved-cohorts.component';
 import SavedQueries from './components/saved-queries/saved-queries.component';
 import SearchByConcepts from './components/search-by-concepts/search-by-concepts.component';
 import SearchByDemographics from './components/search-by-demographics/search-by-demographics.component';
-import SearchByDrugOrder from './components/search-by-drug-orders/search-by-drug-orders.component';
 import SearchByEncounters from './components/search-by-encounters/search-by-encounters.component';
 import SearchByEnrollments from './components/search-by-enrollments/search-by-enrollments.component';
 import SearchByLocation from './components/search-by-location/search-by-location.component';
@@ -31,38 +30,46 @@ const CohortBuilderContent: React.FC = () => {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [isHistoryUpdated, setIsHistoryUpdated] = useState(true);
 
-  const runSearch = (searchParams: SearchParams, queryDescription: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setPatients([]);
-      search(searchParams)
-        .then(({ data: { rows } }) => {
-          rows.forEach((patient: Patient) => {
-            patient.id = patient.patientId.toString();
-            patient.name = `${patient.firstname} ${patient.lastname}`;
-          });
-          setPatients(rows);
-          addToHistory(queryDescription, rows, searchParams.query);
-          showSnackbar({
-            title: t('searchCompleted', 'Search completed'),
-            kind: 'success',
-            isLowContrast: true,
-            subtitle: t('noOfResultsFound', '{{count}} results found', {
-              count: rows.length,
-            }),
-          });
-          setIsHistoryUpdated(true);
-          resolve(true);
-        })
-        .catch((error) => {
-          showSnackbar({
-            title: t('error', 'Error'),
-            kind: 'error',
-            isLowContrast: false,
-            subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
-          });
-          resolve(true);
-        });
-    });
+  const runSearch = async (searchParams: SearchParams, queryDescription: string): Promise<boolean> => {
+    if (!searchParams.query.rowFilters.length) {
+      showSnackbar({
+        title: t('chooseCriteria', 'Choose at least one criterion'),
+        kind: 'warning',
+        isLowContrast: true,
+        subtitle: t('chooseCriteriaHelp', 'Without any, the search would bring every patient.'),
+      });
+      return false;
+    }
+
+    setPatients([]);
+    try {
+      const {
+        data: { rows },
+      } = await search(searchParams);
+      rows.forEach((patient: Patient) => {
+        patient.id = patient.patientId.toString();
+        patient.name = `${patient.firstname} ${patient.lastname}`;
+      });
+      setPatients(rows);
+      addToHistory(queryDescription, rows, searchParams.query);
+      showSnackbar({
+        title: t('searchCompleted', 'Search completed'),
+        kind: 'success',
+        isLowContrast: true,
+        subtitle: t('noOfResultsFound', '{{count}} results found', {
+          count: rows.length,
+        }),
+      });
+      setIsHistoryUpdated(true);
+    } catch (error) {
+      showSnackbar({
+        title: t('error', 'Error'),
+        kind: 'error',
+        isLowContrast: false,
+        subtitle: getUserFacingErrorMessage(error, t('tryAgainInAMoment', 'Try again in a moment.')),
+      });
+    }
+    return true;
   };
 
   const getQueryResults = async (queryId: string) => {
@@ -133,10 +140,6 @@ const CohortBuilderContent: React.FC = () => {
     {
       name: t('enrollments', 'Enrollments'),
       component: <SearchByEnrollments onSubmit={runSearch} />,
-    },
-    {
-      name: t('drugOrder', 'Drug Order'),
-      component: <SearchByDrugOrder onSubmit={runSearch} />,
     },
     {
       name: t('composition', 'Composition'),

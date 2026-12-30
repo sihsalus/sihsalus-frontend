@@ -62,7 +62,9 @@ it.each([
           'Synthetic saved criteria',
         );
       });
-      expect(createCohort).toHaveBeenCalledWith(expect.objectContaining({ memberIds: [11] }));
+      expect(createCohort).toHaveBeenCalledWith(
+        expect.objectContaining({ patients: [expect.objectContaining({ id: '11' })] }),
+      );
     } else {
       await act(async () => {
         await (props.onSaveQuery as (data: object) => Promise<void>)({

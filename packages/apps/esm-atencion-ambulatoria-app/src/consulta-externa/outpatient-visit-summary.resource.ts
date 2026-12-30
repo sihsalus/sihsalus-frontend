@@ -323,22 +323,8 @@ export async function fetchOutpatientVisitSummarySource(visitUuid: string): Prom
   };
 }
 
-export function getLinkedAppointmentUuids(
-  source: VisitSummarySource,
-  appointmentVisitAttributeTypeUuid: string,
-): string[] {
-  const expectedAttributeTypeUuid = appointmentVisitAttributeTypeUuid.trim().toLowerCase();
-  if (!expectedAttributeTypeUuid) return [];
-
-  const linkedAppointmentUuids = new Map<string, string>();
-  for (const attribute of source.attributes ?? []) {
-    const value = typeof attribute.value === 'string' ? attribute.value.trim() : '';
-    if (!attribute.voided && value && attribute.attributeType?.uuid?.toLowerCase() === expectedAttributeTypeUuid) {
-      linkedAppointmentUuids.set(value.toLowerCase(), value);
-    }
-  }
-  return [...linkedAppointmentUuids.values()];
-}
+// Lives in the shared library so Appointments, the patient chart and this app read the links the same way.
+export { getLinkedAppointmentUuids } from '@openmrs/esm-patient-common-lib';
 
 function asText(value: unknown, fallback?: string): string | null {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {

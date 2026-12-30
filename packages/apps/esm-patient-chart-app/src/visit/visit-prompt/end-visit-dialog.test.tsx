@@ -1,25 +1,42 @@
-import { type FetchResponse, openmrsFetch, showSnackbar, useVisit } from '@openmrs/esm-framework';
-import { fetchVisitInsurance, getSisFinancingState, launchPatientWorkspace } from '@openmrs/esm-patient-common-lib';
+import {
+  type FetchResponse,
+  getDefaultsFromConfigSchema,
+  openmrsFetch,
+  showSnackbar,
+  useConfig,
+  useVisit,
+  type Visit,
+} from '@openmrs/esm-framework';
+import {
+  fetchVisitInsurance,
+  getAppointmentStatus,
+  getSisFinancingState,
+  launchPatientWorkspace,
+} from '@openmrs/esm-patient-common-lib';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockCurrentVisit } from 'test-utils';
 
+import { type ChartConfig, esmPatientChartSchema } from '../../config-schema';
 import EndVisitDialog from './end-visit-dialog.component';
 
 vi.mock('@openmrs/esm-patient-common-lib', async () => ({
   ...(await vi.importActual('@openmrs/esm-patient-common-lib')),
   fetchVisitInsurance: vi.fn(),
+  getAppointmentStatus: vi.fn(),
   getSisFinancingState: vi.fn(),
   launchPatientWorkspace: vi.fn(),
 }));
 
 const mockCloseModal = vi.fn();
 const mockFetchVisitInsurance = vi.mocked(fetchVisitInsurance);
+const mockGetAppointmentStatus = vi.mocked(getAppointmentStatus);
 const mockGetSisFinancingState = vi.mocked(getSisFinancingState);
 const mockLaunchPatientWorkspace = vi.mocked(launchPatientWorkspace);
 const mockMutate = vi.fn();
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const mockShowSnackbar = vi.mocked(showSnackbar);
+const mockUseConfig = vi.mocked(useConfig<ChartConfig>);
 const mockUseVisit = vi.mocked(useVisit);
 const primaryDiagnosisWithCie10 = {
   rank: 1,
@@ -359,6 +376,155 @@ describe('End visit dialog', () => {
       subtitle:
         'The visit was closed, but FUA generation could not be confirmed. Check FUA Management before retrying.',
       title: 'Visit ended; verify FUA',
+    });
+  });
+
+  describe('when the visit is linked to appointments', () => {
+    const linkTypeUuid = 'synthetic-appointment-link-type-uuid';
+    const firstAppointmentUuid = 'synthetic-appointment-1';
+    const secondAppointmentUuid = 'synthetic-appointment-2';
+    const sharedVisitMessage = /shared by several appointments and at least one is still in progress/i;
+    const checkFailedMessage = /could not check whether another appointment is still in progress/i;
+
+    function useVisitLinkedTo(...appointmentUuids: Array<string>) {
+      const visit: Visit = {
+        ...mockCurrentVisit,
+        attributes: [
+          {
+            uuid: 'synthetic-unrelated-attribute',
+            attributeType: { uuid: 'synthetic-other-attribute-type-uuid' },
+            value: 'synthetic-unrelated-value',
+          },
+          ...appointmentUuids.map((appointmentUuid, index) => ({
+            uuid: `synthetic-link-attribute-${index}`,
+            attributeType: { uuid: linkTypeUuid },
+            value: appointmentUuid,
+          })),
+        ],
+      };
+      mockUseVisit.mockReturnValue({
+        activeVisit: visit,
+        currentVisit: visit,
+        currentVisitIsRetrospective: false,
+        error: null,
+        isLoading: false,
+        isValidating: false,
+        mutate: mockMutate,
+      });
+    }
+
+    function expectVisitNotEnded() {
+      expect(mockOpenmrsFetch).not.toHaveBeenCalled();
+      expect(mockFetchVisitInsurance).not.toHaveBeenCalled();
+      expect(mockMutate).not.toHaveBeenCalled();
+      expect(mockCloseModal).not.toHaveBeenCalled();
+      expect(mockShowSnackbar).not.toHaveBeenCalled();
+      expect(screen.getByText('The visit was not ended')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /finalizar consulta$/i })).toBeEnabled();
+    }
+
+    async function expectVisitEnded() {
+      await waitFor(() =>
+        expect(mockOpenmrsFetch).toHaveBeenCalledWith(
+          '/ws/rest/v1/clinicalvisitclosure',
+          expect.objectContaining({
+            method: 'POST',
+            body: expect.objectContaining({ visitUuid: mockCurrentVisit.uuid }),
+          }),
+        ),
+      );
+      await waitFor(() =>
+        expect(mockShowSnackbar).toHaveBeenCalledWith({
+          isLowContrast: true,
+          kind: 'success',
+          subtitle: 'Visit ended',
+          title: 'Visit ended',
+        }),
+      );
+      expect(screen.queryByText('The visit was not ended')).not.toBeInTheDocument();
+    }
+
+    function useLinkAttributeType(appointmentVisitAttributeTypeUuid: string) {
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema(esmPatientChartSchema),
+        appointmentVisitAttributeTypeUuid,
+      });
+    }
+
+    beforeEach(() => {
+      mockGetSisFinancingState.mockReturnValue('notApplicable');
+      useLinkAttributeType(linkTypeUuid);
+    });
+
+    afterEach(() => {
+      mockUseConfig.mockReset();
+    });
+
+    test('ends a visit linked to a single appointment without reading appointment statuses', async () => {
+      const user = userEvent.setup();
+      useVisitLinkedTo(firstAppointmentUuid);
+      mockOpenmrsFetch.mockResolvedValueOnce({ status: 200, data: {} } as FetchResponse);
+
+      render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
+      await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
+
+      await expectVisitEnded();
+      expect(mockGetAppointmentStatus).not.toHaveBeenCalled();
+    });
+
+    test('ends a shared visit once every linked appointment is finished', async () => {
+      const user = userEvent.setup();
+      useVisitLinkedTo(firstAppointmentUuid, secondAppointmentUuid);
+      mockGetAppointmentStatus.mockResolvedValueOnce('Completed').mockResolvedValueOnce('Cancelled');
+      mockOpenmrsFetch.mockResolvedValueOnce({ status: 200, data: {} } as FetchResponse);
+
+      render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
+      await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
+
+      await expectVisitEnded();
+      expect(mockGetAppointmentStatus).toHaveBeenCalledWith(firstAppointmentUuid);
+      expect(mockGetAppointmentStatus).toHaveBeenCalledWith(secondAppointmentUuid);
+    });
+
+    test('keeps a shared visit open and says so while a linked appointment is in progress', async () => {
+      const user = userEvent.setup();
+      useVisitLinkedTo(firstAppointmentUuid, secondAppointmentUuid);
+      mockGetAppointmentStatus.mockResolvedValueOnce('Completed').mockResolvedValueOnce('CheckedIn');
+
+      render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
+      await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
+
+      expect(await screen.findByText(sharedVisitMessage)).toBeInTheDocument();
+      expect(mockGetAppointmentStatus).toHaveBeenCalledTimes(2);
+      expectVisitNotEnded();
+    });
+
+    test('does not end the visit when an appointment status cannot be read', async () => {
+      const user = userEvent.setup();
+      useVisitLinkedTo(firstAppointmentUuid, secondAppointmentUuid);
+      mockGetAppointmentStatus
+        .mockResolvedValueOnce('Completed')
+        .mockRejectedValueOnce(new Error('synthetic network failure'));
+
+      render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
+      await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
+
+      expect(await screen.findByText(checkFailedMessage)).toBeInTheDocument();
+      expect(screen.queryByText(sharedVisitMessage)).not.toBeInTheDocument();
+      expectVisitNotEnded();
+    });
+
+    test('ends the visit as usual when no link attribute type is configured', async () => {
+      const user = userEvent.setup();
+      useLinkAttributeType('');
+      useVisitLinkedTo(firstAppointmentUuid, secondAppointmentUuid);
+      mockOpenmrsFetch.mockResolvedValueOnce({ status: 200, data: {} } as FetchResponse);
+
+      render(<EndVisitDialog patientUuid="some-patient-uuid" closeModal={mockCloseModal} />);
+      await user.click(screen.getByRole('button', { name: /finalizar consulta$/i }));
+
+      await expectVisitEnded();
+      expect(mockGetAppointmentStatus).not.toHaveBeenCalled();
     });
   });
 });

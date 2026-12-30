@@ -143,6 +143,12 @@ export const esmPatientChartSchema = {
       'Visit attribute type that stores the Person UUID selected as companion for one specific consultation.',
     _default: '710da0b9-e15f-47f0-827a-e97f1937c81d',
   },
+  appointmentVisitAttributeTypeUuid: {
+    _type: Type.UUID,
+    _description:
+      'Visit attribute type used to link a visit to each appointment that shares it. Must match the same setting of the appointments, service queues and outpatient care apps.',
+    _default: '193508ab-20c6-5291-9f23-0257335eaabd',
+  },
   offlineVisitTypeUuid: {
     _type: Type.UUID,
     _description: 'The UUID of the visit type to be used for the automatically created offline visits.',
@@ -382,6 +388,7 @@ export interface ChartConfig {
   diagnosisTypeConceptMap: Record<string, 'presuntivo' | 'definitivo' | 'repetitivo'>;
   numberOfVisitsToLoad: number;
   offlineVisitTypeUuid: string;
+  appointmentVisitAttributeTypeUuid: string;
   companionVisitAttributeTypeUuid: string;
   visitPersistenceTokenAttributeTypeUuid: string;
   sisTemporaryAffiliationPatientIdentifierTypeUuid: string;

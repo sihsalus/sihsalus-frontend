@@ -31,7 +31,7 @@ import {
 } from '@openmrs/esm-patient-common-lib';
 import { formatPersonName, getCompatibleUserFacingErrorMessage } from '@openmrs/esm-utils';
 import dayjs from 'dayjs';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type ConfigObject } from '../../config-schema';
@@ -133,6 +133,10 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
   const canOpenPatientChart = userHasAccess(clinicalChartPrivilege, session?.user);
   const { mutateAppointments } = useMutateAppointments();
   const [pendingAction, setPendingAction] = useState<ArrivalAction | null>(null);
+  // `pendingAction` deshabilita los botones recién en el siguiente render. Esta
+  // ref se marca antes del primer `await` y frena, en el mismo tick, una
+  // segunda confirmación de cualquiera de las dos acciones.
+  const submitting = useRef(false);
   const [inlineError, setInlineError] = useState<unknown>(null);
   const isBusy = pendingAction !== null;
   const [paymentFinancingUuid, setPaymentFinancingUuid] = useState<string | null>(null);
@@ -706,6 +710,10 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
   };
 
   const handleSendToQueue = async () => {
+    if (submitting.current) {
+      return;
+    }
+    submitting.current = true;
     setPendingAction('queue');
     setInlineError(null);
     try {
@@ -829,11 +837,16 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
     } catch (error) {
       setInlineError(error);
     } finally {
+      submitting.current = false;
       setPendingAction(null);
     }
   };
 
   const handleStartDirectly = async () => {
+    if (submitting.current) {
+      return;
+    }
+    submitting.current = true;
     setPendingAction('direct');
     setInlineError(null);
     try {
@@ -922,6 +935,7 @@ const AppointmentArrivalModal: React.FC<AppointmentArrivalModalProps> = ({
     } catch (error) {
       setInlineError(error);
     } finally {
+      submitting.current = false;
       setPendingAction(null);
     }
   };

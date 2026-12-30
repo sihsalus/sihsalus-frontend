@@ -95,7 +95,12 @@ export function QueueTableActionCell({ queueEntry }: QueueTableCellComponentProp
       });
       // El triaje ya quedó guardado aunque el pase falle. Sin este refresco la
       // fila seguiría ofreciendo abrir signos vitales para quien ya los tiene.
-      await mutateQueueEntries();
+      try {
+        await mutateQueueEntries();
+      } catch {
+        // Un refresco fallido no debe tapar el aviso del pase ni salir de aquí
+        // como un segundo error.
+      }
     } finally {
       routingTriage.current = false;
     }

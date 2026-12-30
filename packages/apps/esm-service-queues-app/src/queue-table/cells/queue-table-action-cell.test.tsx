@@ -591,5 +591,56 @@ describe('QueueTableActionCell', () => {
         expect.objectContaining({ kind: 'success', title: 'Triaje realizado' }),
       );
     });
+
+    it('shows a single notice and allows a retry when the refresh after a failed pass also fails', async () => {
+      const user = userEvent.setup();
+      mockTransitionTriagedPatient.mockRejectedValueOnce(new Error('Synthetic routing failure'));
+      // El primer refresco es el que sigue a la revalidación de cobertura; falla el del pase.
+      mockMutateQueueEntries
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('Synthetic refresh failure'));
+      render(<QueueTableActionCell queueEntry={completedTriageEntry} />);
+      const sendToCare = screen.getByRole('button', { name: 'Enviar a atención' });
+
+      await user.click(sendToCare);
+
+      await waitFor(() => expect(sendToCare).toBeEnabled());
+      expect(mockMutateQueueEntries).toHaveBeenCalledTimes(2);
+      expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', title: 'Triaje guardado. Pase sin confirmar' }),
+      );
+
+      await user.click(sendToCare);
+
+      await waitFor(() =>
+        expect(mockShowSnackbar).toHaveBeenCalledWith(
+          expect.objectContaining({ kind: 'success', title: 'Triaje realizado' }),
+        ),
+      );
+      expect(mockTransitionTriagedPatient).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not reject the saved-vitals callback when the refresh after a failed pass also fails', async () => {
+      mockGetAppointmentTriageConfig.mockResolvedValue(triageConfig);
+      mockTransitionTriagedPatient.mockRejectedValueOnce(new Error('Synthetic routing failure'));
+      render(<QueueTableActionCell queueEntry={pendingTriageEntry} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Realizar triaje' }));
+      const options = mockLaunchWorkspace2.mock.calls[0][1] as {
+        onVitalsSaved: (saved: typeof savedTriage) => Promise<{ feedbackHandled: true }>;
+      };
+      mockMutateQueueEntries.mockRejectedValueOnce(new Error('Synthetic refresh failure'));
+
+      await expect(options.onVitalsSaved(savedTriage)).resolves.toEqual({ feedbackHandled: true });
+
+      expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', title: 'Triaje guardado. Pase sin confirmar' }),
+      );
+
+      await expect(options.onVitalsSaved(savedTriage)).resolves.toEqual({ feedbackHandled: true });
+
+      expect(mockTransitionTriagedPatient).toHaveBeenCalledTimes(2);
+    });
   });
 });

@@ -1,15 +1,18 @@
-import { Button, OverflowMenu, OverflowMenuItem } from '@carbon/react';
-import { type Attachment, CloseIcon, useLayoutType } from '@openmrs/esm-framework';
+import { Button } from '@carbon/react';
+import { DocumentPdf } from '@carbon/react/icons';
+import { CloseIcon, getCoreTranslation, TrashCanIcon, useLayoutType } from '@openmrs/esm-framework';
 import Linkify from 'linkify-react';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { moduleName } from '../constants';
+import { type AttachmentTableData } from '../utils';
 import styles from './attachment-preview.scss';
 
 interface AttachmentPreviewProps {
-  attachmentToPreview: Attachment;
+  attachmentToPreview: AttachmentTableData;
   onClosePreview: () => void;
-  onDeleteAttachment: (attachment: Attachment) => void;
+  /** Left out for people who can only read attachments. */
+  onDeleteAttachment?: (attachment: AttachmentTableData) => void;
 }
 
 const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
@@ -18,72 +21,80 @@ const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
   onDeleteAttachment,
 }) => {
   const { t } = useTranslation(moduleName);
-  const isTablet = useLayoutType() === 'tablet';
+  const responsiveSize = useLayoutType() === 'tablet' ? 'lg' : 'md';
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const isPdf = attachmentToPreview.bytesContentFamily === 'PDF';
-  const isImage = attachmentToPreview.bytesContentFamily === 'IMAGE';
-  const responsiveSize = isTablet ? 'lg' : 'md';
 
   useEffect(() => {
-    const closePreviewOnEscape = (event) => {
-      if (event.key === 'Escape') {
-        onClosePreview();
-      }
-    };
+    if (!dialogRef.current?.open) {
+      dialogRef.current?.showModal();
+    }
+  }, []);
 
-    window.addEventListener('keydown', closePreviewOnEscape);
-
-    return () => {
-      window.removeEventListener('keydown', closePreviewOnEscape);
-    };
-  }, [onClosePreview]);
+  const closePreview = () => dialogRef.current?.close();
 
   return (
-    <div role="dialog" aria-label={t('attachmentPreview', 'Attachment preview')} className={styles.previewContainer}>
-      <div className={styles.leftPanel}>
-        <Button
-          className={styles.closePreviewButton}
-          hasIconOnly
-          iconDescription={t('closePreview', 'Close preview')}
-          kind="ghost"
-          onClick={onClosePreview}
-          renderIcon={CloseIcon}
-          size={responsiveSize}
-        />
-        <div className={styles.attachmentPreview}>
-          {isImage ? (
-            <img src={attachmentToPreview.src} alt={attachmentToPreview.filename} />
-          ) : isPdf ? (
-            <iframe
-              className={styles.pdfViewer}
-              referrerPolicy="no-referrer"
-              sandbox=""
-              src={attachmentToPreview.src}
-              title="PDFViewer"
-            />
+    <dialog
+      aria-label={t('attachmentPreview', 'Attachment preview')}
+      className={styles.dialog}
+      onClose={onClosePreview}
+      ref={dialogRef}
+    >
+      <div className={styles.layout}>
+        <div className={styles.preview}>
+          <Button
+            className={styles.closeButton}
+            hasIconOnly
+            iconDescription={t('closePreview', 'Close preview')}
+            kind="ghost"
+            onClick={closePreview}
+            renderIcon={CloseIcon}
+            size={responsiveSize}
+            tooltipPosition="right"
+          />
+          <div className={styles.content}>
+            {isPdf ? (
+              // Browsers show nothing for a PDF inside a sandboxed frame, and an uploaded
+              // file must not run inside the clinical page. It opens in its own tab.
+              <DocumentPdf className={styles.pdfIcon} size={32} />
+            ) : (
+              <img alt={attachmentToPreview.filename} src={attachmentToPreview.src} />
+            )}
+          </div>
+        </div>
+        <div className={styles.details}>
+          <h4 className={styles.title}>{attachmentToPreview.filename}</h4>
+          <p>{attachmentToPreview.dateTime}</p>
+          {attachmentToPreview.description ? (
+            <p>
+              <Linkify options={{ rel: 'noopener noreferrer', target: '_blank' }}>
+                {attachmentToPreview.description}
+              </Linkify>
+            </p>
+          ) : null}
+          <a href={attachmentToPreview.src} rel="noopener noreferrer" target="_blank">
+            {isPdf ? t('openPdf', 'Open the PDF in another tab') : t('openFullSize', 'Open full size in another tab')}
+          </a>
+          <a download={attachmentToPreview.originalFilename} href={attachmentToPreview.src}>
+            {t('download', 'Download')}
+          </a>
+          {onDeleteAttachment ? (
+            <Button
+              kind="danger"
+              onClick={() => {
+                // The confirmation opens outside this dialog and would stay hidden behind it.
+                closePreview();
+                onDeleteAttachment(attachmentToPreview);
+              }}
+              renderIcon={TrashCanIcon}
+              size={responsiveSize}
+            >
+              {getCoreTranslation('delete')}
+            </Button>
           ) : null}
         </div>
-        <OverflowMenu align="left" className={styles.overflowMenu} flipped size={responsiveSize}>
-          <OverflowMenuItem
-            aria-label={t('options', 'Options')}
-            className={styles.menuItem}
-            hasDivider
-            isDelete
-            itemText={isPdf ? t('deletePdf', 'Delete PDF') : t('deleteImage', 'Delete image')}
-            onClick={() => onDeleteAttachment(attachmentToPreview)}
-          />
-        </OverflowMenu>
       </div>
-      <div className={styles.rightPanel}>
-        <h4 className={styles.title}>{attachmentToPreview.filename}</h4>
-        {attachmentToPreview?.description ? (
-          <p className={styles.imageDescription}>
-            <Linkify options={{ rel: 'noopener noreferrer', target: '_blank' }}>
-              {attachmentToPreview.description}
-            </Linkify>
-          </p>
-        ) : null}
-      </div>
-    </div>
+    </dialog>
   );
 };
 

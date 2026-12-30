@@ -4,6 +4,7 @@ import {
   CustomOverflowMenu,
   CustomOverflowMenuItem,
   formatDate,
+  getCoreTranslation,
   launchWorkspace2,
   navigate,
   parseDate,
@@ -195,8 +196,8 @@ const ListDetails = () => {
             open
             danger
             modalHeading={t('confirmDeletePatientList', 'Are you sure you want to delete this patient list?')}
-            primaryButtonText="Delete"
-            secondaryButtonText="Cancel"
+            primaryButtonText={getCoreTranslation('delete')}
+            secondaryButtonText={getCoreTranslation('cancel')}
             onRequestClose={() => setShowDeleteConfirmationModal(false)}
             onRequestSubmit={confirmDeletePatientList}
             primaryButtonDisabled={false}

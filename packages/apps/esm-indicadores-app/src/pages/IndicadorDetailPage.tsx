@@ -189,7 +189,7 @@ const IndicadorDetailPage: React.FC = () => {
             </div>
             <div className={styles.headerActions}>
               <Button size="sm" onClick={() => navigate(`/${data.id}/edit`)}>
-                {t('editMetadata', 'Editar metadata')}
+                {t('editMetadata', 'Editar nombre y descripción')}
               </Button>
               <Button size="sm" kind="secondary" onClick={() => setShowVersionForm((value) => !value)}>
                 {showVersionForm ? t('cancelNewVersion', 'Cancelar nueva versión') : t('newVersion', 'Nueva versión')}

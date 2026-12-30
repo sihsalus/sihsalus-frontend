@@ -1,0 +1,5 @@
+@use '@carbon/layout';
+
+.notice {
+  margin-block-start: layout.$spacing-05;
+}

@@ -185,45 +185,52 @@
   color: colors.$gray-70;
 }
 
-.imgThumbnailContainer {
-  height: 7rem;
-  width: 7rem;
-}
-
-.imgThumbnail {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .imgThumbnailGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 7rem);
   gap: layout.$spacing-05;
-  margin-top: layout.$spacing-05;
+  margin-block-start: layout.$spacing-05;
 }
 
 .imgThumbnailItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   position: relative;
 }
 
-.removeButton {
-  position: absolute;
-  top: layout.$spacing-02;
-  right: layout.$spacing-02;
-  background-color: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  padding-block-start: 0;
-  --cds-layout-size-height-local: 0;
+.imgThumbnail {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
 }
 
-.closeIcon {
-  fill: white !important;
+// On a light photo a white icon alone would not be seen.
+.removeButton {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: layout.$spacing-07;
+  block-size: layout.$spacing-07;
+  padding: 0;
+  border: 0;
+  background: colors.$gray-80;
+  color: colors.$white;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$gray-70;
+  }
+
+  &:focus-visible {
+    outline: 2px solid colors.$blue-60;
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
 }
 
 .button {

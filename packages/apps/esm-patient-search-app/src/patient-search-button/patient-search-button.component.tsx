@@ -65,8 +65,6 @@ const PatientSearchButton: React.FC<PatientSearchButtonProps> = ({
         launchPatientSearchWorkspace();
         searchQueryUpdatedAction && searchQueryUpdatedAction('');
       }}
-      aria-label="Search Patient Button"
-      aria-labelledby="Search Patient Button"
       renderIcon={(props) => <Search size={20} {...props} />}
       {...buttonProps}
     >

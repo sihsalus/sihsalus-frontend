@@ -67,7 +67,11 @@ current history entry. Refreshing that page requires reopening the email link.
 Tokens/passwords are sent in the JSON body of `POST /passwordreset/confirm`,
 never in a path, query string or browser storage. The gateway rejects the old
 key-in-path endpoint. The server owns password strength requirements and token
-expiry/one-time consumption; the client checks presence and confirmation only.
+expiry/one-time consumption; the client checks presence, confirmation and that the
+password has no `&`, `<` or `>`. LegacyUI rewrites those three characters in every
+request that saves something, but not in the header used to log in, so a password
+with any of them would be saved as a different one. The change of password refuses
+them for the same reason.
 Recovery does not automatically sign in or bypass a forced-password-change
 flag. Existing authenticated sessions are **not revoked** by this change.
 

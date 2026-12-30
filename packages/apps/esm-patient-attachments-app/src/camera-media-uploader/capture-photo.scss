@@ -1,46 +1,36 @@
-@use "@carbon/colors";
 @use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
 
 .imageContainer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  font-size: layout.$spacing-04;
-  color: colors.$cool-gray-70;
-  width: 10rem;
-  height: 10rem;
-  border: 1px solid colors.$cool-gray-80;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 10rem;
+  aspect-ratio: 1;
+  border: 1px solid theme.$border-strong-01;
 }
 
 .imagePreview {
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: contain;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.altImagePreview {
-  @extend .imagePreview;
-  padding: layout.$spacing-07;
-  height: auto;
 }
 
 .emptyState {
-  padding: layout.$spacing-07;
+  @include type.type-style("label-01");
+  padding: layout.$spacing-05;
+  color: theme.$text-secondary;
+  text-align: center;
 }
 
 .buttonContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
   gap: layout.$spacing-02;
-  width: 10rem;
-  margin-top: layout.$spacing-03;
+  inline-size: 10rem;
+  margin-block-start: layout.$spacing-03;
 }
 
 .actionButton {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
+  inline-size: 100%;
 }

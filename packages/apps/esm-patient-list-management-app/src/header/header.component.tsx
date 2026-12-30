@@ -4,8 +4,6 @@ import { PageHeader, PageHeaderContent, PatientListsPictogram } from '@openmrs/e
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import styles from './header.scss';
-
 interface HeaderProps {
   handleShowNewListOverlay: () => void;
 }
@@ -13,17 +11,9 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ handleShowNewListOverlay }) => {
   const { t } = useTranslation();
   return (
-    <PageHeader className={styles.header}>
+    <PageHeader>
       <PageHeaderContent title={t('patientLists', 'Patient lists')} illustration={<PatientListsPictogram />} />
-      <Button
-        className={styles.newListButton}
-        data-openmrs-role="New List"
-        kind="ghost"
-        iconDescription="Add"
-        renderIcon={(props) => <Add {...props} size={16} />}
-        onClick={handleShowNewListOverlay}
-        size="sm"
-      >
+      <Button data-openmrs-role="New List" onClick={handleShowNewListOverlay} renderIcon={Add}>
         {t('newList', 'New list')}
       </Button>
     </PageHeader>

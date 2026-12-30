@@ -10,6 +10,8 @@ export const FuaFormatRestURL = '/ws/FUAFormat';
 export const fuaReadPrivilege = 'app:home.fua';
 export const fuaManagePrivilege = 'app:home.fua.editar';
 export const fuaUpdatePrivilege = 'app:home.fua.editar';
+// The PDF uses the read permission. Updating its status also writes to the FUA module.
+export const fuaStatusUpdatePrivileges = [fuaReadPrivilege, fuaUpdatePrivilege, 'Read Fua', 'Update Fua'];
 
 /**
  * Ruta relativa del generador de FUA detrás del gateway del distro

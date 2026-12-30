@@ -12,6 +12,7 @@ vi.mock('../hooks/useFuaRequests', () => ({ default: vi.fn(), useFuaEstados: vi.
 beforeEach(() => {
   vi.mocked(useFuaRequests).mockReturnValue({
     fuaOrders: [],
+    hasLoadedRequests: true,
     isLoading: false,
     isError: undefined,
     mutate: vi.fn(),

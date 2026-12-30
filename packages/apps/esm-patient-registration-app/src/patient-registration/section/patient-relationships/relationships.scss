@@ -96,9 +96,9 @@
   inline-size: min(100%, 32rem);
   margin-bottom: layout.$spacing-05;
 
-  // Two short labels fit side by side at 320 px without Carbon's inner space.
+  // Two short labels fit side by side at 320 px without Carbon's inner space, which it sets with three classes.
   @media (max-width: 24rem) {
-    :global(.cds--content-switcher-btn) {
+    &:global(.cds--content-switcher) button:global(.cds--content-switcher-btn) {
       padding-inline: layout.$spacing-02;
       text-align: center;
     }

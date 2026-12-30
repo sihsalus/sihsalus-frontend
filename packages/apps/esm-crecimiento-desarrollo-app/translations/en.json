@@ -1,5 +1,6 @@
 {
   "childImmunizationSchedule": "Child immunization schedule",
+  "editOrDeleteAntecedent": "Edit or delete antecedent",
   "growthIndicator": "Indicator",
   "noAnemia": "No anemia",
   "requiredFieldsHint": "Fields marked with * are required.",

@@ -405,9 +405,17 @@ const QueueFields: React.FC<QueueFieldsProps> = ({
               title={t('selectedQueueLocationUnavailable', 'This queue UPSS is not available')}
             />
           ) : requestedUpssName ? (
-            <TextInput id="upss" labelText={t('upss', 'UPSS')} name="upss" readOnly value={requestedUpssName} />
+            <TextInput
+              hideLabel
+              id="upss"
+              labelText={t('upss', 'UPSS')}
+              name="upss"
+              readOnly
+              value={requestedUpssName}
+            />
           ) : isQueueLocationFixed ? (
             <TextInput
+              hideLabel
               id="queueLocation"
               labelText={t('queueLocation', 'Queue UPSS')}
               name="queueLocation"
@@ -483,6 +491,7 @@ const QueueFields: React.FC<QueueFieldsProps> = ({
           />
         ) : isServiceQueueFixed ? (
           <TextInput
+            hideLabel
             id="service"
             labelText={t('service', 'Service')}
             name="service"

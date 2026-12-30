@@ -12,6 +12,11 @@
   margin: layout.$spacing-07 layout.$spacing-05 0;
 }
 
+.inlineNotification {
+  margin-bottom: layout.$spacing-05;
+  max-inline-size: none;
+}
+
 // Same required-field marker used by patient registration and the appointments form.
 .requiredLabel::after {
   content: ' *';

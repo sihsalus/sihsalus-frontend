@@ -14,6 +14,10 @@ export interface FormEncountersEntry {
   formUuid: string;
   minAgeYears?: number;
   maxAgeYears?: number;
+  /** When the form is only for women or only for men. */
+  sex?: 'female' | 'male';
+  /** For a form that is filled in from the page of its own programme: its records are listed, but it is not offered. */
+  listedOnly?: boolean;
 }
 
 interface EncounterForm {
@@ -44,11 +48,12 @@ const answerRepresentation =
 export const getAnswersUrl = (encounterUuid: string) =>
   `${restBaseUrl}/encounter/${encounterUuid}?v=${answerRepresentation}`;
 
-/** The forms that the server has published and, among them, the ones that can be filled for the age of the patient. */
+/** The forms that the server has published and, among them, the ones that can be filled in here for the patient. */
 export function useFormEntries(entries: Array<FormEncountersEntry>, patientUuid: string) {
   const { patient, isLoading: isLoadingPatient } = usePatient(patientUuid);
   const { findForm, error, isLoading } = usePublishedForms();
   const birthDate = patient?.birthDate;
+  const patientSex = patient?.gender;
 
   const forms = useMemo(
     () => entries.map((entry) => ({ ...entry, published: findForm(entry.formUuid) })),
@@ -57,12 +62,15 @@ export function useFormEntries(entries: Array<FormEncountersEntry>, patientUuid:
 
   const formsForPatient = useMemo(() => {
     const age = birthDate ? dayjs().diff(birthDate, 'year') : undefined;
-    return forms.flatMap(({ published, maxAgeYears = Number.POSITIVE_INFINITY, minAgeYears = 0, title }) =>
-      published && (age === undefined || (age >= minAgeYears && age <= maxAgeYears))
-        ? [{ title, uuid: published.uuid }]
-        : [],
+    return forms.flatMap(
+      ({ published, listedOnly, maxAgeYears = Number.POSITIVE_INFINITY, minAgeYears = 0, sex, title }) => {
+        const isForAge = age === undefined || (age >= minAgeYears && age <= maxAgeYears);
+        // Without a recorded sex the form is offered, and whoever attends the patient decides.
+        const isForSex = !sex || !['female', 'male'].includes(patientSex ?? '') || sex === patientSex;
+        return published && !listedOnly && isForAge && isForSex ? [{ title, uuid: published.uuid }] : [];
+      },
     );
-  }, [birthDate, forms]);
+  }, [birthDate, forms, patientSex]);
 
   return { forms, formsForPatient, error, isLoading: isLoading || isLoadingPatient };
 }

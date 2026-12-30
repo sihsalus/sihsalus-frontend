@@ -71,7 +71,7 @@ README local. Este índice organiza su acceso por tipo de workspace.
 | `@sihsalus/esm-staff-scheduling-app`        | [README](../packages/apps/esm-staff-scheduling-app/README.md)                        |
 | `@sihsalus/esm-stock-management-app`        | [README](../packages/apps/esm-stock-management-app/README.md)                        |
 | `@sihsalus/esm-system-admin-app`            | [README](../packages/apps/esm-system-admin-app/README.md)                            |
-| `@sihsalus/esm-tamizajes-app`               | [Manifiesto; sin README local](../packages/apps/esm-tamizajes-app/package.json)      |
+| `@sihsalus/esm-tamizajes-app`               | [README](../packages/apps/esm-tamizajes-app/README.md)                               |
 | `@sihsalus/esm-terapia-fisica-app`          | [README](../packages/apps/esm-terapia-fisica-app/README.md)                          |
 | `@sihsalus/esm-user-onboarding-app`         | [README](../packages/apps/esm-user-onboarding-app/README.md)                         |
 | `@sihsalus/esm-ward-app`                    | [README](../packages/apps/esm-ward-app/README.md)                                    |

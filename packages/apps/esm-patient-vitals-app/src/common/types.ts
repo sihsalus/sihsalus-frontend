@@ -69,6 +69,13 @@ export interface PatientVitalsAndBiometrics {
   note?: string;
 }
 
+/** The measurements of the header, each with the time of its record when it is not the latest one. */
+export interface LatestMeasurements {
+  date: string;
+  values: Partial<PatientVitalsAndBiometrics>;
+  recordedAt: Partial<Record<keyof PatientVitalsAndBiometrics, string>>;
+}
+
 export interface VitalsResponse {
   entry: Array<{
     resource: FHIRResource['resource'];

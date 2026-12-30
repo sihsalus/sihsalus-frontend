@@ -1,3 +1,4 @@
+import { formatDate, parseDate } from '@openmrs/esm-framework';
 import classNames from 'classnames';
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,12 +9,20 @@ import styles from './vitals-header-item.scss';
 
 interface VitalsHeaderItemProps {
   interpretation?: ObservationInterpretation;
+  /** Set when the value comes from an earlier record than the one that dates the header. */
+  recordedAt?: string;
   unitName: string;
   unitSymbol: React.ReactNode;
   value: string | number;
 }
 
-const VitalsHeaderItem: React.FC<VitalsHeaderItemProps> = ({ interpretation, value, unitName, unitSymbol }) => {
+const VitalsHeaderItem: React.FC<VitalsHeaderItemProps> = ({
+  interpretation,
+  recordedAt,
+  value,
+  unitName,
+  unitSymbol,
+}) => {
   const { t } = useTranslation();
   const flaggedCritical = interpretation && interpretation.includes('critically');
   const flaggedAbnormal = interpretation && interpretation !== 'normal';
@@ -53,6 +62,11 @@ const VitalsHeaderItem: React.FC<VitalsHeaderItemProps> = ({ interpretation, val
             </span>
           </div>
         </div>
+        {recordedAt ? (
+          <time className={styles['recorded-at']} dateTime={recordedAt}>
+            {formatDate(parseDate(recordedAt), { time: true })}
+          </time>
+        ) : null}
       </div>
     </section>
   );

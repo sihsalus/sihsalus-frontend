@@ -17,27 +17,21 @@
   flex-wrap: wrap;
   gap: layout.$spacing-03 layout.$spacing-05;
   min-height: layout.$spacing-07;
-  outline: none;
-  pointer-events: visibleFill;
 }
 
 .emptyStateVitalsHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 layout.$spacing-05;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-05;
+  background-color: $openmrs-background-grey;
+  padding: layout.$spacing-03 layout.$spacing-05;
   min-height: layout.$spacing-09;
-  outline: none;
-  pointer-events: visibleFill;
   border-bottom: 1px solid $ui-03;
 
-  .container {
-    border-bottom: none;
-    padding: 0;
-  }
-
   .bodyText {
-    margin-left: layout.$spacing-03;
+    margin-inline-start: layout.$spacing-03;
   }
 }
 
@@ -126,13 +120,4 @@
   @extend .bodyText;
   text-decoration-line: none;
   color: $interactive-01;
-}
-
-// Overriding styles for RTL support
-html[dir='rtl'] {
-  .container {
-    & > span:nth-child(2) {
-      margin-right: layout.$spacing-03;
-    }
-  }
 }

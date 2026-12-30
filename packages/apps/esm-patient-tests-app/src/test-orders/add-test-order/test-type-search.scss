@@ -82,9 +82,13 @@
 
 .searchResultActions {
   border-top: 1px solid $grey-2;
-  padding: 0 layout.$spacing-05;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+
+  :global(.cds--btn) {
+    padding-inline: layout.$spacing-03;
+  }
 
   svg {
     fill: currentColor !important;

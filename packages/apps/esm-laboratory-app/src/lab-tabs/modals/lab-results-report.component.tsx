@@ -88,6 +88,24 @@ const LabResultsReport = forwardRef<HTMLDivElement, LabResultsReportProps>(
   },
 );
 
+// A bound such as "<21" can overlap the saved range. Flag only bounds wholly outside it.
+function rangeFlag({ value, valueModifier, referenceRange }: LabResultObservation) {
+  if (typeof value !== 'number') return null;
+
+  const { lowNormal, hiNormal } = referenceRange ?? {};
+  const modifier = valueModifier?.trim() ?? '';
+  if (modifier === '<' || modifier === '<=' || modifier === '≤') {
+    return lowNormal != null && (value < lowNormal || (value === lowNormal && modifier === '<')) ? 'low' : null;
+  }
+  if (modifier === '>' || modifier === '>=' || modifier === '≥') {
+    return hiNormal != null && (value > hiNormal || (value === hiNormal && modifier === '>')) ? 'high' : null;
+  }
+  if (modifier !== '' && modifier !== '=') return null;
+  if (lowNormal != null && value < lowNormal) return 'low';
+  if (hiNormal != null && value > hiNormal) return 'high';
+  return null;
+}
+
 function ObservationRows({ observation, orderNumber }: { observation: LabResultObservation; orderNumber?: string }) {
   const { t } = useTranslation();
   const { comment, concept, obsDatetime, referenceRange, value, valueModifier } = observation;
@@ -130,21 +148,15 @@ function ObservationRows({ observation, orderNumber }: { observation: LabResultO
         : hiNormal != null
           ? `≤ ${hiNormal}`
           : '—';
-  const flag =
-    typeof value !== 'number'
-      ? null
-      : lowNormal != null && value < lowNormal
-        ? t('low', 'Low')
-        : hiNormal != null && value > hiNormal
-          ? t('high', 'High')
-          : null;
+  const flag = rangeFlag(observation);
 
   return (
     <tr>
       <th scope="row">{name}</th>
       <td>
         {valueModifier ?? ''}
-        {typeof value === 'object' ? value?.display : value} {flag ? <strong>{flag}</strong> : null}
+        {typeof value === 'object' ? value?.display : value}{' '}
+        {flag ? <strong>{flag === 'low' ? t('low', 'Low') : t('high', 'High')}</strong> : null}
       </td>
       <td>{concept.units || '—'}</td>
       <td>{range}</td>

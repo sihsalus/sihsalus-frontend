@@ -762,11 +762,23 @@ export const configSchema = {
     _description: 'Configuración del tamizaje de anemia según NTS 213 y RM 429-2024',
     _default: {
       hemoglobinaConceptUuid: '0ffe780c-a3ee-4c9c-b4dd-bf2e0f79dc7f',
+      classificationConceptUuid: 'c6f3e07b-5200-5d58-8f02-d346e0ce8284',
+      noAnemiaConceptUuid: 'c69b424f-4d9c-4ba9-aeae-045ff5a5e530',
     },
     hemoglobinaConceptUuid: {
       _type: Type.ConceptUuid,
       _description: 'Concept UUID para valor de hemoglobina (g/dL) — OCL: Hemoglobina #655',
       _default: '0ffe780c-a3ee-4c9c-b4dd-bf2e0f79dc7f',
+    },
+    classificationConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Clasificación de anemia ajustada por edad y altitud, registrada en CRED-001',
+      _default: 'c6f3e07b-5200-5d58-8f02-d346e0ce8284',
+    },
+    noAnemiaConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Respuesta "Sin anemia" de la clasificación registrada en CRED-001',
+      _default: 'c69b424f-4d9c-4ba9-aeae-045ff5a5e530',
     },
   },
 
@@ -1034,6 +1046,15 @@ export const configSchema = {
       tepsiMotorConceptUuid: '7aec4f14-e2fb-4489-bcc5-50c7bf609a5b',
       stimulationLackConceptUuid: 'c4010002-0000-4000-8000-000000000002',
       counselingConceptUuid: 'c5010001-0000-4000-8000-000000000001',
+      ediResultConceptUuid: 'c2380203-0000-4000-8000-000000000203',
+      huancaResultConceptUuid: 'c2380022-0000-4000-8000-000000000022',
+      autismResultConceptUuid: 'c2380208-0000-4000-8000-000000000208',
+      skillsResultConceptUuid: 'c2380041-0000-4000-8000-000000000041',
+      expectedResultConceptUuids: [
+        'c2380204-0000-4000-8000-000000000204',
+        'c2380209-0000-4000-8000-000000000209',
+        'c2380151-0000-4000-8000-000000000151',
+      ],
     },
     developmentEvalConceptUuid: {
       _type: Type.ConceptUuid,
@@ -1059,6 +1080,37 @@ export const configSchema = {
       _type: Type.ConceptUuid,
       _description: 'Concept UUID de tema de consejería en CRED-005',
       _default: 'c5010001-0000-4000-8000-000000000001',
+    },
+    ediResultConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Resultado de la prueba EDI registrado en CRED-009',
+      _default: 'c2380203-0000-4000-8000-000000000203',
+    },
+    huancaResultConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Resultado del Huanca Test registrado en CRED-026',
+      _default: 'c2380022-0000-4000-8000-000000000022',
+    },
+    autismResultConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Clasificación de riesgo M-CHAT-R/F registrada en CRED-010',
+      _default: 'c2380208-0000-4000-8000-000000000208',
+    },
+    skillsResultConceptUuid: {
+      _type: Type.ConceptUuid,
+      _description: 'Resultado de la lista de habilidades y conductas registrado en CRED-027',
+      _default: 'c2380041-0000-4000-8000-000000000041',
+    },
+    expectedResultConceptUuids: {
+      _type: Type.Array,
+      _description:
+        'Respuestas de desarrollo esperado: EDI verde, M-CHAT-R/F de bajo riesgo y desarrollo esperado. Las demás se resaltan.',
+      _elements: { _type: Type.ConceptUuid },
+      _default: [
+        'c2380204-0000-4000-8000-000000000204',
+        'c2380209-0000-4000-8000-000000000209',
+        'c2380151-0000-4000-8000-000000000151',
+      ],
     },
   },
 
@@ -1459,6 +1511,8 @@ export interface ConfigObject {
   // Fase 1 — Config sections normativos
   anemiaScreening: {
     hemoglobinaConceptUuid: string;
+    classificationConceptUuid: string;
+    noAnemiaConceptUuid: string;
   };
   supplementation: {
     mmnConceptUuid: string;
@@ -1518,5 +1572,10 @@ export interface ConfigObject {
     tepsiMotorConceptUuid: string;
     stimulationLackConceptUuid: string;
     counselingConceptUuid: string;
+    ediResultConceptUuid: string;
+    huancaResultConceptUuid: string;
+    autismResultConceptUuid: string;
+    skillsResultConceptUuid: string;
+    expectedResultConceptUuids: string[];
   };
 }

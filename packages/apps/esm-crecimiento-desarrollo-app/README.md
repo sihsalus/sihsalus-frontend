@@ -8,12 +8,23 @@ App orientada al seguimiento de CRED y control preventivo infantil.
 
 ## Atención CRED integrada
 
-La entrada **CRED** (`cred-dashboard`) reúne Resumen, Antecedentes y nacimiento,
-Control y examen, Crecimiento y nutrición, Desarrollo, Vacunación y Seguimiento.
-El resumen ofrece accesos a las secciones permitidas y fechas de atenciones
-registradas. No calcula cumplimiento clínico ni declara un control completo por
-contar formularios. Las curvas reutilizan el lector y las referencias OMS del
-componente de crecimiento existente; sus límites y procedencia siguen vigentes.
+La entrada **CRED** (`cred-dashboard`) reúne Resumen, Antecedentes, Control y
+examen, Crecimiento y nutrición, Desarrollo y Vacunación. Cada seguimiento está
+en la pestaña de su tema. El resumen muestra el próximo control, las últimas
+atenciones, el estado nutricional, la anemia y las pruebas de desarrollo con las
+mismas tarjetas de cada pestaña (`SummaryCard`). No calcula cumplimiento clínico
+ni declara un control completo por contar formularios. Las curvas reutilizan el
+lector y las referencias OMS del componente de crecimiento existente; sus límites
+y procedencia siguen vigentes.
+
+**Calendario de controles** agrupa los 27 controles en las etapas de la
+[NTS 238](https://cdn.www.gob.pe/uploads/document/file/9598727/7857089-norma-cred-12-03-26.pdf)
+(6.4). Un control cuya ventana de edad ya pasó aparece como **No realizado**: el
+intervalo se cuenta desde el último control y no se recupera (6.3).
+**Evaluación del desarrollo** muestra el último resultado de Huanca, EDI,
+M-CHAT-R/F y habilidades, y marca la prueba que corresponde a la edad (6.6.8 y
+6.6.9). Los resultados y sus respuestas esperadas se configuran en
+`earlyStimulation`; la clasificación de anemia, en `anemiaScreening`.
 
 La entrada exige sesión autenticada, permisos para acceder a la hoja clínica y
 `app:hoja.clinica.cred.cursoVida`. Ese permiso también habilita la tarjeta
@@ -48,18 +59,18 @@ reutiliza `neonatal-care-dashboard` y depende únicamente de
 `app:hoja.clinica.cred.neonatal` para lectura y de su variante `.editar` para
 acciones clínicas. Tanto el enlace como la ruta directa comprueban primero el
 permiso y después la inscripción activa a Control de Niño Sano.
-También se conserva **Ver atención neonatal** desde Antecedentes y nacimiento.
+También se conserva **Ver atención neonatal** desde Antecedentes.
 La atención inmediata y hospitalaria neonatal permanece en su pantalla propia;
 no es un paso obligatorio del control ambulatorio.
 
 Dentro de CRED, **Datos del Nacimiento** y **Embarazo y Parto** forman parte de
-**Antecedentes y nacimiento**: su lectura depende de
+**Antecedentes**: su lectura depende de
 `app:hoja.clinica.cred.cursoVida` y sus acciones de registro de la variante
 `.editar`. El permiso independiente de Atención neonatal solo controla el enlace
 **Ver atención neonatal** y esas mismas tablas cuando se consumen desde la pantalla
-neonatal. Los indicadores de cabecera de Crecimiento y nutrición, Desarrollo y
-Seguimiento conservan su posición al ocultar las acciones de escritura para un
-perfil de solo lectura.
+neonatal. Los indicadores de cabecera de Crecimiento y nutrición y Desarrollo
+conservan su posición al ocultar las acciones de escritura para un perfil de solo
+lectura.
 
 La pantalla neonatal usa `TabbedDashboard`: Signos vitales, Balance de líquidos,
 Registro perinatal, Atención inmediata, Evaluación cefalocaudal, Alojamiento
@@ -71,7 +82,7 @@ reordenen ese widget deben usar el nuevo slot.
 Control y examen ofrece **Ver atención odontológica y odontograma**, que abre
 la ruta odontológica existente para el mismo paciente. Requiere conexión y
 permiso odontológico; reutiliza el módulo responsable de captura e historial.
-La tarjeta de antecedentes ya está disponible en Antecedentes y nacimiento.
+La tarjeta de antecedentes está disponible en Antecedentes.
 
 ### Estado de recuperación de funciones anteriores
 
@@ -81,7 +92,7 @@ La tarjeta de antecedentes ya está disponible en Antecedentes y nacimiento.
 | Balance de líquidos                             | Historial en pestaña propia. Completa todas las páginas de observaciones antes de mostrar las filas; un fallo permite reintentar y no se presenta como historial vacío.                     |
 | Captura React del balance                       | Pendiente: sustituir la captura eliminada en `eb735b973` con la propuesta por evento/intervalo descrita debajo; requiere conceptos correctos y validación clínica. Escritura no habilitada. |
 | Antropometría neonatal                          | Ya usa el workspace compartido de signos vitales; se conserva esa implementación.                                                                                                           |
-| Nutrición y estimulación                        | Conservadas en Crecimiento y nutrición, Desarrollo y Seguimiento.                                                                                                                           |
+| Nutrición y estimulación                        | Conservadas en Crecimiento y nutrición y en Desarrollo.                                                                                                                                     |
 | Odontograma en Servicios adicionales            | Acceso recuperado desde Control y examen al módulo odontológico existente.                                                                                                                  |
 | Órdenes médicas, evolución y epicrisis antiguas | Referencias de configuración sin lanzador CRED; pendiente confirmar su propietario en el flujo asistencial correspondiente.                                                                 |
 | TPED y TEPSI React anteriores                   | No se reactivan los prototipos retirados. Se conservan referencia e históricos; cualquier captura adicional requiere evaluar los formularios actuales y su contrato.                        |
@@ -193,7 +204,7 @@ añade después como documentación; no cambia el código validado.
 | NOT RUN | Recorridos clínicos/E2E en DEV o QLTY                                                                                  | No se coordinó un entorno con datos sintéticos para esta recuperación. Quedan pendientes las comprobaciones indicadas debajo y la definición del contrato de captura.                                                                                                                                                                                                            |
 | NOT RUN | CI de PR, release y despliegue                                                                                         | Cambios locales sin publicación ni despliegue. Las pruebas locales no acreditan el frontend instalado.                                                                                                                                                                                                                                                                           |
 
-QA pendiente en QLTY: recorrido de las siete pestañas con datos sintéticos,
+QA pendiente en QLTY: recorrido de las seis pestañas con datos sintéticos,
 perfiles de lectura/edición restringidos, revocación, cambio de paciente, creación
 y reapertura del mismo control, curvas y citas. La reorganización no modifica
 conceptos, formularios ni reglas clínicas y no cierra las brechas de content
@@ -244,9 +255,9 @@ Las dos entradas de antecedentes patológicos del menor muestran los registros p
 
 Validado en DEV/OCL: `CRED-001` a `CRED-027`, `INMU-002-REPORTE ESAVI`, encounter type `vaccinationAdministration`, `consultationTime` = `Hora` (`2c67cd3d-407c-4f4d-bdf7-0f32b42ccfb4`), `CRED.perinatalConceptSetUuid` = `Antecedentes de Riesgo Perinatal` (`9dce2946-9fda-4d62-b68e-d62711801189`), `Número de control CRED` = `ce8b07e8-712f-406a-b44d-2fa69167f5ea` está instalado en DEV como concepto numérico, y psicoprofilaxis/riesgo obstétrico/causa probable de muerte usan `external_id` existentes. El TPED histórico tiene una definición frontend versionada de 88 hitos, pero su mapeo individual de conceptos sigue pendiente; ver `docs/clinical/test-peruano/CONCEPT-AUDIT.md`.
 
-El componente `tped-reference-widget` muestra la matriz historica y el detalle de hitos en
-la pestana Desarrollo. Es solo de consulta: no persiste observaciones, puntajes ni
-clasificaciones.
+El componente `tped-reference-widget` muestra la matriz histórica y el detalle de hitos en
+la pestaña Desarrollo, en una sección cerrada al abrir. Es solo de consulta: no persiste
+observaciones, puntajes ni clasificaciones.
 
 El detalle distribuye sus campos según el ancho disponible del panel, también
 cuando un formulario lateral reduce la historia en escritorio. La cabecera y el

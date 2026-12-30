@@ -18,6 +18,7 @@ export { useCephaloCaudalNeurologicalEvaluation } from './useCephaloCaudalNeurol
 export { useCREDFormLauncher } from './useCREDFormLauncher';
 export { useCREDFormsForAgeGroup } from './useCREDFormsForAgeGroup';
 export { useCREDSchedule } from './useCREDSchedule';
+export { useDevelopmentScreenings } from './useDevelopmentScreenings';
 export { default as useEncountersCRED } from './useEncountersCRED';
 // Child nutrition
 export { useFeedingAssessment } from './useFeedingAssessment';

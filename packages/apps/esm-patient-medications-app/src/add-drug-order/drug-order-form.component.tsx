@@ -25,6 +25,7 @@ import {
   age,
   ExtensionSlot,
   formatDate,
+  getCoreTranslation,
   getPatientName,
   OpenmrsDatePicker,
   parseDate,
@@ -130,8 +131,14 @@ function MedicationInfoHeader({
   );
 }
 
+/** On a tablet or a phone the fields are white over the gray form, and taller. */
+function useTouchLayout() {
+  const layout = useLayoutType();
+  return layout === 'tablet' || layout === 'phone';
+}
+
 function InputWrapper({ children }) {
-  const isTablet = useLayoutType() === 'tablet';
+  const isTablet = useTouchLayout();
   return (
     <Layer level={isTablet ? 1 : 0}>
       <div className={styles.field}>{children}</div>
@@ -172,7 +179,7 @@ export function DrugOrderForm({
   const requireIndication = medicationConfig?.requireIndication ?? true;
   const specialPrescriptionDrugNames =
     medicationConfig?.specialPrescriptionDrugNames ?? DEFAULT_SPECIAL_PRESCRIPTION_DRUG_NAMES;
-  const isTablet = useLayoutType() === 'tablet';
+  const isTablet = useTouchLayout();
   const {
     orderConfigObject,
     error: errorFetchingOrderConfig,
@@ -555,8 +562,11 @@ export function DrugOrderForm({
         <div className={styles.patientHeader}>
           <span className={styles.bodyShort02}>{patientName}</span>
           <span className={classNames(styles.text02, styles.bodyShort01)}>
-            {capitalize(patient?.gender)} &middot; {age(patient?.birthDate)} &middot;{' '}
-            <span>{formatDate(parseDate(patient?.birthDate), { mode: 'wide', time: false })}</span>
+            {patient?.gender ? (
+              <>{getCoreTranslation(patient.gender as 'male' | 'female' | 'other' | 'unknown')} &middot; </>
+            ) : null}
+            {age(patient?.birthDate)} &middot;{' '}
+            <span>{formatDate(parseDate(patient?.birthDate), { noToday: true, time: false })}</span>
           </span>
         </div>
         <ExtensionSlot name="allergy-list-pills-slot" state={{ patientUuid: patient?.id }} />
@@ -635,6 +645,7 @@ export function DrugOrderForm({
                           }}
                           id="medicationUrgency"
                           labelText={t('medicationUrgency', 'Urgency')}
+                          size={isTablet ? 'md' : 'sm'}
                           invalid={Boolean(fieldState.error)}
                           invalidText={fieldState.error?.message}
                         >
@@ -651,9 +662,10 @@ export function DrugOrderForm({
                     />
                   </InputWrapper>
                 </Column>
-                <Column lg={8} md={4} sm={4}>
+                <Column className={styles.statColumn} lg={8} md={4} sm={4}>
                   <InputWrapper>
                     <Button
+                      className={styles.statButton}
                       kind="tertiary"
                       type="button"
                       onClick={applyStatSingleDose}
@@ -696,37 +708,34 @@ export function DrugOrderForm({
               )}
             </section>
             <section className={styles.formSection}>
-              <Grid className={styles.gridRow}>
-                <Column lg={12} md={6} sm={4}>
-                  <h3 className={styles.sectionHeader}>{t('dosageInstructions', 'Dosage instructions')}</h3>
-                </Column>
+              <div className={styles.dosageHeader}>
+                <h3 className={styles.sectionHeader}>{t('dosageInstructions', 'Dosage instructions')}</h3>
                 {showFreeTextDosage && (
-                  <Column className={styles.freeTextDosageToggle} lg={4} md={2} sm={4}>
-                    <ControlledFieldInput
-                      name="isFreeTextDosage"
-                      type="toggle"
-                      control={control}
-                      size="sm"
-                      id="freeTextDosageToggle"
-                      aria-label={t('freeTextDosage', 'Free-text dosage (exception)')}
-                      labelText={t('freeTextDosage', 'Free-text dosage (exception)')}
-                      handleAfterChange={handleIsFreeTextDosageAfterChange}
-                    />
-                  </Column>
+                  <ControlledFieldInput
+                    name="isFreeTextDosage"
+                    type="toggle"
+                    control={control}
+                    id="freeTextDosageToggle"
+                    hideLabel
+                    labelText={t('freeTextDosage', 'Free-text dosage (exception)')}
+                    handleAfterChange={handleIsFreeTextDosageAfterChange}
+                  />
                 )}
-              </Grid>
+              </div>
               {watch('isFreeTextDosage') ? (
                 <Grid className={styles.gridRow}>
-                  <Column md={8}>
-                    <ControlledFieldInput
-                      control={control}
-                      name="freeTextDosage"
-                      type="textArea"
-                      id="freeTextDosage"
-                      labelText={<RequiredFieldLabel label={t('freeTextDosage', 'Free-text dosage (exception)')} />}
-                      placeholder={t('freeTextDosage', 'Free-text dosage (exception)')}
-                      maxLength={65535}
-                    />
+                  <Column lg={16} md={8} sm={4}>
+                    <InputWrapper>
+                      <ControlledFieldInput
+                        control={control}
+                        name="freeTextDosage"
+                        type="textArea"
+                        id="freeTextDosage"
+                        labelText={<RequiredFieldLabel label={t('freeTextDosage', 'Free-text dosage (exception)')} />}
+                        placeholder={t('freeTextDosage', 'Free-text dosage (exception)')}
+                        maxLength={65535}
+                      />
+                    </InputWrapper>
                   </Column>
                 </Grid>
               ) : (
@@ -907,7 +916,7 @@ export function DrugOrderForm({
                             isDisabled={isSingleDose && watchedUrgency === 'STAT'}
                             id="startDatePicker"
                             labelText={<RequiredFieldLabel label={t('startDate', 'Start date')} />}
-                            size={isTablet ? 'lg' : 'sm'}
+                            size={isTablet ? 'md' : 'sm'}
                             invalid={Boolean(fieldState?.error?.message)}
                             invalidText={fieldState?.error?.message}
                           />
@@ -1248,6 +1257,7 @@ const CustomNumberInput = ({
           value={typeof value === 'string' || typeof value === 'number' ? value : '--'}
           size={responsiveSize}
           id={name}
+          hideLabel
           labelText=""
           aria-labelledby={`${name}-label`}
           aria-required={required || undefined}
@@ -1300,12 +1310,11 @@ const ControlledFieldInput = ({
   handleAfterChange,
   ...restProps
 }: ControlledFieldInputProps) => {
-  const { t } = useTranslation();
   const {
     field: { onBlur, onChange, value, ref },
     fieldState: { error },
   } = useController<MedicationOrderFormData>({ name, control });
-  const isTablet = useLayoutType() === 'tablet';
+  const isTablet = useTouchLayout();
 
   const fieldErrorStyles = classNames({
     [styles.fieldError]: error?.message,
@@ -1328,8 +1337,6 @@ const ControlledFieldInput = ({
           onToggle={handleChange}
           // @ts-expect-error
           size={isTablet ? 'md' : 'sm'}
-          labelA={t('on', 'On')}
-          labelB={t('off', 'Off')}
           {...restProps}
         />
       );

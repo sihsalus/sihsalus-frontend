@@ -98,8 +98,6 @@
   "noDrugsInCategoryDescription": "The drug category you selected does not contain any drugs. Please select a different category.",
   "noResultsForDrugSearch": "No results to display for \"{{searchTerm}}\"",
   "numRefillsErrorMessage": "Number of refills is required",
-  "off": "Off",
-  "on": "On",
   "onDate": "on",
   "orderActionDiscontinue": "Discontinue",
   "orderActionIncomplete": "Incomplete",

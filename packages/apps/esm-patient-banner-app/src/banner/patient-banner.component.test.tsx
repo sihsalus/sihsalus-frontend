@@ -84,11 +84,11 @@ describe('PatientBanner', () => {
   it('uses the observed banner width instead of scroll width to place the details toggle', async () => {
     resizeObserverWidth = 480;
     const scrollWidthSpy = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1200);
-    const { container } = render(<PatientBanner patient={mockPatient} patientUuid="patient-123" />);
+    render(<PatientBanner patient={mockPatient} patientUuid="patient-123" />);
 
     await waitFor(() => {
       const toggleButton = screen.getByRole('button', { name: 'toggle-details' });
-      expect(toggleButton.parentElement).toBe(container.querySelector('header'));
+      expect(toggleButton.parentElement).toHaveTextContent('07 May 1998');
     });
 
     scrollWidthSpy.mockRestore();
@@ -104,7 +104,14 @@ describe('PatientBanner', () => {
 
     await waitFor(() => {
       const toggleButton = screen.getByRole('button', { name: 'toggle-details' });
-      expect(toggleButton.parentElement).toBe(container.querySelector('header'));
+      expect(toggleButton.parentElement).toHaveTextContent('07 May 1998');
     });
+  });
+
+  it('keeps the details toggle under the actions when there is room for it', () => {
+    resizeObserverWidth = 1094;
+    render(<PatientBanner patient={mockPatient} patientUuid="patient-123" />);
+
+    expect(screen.getByRole('button', { name: 'toggle-details' }).parentElement).toHaveTextContent('actions');
   });
 });

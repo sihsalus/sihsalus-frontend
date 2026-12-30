@@ -8,7 +8,7 @@ import type { ConfigObject } from '../config-schema';
 interface StimulationCounselingResult {
   totalSessions: number | null;
   lastCounselingDate: string | null;
-  lastCounselingResult: string | null;
+  lastTopic: string | null;
   isLoading: boolean;
   error: Error | null;
 }
@@ -21,7 +21,7 @@ const fetcher = async (url: string) => {
 /**
  * Hook para consejería a padres en estimulación temprana:
  * - Cuenta observaciones de orientación/consejería
- * - Obtiene última fecha y resultado
+ * - Obtiene la fecha y el tema de la última sesión
  *
  * Usa: config.earlyStimulation.counselingConceptUuid
  */
@@ -39,20 +39,20 @@ export function useStimulationCounseling(patientUuid: string): StimulationCounse
   const result = useMemo(() => {
     const results = data?.results;
     if (!results || results.length === 0) {
-      return { totalSessions: null, lastCounselingDate: null, lastCounselingResult: null };
+      return { totalSessions: null, lastCounselingDate: null, lastTopic: null };
     }
 
     const totalSessions = results.length;
     const lastObs = results[0];
     const lastCounselingDate = lastObs?.obsDatetime ? dayjs(lastObs.obsDatetime).format('DD/MM/YYYY') : null;
 
-    let lastCounselingResult: string | null = null;
+    let lastTopic: string | null = null;
     if (lastObs?.value) {
-      lastCounselingResult =
+      lastTopic =
         typeof lastObs.value === 'object' && lastObs.value?.display ? lastObs.value.display : String(lastObs.value);
     }
 
-    return { totalSessions, lastCounselingDate, lastCounselingResult };
+    return { totalSessions, lastCounselingDate, lastTopic };
   }, [data]);
 
   return { ...result, isLoading, error };

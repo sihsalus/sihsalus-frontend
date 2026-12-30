@@ -30,7 +30,7 @@ it('renders a list of forms fetched from the server', async () => {
 
   renderFormsList({ forms: forms.map((form) => ({ form, associatedEncounters: [] })) });
 
-  const searchbox = screen.getByRole('searchbox');
+  const searchbox = screen.getByRole('searchbox', { name: 'Search this list' });
   expect(searchbox).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /clear search input/i })).toBeInTheDocument();
   expect(screen.getByRole('table')).toBeInTheDocument();

@@ -3,10 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { createInstance } from 'i18next';
 import React from 'react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import en from '../../translations/en.json';
-import es from '../../translations/es.json';
 import chartEn from '../../../esm-patient-chart-app/translations/en.json';
 import chartEs from '../../../esm-patient-chart-app/translations/es.json';
+import en from '../../translations/en.json';
+import es from '../../translations/es.json';
 import SlotPlaceholder from '../ui/slot-placeholder/slot-placeholder.component';
 import AdverseReactionsSummary from '../well-child-care/components/adverse-reactions-summary/adverse-reactions-summary.component';
 import AnemiaScreening from '../well-child-care/components/anemia-screening/anemia-screening.component';
@@ -64,20 +64,27 @@ beforeEach(() => vi.mocked(userHasAccess).mockReturnValue(true));
 describe.each(['en', 'es'] as const)('CRED UI in a shared slot (%s)', (language) => {
   const messages = language === 'en' ? en : es;
 
-  it('translates control status using the CRED catalog', async () => {
-    await renderInSharedSlot(<CredTile controlNumber={1} label="1" status="overdue" />, language);
-    expect(screen.getByText(messages.idealAgeSlot)).toBeVisible();
-    expect(screen.getByText(messages.statusOverdue)).toBeVisible();
+  it('calls a past control not done, since the norm does not recover it', async () => {
+    await renderInSharedSlot(
+      <ul>
+        <CredTile label="2 meses" date={new Date(2026, 5, 10)} status="overdue" />
+      </ul>,
+      language,
+    );
+    expect(screen.getByRole('listitem')).toHaveTextContent('2 meses');
+    expect(screen.getByText('10/06/2026')).toBeVisible();
+    expect(screen.getByText(messages.statusMissed)).toBeVisible();
+    expect(screen.queryByText(messages.statusOverdue)).not.toBeInTheDocument();
   });
 
   it('translates missing values and the available action consistently', async () => {
     await renderInSharedSlot(<AnemiaScreening patientUuid="synthetic-child" />, language);
     expect(screen.getByText(messages.anemiaScreening)).toBeVisible();
-    expect(screen.getAllByText(messages.noData)).toHaveLength(2);
-    expect(screen.getByText(messages.pending)).toBeVisible();
+    expect(screen.getAllByText(messages.noData)).toHaveLength(3);
+    expect(screen.queryByText(messages.anemiaClassification)).not.toBeInTheDocument();
     expect(screen.getByText(messages.nextScreening)).toBeVisible();
     expect(screen.getByText(messages.anemiaScreeningDateHelp)).toBeVisible();
-    expect(screen.getByRole('button', { name: messages.add })).toBeVisible();
+    expect(screen.getByRole('button', { name: `${messages.add}: ${messages.anemiaScreening}` })).toBeVisible();
   });
 
   it('uses the shared empty state without duplicating the absence message', async () => {

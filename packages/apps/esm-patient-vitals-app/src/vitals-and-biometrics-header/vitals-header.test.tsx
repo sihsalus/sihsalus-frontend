@@ -106,7 +106,7 @@ describe('VitalsHeader', () => {
     await waitForLoadingToFinish();
 
     expect(screen.getByText(/vitals and biometrics/i)).toBeInTheDocument();
-    expect(screen.getByText(/no data has been recorded for this patient/i)).toBeInTheDocument();
+    expect(screen.getByText(/no records/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /record vitals/i })).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('VitalsHeader', () => {
     renderWithSwr(<VitalsHeader {...testProps} />);
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(screen.queryByText(/no data has been recorded/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no records/i)).not.toBeInTheDocument();
   });
 
   it('renders the most recently recorded values in the vitals header', async () => {
@@ -135,7 +135,7 @@ describe('VitalsHeader', () => {
     expect(screen.getByText(/vitals and biometrics/i)).toBeInTheDocument();
     const expectedRecordedDate = dayjs.utc(formattedVitals[0].date).local().format('DD-MMM-YYYY');
     expect(screen.getByText(new RegExp(expectedRecordedDate, 'i'))).toBeInTheDocument();
-    expect(screen.getByText(/vitals history/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /vitals history/i })).toHaveTextContent('History');
     expect(screen.getByText(/record vitals/i)).toBeInTheDocument();
 
     expect(getByTextWithMarkup(/BP\s*121 \/ 89\s*mmHg/i)).toBeInTheDocument();
@@ -419,6 +419,16 @@ describe('VitalsHeader', () => {
 
     expect(screen.getByRole('link', { name: /vitals history/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^record vitals$/i })).toBeInTheDocument();
+  });
+
+  it('offers the history to whoever can only read the vital signs', async () => {
+    mockUseSession.mockReturnValue(mockSession.data as never);
+    renderWithSwr(<VitalsHeader {...testProps} />);
+
+    await waitForLoadingToFinish();
+
+    expect(screen.getByRole('link', { name: /vitals history/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /record vitals/i })).not.toBeInTheDocument();
   });
 
   it('should show not links in vitals header when hideLinks is true', async () => {

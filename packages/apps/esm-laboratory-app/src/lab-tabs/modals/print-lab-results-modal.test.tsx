@@ -96,6 +96,33 @@ it.each([
   expect(detail('Issued on')).toHaveTextContent('—');
 });
 
+it.each([
+  ['<', 21, ''],
+  ['>', -1, ''],
+  ['<=', 21, ''],
+  ['>=', -1, ''],
+  ['<', 0, 'Low'],
+  ['>', 20, 'High'],
+  ['<=', 0, ''],
+  ['>=', 20, ''],
+  ['≤', -1, 'Low'],
+  ['≥', 21, 'High'],
+  ['=', 21, 'High'],
+  ['~', 21, ''],
+] as const)(
+  'prints %s%s with a flag only if the whole interval is outside the saved range',
+  async (valueModifier, value, flag) => {
+    fetchResults.mockResolvedValue([
+      { order: resultOrder, observation: { ...resultObservation, valueModifier, value } },
+    ]);
+    renderWithSwr(<PrintLabResultsModal orders={[resultOrder]} closeModal={closeModal} />);
+
+    const table = await screen.findByRole('table');
+    const expected = [`${valueModifier}${value}`, flag].filter(Boolean).join(' ');
+    expect(within(table).getByRole('cell', { name: expected })).toBeInTheDocument();
+  },
+);
+
 it('puts the results of one request in one table and says which ones are out of range', async () => {
   const observation = (uuid: string, value: number) => ({
     ...resultObservation,

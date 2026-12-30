@@ -119,3 +119,32 @@
     @extend .active;
   }
 }
+
+/* Phone: every button in one line, so that the bar leaves the page in sight */
+:global(.omrs-breakpoint-lt-tablet) {
+  .container {
+    justify-content: flex-start;
+    min-block-size: layout.$spacing-10;
+    padding-block: layout.$spacing-04 layout.$spacing-02;
+    padding-inline: layout.$spacing-01;
+
+    & > span {
+      @include type.type-style('label-01');
+      margin-top: 0;
+      letter-spacing: 0;
+    }
+
+    & > .elementContainer {
+      margin-bottom: layout.$spacing-03;
+    }
+  }
+
+  .elementContainer .countTag,
+  .elementContainer .interruptedTag {
+    top: calc(-1 * #{layout.$spacing-03});
+  }
+
+  .active > span {
+    font-weight: 600;
+  }
+}

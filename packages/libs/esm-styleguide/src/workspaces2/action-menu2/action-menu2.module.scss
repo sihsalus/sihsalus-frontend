@@ -90,6 +90,17 @@ $actionPanelOffset: layout.$spacing-09;
   }
 }
 
+/* Phone: the buttons are as wide as their words. If they do not fit, the bar moves sideways. */
+:global(.omrs-breakpoint-lt-tablet) .container .container {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+
+  > div {
+    flex: 1 0 auto;
+    min-inline-size: 2.5rem;
+  }
+}
+
 .divider {
   background-color: $text-03;
   margin: layout.$spacing-04 0;

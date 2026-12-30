@@ -84,6 +84,7 @@ export interface Observation {
   display: string;
   groupMembers: null | Array<{
     uuid: string;
+    display?: string;
     concept: {
       uuid: string;
       display: string;

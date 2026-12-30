@@ -9,7 +9,7 @@ import { externalIdentityLookupsFlag, moduleName } from '../../constants';
 import { type FormValues } from '../patient-registration.types';
 import { getEffectiveRegistrationConfig } from '../peru-registration-config';
 import { useRegistrationProgress } from '../registration-progress.component';
-import { hasResponsibleRelationship, isMinorPatient } from '../validation/patient-registration-validation';
+import { isResponsiblePersonMissing } from '../validation/patient-registration-validation';
 import { Section } from './section.component';
 import styles from './section.scss';
 
@@ -27,15 +27,10 @@ export const SectionWrapper = ({ sectionDefinition, index }: SectionWrapperProps
   const isOptional = useRegistrationProgress()?.sections[sectionDefinition.id]?.isRequired === false;
   const isIdentityLookupSection = sectionDefinition.id === 'identityLookup';
   const isResponsiblePersonSection = sectionDefinition.id === 'responsiblePerson';
-  const responsibleRelationshipRequired =
-    isResponsiblePersonSection &&
-    isMinorPatient(values) &&
-    !hasResponsibleRelationship(
-      values.relationships,
-      config?.relationshipOptions?.minorResponsibleRelationshipTypes ?? [],
-    );
   const responsibleRelationshipError =
-    responsibleRelationshipRequired && Boolean(getIn(touched, 'relationships') && getIn(errors, 'relationships'));
+    isResponsiblePersonSection &&
+    isResponsiblePersonMissing(values, config) &&
+    Boolean(getIn(touched, 'relationships') && getIn(errors, 'relationships'));
 
   /*
    * This comment exists to provide translation keys for the default section names.

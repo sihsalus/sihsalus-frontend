@@ -57,6 +57,18 @@ export const admissionIdentificationStatusConceptUuids = {
   merged: '8e9518a2-828d-4e50-a110-d964b63e51e2',
 } as const;
 
+// Members of the concept set "Tipo de Informante o Responsable al Ingreso" (c837c7a7-1901-405b-9daa-bc460f23d2fb)
+// that answer for a patient without being a person to register as a family link.
+export const admissionInformantAttributeTypeUuid = '0f2f2f40-c978-491f-8931-8febaafeec84';
+export const impersonalInformantConceptUuids = {
+  police: '4e8ee8f5-9576-4fde-b399-501a161fa75d',
+  ambulance: '49b9110d-bc5e-4724-8c70-993b4b623ce7',
+  prosecutor: '1c9a18bb-b248-4748-9fd9-0586a19df463',
+  institution: '74a58294-3f17-40b2-8427-fab6165eec98',
+  healthStaff: 'c565ec6d-3a4f-4f75-a157-bfd9d2ed2c29',
+  nobody: '27d24fe8-dffe-41aa-840c-e8ab9fd8e116',
+} as const;
+
 export interface DocumentTypeDefinition {
   documentTypeConceptUuid: string;
   /** Patient identifier type the document maps to when the person is promoted to patient. */
@@ -114,6 +126,21 @@ export function getDocumentTypeDefinitionByConcept(documentTypeConceptUuid?: str
   }
 
   return documentTypeDefinitions.find((definition) => definition.documentTypeConceptUuid === documentTypeConceptUuid);
+}
+
+/** Document kept in the person attributes, the only place for people who are not patients. */
+export function getPersonDocument(person: {
+  attributes?: Array<{ attributeType: { uuid: string }; value: string | { uuid: string } | null }>;
+}) {
+  const getValue = (attributeTypeUuid: string) =>
+    person.attributes?.find((attribute) => attribute.attributeType.uuid === attributeTypeUuid)?.value;
+  const documentNumber = getValue(personDocumentNumberAttributeTypeUuid);
+  const documentType = getValue(personDocumentTypeAttributeTypeUuid);
+
+  return {
+    documentNumber: typeof documentNumber === 'string' ? documentNumber : undefined,
+    documentTypeConceptUuid: typeof documentType === 'object' ? documentType?.uuid : undefined,
+  };
 }
 
 export function getDocumentTypeDefinitionByIdentifierType(patientIdentifierTypeUuid?: string) {

@@ -14,6 +14,7 @@ import mapValues from 'lodash-es/mapValues';
 import * as Yup from 'yup';
 
 import { type FieldDefinition, type RegistrationConfig } from '../../config-schema';
+import { admissionInformantAttributeTypeUuid, impersonalInformantConceptUuids } from '../identity/identity-documents';
 import { patientFamilyNameMaxLength, patientGivenNameMaxLength, patientNamePattern } from '../patient-name-limits';
 import { getDatetime } from '../patient-registration.resource';
 import {
@@ -269,7 +270,7 @@ export function hasResponsibleRelationship(
   relationships: Array<RelationshipValue> | undefined,
   _minorResponsibleRelationshipTypes: Array<string> = [],
 ) {
-  return relationships?.some((relationship) => isAdultResponsibleRelationship(relationship)) ?? false;
+  return relationships?.some((relationship) => isValidResponsibleRelationship(relationship)) ?? false;
 }
 
 const fatherRelationshipTypeUuid = '8d91a210-c2cc-11de-8d13-0010c6dffd0f';
@@ -327,62 +328,63 @@ export function hasMultiplePrimaryResponsiblePersons(relationships: Array<Relati
   );
 }
 
-export function isAdultResponsibleRelationship(
-  relationship: RelationshipValue,
-  _minorResponsibleRelationshipTypes: Array<string> = [],
-) {
-  if (!isSelectedResponsibleRelationship(relationship)) {
-    return false;
-  }
+const adultAge = 18;
+/** Below this age a mistyped birth date is likelier than a parent. */
+const minimumParentAge = 10;
 
-  const newPersonBirthdate = relationship.newPerson?.birthdate;
-  if (relationship.newPerson?.birthdateEstimated === false && newPersonBirthdate) {
-    const age = getAgeFromBirthdate(
+/**
+ * Parents answer for their child whatever their age: NTS 139-MINSA (4.2.1) asks for the mother or the father of a
+ * minor without an age limit, and NTS 238-MINSA (6.9.1) follows the children of adolescent parents. Anybody else
+ * must be an adult.
+ */
+export function getMinimumResponsibleAge(relationshipType?: string) {
+  const isParent = [motherRelationshipTypeUuid, fatherRelationshipTypeUuid].some(
+    (relationshipTypeUuid) => relationshipType === `${relationshipTypeUuid}/aIsToB`,
+  );
+
+  return isParent ? minimumParentAge : adultAge;
+}
+
+function getResponsibleAge({ newPerson, relatedPersonAge, relatedPersonBirthdate }: RelationshipValue) {
+  const newPersonBirthdate = newPerson?.birthdate;
+  if (newPerson?.birthdateEstimated === false && newPersonBirthdate) {
+    return getAgeFromBirthdate(
       newPersonBirthdate instanceof Date
         ? formatCalendarDate(getLocalCalendarDate(newPersonBirthdate))
         : newPersonBirthdate,
     );
-    return typeof age === 'number' && age >= 18;
   }
 
-  const newPersonAge = relationship.newPerson?.estimatedAge?.trim();
-  if (newPersonAge) {
-    return Number(newPersonAge) >= 18;
+  const estimatedAge = newPerson?.estimatedAge?.trim();
+  if (estimatedAge) {
+    return Number(estimatedAge);
   }
 
-  const relatedPersonAge = relationship.relatedPersonBirthdate
-    ? getAgeFromBirthdate(relationship.relatedPersonBirthdate)
-    : relationship.relatedPersonAge;
-  return typeof relatedPersonAge === 'number' && relatedPersonAge >= 18;
+  return relatedPersonBirthdate ? getAgeFromBirthdate(relatedPersonBirthdate) : relatedPersonAge;
+}
+
+/** Whether the person was chosen as responsible and has the age to be so. */
+function isValidResponsibleRelationship(relationship: RelationshipValue) {
+  const age = getResponsibleAge(relationship);
+
+  return (
+    isSelectedResponsibleRelationship(relationship) &&
+    typeof age === 'number' &&
+    age >= getMinimumResponsibleAge(relationship.relationshipType)
+  );
 }
 
 export function isUnderageResponsibleRelationship(
   relationship: RelationshipValue,
   _minorResponsibleRelationshipTypes: Array<string> = [],
 ) {
-  if (!isSelectedResponsibleRelationship(relationship)) {
-    return false;
-  }
+  const age = getResponsibleAge(relationship);
 
-  const newPersonBirthdate = relationship.newPerson?.birthdate;
-  if (relationship.newPerson?.birthdateEstimated === false && newPersonBirthdate) {
-    const age = getAgeFromBirthdate(
-      newPersonBirthdate instanceof Date
-        ? formatCalendarDate(getLocalCalendarDate(newPersonBirthdate))
-        : newPersonBirthdate,
-    );
-    return typeof age === 'number' && age < 18;
-  }
-
-  const newPersonAge = relationship.newPerson?.estimatedAge?.trim();
-  if (newPersonAge) {
-    return Number(newPersonAge) < 18;
-  }
-
-  const relatedPersonAge = relationship.relatedPersonBirthdate
-    ? getAgeFromBirthdate(relationship.relatedPersonBirthdate)
-    : relationship.relatedPersonAge;
-  return typeof relatedPersonAge === 'number' && relatedPersonAge < 18;
+  return (
+    isSelectedResponsibleRelationship(relationship) &&
+    typeof age === 'number' &&
+    age < getMinimumResponsibleAge(relationship.relationshipType)
+  );
 }
 
 export function hasUnderageResponsibleRelationship(
@@ -404,10 +406,26 @@ export function hasResponsibleRelationshipWithUnknownAge(
     relationships?.some(
       (relationship) =>
         isSelectedResponsibleRelationship(relationship) &&
-        !isAdultResponsibleRelationship(relationship) &&
+        !isValidResponsibleRelationship(relationship) &&
         !isUnderageResponsibleRelationship(relationship),
     ) ?? false
   );
+}
+
+/**
+ * Position of the only relative being added who can be the responsible person, while nobody was chosen.
+ * Returns -1 when there are several to choose from, or none.
+ */
+export function getOnlyPossibleResponsibleIndex(relationships: Array<RelationshipValue> | undefined) {
+  if (relationships?.some((relationship) => isSelectedResponsibleRelationship(relationship))) {
+    return -1;
+  }
+
+  const [index, ...otherIndexes] = (relationships ?? []).flatMap((relationship, relationshipIndex) =>
+    isValidResponsibleRelationship({ ...relationship, isCompanion: true }) ? [relationshipIndex] : [],
+  );
+
+  return !otherIndexes.length && relationships?.[index]?.action === 'ADD' ? index : -1;
 }
 
 /** Person attribute and value that mark a patient whose name is not known. Boolean attributes use 'true'. */
@@ -429,12 +447,43 @@ export function isUnidentifiedPatient(
   return !!attributeTypeUuid && values?.attributes?.[attributeTypeUuid] === value;
 }
 
+/** An unidentified patient brought by an authority or by nobody has no person to register as responsible. */
+export function hasImpersonalInformant(
+  values: Pick<FormValues, 'attributes'> | undefined,
+  config: Pick<RegistrationConfig, 'fieldConfigurations'>,
+) {
+  const informant = values?.attributes?.[admissionInformantAttributeTypeUuid];
+
+  return (
+    Object.values(impersonalInformantConceptUuids).some((conceptUuid) => conceptUuid === informant) &&
+    isUnidentifiedPatient(values, config)
+  );
+}
+
 function hasActiveRelationship(relationships: Array<RelationshipValue> | undefined) {
   return (
     relationships?.some(
       (relationship) =>
         relationship.action !== 'DELETE' && hasRelatedPerson(relationship) && !!relationship.relationshipType,
     ) ?? false
+  );
+}
+
+/** Somebody has to answer for a minor and for a patient whose name is not known, unless no relative brought them. */
+export function needsResponsiblePerson(values: FormValues, config: Pick<RegistrationConfig, 'fieldConfigurations'>) {
+  return (isMinorPatient(values) || isUnidentifiedPatient(values, config)) && !hasImpersonalInformant(values, config);
+}
+
+/** A minor needs one person chosen as responsible. For an unidentified adult any relative is enough. */
+export function isResponsiblePersonMissing(
+  values: FormValues,
+  config: Pick<RegistrationConfig, 'fieldConfigurations'>,
+) {
+  return (
+    needsResponsiblePerson(values, config) &&
+    !(isMinorPatient(values)
+      ? hasResponsibleRelationship(values.relationships)
+      : hasActiveRelationship(values.relationships))
   );
 }
 
@@ -680,7 +729,7 @@ export function getValidationSchema(
           })
           .test(
             'related-person-selected-or-pending',
-            t('relationshipPersonMustExist', 'Family member or companion must be an existing person'),
+            t('relationshipPersonMustExist', 'Choose the family member from the search or complete their details'),
             (relationship) => hasRelatedPerson(relationship as RelationshipValue),
           ),
       )
@@ -732,6 +781,7 @@ export function getValidationSchema(
           const values = this.parent as FormValues;
           return (
             !isMinorPatient(values) ||
+            hasImpersonalInformant(values, config) ||
             hasUnderageResponsibleRelationship(
               relationships,
               config.relationshipOptions?.minorResponsibleRelationshipTypes,
@@ -752,7 +802,11 @@ export function getValidationSchema(
         ),
         function (relationships?: Array<RelationshipValue>) {
           const values = this.parent as FormValues;
-          return !isUnidentifiedPatient(values, config) || hasActiveRelationship(relationships);
+          return (
+            !isUnidentifiedPatient(values, config) ||
+            hasImpersonalInformant(values, config) ||
+            hasActiveRelationship(relationships)
+          );
         },
       ),
   })

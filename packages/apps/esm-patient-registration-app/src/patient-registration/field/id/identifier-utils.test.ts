@@ -4,6 +4,8 @@ import {
   personDocumentTypeAttributeTypeUuid as documentTypeAttribute,
   documentTypeConceptUuids,
   identityVerificationStatusConceptUuids,
+  impersonalInformantConceptUuids,
+  admissionInformantAttributeTypeUuid as informantAttribute,
   personIdentityVerificationSourceAttributeTypeUuid as verificationSourceAttribute,
   personIdentityVerificationStatusAttributeTypeUuid as verificationStatusAttribute,
 } from '../../identity/identity-documents';
@@ -138,6 +140,19 @@ describe('getIdentityStatusAttributes', () => {
         isUnidentified: false,
       }),
     ).toMatchObject({ [verificationSourceAttribute]: '' });
+  });
+
+  it('forgets who brought the patient when the name is known, unless it was already saved', () => {
+    const attributes = { [informantAttribute]: impersonalInformantConceptUuids.police };
+    const knownPatient = { attributes, hasIdentityDocument: true, isUnidentified: false };
+
+    expect(getIdentityStatusAttributes(knownPatient)).toMatchObject({ [informantAttribute]: '' });
+    expect(getIdentityStatusAttributes({ ...knownPatient, initialAttributes: attributes })).not.toHaveProperty(
+      informantAttribute,
+    );
+    expect(getIdentityStatusAttributes({ ...knownPatient, isUnidentified: true })).not.toHaveProperty(
+      informantAttribute,
+    );
   });
 
   it('undoes the marks when the document is chosen again before saving', () => {

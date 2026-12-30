@@ -1,6 +1,6 @@
 import { makeUrl, omrsOfflineCachingStrategyHttpHeaderName, openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
 
-import { personDocumentNumberAttributeTypeUuid, personDocumentTypeAttributeTypeUuid } from './identity-documents';
+import { getPersonDocument } from './identity-documents';
 
 export interface LocalPatientIdentityMatch {
   kind: 'patient';
@@ -93,20 +93,6 @@ interface PersonIdentitySearchResult {
   }>;
 }
 
-function getPersonDocumentAttributes(person: PersonIdentitySearchResult) {
-  const documentNumber = person.attributes?.find(
-    (attribute) => attribute.attributeType.uuid === personDocumentNumberAttributeTypeUuid,
-  )?.value;
-  const documentType = person.attributes?.find(
-    (attribute) => attribute.attributeType.uuid === personDocumentTypeAttributeTypeUuid,
-  )?.value;
-
-  return {
-    documentNumber: typeof documentNumber === 'string' ? documentNumber : undefined,
-    documentTypeConceptUuid: typeof documentType === 'object' ? documentType?.uuid : undefined,
-  };
-}
-
 /**
  * Resolves a civil document number against the local database before any external
  * (RENIEC/SIS) source is consulted:
@@ -185,7 +171,7 @@ export async function searchLocalIdentityByDocument(
       continue;
     }
 
-    const { documentNumber, documentTypeConceptUuid } = getPersonDocumentAttributes(person);
+    const { documentNumber, documentTypeConceptUuid } = getPersonDocument(person);
 
     const isCompatibleDocumentType =
       !filter.personDocumentTypeConceptUuid ||

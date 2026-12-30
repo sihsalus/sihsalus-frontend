@@ -1,5 +1,11 @@
 import {
+  documentTypeConceptUuids,
+  personDocumentNumberAttributeTypeUuid,
+  personDocumentTypeAttributeTypeUuid,
+} from '../../identity/identity-documents';
+import {
   buildResponsiblePersonPayload,
+  getRelativeName,
   getResponsiblePersonDisplayName,
   hasResponsiblePersonFormErrors,
   type ResponsiblePersonFormValues,
@@ -179,19 +185,90 @@ describe('responsible person utilities', () => {
     );
   });
 
-  it('requires an adult age when the related person must be responsible for a minor', () => {
+  it.each([
+    [18, '', 'responsibleEstimatedAgeRequired'],
+    [18, '17', 'responsiblePersonMustBeAdult'],
+    [18, '18', undefined],
+    [10, '9', 'responsibleParentAgeTooLow'],
+    [10, '16', undefined],
+  ])('checks the youngest age accepted for the family link: %s for "%s"', (minimumAge, estimatedAge, expectedError) => {
     expect(
-      validateResponsiblePersonForm({ ...validResponsiblePerson, estimatedAge: '' }, { requireAdult: true })
-        .estimatedAge,
-    ).toBe('responsibleEstimatedAgeRequired');
+      validateResponsiblePersonForm({ ...validResponsiblePerson, estimatedAge }, { minimumAge }).estimatedAge,
+    ).toBe(expectedError);
+  });
+
+  it('checks the youngest age against the birth date too', () => {
+    const birthdate = `${new Date().getFullYear() - 15}-01-01`;
+    const values = { ...validResponsiblePerson, birthdate, birthdateEstimated: false };
+
+    expect(validateResponsiblePersonForm(values, { minimumAge: 18 }).birthdate).toBe('responsiblePersonMustBeAdult');
+    expect(validateResponsiblePersonForm(values, { minimumAge: 10 }).birthdate).toBeUndefined();
+  });
+
+  it.each([
+    ['is missing', { documentTypeConceptUuid: documentTypeConceptUuids.dni }, 'responsibleDocumentRequired'],
+    [
+      'is incomplete',
+      { documentTypeConceptUuid: documentTypeConceptUuids.dni, documentNumber: '4567' },
+      'dniIdentifierInvalid',
+    ],
+    ['is complete', { documentTypeConceptUuid: documentTypeConceptUuids.dni, documentNumber: '45678912' }, undefined],
+    ['does not exist', { documentTypeConceptUuid: documentTypeConceptUuids.undocumented }, undefined],
+  ])('requires the document of who answers for a minor when it %s', (_case, document, expectedError) => {
     expect(
-      validateResponsiblePersonForm({ ...validResponsiblePerson, estimatedAge: '17' }, { requireAdult: true })
-        .estimatedAge,
-    ).toBe('responsiblePersonMustBeAdult');
-    expect(
-      validateResponsiblePersonForm({ ...validResponsiblePerson, estimatedAge: '18' }, { requireAdult: true })
-        .estimatedAge,
-    ).toBeUndefined();
+      validateResponsiblePersonForm({ ...validResponsiblePerson, ...document }, { requireDocument: true })
+        .documentNumber,
+    ).toBe(expectedError);
+  });
+
+  it('tells apart the document of the patient', () => {
+    const values = {
+      ...validResponsiblePerson,
+      documentTypeConceptUuid: documentTypeConceptUuids.dni,
+      documentNumber: '45678912',
+    };
+
+    expect(validateResponsiblePersonForm(values, { usesPatientDocument: true }).documentNumber).toBe(
+      'responsibleDocumentIsFromPatient',
+    );
+  });
+
+  it('checks an optional document only when it was written', () => {
+    const values = { ...validResponsiblePerson, documentTypeConceptUuid: documentTypeConceptUuids.dni };
+
+    expect(validateResponsiblePersonForm(values).documentNumber).toBeUndefined();
+    expect(validateResponsiblePersonForm({ ...values, documentNumber: '4567' }).documentNumber).toBe(
+      'dniIdentifierInvalid',
+    );
+  });
+
+  it.each([
+    [
+      'with its number',
+      { documentTypeConceptUuid: documentTypeConceptUuids.dni, documentNumber: '45678912' },
+      [
+        { attributeType: personDocumentTypeAttributeTypeUuid, value: documentTypeConceptUuids.dni },
+        { attributeType: personDocumentNumberAttributeTypeUuid, value: '45678912' },
+      ],
+    ],
+    [
+      'as undocumented, without a number left from another type',
+      { documentTypeConceptUuid: documentTypeConceptUuids.undocumented, documentNumber: '45678912' },
+      [{ attributeType: personDocumentTypeAttributeTypeUuid, value: documentTypeConceptUuids.undocumented }],
+    ],
+    ['only when it is known', { documentTypeConceptUuid: documentTypeConceptUuids.dni, documentNumber: '' }, undefined],
+  ])('saves the document of the person %s', (_case, document, expectedAttributes) => {
+    expect(buildResponsiblePersonPayload({ ...validResponsiblePerson, ...document }).attributes).toEqual(
+      expectedAttributes,
+    );
+  });
+
+  it('names a relative the same way before and after saving them', () => {
+    const relationship = { action: 'ADD' as const, relatedPersonUuid: '', relationshipType: 'synthetic/aIsToB' };
+
+    expect(getRelativeName({ ...relationship, newPerson: validResponsiblePerson })).toBe('María de la Cruz Quispe');
+    expect(getRelativeName({ ...relationship, relatedPersonName: 'ROSA QUISPE' })).toBe('Rosa Quispe');
+    expect(getRelativeName(relationship)).toBe('');
   });
 
   it('formats the display name for the created person', () => {

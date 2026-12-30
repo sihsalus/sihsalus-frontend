@@ -10,14 +10,20 @@ import { type AddressFieldDefinition } from './address-types';
 interface AddressComboBoxProps {
   attribute: AddressFieldDefinition;
   fieldPrefix?: string;
+  idPrefix?: string;
 }
 
 interface AddressHierarchyLevelsProps {
   orderedAddressFields: Array<AddressFieldDefinition>;
   fieldPrefix?: string;
+  idPrefix?: string;
 }
 
-const AddressComboBox: React.FC<AddressComboBoxProps> = ({ attribute, fieldPrefix = 'address' }) => {
+const AddressComboBox: React.FC<AddressComboBoxProps> = ({
+  attribute,
+  fieldPrefix = 'address',
+  idPrefix = fieldPrefix,
+}) => {
   const { t } = useTranslation(moduleName);
   const fieldName = `${fieldPrefix}.${attribute.name}`;
   const [field, meta, { setValue }] = useField({
@@ -60,7 +66,7 @@ const AddressComboBox: React.FC<AddressComboBoxProps> = ({ attribute, fieldPrefi
       name={fieldName}
       fieldProps={{
         ...field,
-        id: fieldName,
+        id: `${idPrefix}.${attribute.name}`,
         labelText: label,
         required: attribute?.required,
         invalid: !!(meta.touched && meta.error),
@@ -71,7 +77,11 @@ const AddressComboBox: React.FC<AddressComboBoxProps> = ({ attribute, fieldPrefi
   );
 };
 
-const AddressHierarchyLevels: React.FC<AddressHierarchyLevelsProps> = ({ orderedAddressFields, fieldPrefix }) => {
+const AddressHierarchyLevels: React.FC<AddressHierarchyLevelsProps> = ({
+  orderedAddressFields,
+  fieldPrefix,
+  idPrefix,
+}) => {
   return (
     <>
       {orderedAddressFields.map((attribute) => (
@@ -79,6 +89,7 @@ const AddressHierarchyLevels: React.FC<AddressHierarchyLevelsProps> = ({ ordered
           key={`${fieldPrefix ?? 'address'}-${attribute.id}`}
           attribute={attribute}
           fieldPrefix={fieldPrefix}
+          idPrefix={idPrefix}
         />
       ))}
     </>

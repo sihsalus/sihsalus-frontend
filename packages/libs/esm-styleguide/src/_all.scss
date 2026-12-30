@@ -1,5 +1,6 @@
 @forward "@carbon/styles" hide $field-01;
 
+@forward "./tokens";
 @forward "./vars";
 
 @forward "./components/general";

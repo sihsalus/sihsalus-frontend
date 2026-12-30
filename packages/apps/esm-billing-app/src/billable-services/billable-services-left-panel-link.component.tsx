@@ -1,55 +1,37 @@
-import { ConfigurableLink, UserHasAccess } from '@openmrs/esm-framework';
-import React, { useMemo } from 'react';
+import { type CarbonIconType } from '@carbon/react/icons';
+import { ConfigurableLink } from '@openmrs/esm-framework';
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 
-export interface BillableServicesLinkConfig {
-  name: string;
-  title: string;
+interface BillableServicesLinkConfig {
+  icon: CarbonIconType;
   path: string;
-  icon?: React.ComponentType<{
-    className?: string;
-    size?: string | number;
-    'aria-hidden'?: string | boolean;
-  }>;
-  privilege?: string;
+  title: string;
 }
 
-function BillableServicesLinkExtension({ config }: { config: BillableServicesLinkConfig }) {
-  const { title, path, icon: Icon, privilege } = config;
+function BillableServicesLink({ icon: Icon, path, title }: BillableServicesLinkConfig) {
   const { t } = useTranslation();
-  const location = useLocation();
-  const spaBasePath = `${globalThis.spaBase}/billable-services`;
+  const { pathname } = useLocation();
+  const basePath = `${globalThis.spaBase}/billable-services`;
+  const isActive = pathname.replace(basePath, '').split('/').filter(Boolean).join('/') === path;
 
-  const isActive = useMemo(() => {
-    const currentPath = location.pathname.replace(spaBasePath, '');
-    if (path === '' || path === '/') {
-      return currentPath === '' || currentPath === '/';
-    }
-    return currentPath.startsWith(`/${path}`);
-  }, [location.pathname, path, spaBasePath]);
-
-  const link = (
+  return (
     <ConfigurableLink
-      to={`${spaBasePath}/${path}`}
-      className={`cds--side-nav__link ${isActive ? 'active-left-nav-link' : ''}`}
+      aria-current={isActive ? 'page' : undefined}
+      className={classNames('cds--side-nav__link', { 'active-left-nav-link': isActive })}
+      to={[basePath, path].filter(Boolean).join('/')}
     >
       <span className="sihsalus-side-nav__item">
-        {Icon ? <Icon aria-hidden="true" className="sihsalus-side-nav__icon" size={20} /> : null}
-        <span className="sihsalus-side-nav__text">{t(title)}</span>
+        <Icon aria-hidden="true" className="sihsalus-side-nav__icon" size={20} />
+        <span className="sihsalus-side-nav__text">{t(title, title)}</span>
       </span>
     </ConfigurableLink>
   );
-
-  if (privilege) {
-    return <UserHasAccess privilege={privilege}>{link}</UserHasAccess>;
-  }
-
-  return link;
 }
 
 export const createBillableServicesLeftPanelLink = (config: BillableServicesLinkConfig) => () => (
   <BrowserRouter>
-    <BillableServicesLinkExtension config={config} />
+    <BillableServicesLink {...config} />
   </BrowserRouter>
 );

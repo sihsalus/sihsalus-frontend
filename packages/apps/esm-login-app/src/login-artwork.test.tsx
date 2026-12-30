@@ -14,6 +14,6 @@ describe('LoginArtwork', () => {
     expect(fallbackImage).toHaveAttribute('src', '/openmrs/spa/login.png');
     expect(fallbackImage).toHaveAttribute('alt', '');
     expect(fallbackImage).toHaveAttribute('width', '1672');
-    expect(fallbackImage).toHaveAttribute('height', '941');
+    expect(fallbackImage).toHaveAttribute('height', '1254');
   });
 });

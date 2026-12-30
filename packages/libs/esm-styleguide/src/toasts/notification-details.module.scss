@@ -1,3 +1,4 @@
+@use '@carbon/colors';
 @use '@carbon/layout';
 
 .modal {
@@ -16,7 +17,7 @@
 }
 
 .success {
-  --notification-detail-accent: var(--cds-support-success, #198038);
+  --notification-detail-accent: #{colors.$green-60};
 
   :global(.cds--modal-container),
   :global(.cds--modal-header),

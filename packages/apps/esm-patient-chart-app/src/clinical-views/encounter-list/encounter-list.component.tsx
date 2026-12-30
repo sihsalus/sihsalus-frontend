@@ -242,7 +242,13 @@ export const EncounterList: React.FC<EncounterListProps> = ({
         Array.isArray(tableRow.actions) && tableRow.actions.length > 0 ? tableRow.actions : defaultActions;
 
       tableRow['actions'] = (
-        <OverflowMenu flipped className={styles.flippedOverflowMenu} data-testid="actions-id">
+        <OverflowMenu
+          aria-label={t('actions', 'Actions')}
+          className={styles.flippedOverflowMenu}
+          data-testid="actions-id"
+          flipped
+          iconDescription={t('actions', 'Actions')}
+        >
           {actions.map((actionItem, index) => {
             const form = formsJson && actionItem?.form?.name ? formsJson.name === actionItem.form.name : null;
 

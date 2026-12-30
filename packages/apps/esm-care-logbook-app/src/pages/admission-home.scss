@@ -19,78 +19,65 @@
   border: 0;
 }
 
-.header {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr);
-  align-items: center;
-  gap: layout.$spacing-05;
-  margin-bottom: 1.5rem;
-  padding-right: layout.$spacing-05;
-  background-color: $ui-02;
-  border: 1px solid $ui-03;
-  border-left: 0;
-}
-
-.headerContent {
-  min-width: max-content;
-}
-
-.headerContent p:last-child {
-  white-space: nowrap;
-}
-
 .content {
-  padding: 0 1.5rem 1.5rem;
+  padding: layout.$spacing-05;
 }
 
 .summary {
-  display: flex;
-  gap: 0;
-  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
 }
 
-.summaryTile {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: flex-start;
-  height: 7.875rem;
-  margin: layout.$spacing-03;
-  padding: layout.$spacing-05;
-  border: 1px solid colors.$gray-20;
-  background-color: colors.$white;
-}
+.metric {
+  padding: layout.$spacing-04 layout.$spacing-05;
+  border: 1px solid $ui-03;
+  background-color: $ui-02;
 
-.summaryTileHeader {
-  @include type.type-style("heading-01");
-  color: colors.$gray-70;
-  font-weight: 600;
-  line-height: 1.28572;
-  letter-spacing: 0.16px;
-}
+  dt {
+    @include type.type-style("heading-compact-01");
+    color: $text-02;
+  }
 
-.summaryTileDetails {
-  margin-top: layout.$spacing-06;
-}
-
-.summaryTileLabel {
-  @include type.type-style("label-01");
-  color: $text-02;
-}
-
-.summaryTileValue {
-  color: colors.$black;
-  font-size: 1.75rem;
-  font-weight: 400;
-  line-height: 1.28572;
+  dd {
+    @include type.type-style("heading-04");
+    margin-block-start: layout.$spacing-02;
+    color: $ui-05;
+  }
 }
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 1rem;
-  align-items: end;
-  margin-bottom: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: layout.$spacing-05;
+  margin-block-end: layout.$spacing-05;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: layout.$spacing-05;
+  align-items: start;
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: layout.$spacing-05;
+}
+
+.searchControl {
+  flex: 1 1 20rem;
+}
+
+.reportActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  // Aligns the buttons with the field, below its label.
+  margin-block-start: layout.$spacing-06;
 }
 
 .tableSurface {
@@ -177,18 +164,6 @@
   }
 }
 
-.searchControl {
-  grid-column: span 2;
-}
-
-.reportActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: layout.$spacing-03;
-  grid-column: span 2;
-}
-
 .patientLink {
   color: #0f62fe;
   text-decoration: none;
@@ -222,42 +197,13 @@
   color: $text-02;
 }
 
-@media (max-width: 42rem) {
-  .page {
-    padding: 0;
-  }
-
-  .header {
-    align-items: flex-start;
-    grid-template-columns: 1fr;
-    gap: layout.$spacing-03;
-    padding-right: layout.$spacing-04;
-    padding-bottom: layout.$spacing-04;
-  }
-
-  .content {
-    padding: 0 1rem 1rem;
-  }
-
-  .summary,
-  .controls {
-    grid-template-columns: 1fr;
-  }
-
-  .summary {
-    display: grid;
-  }
-
-  .searchControl,
+@media (max-width: $breakpoint-phone-max) {
   .reportActions {
-    grid-column: auto;
-  }
+    flex: 1 1 100%;
+    margin-block-start: 0;
 
-  .headerContent {
-    min-width: 0;
-  }
-
-  .headerContent p:last-child {
-    white-space: normal;
+    > * {
+      flex: 1;
+    }
   }
 }

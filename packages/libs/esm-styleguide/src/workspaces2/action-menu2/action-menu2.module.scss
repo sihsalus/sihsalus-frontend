@@ -28,12 +28,20 @@ $actionPanelOffset: layout.$spacing-09;
 
     .container {
       background: $ui-01;
+      box-sizing: border-box;
       width: $actionPanelOffset;
       height: 100%;
       border-inline-start: 1px solid $color-gray-30;
       display: flex;
       align-items: center;
       flex-direction: column;
+
+      // The extension slot inside the rail has this class too. A second border and the
+      // full width there would push the page one pixel past the window.
+      .container {
+        border: 0;
+        width: 100%;
+      }
     }
 
     &.withinWorkspace .container {

@@ -160,11 +160,6 @@
       "component": "stockManagementAppMenuItem",
       "privileges": "app:gestionInventario",
       "order": 30
-    },
-    {
-      "name": "delete-packaging-unit-button",
-      "component": "deletePackagingUnitButton",
-      "privileges": "app:gestionInventario.articulos.editar"
     }
   ],
   "modals": [
@@ -179,29 +174,14 @@
       "privileges": "app:gestionInventario.ambitosRoles.editar"
     },
     {
-      "name": "delete-stock-rule-modal",
-      "component": "deleteStockRuleModal",
-      "privileges": "app:gestionInventario.articulos.editar"
-    },
-    {
-      "name": "delete-packaging-unit-modal",
-      "component": "deletePackagingUnitModal",
-      "privileges": "app:gestionInventario.articulos.editar"
-    },
-    {
-      "name": "expired-stock-modal",
-      "component": "expiredStockModal",
-      "privileges": "app:gestionInventario.operaciones"
-    },
-    {
       "name": "import-bulk-stock-items",
       "component": "importBulkStockItemsModal",
       "privileges": "app:gestionInventario.articulos.editar"
     },
     {
-      "name": "receiving-stock-modal",
-      "component": "receivingStockModal",
-      "privileges": "app:gestionInventario.operaciones.editar"
+      "name": "stock-list-modal",
+      "component": "stockListModal",
+      "privileges": "app:gestionInventario.resumen"
     },
     {
       "name": "stock-operations-modal",
@@ -209,14 +189,9 @@
       "privileges": "app:gestionInventario.operaciones.editar"
     },
     {
-      "name": "transactions-print-bincard-preview-modal",
-      "component": "transactionBincardPrintPreviewModal",
-      "privileges": "app:gestionInventario.operaciones"
-    },
-    {
-      "name": "transactions-print-stockcard-preview-modal",
-      "component": "transactionStockcardPrintPreviewModal",
-      "privileges": "app:gestionInventario.operaciones"
+      "name": "stock-card-modal",
+      "component": "stockCardModal",
+      "privileges": "app:gestionInventario.articulos"
     }
   ],
   "workspaces": [
@@ -230,20 +205,13 @@
       "privileges": "app:gestionInventario.operaciones.editar"
     },
     {
-      "name": "stock-item-rules-form-workspace",
-      "component": "stockItemRulesFormWorkspace",
-      "title": "Stock Item Rules",
-      "type": "form",
-      "privileges": "app:gestionInventario.articulos.editar"
-    },
-    {
       "name": "stock-item-form-workspace",
       "component": "stockItemFormWorkspace",
       "title": "Stock Items",
       "type": "form",
       "canMaximize": true,
       "width": "extra-wide",
-      "privileges": "app:gestionInventario.articulos.editar"
+      "privileges": "app:gestionInventario.articulos"
     },
     {
       "name": "stock-sources-form-workspace",

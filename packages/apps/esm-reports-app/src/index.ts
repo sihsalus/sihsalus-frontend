@@ -30,7 +30,7 @@ export function startupApp() {
       parent: `${globalThis.getOpenmrsSpaBase()}system-administration`,
     },
     {
-      title: () => Promise.resolve(t('scheduledReports', 'Scheduled Reports')),
+      title: () => Promise.resolve(t('scheduledReports', 'Scheduled reports')),
       path: `${globalThis.getOpenmrsSpaBase()}reports/scheduled-overview`,
       parent: `${globalThis.getOpenmrsSpaBase()}reports`,
     },

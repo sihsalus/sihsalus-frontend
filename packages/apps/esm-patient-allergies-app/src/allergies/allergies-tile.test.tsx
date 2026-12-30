@@ -9,21 +9,15 @@ const mockOpenmrsFetch = openmrsFetch as Mock;
 void React;
 
 describe('AllergiesTile', () => {
-  it('renders an empty state when allergy data is not available', async () => {
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: {
-        total: 0,
-        entry: [],
-      },
-    });
+  it.each([
+    { answer: 'nobody has asked', response: { status: 204, data: null }, text: 'Not assessed. Ask the patient' },
+    { answer: 'none is known', response: { data: { results: [], totalCount: 0 } }, text: 'No known allergies' },
+  ])('tells that $answer', async ({ response, text }) => {
+    mockOpenmrsFetch.mockReturnValueOnce(response);
     renderWithSwr(React.createElement(AllergiesTile, { patientUuid: mockFhirPatient.id }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    });
-
-    expect(screen.getByText(/allergies/i)).toBeInTheDocument();
-    expect(screen.getByText(/unknown/i)).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it("renders a summary of the patient's allergy data when available", async () => {
@@ -43,6 +37,6 @@ describe('AllergiesTile', () => {
     renderWithSwr(React.createElement(AllergiesTile, { patientUuid: mockFhirPatient.id }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
-    expect(screen.queryByText(/unknown/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not assessed|no known allergies/i)).not.toBeInTheDocument();
   });
 });

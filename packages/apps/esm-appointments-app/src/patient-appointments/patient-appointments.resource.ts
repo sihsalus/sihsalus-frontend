@@ -218,8 +218,5 @@ export const changeAppointmentStatus = async (toStatus: string, appointmentUuid:
   });
 };
 
-export const getAppointmentStatus = async (appointmentUuid: string) => {
-  const url = `${restBaseUrl}/appointment?uuid=${appointmentUuid}`;
-  const { data } = await openmrsFetch<{ status?: string }>(url);
-  return data?.status;
-};
+// Lives in the shared library: the patient chart reads the same status before ending a shared visit.
+export { getAppointmentStatus } from '@openmrs/esm-patient-common-lib';

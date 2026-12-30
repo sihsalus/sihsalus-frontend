@@ -4,6 +4,8 @@ import {
   type ActiveQueueEntrySummary,
   drainActiveQueueEntriesForVisit,
   getActiveQueueEntriesForVisit,
+  getLinkedAppointmentUuids,
+  terminalAppointmentStatuses,
 } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,23 +60,6 @@ function getSafeStopDate(
     return date && !Number.isNaN(date.getTime()) && date > latest ? date : latest;
   }, serverDate);
 }
-
-function getLinkedAppointmentUuids(visit: Visit, attributeTypeUuid: string) {
-  return [
-    ...new Set(
-      (visit.attributes ?? [])
-        .filter((attribute) => attribute.attributeType?.uuid === attributeTypeUuid)
-        .map((attribute) => String(attribute.value ?? '').trim())
-        .filter(Boolean),
-    ),
-  ];
-}
-
-const terminalAppointmentStatuses = new Set<AppointmentStatus>([
-  AppointmentStatus.COMPLETED,
-  AppointmentStatus.CANCELLED,
-  AppointmentStatus.MISSED,
-]);
 
 interface EndAppointmentModalProps {
   patientUuid: string;

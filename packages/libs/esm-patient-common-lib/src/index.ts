@@ -14,6 +14,7 @@ export * from './antecedents/use-condition-deletion';
 export * from './antecedents/use-condition-form-lifecycle';
 export * from './antecedents/use-condition-pagination';
 export * from './antecedents/use-condition-table-sorting';
+export * from './appointments/linked-appointments';
 export * from './cards';
 export * from './clinical-report';
 export * from './clinical-search/clinical-search-target';

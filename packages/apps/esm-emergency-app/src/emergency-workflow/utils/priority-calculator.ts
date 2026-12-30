@@ -3,25 +3,30 @@
  *
  * Each vital sign is compared with:
  *
- *  1. The limits by age of the Peruvian emergency standard (NTS 042-MINSA/DGSP-V.01, RM 386-2006,
- *     Anexo 4), which uses these priorities:
+ *  1. The Peruvian emergency standard (NTS 042-MINSA/DGSP-V.01), with the definitions and the Anexo 4
+ *     that RM 625-2026/MINSA replaced in July 2026. It uses these priorities:
  *       - I: gravedad súbita extrema
- *       - II: urgencia mayor
- *       - III: urgencia menor
- *       - IV: patología aguda común
+ *       - II: emergencia
+ *       - III: urgencia
+ *       - IV: urgencia menor
+ *       - V: no urgencia
+ *     The Anexo 4 of 2006 had limits of pulse, pressure and breathing by age. The current one only has
+ *     numbers for the Glasgow scale, the oxygen saturation and the fever, and describes the rest.
  *  2. From 16 years of age, the National Early Warning Score 2 (Royal College of Physicians, 2017).
  *     It must not be used in younger patients: a healthy infant would be classified as critical.
- *  3. Before that age, the normal pulse and breathing by age (American Heart Association, PALS 2020).
+ *  3. Before that age, the normal pulse and breathing by age (American Heart Association, PALS 2020)
+ *     and the fast breathing of the World Health Organization.
  *
  * The most urgent result wins. What the standard leaves open is decided here and marked "Criterion".
  *
  * Sources:
+ *  - https://www.gob.pe/institucion/minsa/normas-legales/8389687-625-2026-minsa
  *  - https://www.gob.pe/institucion/minsa/normas-legales/251624-386-2006-minsa
  *  - https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/
  */
 
 /** Peruvian emergency triage priority levels, from the most to the least urgent. */
-export const triagePriorities = ['I', 'II', 'III', 'IV'] as const;
+export const triagePriorities = ['I', 'II', 'III', 'IV', 'V'] as const;
 export type TriagePriority = (typeof triagePriorities)[number];
 
 /** Level of consciousness on the ACVPU scale (Alert, Confusion, Voice, Pain, Unresponsive). */
@@ -52,8 +57,8 @@ export interface TriageVitals {
   glasgowComaScale?: number;
 }
 
-/** Why a priority is suggested. `age` is a young infant and `news2`, the added score of several signs. */
-export type TriageFindingCode = Exclude<keyof TriageVitals, 'onSupplementalOxygen'> | 'age' | 'news2';
+/** Why a priority is suggested. `news2` is the added score of several signs. */
+export type TriageFindingCode = Exclude<keyof TriageVitals, 'onSupplementalOxygen'> | 'news2';
 
 export interface TriageFinding {
   code: TriageFindingCode;
@@ -68,62 +73,18 @@ export interface TriagePriorityResult {
   news2Score: number | null;
 }
 
-interface Limits {
-  /** Lower or equal is out of the limit. */
-  atMost?: number;
-  /** Lower is out of the limit. */
-  below?: number;
-  /** Higher or equal is out of the limit. */
-  atLeast?: number;
-  /** Higher is out of the limit. */
-  above?: number;
-}
-
-type LimitedVital = 'respiratoryRate' | 'oxygenSaturation' | 'systolicBp' | 'diastolicBp' | 'heartRate';
-
-const adultMonths = 12 * 12;
+const adolescentMonths = 12 * 12;
 const news2Months = 16 * 12;
-/** Criterion: the standard gives this limit for children only; at any age it means cyanosis. */
-const criticalOxygenSaturation: Limits = { atMost: 85 };
+const adultMonths = 18 * 12;
 
-/** Limits of Priority I (Anexo 4, "Signos vitales anormales"). */
-function getCriticalLimits(ageInMonths: number): Partial<Record<LimitedVital, Limits>> {
-  const oxygenSaturation = criticalOxygenSaturation;
-
-  if (ageInMonths < 12) {
-    return {
-      heartRate: { atMost: 60, atLeast: 200 },
-      systolicBp: { below: 60 },
-      respiratoryRate: { atLeast: ageInMonths < 2 ? 60 : 50 },
-      oxygenSaturation,
-    };
-  }
-  if (ageInMonths < 5 * 12) {
-    return {
-      heartRate: { atMost: 60, atLeast: 180 },
-      systolicBp: { below: 80 },
-      respiratoryRate: { above: 40 },
-      oxygenSaturation,
-    };
-  }
-  if (ageInMonths < adultMonths) {
-    // Criterion: the standard sets no limits from 5 to 11 years. The lowest normal systolic
-    // pressure (PALS: 70 + 2 × age) links its values for preschoolers (80) and adults (90).
-    const years = Math.floor(ageInMonths / 12);
-    return {
-      heartRate: { atMost: 60, above: 150 },
-      systolicBp: { below: Math.min(70 + 2 * years, 90) },
-      respiratoryRate: { below: 10, above: 35 },
-      oxygenSaturation,
-    };
-  }
-  return {
-    heartRate: { below: 50, above: 150 },
-    systolicBp: { below: 90, above: 220 },
-    diastolicBp: { above: 110 },
-    respiratoryRate: { below: 10, above: 35 },
-    oxygenSaturation,
-  };
+/**
+ * The lowest systolic pressure that is not hypotension. Criterion: the values that the Anexo 4 had in
+ * 2006 and, from 5 to 11 years, the lowest normal pressure of PALS (70 + 2 × age), which links them.
+ */
+function getLowestSystolicBp(ageInMonths: number): number {
+  if (ageInMonths < 12) return 60;
+  if (ageInMonths < 5 * 12) return 80;
+  return Math.min(70 + 2 * Math.floor(ageInMonths / 12), 90);
 }
 
 /** Upper normal pulse and breathing of an awake child (PALS 2020). */
@@ -132,65 +93,109 @@ function getNormalMaximums(ageInMonths: number): { heartRate: number; respirator
   if (ageInMonths < 12) return { heartRate: 180, respiratoryRate: 53 };
   if (ageInMonths < 3 * 12) return { heartRate: 140, respiratoryRate: 37 };
   if (ageInMonths < 6 * 12) return { heartRate: 120, respiratoryRate: 28 };
-  if (ageInMonths < adultMonths) return { heartRate: 118, respiratoryRate: 25 };
+  if (ageInMonths < adolescentMonths) return { heartRate: 118, respiratoryRate: 25 };
   return { heartRate: 100, respiratoryRate: 20 };
 }
 
-function isOutOfLimits(value: number | undefined, limits: Limits | undefined): boolean {
-  if (value == null || !limits) return false;
-  return (
-    (limits.atMost != null && value <= limits.atMost) ||
-    (limits.below != null && value < limits.below) ||
-    (limits.atLeast != null && value >= limits.atLeast) ||
-    (limits.above != null && value > limits.above)
-  );
+/** Fast breathing of a child ("polipnea"), from this many breaths per minute (WHO). */
+function getFastBreathing(ageInMonths: number): number {
+  if (ageInMonths < 2) return 60;
+  if (ageInMonths < 12) return 50;
+  return ageInMonths < 5 * 12 ? 40 : 30;
 }
 
+/** Priority I. */
 function getCriticalFindings(vitals: TriageVitals, ageInMonths: number): Array<TriageFindingCode> {
-  const limits = getCriticalLimits(ageInMonths);
-  const isPreschooler = ageInMonths >= 12 && ageInMonths < 5 * 12;
-  const hasFever = vitals.temperature != null && vitals.temperature > 38;
+  const { consciousness, glasgowComaScale, heartRate, oxygenSaturation, respiratoryRate, systolicBp } = vitals;
+  const findings: Array<TriageFindingCode> = [];
 
-  const findings: Array<TriageFindingCode> = (Object.keys(limits) as Array<LimitedVital>).filter(
-    // "Frecuencia respiratoria > 40 x min (sin fiebre)": with fever it is still Priority II.
-    (sign) => isOutOfLimits(vitals[sign], limits[sign]) && !(sign === 'respiratoryRate' && isPreschooler && hasFever),
-  );
-  if (vitals.glasgowComaScale != null && vitals.glasgowComaScale <= getCriticalGlasgow(ageInMonths)) {
-    findings.push('glasgowComaScale');
+  // "Compromiso de conciencia severo, Glasgow < 9" and "paciente en coma o inconsciente".
+  if (glasgowComaScale != null && glasgowComaScale < 9) findings.push('glasgowComaScale');
+  if (consciousness === 'U') findings.push('consciousness');
+
+  // "Insuficiencia respiratoria con […] saturación < 90 %", in children. Criterion: the standard asks for
+  // cyanosis in adults, which is seen at about 85 %.
+  if (oxygenSaturation != null && (ageInMonths < adultMonths ? oxygenSaturation < 90 : oxygenSaturation <= 85)) {
+    findings.push('oxygenSaturation');
   }
-  if (vitals.consciousness === 'U') findings.push('consciousness');
+  // "Respiración ineficaz". Criterion: the values that the Anexo 4 had in 2006.
+  if (respiratoryRate != null && (respiratoryRate < 10 || (ageInMonths >= adolescentMonths && respiratoryRate > 35))) {
+    findings.push('respiratoryRate');
+  }
+
+  const isHypotensive = systolicBp != null && systolicBp < getLowestSystolicBp(ageInMonths);
+  if (ageInMonths < news2Months) {
+    // "Pacientes en shock de cualquier tipo": in children the pressure is the last sign to fall.
+    if (isHypotensive) findings.push('systolicBp');
+    // Criterion: PALS starts compressions at this pulse if the perfusion is poor.
+    if (heartRate != null && heartRate <= (ageInMonths < adolescentMonths ? 60 : 49)) findings.push('heartRate');
+  } else if (isHypotensive && heartRate != null && (heartRate < 50 || heartRate > 100)) {
+    // "Bradicardia o taquicardia con signos de inestabilidad hemodinámica". An adult with hypotension
+    // alone is Priority II, "hipotensión con señales de hipoperfusión".
+    findings.push('systolicBp', 'heartRate');
+  }
   return findings;
 }
 
-/**
- * "Paciente inconsciente que no responde a estímulos" and, in children, any "trastorno de sensorio".
- * Criterion: under 2 years the verbal answers of the scale do not apply, so a point or two is not enough.
- */
-function getCriticalGlasgow(ageInMonths: number): number {
-  if (ageInMonths >= adultMonths) return 8;
-  return ageInMonths < 2 * 12 ? 12 : 14;
-}
-
-function getUrgentFindings(vitals: TriageVitals, ageInMonths: number): Array<TriageFindingCode> {
-  const { consciousness, glasgowComaScale, oxygenSaturation, respiratoryRate, temperature } = vitals;
+/** Priority II. */
+function getEmergencyFindings(vitals: TriageVitals, ageInMonths: number): Array<TriageFindingCode> {
+  const { consciousness, glasgowComaScale, heartRate, oxygenSaturation, respiratoryRate, temperature } = vitals;
   const findings: Array<TriageFindingCode> = [];
 
-  // "Cualquier enfermedad en niños menores de 3 meses".
-  if (ageInMonths < 3) findings.push('age');
-  // "Niños menores de 2 años con T° ≥ 39 °C". Criterion: 35 °C or less at any age, as in NEWS2.
-  if (temperature != null && ((ageInMonths < 2 * 12 && temperature >= 39) || temperature <= 35)) {
-    findings.push('temperature');
-  }
-  // "Frecuencia respiratoria ≥ de 24 por minuto". Criterion: fast breathing by age (WHO) in children.
-  const fastBreathing = ageInMonths < 5 * 12 ? 41 : ageInMonths < adultMonths ? 30 : 24;
-  if (ageInMonths >= 12 && respiratoryRate != null && respiratoryRate >= fastBreathing) {
-    findings.push('respiratoryRate');
-  }
-  // Criterion: the lowest band of NEWS2, at any age.
-  if (oxygenSaturation != null && oxygenSaturation <= 91) findings.push('oxygenSaturation');
-  // "Paciente con trastornos en el sensorio".
+  // "Compromiso de conciencia, Glasgow 9-12". Criterion: also 13 and 14, as in NEWS2; the standard only
+  // speaks of them after a head trauma (Priority III).
   if (glasgowComaScale != null && glasgowComaScale < 15) findings.push('glasgowComaScale');
   if (consciousness != null && consciousness !== 'A') findings.push('consciousness');
+
+  // "Patología respiratoria aguda con oximetría < 94 %", in children. Criterion: in adults, 91 % (NEWS2).
+  if (oxygenSaturation != null && oxygenSaturation < (ageInMonths < adultMonths ? 94 : 92)) {
+    findings.push('oxygenSaturation');
+  }
+  // "Recién nacido febril (< 6 semanas de vida)". Criterion: before 2 months, and also a temperature
+  // under 35.5 °C, because both are danger signs at that age (WHO).
+  if (ageInMonths < 2 && temperature != null && (temperature >= 38 || temperature < 35.5)) {
+    findings.push('temperature');
+  }
+  if (ageInMonths < news2Months) {
+    // "Signos evidentes de dificultad respiratoria: […] polipnea".
+    if (respiratoryRate != null && respiratoryRate >= getFastBreathing(ageInMonths)) findings.push('respiratoryRate');
+    // "Taquicardia en paciente no febril". Criterion: with fever, or if it was not measured, from the pulse
+    // that suggests an arrhythmia (PALS).
+    const hasNoFever = temperature != null && temperature < 38;
+    const tachycardia = hasNoFever ? getNormalMaximums(ageInMonths).heartRate + 1 : ageInMonths < 12 ? 220 : 180;
+    if (heartRate != null && heartRate >= tachycardia) findings.push('heartRate');
+  }
+  return findings;
+}
+
+/** Priority III and, for a slightly high pressure, Priority IV. */
+function getLesserFindings(vitals: TriageVitals, ageInMonths: number): Array<TriageFinding> {
+  const { diastolicBp, systolicBp, temperature } = vitals;
+  const findings: Array<TriageFinding> = [];
+
+  // "Fiebre del lactante < 6 meses", "fiebre del preescolar y escolar > 39 °C" (Criterion: at any age)
+  // and "hipotermia sin compromiso de conciencia".
+  if (temperature != null && (temperature > 39 || temperature <= 35 || (ageInMonths < 6 && temperature >= 38))) {
+    findings.push({ code: 'temperature', priority: 'III' });
+  }
+  if (ageInMonths >= adolescentMonths) {
+    // "Cifras de presión arterial elevadas sin sintomatología asociada" is III and "hipertensión arterial
+    // leve no controlada", IV. Criterion: mild is grade 1 (International Society of Hypertension, 2020).
+    const pressures = [
+      ['systolicBp', systolicBp, 140, 160],
+      ['diastolicBp', diastolicBp, 90, 100],
+    ] as const;
+    for (const [code, value, mild, high] of pressures) {
+      if (value != null && value >= mild) findings.push({ code, priority: value >= high ? 'III' : 'IV' });
+    }
+  }
+  if (ageInMonths < news2Months) {
+    const normal = getNormalMaximums(ageInMonths);
+    for (const code of ['heartRate', 'respiratoryRate'] as const) {
+      const value = vitals[code];
+      if (value != null && value > normal[code]) findings.push({ code, priority: 'III' });
+    }
+  }
   return findings;
 }
 
@@ -271,39 +276,38 @@ function getNews2Findings(vitals: TriageVitals): { score: number; findings: Arra
     case 'medium':
       return { score, findings: [{ code: 'news2', priority: 'II' }] };
     case 'low-medium':
-      return { score, findings: redFlags.map(([code]) => ({ code, priority: 'II' as const })) };
-    default:
       return {
         score,
-        findings: signs.filter(([, points]) => points > 0).map(([code]) => ({ code, priority: 'III' as const })),
+        // "Hipotermia sin compromiso de conciencia" is Priority III.
+        findings: redFlags.map(([code]): TriageFinding => ({ code, priority: code === 'temperature' ? 'III' : 'II' })),
       };
+    default: {
+      const altered = signs.filter(([, points]) => points > 0);
+      // "Fiebre sin síntomas asociados" is Priority V. Above 39 °C it has its own rule.
+      const isOnlyFever = altered.every(([code]) => code === 'temperature') && (vitals.temperature ?? 0) > 38;
+      // Criterion: two points in a sign, or three in all, are Priority III. Less than that, IV.
+      const priority = score >= 3 || altered.some(([, points]) => points === 2) ? 'III' : 'IV';
+      return { score, findings: isOnlyFever ? [] : altered.map(([code]): TriageFinding => ({ code, priority })) };
+    }
   }
 }
 
 /** Without an age (nobody could tell it), the patient is assessed as an adult. */
-export function calculateTriagePriority(vitals: TriageVitals, ageInMonths = news2Months): TriagePriorityResult {
+export function calculateTriagePriority(vitals: TriageVitals, ageInMonths = adultMonths): TriagePriorityResult {
   const findings: Array<TriageFinding> = [
     ...getCriticalFindings(vitals, ageInMonths).map((code) => ({ code, priority: 'I' as const })),
-    ...getUrgentFindings(vitals, ageInMonths).map((code) => ({ code, priority: 'II' as const })),
+    ...getEmergencyFindings(vitals, ageInMonths).map((code) => ({ code, priority: 'II' as const })),
+    ...getLesserFindings(vitals, ageInMonths),
   ];
-
-  // "Fiebre > de 39° sin síntomas asociados".
-  if (vitals.temperature != null && vitals.temperature > 39) findings.push({ code: 'temperature', priority: 'III' });
 
   let news2Score: number | null = null;
   if (ageInMonths >= news2Months) {
     const news2 = getNews2Findings(vitals);
     news2Score = news2.score;
     findings.push(...news2.findings);
-  } else {
-    const normal = getNormalMaximums(ageInMonths);
-    for (const code of ['heartRate', 'respiratoryRate'] as const) {
-      const value = vitals[code];
-      if (value != null && value > normal[code]) findings.push({ code, priority: 'III' });
-    }
   }
 
-  const priority = getMostUrgent(findings.map((finding) => finding.priority)) ?? 'IV';
+  const priority = getMostUrgent(findings.map((finding) => finding.priority)) ?? 'V';
   return {
     priority,
     findings: findings.filter(

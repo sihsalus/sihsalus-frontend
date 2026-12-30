@@ -15,18 +15,16 @@ interface PrioritySelectorProps {
   value: TriagePriority | null;
 }
 
-/** The four priorities of the Peruvian standard, with what they mean and how long the patient can wait. */
+/** The five priorities of the Peruvian standard, with what they mean and how long the patient can wait. */
 const PrioritySelector: React.FC<PrioritySelectorProps> = ({ invalid, onChange, value }) => {
   const { t } = useTranslation();
   const { priorityConfigs } = useConfig<Config>();
   const definitions: Record<TriagePriority, string> = {
-    I: t('priorityIDefinition', 'Riesgo inminente de muerte.'),
-    II: t('priorityIIDefinition', 'Cuadro súbito o agudo con riesgo de muerte o de complicaciones serias.'),
-    III: t('priorityIIIDefinition', 'Sin riesgo de muerte ni de secuelas.'),
-    IV: t(
-      'priorityIVDefinition',
-      'Sin compromiso de las funciones vitales ni riesgo inmediato. Puede atenderse en Consulta Externa.',
-    ),
+    I: t('priorityIDefinition', 'Riesgo inminente de muerte o de deterioro severo.'),
+    II: t('priorityIIDefinition', 'Amenaza potencial para la vida o dolor muy intenso.'),
+    III: t('priorityIIIDefinition', 'Sin riesgo potencial de muerte ni de secuelas.'),
+    IV: t('priorityIVDefinition', 'Sin compromiso del estado general ni riesgo evidente.'),
+    V: t('priorityVDefinition', 'Problema no urgente. Se atiende en Consulta Externa.'),
   };
 
   return (

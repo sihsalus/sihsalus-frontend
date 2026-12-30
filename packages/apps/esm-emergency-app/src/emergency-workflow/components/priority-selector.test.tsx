@@ -15,12 +15,13 @@ describe('PrioritySelector', () => {
     render(<PrioritySelector onChange={vi.fn()} value={null} />);
 
     const priorities = screen.getAllByRole('radio');
-    expect(priorities).toHaveLength(4);
+    expect(priorities).toHaveLength(5);
     for (const priority of priorities) expect(priority).not.toBeChecked();
     expect(priorities[0]).toHaveAccessibleName(/Prioridad I.*Gravedad súbita extrema.*Atención inmediata/);
-    expect(priorities[1]).toHaveAccessibleName(/Prioridad II.*Urgencia mayor.*Hasta 10 min/);
-    expect(priorities[2]).toHaveAccessibleName(/Prioridad III.*Urgencia menor.*Hasta 20 min/);
-    expect(priorities[3]).toHaveAccessibleName(/Prioridad IV.*Patología aguda común.*Hasta 2 h/);
+    expect(priorities[1]).toHaveAccessibleName(/Prioridad II.*Emergencia.*Hasta 10 min/);
+    expect(priorities[2]).toHaveAccessibleName(/Prioridad III.*Urgencia.*Hasta 30 min/);
+    expect(priorities[3]).toHaveAccessibleName(/Prioridad IV.*Urgencia menor.*Hasta 1 h/);
+    expect(priorities[4]).toHaveAccessibleName(/Prioridad V.*No urgencia.*Hasta 2 h.*Consulta Externa/);
   });
 
   it('informs the chosen priority', async () => {
@@ -34,8 +35,8 @@ describe('PrioritySelector', () => {
   });
 
   it('leaves out a priority that is not configured', () => {
-    vi.mocked(useConfig<Config>).mockReturnValue({ ...config, priorityConfigs: config.priorityConfigs.slice(0, 3) });
+    vi.mocked(useConfig<Config>).mockReturnValue({ ...config, priorityConfigs: config.priorityConfigs.slice(0, 4) });
     render(<PrioritySelector onChange={vi.fn()} value={null} />);
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
   });
 });

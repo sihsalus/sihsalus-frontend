@@ -27,7 +27,8 @@ describe('EmergencyQueueWaitTimeCell', () => {
 
   it.each([
     ['Prioridad II', 12, concepts.priorityIIConceptUuid, 'Límite: 10 min'],
-    ['Prioridad III', 25, concepts.priorityIIIConceptUuid, 'Límite: 20 min'],
+    ['Prioridad III', 35, concepts.priorityIIIConceptUuid, 'Límite: 30 min'],
+    ['Prioridad IV', 61, concepts.priorityIVConceptUuid, 'Límite: 1 h'],
     ['Prioridad I', 1, concepts.priorityIConceptUuid, 'Atención inmediata'],
   ])('warns that somebody in %s has waited too long', (_priority, minutes, priorityUuid, warning) => {
     renderCell(minutes, priorityUuid);

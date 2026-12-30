@@ -1,4 +1,5 @@
 import { getProblemPriority, getProblemsForPatient, type TriageProblem, triageProblems } from './triage-problems';
+import type { TriagePriority } from './utils/priority-calculator';
 
 const years = (count: number) => count * 12;
 
@@ -15,6 +16,25 @@ describe('triageProblems', () => {
   it('has each problem once for the same patients', () => {
     const keys = triageProblems.map(({ group, name }) => `${group}: ${name}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('gives the same priority to a problem wherever it is repeated for the same patients', () => {
+    const everybody = new Set(triageProblems.filter(({ group }) => group === 'all').map(({ name }) => name));
+    const repeated = triageProblems.filter(({ group, name }) => group !== 'all' && everybody.has(name));
+    expect(repeated).toEqual([]);
+  });
+
+  it.each<[string, number, TriagePriority]>([
+    ['Coma o inconsciencia', years(40), 'I'],
+    ['Emergencia hipertensiva', years(40), 'II'],
+    ['Presión arterial elevada sin síntomas', years(40), 'III'],
+    ['Hipertensión arterial leve no controlada', years(40), 'IV'],
+    ['Resfrío común', years(40), 'V'],
+    ['Lesiones agudas por agresión sexual', years(40), 'III'],
+    ['Lesiones agudas por agresión sexual', years(8), 'II'],
+    ['Mordedura de serpiente u otro animal ponzoñoso', years(8), 'I'],
+  ])('follows the current standard: %s (%i months)', (name, ageInMonths, priority) => {
+    expect(getProblemPriority(getProblemsForPatient(triageProblems, { ageInMonths }), name)).toBe(priority);
   });
 
   it('has names that fit in the reason for the visit', () => {

@@ -1,5 +1,5 @@
 /**
- * Assigns the priority of a patient, from I to IV, or changes it later.
+ * Assigns the priority of a patient, from I to V, or changes it later.
  *
  * The professional in charge decides. The vital signs of triage and the reason for the visit only
  * suggest a priority, always with the reasons for it, and choosing a less urgent one needs an explanation.
@@ -117,8 +117,6 @@ const AssignPriorityModal: React.FC<AssignPriorityModalProps> = ({ closeModal, q
   };
   const describeFinding = (code: TriageFindingCode) => {
     switch (code) {
-      case 'age':
-        return t('underThreeMonths', 'Menor de 3 meses');
       case 'news2':
         return t('severalAlteredSigns', 'Varios signos alterados (NEWS2: {{score}})', {
           score: assessment.news2Score,

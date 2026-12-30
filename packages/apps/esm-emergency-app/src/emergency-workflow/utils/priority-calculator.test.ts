@@ -9,6 +9,7 @@ import {
   scoreSystolicBp,
   scoreTemperature,
   type TriageFindingCode,
+  type TriagePriority,
   type TriageVitals,
   toRiskBand,
 } from './priority-calculator';
@@ -122,35 +123,61 @@ describe('calculateTriagePriority', () => {
     ],
     ['adult', years(40), { ...normalVitals, diastolicBp: 80, glasgowComaScale: 15 }],
   ])('finds nothing urgent in a healthy %s', (_patient, ageInMonths, vitals) => {
-    expect(calculateTriagePriority(vitals, ageInMonths)).toMatchObject({ priority: 'IV', findings: [] });
+    expect(calculateTriagePriority(vitals, ageInMonths)).toMatchObject({ priority: 'V', findings: [] });
   });
 
   it('assesses a patient of unknown age as an adult', () => {
     expect(calculateTriagePriority({ heartRate: 130 })).toEqual(calculateTriagePriority({ heartRate: 130 }, years(40)));
   });
 
-  describe('limits of Priority I in the Peruvian standard (NT 042, Anexo 4)', () => {
+  describe('numbers of the current Peruvian standard (NTS 042, Anexo 4 of RM 625-2026)', () => {
+    it.each([
+      ['an adult', years(40)],
+      ['a child', years(7)],
+      ['an infant', 8],
+    ])('follows the Glasgow scale in %s', (_patient, ageInMonths) => {
+      expect(calculateTriagePriority({ glasgowComaScale: 8 }, ageInMonths).priority).toBe('I');
+      expect(calculateTriagePriority({ glasgowComaScale: 9 }, ageInMonths).priority).toBe('II');
+      expect(calculateTriagePriority({ glasgowComaScale: 12 }, ageInMonths).priority).toBe('II');
+      expect(calculateTriagePriority({ glasgowComaScale: 15 }, ageInMonths).priority).toBe('V');
+    });
+
+    it('follows the oxygen saturation of children', () => {
+      for (const ageInMonths of [8, years(3), years(17)]) {
+        expect(calculateTriagePriority({ oxygenSaturation: 89 }, ageInMonths).priority).toBe('I');
+        expect(calculateTriagePriority({ oxygenSaturation: 90 }, ageInMonths).priority).toBe('II');
+        expect(calculateTriagePriority({ oxygenSaturation: 93 }, ageInMonths).priority).toBe('II');
+      }
+      expect(calculateTriagePriority({ oxygenSaturation: 94 }, years(3)).priority).toBe('V');
+    });
+
+    it.each<[string, number, number, TriagePriority]>([
+      ['a newborn', 1, 38, 'II'],
+      ['an infant under 6 months', 5, 38, 'III'],
+      ['an infant from 6 months', 6, 38.5, 'V'],
+      ['a schoolchild', years(8), 39, 'V'],
+      ['a schoolchild', years(8), 39.1, 'III'],
+      ['an adult', years(40), 38.6, 'V'],
+      ['an adult', years(40), 39.1, 'III'],
+      ['an adult', years(40), 35, 'III'],
+    ])('gives %s (%i months) with only %d °C its priority', (_patient, ageInMonths, temperature, priority) => {
+      expect(calculateTriagePriority({ temperature }, ageInMonths).priority).toBe(priority);
+    });
+  });
+
+  describe('Priority I', () => {
     it.each<[TriageFindingCode, string, number, number, number]>([
-      ['heartRate', 'adult', years(12), 49, 50],
-      ['heartRate', 'adult', years(12), 151, 150],
-      ['systolicBp', 'adult', years(12), 89, 90],
-      ['systolicBp', 'adult', years(12), 221, 220],
-      ['diastolicBp', 'adult', years(12), 111, 110],
-      ['respiratoryRate', 'adult', years(12), 9, 10],
-      ['respiratoryRate', 'adult', years(12), 36, 35],
-      ['heartRate', 'infant', 11, 60, 61],
-      ['heartRate', 'infant', 11, 200, 199],
-      ['systolicBp', 'infant', 11, 59, 60],
-      ['respiratoryRate', 'infant under 2 months', 1, 60, 59],
-      ['respiratoryRate', 'infant from 2 months', 2, 50, 49],
-      ['heartRate', 'preschooler', years(4), 60, 61],
-      ['heartRate', 'preschooler', years(4), 180, 179],
-      ['systolicBp', 'preschooler', years(4), 79, 80],
-      ['respiratoryRate', 'preschooler', years(4), 41, 40],
-      ['oxygenSaturation', 'infant', 11, 85, 86],
-      ['oxygenSaturation', 'preschooler', years(4), 85, 86],
       ['oxygenSaturation', 'adult', years(40), 85, 86],
-    ])('%s of an %s (from %i months): %i is critical and %i is not', (sign, _patient, ageInMonths, critical, limit) => {
+      ['respiratoryRate', 'adult', years(40), 9, 10],
+      ['respiratoryRate', 'adult', years(40), 36, 35],
+      ['respiratoryRate', 'preschooler', years(3), 9, 10],
+      ['systolicBp', 'infant', 11, 59, 60],
+      ['systolicBp', 'preschooler', years(4), 79, 80],
+      ['systolicBp', 'schoolchild', years(7), 83, 84],
+      ['systolicBp', 'adolescent', years(14), 89, 90],
+      ['heartRate', 'infant', 11, 60, 61],
+      ['heartRate', 'adolescent', years(14), 49, 50],
+    ])('%s of an %s (%i months): %i is critical and %i is not', (sign, _patient, ageInMonths, critical, limit) => {
       expect(calculateTriagePriority({ [sign]: critical }, ageInMonths)).toMatchObject({
         priority: 'I',
         findings: [{ code: sign, priority: 'I' }],
@@ -158,21 +185,14 @@ describe('calculateTriagePriority', () => {
       expect(calculateTriagePriority({ [sign]: limit }, ageInMonths).priority).not.toBe('I');
     });
 
-    it('allows fast breathing with fever in preschoolers, who are still urgent', () => {
-      expect(calculateTriagePriority({ respiratoryRate: 44, temperature: 37 }, years(3)).priority).toBe('I');
-      expect(calculateTriagePriority({ respiratoryRate: 44, temperature: 38.7 }, years(3))).toMatchObject({
-        priority: 'II',
-        findings: [{ code: 'respiratoryRate', priority: 'II' }],
-      });
-    });
-
-    it.each([
-      ['an adult', years(40), 8, 9],
-      ['a child', years(7), 14, 15],
-      ['an infant, who cannot speak yet', 8, 12, 13],
-    ])('takes into account the age for the Glasgow scale of %s', (_patient, ageInMonths, critical, limit) => {
-      expect(calculateTriagePriority({ glasgowComaScale: critical }, ageInMonths).priority).toBe('I');
-      expect(calculateTriagePriority({ glasgowComaScale: limit }, ageInMonths).priority).not.toBe('I');
+    it('is reached by an adult with hypotension when the pulse is also altered', () => {
+      expect(calculateTriagePriority({ ...normalVitals, systolicBp: 88 }).priority).toBe('II');
+      for (const heartRate of [48, 104]) {
+        expect(calculateTriagePriority({ ...normalVitals, heartRate, systolicBp: 88 })).toMatchObject({
+          priority: 'I',
+          findings: [{ code: 'systolicBp' }, { code: 'heartRate' }],
+        });
+      }
     });
 
     it('is reached when the patient does not respond', () => {
@@ -181,23 +201,31 @@ describe('calculateTriagePriority', () => {
   });
 
   describe('Priority II', () => {
-    it('is the least for any illness under 3 months of age, even without vital signs', () => {
-      expect(calculateTriagePriority({}, 2)).toMatchObject({
-        priority: 'II',
-        findings: [{ code: 'age', priority: 'II' }],
-      });
-      expect(calculateTriagePriority({}, 3).priority).toBe('IV');
+    it.each([
+      ['a newborn', 1, 60, 59],
+      ['an infant', 8, 50, 49],
+      ['a preschooler', years(3), 40, 39],
+      ['a schoolchild', years(7), 30, 29],
+    ])('applies to the fast breathing of %s', (_patient, ageInMonths, fast, normal) => {
+      expect(calculateTriagePriority({ respiratoryRate: fast }, ageInMonths).priority).toBe('II');
+      expect(calculateTriagePriority({ respiratoryRate: normal }, ageInMonths).priority).not.toBe('II');
     });
 
-    it('applies to a fever of 39 °C under 2 years of age', () => {
-      expect(calculateTriagePriority({ temperature: 39 }, 23).priority).toBe('II');
-      expect(calculateTriagePriority({ temperature: 39.2 }, 24).priority).toBe('III');
+    it('applies to a child whose pulse is fast without fever', () => {
+      expect(calculateTriagePriority({ heartRate: 150, temperature: 37 }, years(3)).priority).toBe('II');
+      expect(calculateTriagePriority({ heartRate: 150, temperature: 38.5 }, years(3)).priority).toBe('III');
+      expect(calculateTriagePriority({ heartRate: 185, temperature: 38.5 }, years(3)).priority).toBe('II');
+    });
+
+    it('applies to a newborn who is cold', () => {
+      expect(calculateTriagePriority({ temperature: 35.4 }, 1).priority).toBe('II');
     });
 
     it.each<[string, TriageVitals]>([
-      ['24 breaths per minute', { respiratoryRate: 24 }],
+      ['25 breaths per minute', { respiratoryRate: 25 }],
       ['oxygen saturation of 91 %', { oxygenSaturation: 91 }],
-      ['temperature of 35 °C', { temperature: 35 }],
+      ['systolic pressure of 90', { systolicBp: 90 }],
+      ['pulse of 135', { heartRate: 135 }],
       ['Glasgow scale of 14', { glasgowComaScale: 14 }],
       ['confusion', { consciousness: 'C' }],
       ['answer only to the voice', { consciousness: 'V' }],
@@ -207,18 +235,33 @@ describe('calculateTriagePriority', () => {
     });
   });
 
+  it.each<[string, TriageVitals, TriagePriority]>([
+    ['139/89', { systolicBp: 139, diastolicBp: 89 }, 'V'],
+    ['140/80', { systolicBp: 140, diastolicBp: 80 }, 'IV'],
+    ['130/92', { systolicBp: 130, diastolicBp: 92 }, 'IV'],
+    ['160/90', { systolicBp: 160, diastolicBp: 90 }, 'III'],
+    ['150/100', { systolicBp: 150, diastolicBp: 100 }, 'III'],
+    ['225/110', { systolicBp: 225, diastolicBp: 110 }, 'II'],
+  ])('separates a slightly high pressure from a high one: %s', (_pressure, vitals, priority) => {
+    expect(calculateTriagePriority(vitals, years(50)).priority).toBe(priority);
+  });
+
   describe('NEWS2', () => {
     it('is only used from 16 years of age', () => {
       expect(calculateTriagePriority(normalVitals, years(16)).news2Score).toBe(0);
       expect(calculateTriagePriority(normalVitals, years(16) - 1).news2Score).toBeNull();
     });
 
-    it('suggests Priority III for a slight change', () => {
-      expect(calculateTriagePriority({ ...normalVitals, temperature: 38.5 })).toEqual({
-        priority: 'III',
-        findings: [{ code: 'temperature', priority: 'III' }],
+    it('suggests Priority IV for a slight change, and III when it is greater', () => {
+      expect(calculateTriagePriority({ ...normalVitals, heartRate: 95 })).toEqual({
+        priority: 'IV',
+        findings: [{ code: 'heartRate', priority: 'IV' }],
         news2Score: 1,
       });
+      expect(calculateTriagePriority({ ...normalVitals, heartRate: 115 }).priority).toBe('III');
+      expect(
+        calculateTriagePriority({ ...normalVitals, heartRate: 95, oxygenSaturation: 95, temperature: 38.5 }).priority,
+      ).toBe('III');
     });
 
     it('suggests Priority II when several signs add up to 5 or 6 points', () => {
@@ -255,8 +298,8 @@ describe('calculateTriagePriority', () => {
   });
 
   it('gives only the reasons of the suggested priority', () => {
-    expect(calculateTriagePriority({ ...normalVitals, heartRate: 155, temperature: 38.5 }).findings).toEqual([
-      { code: 'heartRate', priority: 'I' },
+    expect(calculateTriagePriority({ ...normalVitals, heartRate: 135, temperature: 38.5 }).findings).toEqual([
+      { code: 'heartRate', priority: 'II' },
     ]);
   });
 });

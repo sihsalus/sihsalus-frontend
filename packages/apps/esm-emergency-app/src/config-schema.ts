@@ -58,12 +58,12 @@ export const configSchema = {
 
   /**
    * UUID de la cola de atención de emergencias (post-triaje)
-   * Pacientes triados con prioridad I-IV pasan a esta cola para atención médica
+   * Pacientes triados con prioridad I-V pasan a esta cola para atención médica
    */
   emergencyAttentionQueueUuid: {
     _type: Type.UUID,
     _default: 'ebd44a3d-9ecd-47a0-aa49-1279386b3ffe',
-    _description: 'UUID de la cola de atención de emergencias (post-triaje: prioridades I-IV)',
+    _description: 'UUID de la cola de atención de emergencias (post-triaje: prioridades I-V)',
   },
 
   /**
@@ -132,7 +132,7 @@ export const configSchema = {
         code: 'PRIORITY_II',
         conceptUuid: '1606e719-d480-40c9-b586-835458ad0a96',
         label: 'Prioridad II',
-        description: 'Urgencia mayor',
+        description: 'Emergencia',
         color: 'orange',
         style: null,
         sortWeight: 2,
@@ -142,20 +142,30 @@ export const configSchema = {
         code: 'PRIORITY_III',
         conceptUuid: 'ef342bd8-6dd2-4abe-ac29-9eff842dcb8d',
         label: 'Prioridad III',
-        description: 'Urgencia menor',
+        description: 'Urgencia',
         color: 'yellow',
         style: null,
         sortWeight: 3,
-        maxWaitTimeMinutes: 20,
+        maxWaitTimeMinutes: 30,
       },
       {
         code: 'PRIORITY_IV',
         conceptUuid: '427a595a-a5ee-4ba7-bcb7-2503248efb31',
         label: 'Prioridad IV',
-        description: 'Patología aguda común',
+        description: 'Urgencia menor',
         color: 'green',
         style: null,
         sortWeight: 4,
+        maxWaitTimeMinutes: 60,
+      },
+      {
+        code: 'PRIORITY_V',
+        conceptUuid: '8f320b10-7e06-45c7-b9c4-5a0c61a93f3e',
+        label: 'Prioridad V',
+        description: 'No urgencia',
+        color: 'blue',
+        style: null,
+        sortWeight: 5,
         maxWaitTimeMinutes: 120,
       },
     ],
@@ -198,7 +208,7 @@ export const configSchema = {
         _type: Type.Number,
         _default: 0,
         _description:
-          'Minutos máximos desde la llegada hasta la atención; 0 es atención inmediata. La NT 042-MINSA (Anexo 1) fija 0, 10 y 20 para I, II y III; para IV no fija ninguno y 120 es un valor local.',
+          'Minutos máximos desde la llegada hasta la atención; 0 es atención inmediata. La NTS 042-MINSA, modificada por la RM 625-2026, fija 0, 10, 30, 60 y 120 para las prioridades de I a V.',
       },
     },
   },
@@ -216,21 +226,21 @@ export const configSchema = {
     priorityIIConceptUuid: {
       _type: Type.ConceptUuid,
       _default: '1606e719-d480-40c9-b586-835458ad0a96',
-      _description: 'UUID del concepto para Prioridad II - Urgencia mayor (Emergencia Urgente)',
+      _description: 'UUID del concepto para Prioridad II - Emergencia (Emergencia Urgente)',
     },
     priorityIIIConceptUuid: {
       _type: Type.ConceptUuid,
       _default: 'ef342bd8-6dd2-4abe-ac29-9eff842dcb8d',
-      _description: 'UUID del concepto para Prioridad III - Urgencia menor (Urgencia Médica)',
+      _description: 'UUID del concepto para Prioridad III - Urgencia (Urgencia Médica)',
     },
     priorityIVConceptUuid: {
       _type: Type.ConceptUuid,
       _default: '427a595a-a5ee-4ba7-bcb7-2503248efb31',
-      _description: 'UUID del concepto para Prioridad IV - Patología aguda común (Urgencia Menor)',
+      _description: 'UUID del concepto para Prioridad IV - Urgencia menor (Urgencia Menor)',
     },
     /**
      * Conceptos de clasificación inicial (pre-triaje).
-     * Estos son SEPARADOS de las prioridades I-IV (post-triaje).
+     * Estos son SEPARADOS de las prioridades I-V (post-triaje).
      */
     emergencyConceptUuid: {
       _type: Type.ConceptUuid,
@@ -253,7 +263,7 @@ export const configSchema = {
     _type: Type.Array,
     _default: triageProblems,
     _description:
-      'Problemas que se ofrecen como motivo de consulta al asignar la prioridad, con la que les corresponde según la NT 042-MINSA (Anexo 4).',
+      'Problemas que se ofrecen como motivo de consulta al asignar la prioridad, con la que les corresponde según la NTS 042-MINSA (Anexo 4, RM 625-2026).',
     _elements: {
       name: {
         _type: Type.String,

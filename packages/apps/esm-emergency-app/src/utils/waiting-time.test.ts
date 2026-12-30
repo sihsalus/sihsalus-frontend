@@ -63,7 +63,8 @@ describe('isWaitingForAttention', () => {
 describe('getExceededLimitInMinutes', () => {
   it.each([
     ['II', concepts.priorityIIConceptUuid, 10],
-    ['III', concepts.priorityIIIConceptUuid, 20],
+    ['III', concepts.priorityIIIConceptUuid, 30],
+    ['IV', concepts.priorityIVConceptUuid, 60],
   ])('gives the limit of the standard for Priority %s once it is exceeded', (_level, uuid, limit) => {
     expect(getExceededLimitInMinutes(withPriority(uuid), config, minutesLater(limit))).toBeNull();
     expect(getExceededLimitInMinutes(withPriority(uuid), config, minutesLater(limit + 1))).toBe(limit);

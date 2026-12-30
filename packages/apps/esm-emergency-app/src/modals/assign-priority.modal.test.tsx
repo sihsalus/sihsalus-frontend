@@ -101,7 +101,7 @@ describe('AssignPriorityModal', () => {
   });
 
   it('suggests the priority of the vital signs, says why and sends the patient to the attention', async () => {
-    mockVitals({ ...normalVitals, heartRate: 155 });
+    mockVitals({ ...normalVitals, heartRate: 155, systolicBp: 80 });
     const { closeModal, user } = renderModal();
 
     expect(screen.getByRole('heading', { name: 'Asignar prioridad' })).toBeInTheDocument();
@@ -140,9 +140,24 @@ describe('AssignPriorityModal', () => {
     expect(screen.queryByRole('list', { name: 'Problemas que coinciden' })).not.toBeInTheDocument();
   });
 
+  it('suggests Priority V for what is not urgent', async () => {
+    const { user } = renderModal();
+    await user.type(getReason(), 'Resfrío común');
+    expect(screen.getByText('Se sugiere Prioridad V')).toBeInTheDocument();
+    expect(getPriority('V')).toBeChecked();
+    expect(getExplanation()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', sendToAttention));
+    await waitFor(() =>
+      expect(mockTransition).toHaveBeenCalledWith(
+        expect.objectContaining({ newPriority: '8f320b10-7e06-45c7-b9c4-5a0c61a93f3e' }),
+      ),
+    );
+  });
+
   it('does not suggest anything because the vital signs are normal, and asks for what is missing', async () => {
     const { closeModal, user } = renderModal();
-    for (const level of ['I', 'II', 'III', 'IV']) expect(getPriority(level)).not.toBeChecked();
+    for (const level of ['I', 'II', 'III', 'IV', 'V']) expect(getPriority(level)).not.toBeChecked();
 
     await user.click(screen.getByRole('button', sendToAttention));
 
@@ -232,12 +247,11 @@ describe('AssignPriorityModal', () => {
       expect(screen.getByText(/Sin prioridad sugerida/)).toBeInTheDocument();
     });
 
-    it('suggests Priority II for any illness under 3 months', () => {
-      mockVitals({});
+    it('suggests Priority II for a newborn with fever', () => {
+      mockVitals({ temperature: 38.2 });
       renderModal(getChild(1));
-      expect(screen.getByText('Aún no hay signos vitales de triaje.')).toBeInTheDocument();
       expect(screen.getByText('Se sugiere Prioridad II')).toBeInTheDocument();
-      expect(screen.getByText('Menor de 3 meses')).toBeInTheDocument();
+      expect(screen.getByText('Temperatura (°C): 38.2')).toBeInTheDocument();
     });
   });
 

@@ -79,6 +79,9 @@ el profesional ni añade un UUID de rol alternativo. Si el contexto está pendie
 falla o está incompleto, no envía el encuentro y conserva el borrador con una ayuda
 traducida. El payload nuevo vincula explícitamente visita, ubicación y profesional.
 
+El tablero se monta de nuevo para cada paciente: un registro abierto y sin guardar no
+pasa al siguiente, aunque la hoja clínica cambie de paciente sin recargar la vista.
+
 La edición verifica por GET el paciente y UUID del encuentro antes de reutilizar
 sus UUID de observaciones. Envía únicamente las observaciones: conserva la visita,
 fecha, formulario, tipo, ubicación y profesionales originales, incluso sin consulta

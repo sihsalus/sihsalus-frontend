@@ -56,6 +56,9 @@ The `--help` flag can also be applied to any command below, resulting in detaile
 
 Starts the app shell configured for the SPA reference application. Includes a default import map working against a working snapshot on the CDN.
 
+Use `--host 127.0.0.1` or `--host ::1` to listen on a loopback interface.
+The default `localhost` setting listens on `0.0.0.0`.
+
 With `--open`, the CommonJS CLI loads the browser launcher's ESM default export
 only after the server is listening. A module-loading or browser-launch failure
 must leave the server running and show the existing safe warning. Headless

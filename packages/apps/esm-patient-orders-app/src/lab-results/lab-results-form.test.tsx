@@ -1,5 +1,5 @@
 import { type Order } from '@openmrs/esm-patient-common-lib';
-import { restBaseUrl } from '@openmrs/esm-framework';
+import { restBaseUrl, showSnackbar } from '@openmrs/esm-framework';
 import { mutate } from 'swr';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -386,6 +386,23 @@ describe('LabResultsForm', () => {
     await waitFor(() => {
       expect(mockCloseWorkspaceWithSavedChanges).toHaveBeenCalled();
     });
+  });
+
+  test('offers to print the results once they are saved', async () => {
+    const user = userEvent.setup();
+    const printResults = vi.fn();
+    render(<LabResultsForm {...testProps} printResults={printResults} />);
+
+    await user.type(await screen.findByLabelText(`Test Concept (0 - 100 mg/dL)`), '50');
+    await user.click(screen.getByRole('button', { name: /Save and close/i }));
+
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'success', title: 'Lab results saved', actionButtonLabel: 'Print' }),
+      ),
+    );
+    vi.mocked(showSnackbar).mock.lastCall[0].onActionButtonClick();
+    expect(printResults).toHaveBeenCalledOnce();
   });
 
   test('validate numeric input where concept is a set', async () => {

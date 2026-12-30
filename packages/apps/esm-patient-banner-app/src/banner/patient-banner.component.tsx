@@ -48,18 +48,26 @@ const PatientBanner: React.FC<PatientBannerProps> = ({ patient, patientUuid, hid
   const isDeceased = Boolean(patient?.deceasedDateTime);
   const isTabletViewport = typeof patientBannerWidth === 'number' && patientBannerWidth < 1023;
   const maxDesktopWorkspaceWidthInPx = 520;
-  const showDetailsButtonBelowHeader =
-    typeof patientBannerWidth === 'number' && patientBannerWidth <= maxDesktopWorkspaceWidthInPx;
+  const isNarrow = typeof patientBannerWidth === 'number' && patientBannerWidth <= maxDesktopWorkspaceWidthInPx;
 
   if (!patient) {
     return null;
   }
+
+  const contactDetailsToggle = (
+    <PatientBannerToggleContactDetailsButton
+      className={styles.toggleContactDetailsButton}
+      showContactDetails={showContactDetails}
+      toggleContactDetails={toggleContactDetails}
+    />
+  );
 
   return (
     <header
       className={classNames(
         styles.container,
         isDeceased ? styles.deceasedPatientContainer : styles.activePatientContainer,
+        { [styles.narrow]: isNarrow },
       )}
       ref={setPatientBannerElement}
     >
@@ -67,7 +75,9 @@ const PatientBanner: React.FC<PatientBannerProps> = ({ patient, patientUuid, hid
         <div className={styles.patientAvatar}>
           <PatientPhoto patientUuid={patientUuid} patientName={patientName} />
         </div>
-        <SihsalusPatientInfo patient={patient} renderedFrom="patient-chart" />
+        <SihsalusPatientInfo patient={patient} renderedFrom="patient-chart">
+          {isNarrow ? contactDetailsToggle : null}
+        </SihsalusPatientInfo>
         <div className={styles.buttonCol}>
           <div className={styles.buttonRow}>
             {!hideActionsOverflow ? (
@@ -78,22 +88,9 @@ const PatientBanner: React.FC<PatientBannerProps> = ({ patient, patientUuid, hid
               />
             ) : null}
           </div>
-          {!showDetailsButtonBelowHeader ? (
-            <PatientBannerToggleContactDetailsButton
-              className={styles.toggleContactDetailsButton}
-              showContactDetails={showContactDetails}
-              toggleContactDetails={toggleContactDetails}
-            />
-          ) : null}
+          {isNarrow ? null : contactDetailsToggle}
         </div>
       </div>
-      {showDetailsButtonBelowHeader ? (
-        <PatientBannerToggleContactDetailsButton
-          className={styles.toggleContactDetailsButton}
-          showContactDetails={showContactDetails}
-          toggleContactDetails={toggleContactDetails}
-        />
-      ) : null}
       {showContactDetails && (
         <Suspense fallback={null}>
           <div

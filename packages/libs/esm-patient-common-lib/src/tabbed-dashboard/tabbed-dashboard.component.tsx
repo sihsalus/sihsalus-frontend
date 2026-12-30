@@ -64,7 +64,7 @@ const TabbedDashboard: React.FC<TabbedDashboardProps> = ({
   }
 
   return (
-    <div className={classNames(styles.widgetCard, className, { [styles.activeOnly]: mountActiveTabOnly })}>
+    <div className={classNames(styles.widgetCard, className)}>
       <Layer>
         <Tile>
           <div className={classNames(styles.desktopHeading, { [styles.headerWithActions]: headerActions })}>

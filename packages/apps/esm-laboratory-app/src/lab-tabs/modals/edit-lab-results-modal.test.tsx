@@ -35,6 +35,7 @@ it('opens the existing v2 form using the verified order and its patient, encount
       order: resultOrder,
       invalidateLabOrders: invalidate,
       labOrderWorkspaceName: 'lab-app-test-results-add-lab-order-workspace',
+      printResults: expect.any(Function),
     },
     {
       patient: resultOrder.patient,

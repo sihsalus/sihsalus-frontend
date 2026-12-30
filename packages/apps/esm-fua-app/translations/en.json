@@ -161,6 +161,7 @@
   "viewFua": "View FUA",
   "viewHistory": "View history",
   "viewPatientFuas": "View patient FUAs",
+  "viewPatientFuasShort": "FUAs",
   "visits": "Visits",
   "visitsLoadError": "Visits could not be loaded",
   "visitsRefreshError": "Visits could not be refreshed",

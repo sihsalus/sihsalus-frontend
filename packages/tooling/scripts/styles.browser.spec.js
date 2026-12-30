@@ -609,30 +609,42 @@ test('visit date and time fit the workspace and keep validation readable', async
           ),
         ),
       ),
+      element(
+        'section',
+        null,
+        element('h1', { className: styles.sectionTitle, id: 'place-name' }, 'UPSS de atención *'),
+        element('p', { className: styles.sectionField, id: 'place' }, 'UPSS - HOSPITALIZACIÓN'),
+      ),
     ),
   );
   await page.locator('#fixture').evaluate((node, html) => {
     node.innerHTML = html;
   }, markup);
-  for (const [viewport, width, tablet] of [
-    [1280, 280, false],
-    [1280, 460, false],
-    [768, 620, true],
+  for (const [viewport, width, breakpoints] of [
+    [1280, 280, ''],
+    [1280, 460, ''],
+    [768, 620, 'omrs-breakpoint-lt-desktop'],
+    [390, 390, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
+    [320, 280, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
   ]) {
     await page.setViewportSize({ width: viewport, height: 800 });
     await page.locator('#fixture').evaluate(
       (node, state) => {
         node.style.width = state.width + 'px';
-        node.className = state.tablet ? 'omrs-breakpoint-lt-desktop' : '';
+        node.className = state.breakpoints;
       },
-      { width, tablet },
+      { width, breakpoints },
     );
+    const placeName = await page.locator('#place-name').boundingBox();
+    const place = await page.locator('#place').boundingBox();
+    if (width === 620) assert.ok(place.x >= placeName.x + placeName.width, 'a tablet has the name beside the field');
+    else assert.ok(place.y >= placeName.y + placeName.height, 'the name of a field goes over it');
     const date = await page.locator('#date').boundingBox();
     const time = await page.locator('#time').boundingBox();
     const period = await page.locator('#period').boundingBox();
     const arrow = await page.locator('#period + .cds--select__arrow').boundingBox();
     assert.ok(arrow.x >= period.x && arrow.x + arrow.width <= period.x + period.width, 'AM/PM contains its arrow');
-    if (width === 280) assert.ok(time.y >= date.y + date.height + 16, 'narrow workspace stacks fields');
+    if (width < 460) assert.ok(time.y >= date.y + date.height + 16, 'narrow workspace stacks fields');
     else {
       assert.ok(Math.abs(date.y - time.y) < 1, 'date and time inputs align');
       assert.ok(time.x >= date.x + date.width + 16, 'fields have a clear gap');
@@ -1069,7 +1081,9 @@ window.headerStyles = header;`,
       '<button class="cds--btn cds--btn--primary" id="action" type="button">Agregar seguimiento</button></div>' +
       '<div class="cds--tabs"><button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="line-tab"></button></div>' +
       '<div class="cds--tabs cds--tabs--contained">' +
-      '<button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="contained-tab"></button></div></main></div>' +
+      '<button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="contained-tab"></button></div>' +
+      '<div class="cds--btn-set" id="buttons" style="padding: 0 16px"><button class="cds--btn cds--btn--secondary">Cancelar</button>' +
+      '<button class="cds--btn cds--btn--primary">Guardar</button></div></main></div>' +
       '<div class="omrs-snackbars-container"><div>Paciente registrado</div></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
@@ -1142,6 +1156,10 @@ window.headerStyles = header;`,
       action.y >= title.y + title.height || action.x >= title.x + title.width,
       `the action does not cover the title at ${width}px: ${JSON.stringify({ title, action })}`,
     );
+    for (const button of await page.locator('#buttons > button').all()) {
+      const { x, width: buttonWidth } = await button.boundingBox();
+      assert.ok(x >= 16 && x + buttonWidth <= width - 16, `the buttons of a form fit at ${width}px: ${x}+${buttonWidth}`);
+    }
     const notices = await page.locator('.omrs-snackbars-container').boundingBox();
     assert.ok(notices.x >= 0 && notices.x + notices.width <= width, `the notices fit at ${width}px`);
   }

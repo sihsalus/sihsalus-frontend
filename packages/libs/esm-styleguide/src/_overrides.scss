@@ -799,6 +799,11 @@ html[dir="rtl"] {
   }
 }
 
+// Each button of a set asks for 12.25rem and Carbon does not let it shrink: two of them leave the screen of a phone.
+.cds--btn-set > .cds--btn {
+  flex-shrink: 1;
+}
+
 // This is to override the green border and background color which we apply to tertiary buttons. Since this in the Notification carbon uses blue.
 .cds--actionable-notification__action-button.cds--btn--tertiary {
   background-color: transparent;

@@ -62,6 +62,18 @@ vi.mock('./components/supplementation/supplementation-tracker.component', () => 
 vi.mock('./components/screening/screening-indicators.component', () => ({
   default: vi.fn(() => <div>Tamizajes</div>),
 }));
+vi.mock('./components/cred-controls-timeline/cred-checkups.component', () => ({
+  default: vi.fn(({ patientUuid }) => <div>Próximo control: {patientUuid}</div>),
+}));
+vi.mock('./components/child-nutrition/nutritional-assessment/nutritional-assessment.component', () => ({
+  default: vi.fn(({ patientUuid }) => <div>Estado nutricional: {patientUuid}</div>),
+}));
+vi.mock('./components/development-overview/development-overview.component', () => ({
+  default: vi.fn(({ patientUuid }) => <div>Evaluación del desarrollo: {patientUuid}</div>),
+}));
+vi.mock('./components/test-peruano/tped-reference-widget.component', () => ({
+  default: vi.fn(() => <div>Matriz histórica</div>),
+}));
 vi.mock('react-i18next', async () => {
   const { default: catalog } = await import('../../translations/es.json');
   return {
@@ -154,19 +166,23 @@ beforeEach(() => {
   } as ReturnType<typeof useEncountersCRED>);
 });
 
-it('mounts the seven sections and reads clinical panels only after selection', async () => {
+it('opens on what to do next and reads the other panels only after selection', async () => {
   render(<IntegratedCredDashboard />);
-  expect(screen.getAllByRole('tab')).toHaveLength(7);
+  expect(screen.getAllByRole('tab')).toHaveLength(6);
   expect(screen.getByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true');
+  for (const card of ['Próximo control', 'Estado nutricional', 'Evaluación del desarrollo']) {
+    expect(screen.getByText(`${card}: synthetic-child`)).toBeVisible();
+  }
+  expect(screen.getByText('Anemia')).toBeVisible();
   expect(GrowthChartOverview).not.toHaveBeenCalled();
   expect(ChildMedicalHistory).not.toHaveBeenCalled();
   expect(ExtensionSlot).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Abrir Crecimiento y nutrición' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Crecimiento y nutrición' }));
   expect(screen.getByRole('tab', { name: 'Crecimiento y nutrición' })).toHaveAttribute('aria-selected', 'true');
   expect(await screen.findByText('Curvas: synthetic-child')).toBeVisible();
   expect(ChildMedicalHistory).not.toHaveBeenCalled();
-  expect(screen.queryByText('Atenciones de crecimiento y desarrollo registradas')).not.toBeInTheDocument();
+  expect(screen.queryByText('Últimas atenciones')).not.toBeInTheDocument();
 });
 
 it('gives a growth-and-development reader every CRED section except immunization', () => {
@@ -174,11 +190,10 @@ it('gives a growth-and-development reader every CRED section except immunization
   render(<IntegratedCredDashboard />);
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
     'Resumen',
-    'Antecedentes y nacimiento',
+    'Antecedentes',
     'Control y examen',
     'Crecimiento y nutrición',
     'Desarrollo',
-    'Seguimiento',
   ]);
   expect(screen.queryByRole('tab', { name: 'Vacunación' })).not.toBeInTheDocument();
   expect(useEncountersCRED).toHaveBeenCalledWith(patient.id);
@@ -186,9 +201,10 @@ it('gives a growth-and-development reader every CRED section except immunization
 
   fireEvent.click(screen.getByRole('tab', { name: 'Crecimiento y nutrición' }));
   expect(screen.getByTestId('child-nutrition-assessment-slot')).toHaveTextContent(patient.id ?? '');
+  expect(screen.getByTestId('child-nutrition-followup-slot')).toHaveTextContent(patient.id ?? '');
   expect(GrowthChartOverview).toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes y nacimiento' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes' }));
   expect(screen.getByText('Nacimiento: synthetic-child')).toBeVisible();
   expect(screen.getByText('Embarazo y parto: synthetic-child')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Ver atención neonatal' })).not.toBeInTheDocument();
@@ -197,7 +213,7 @@ it('gives a growth-and-development reader every CRED section except immunization
 it('adds the neonatal navigation action when the independent neonatal read permission is present', () => {
   setPrivileges([growthDevelopmentPrivilege, neonatalCarePrivilege]);
   render(<IntegratedCredDashboard />);
-  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes y nacimiento' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes' }));
   expect(screen.getByText('Nacimiento: synthetic-child')).toBeVisible();
   expect(ChildMedicalHistory).toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Ver atención neonatal' }));
@@ -276,17 +292,49 @@ it('shows dates of recorded care without declaring clinical completion from its 
     controlNumberError: null,
     mutate: vi.fn(),
   } as ReturnType<typeof useEncountersCRED>);
-  render(<IntegratedCredDashboard />);
-  const records = screen.getAllByRole('listitem');
-  expect(records).toHaveLength(2);
-  expect(records[0]).toHaveTextContent(formatDate(new Date('2026-10-08T15:10:00Z'), { time: true }));
-  expect(records[1]).toHaveTextContent(formatDate(new Date('2026-10-01T15:10:00Z'), { time: true }));
+  const { container } = render(<IntegratedCredDashboard />);
+  expect(Array.from(container.querySelectorAll('dt'), ({ textContent }) => textContent)).toEqual([
+    formatDate(new Date('2026-10-08T15:10:00Z'), { time: true }),
+    formatDate(new Date('2026-10-01T15:10:00Z'), { time: true }),
+  ]);
+  expect(Array.from(container.querySelectorAll('dd'), ({ textContent }) => textContent)).toEqual([
+    'Control 2',
+    'Control 1',
+  ]);
   expect(screen.queryByText(/complet[oa]|cumplimiento|%/i)).not.toBeInTheDocument();
+});
+
+it('says when recorded care has no control number, or when there is none', () => {
+  const history = {
+    encounters: [{ uuid: 'synthetic-exam', encounterDatetime: '2026-10-01T15:10:00Z' }],
+    isLoading: false,
+    error: null,
+    controlNumberError: null,
+    mutate: vi.fn(),
+  } as ReturnType<typeof useEncountersCRED>;
+  vi.mocked(useEncountersCRED).mockReturnValue(history);
+  const { rerender } = render(<IntegratedCredDashboard />);
+  expect(screen.getByText('Sin número de control')).toBeVisible();
+  vi.mocked(useEncountersCRED).mockReturnValue({ ...history, encounters: [] });
+  rerender(<IntegratedCredDashboard />);
+  expect(screen.getByText('No hay atenciones de crecimiento y desarrollo registradas.')).toBeVisible();
+});
+
+it('keeps the replaced Peruvian test closed below the tests in force', () => {
+  render(<IntegratedCredDashboard />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Desarrollo' }));
+  expect(screen.getByText('Evaluación del desarrollo: synthetic-child')).toBeVisible();
+  expect(screen.getByTestId('early-stimulation-followup-slot')).toHaveTextContent(patient.id ?? '');
+  const historical = screen.getByRole('button', { name: 'Test Peruano (TPED): referencia histórica' });
+  expect(historical).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(historical);
+  expect(historical).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Matriz histórica')).toBeInTheDocument();
 });
 
 it('returns to Overview and uses the new identity when switching patients', () => {
   const { rerender } = render(<IntegratedCredDashboard patient={patient} patientUuid={patient.id} />);
-  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes y nacimiento' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Antecedentes' }));
   expect(screen.getByText('Antecedentes: synthetic-child')).toBeVisible();
   const nextPatient = { ...patient, id: 'synthetic-next-child' };
   rerender(<IntegratedCredDashboard patient={nextPatient} patientUuid={nextPatient.id} />);
@@ -310,11 +358,7 @@ it('unmounts the immunization section when its general chart permission is revok
 });
 
 it('uses the existing visit-guarded launcher and preserves the current patient in history navigation', () => {
-  setPrivileges([
-    growthDevelopmentPrivilege,
-    growthDevelopmentEditPrivilege,
-    'app:hoja.clinica.visitas',
-  ]);
+  setPrivileges([growthDevelopmentPrivilege, growthDevelopmentEditPrivilege, 'app:hoja.clinica.visitas']);
   render(<IntegratedCredDashboard />);
   fireEvent.click(screen.getByRole('button', { name: 'Abrir formularios del control' }));
   expect(useLaunchWorkspaceRequiringVisit).toHaveBeenCalledWith(patient.id, 'wellchild-control-form');

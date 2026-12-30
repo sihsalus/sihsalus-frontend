@@ -98,8 +98,6 @@
   "noDrugsInCategoryDescription": "La categoría seleccionada no contiene medicamentos. Por favor, seleccione una categoría diferente.",
   "noResultsForDrugSearch": "No hay resultados para \"{{searchTerm}}\"",
   "numRefillsErrorMessage": "El número de renovaciones es obligatorio",
-  "off": "Desactivado",
-  "on": "Activado",
   "onDate": "en",
   "orderActionDiscontinue": "Descontinuar",
   "orderActionIncomplete": "Incompleto",

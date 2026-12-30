@@ -1,10 +1,10 @@
-import { getProviderProfessionalRegistration, type RestProvider } from './visit-notes.resource';
+import { getProviderProfessionalRegistration } from './provider-signature';
 
 describe('provider professional registration', () => {
   const attributeTypeUuid = '0da4d3db-4385-40de-a4b0-fd8d89c4ec10';
 
   it('reads only the configured active Provider attribute and never treats the login identifier as CMP', () => {
-    const provider: RestProvider = {
+    const provider = {
       uuid: 'provider-uuid',
       identifier: 'GDeLaCruz',
       attributes: [

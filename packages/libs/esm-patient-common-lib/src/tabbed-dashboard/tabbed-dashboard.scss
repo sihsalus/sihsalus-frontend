@@ -112,20 +112,16 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-:global(.omrs-breakpoint-lt-tablet) .container {
-  margin: 5px;
-  overflow-x: auto;
-  justify-content: center;
-}
+:global(.omrs-breakpoint-lt-tablet) {
+  // A phone has no room for the inset of the panel on top of the one of its cards.
+  .dashboardContainer:has(> .dashboardContainer) {
+    padding: 0;
+  }
 
-:global(.omrs-breakpoint-lt-tablet) .dashboard {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-}
-
-:global(.omrs-breakpoint-lt-tablet) .dashboard > div {
-  margin: layout.$spacing-01 0px;
+  .dashboard {
+    grid-gap: layout.$spacing-03;
+    margin: layout.$spacing-03;
+  }
 }
 
 // Overriding styles for RTL support
@@ -150,17 +146,16 @@ html[dir="rtl"] {
 .tab {
   height: 2.5rem;
 
-  &:active,
-  &:focus {
+  &:focus:not(:focus-visible) {
     outline: none !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01 !important;
+    outline-offset: -2px;
   }
 
   &[aria-selected="true"] {
     border-bottom: 3px solid var(--brand-03) !important;
   }
-}
-
-.activeOnly .tab:focus-visible {
-  outline: 2px solid $interactive-01 !important;
-  outline-offset: -2px;
 }

@@ -489,7 +489,7 @@ async function startWithProxy(cliArgs) {
     staticHandler(req, res, next);
   });
 
-  app.get([spaPath, `${spaPath}/*`], spaIndexRateLimit, async (req, res, next) => {
+  app.get([spaPath, `${spaPath}/*path`], spaIndexRateLimit, async (req, res, next) => {
     if (cliManagedPaths.has(req.path) || !isSpaIndexRequestPath(req.originalUrl || req.path, spaPath)) {
       return next();
     }

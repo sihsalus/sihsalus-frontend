@@ -2,6 +2,8 @@
 
 .body {
   display: grid;
+  // The wide table of the report scrolls inside its own box on phones.
+  grid-template-columns: minmax(0, 1fr);
   gap: layout.$spacing-05;
 }
 
@@ -9,22 +11,39 @@
   color: #161616;
   background: white;
   padding: layout.$spacing-05;
-  overflow-wrap: anywhere;
+  line-height: 1.4;
+  overflow-wrap: break-word;
 
-  h2,
-  h3,
-  p {
-    margin-block-end: layout.$spacing-04;
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
   }
 
   section {
     margin-block-start: layout.$spacing-06;
   }
 
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: layout.$spacing-04 layout.$spacing-05;
+    margin-block: layout.$spacing-05;
+  }
+
+  dt,
+  small {
+    color: #525252;
+    font-size: 0.75rem;
+  }
+
+  dd {
+    font-weight: 600;
+  }
+
   table {
-    width: 100%;
+    inline-size: 100%;
+    min-inline-size: 34rem;
     border-collapse: collapse;
-    margin-block: layout.$spacing-04;
   }
 
   th,
@@ -33,23 +52,66 @@
     padding: layout.$spacing-03;
     text-align: start;
     vertical-align: top;
-    white-space: pre-wrap;
+  }
+
+  thead th,
+  th[colspan] {
+    font-weight: 600;
   }
 
   tr {
     break-inside: avoid;
   }
 
-  th:nth-child(3),
-  th:nth-child(4),
-  td:nth-child(4) {
-    white-space: nowrap;
+  td,
+  small {
+    white-space: pre-wrap;
+  }
+
+  small {
+    display: block;
+    font-weight: 400;
+  }
+
+  section + p {
+    margin-block-start: layout.$spacing-04;
+    font-size: 0.75rem;
+  }
+
+  // The space above the line is for the handwritten signature and the seal.
+  footer {
+    display: grid;
+    break-inside: avoid;
+    inline-size: min(100%, 18rem);
+    margin-block-start: layout.$spacing-12;
+    margin-inline-start: auto;
+    padding-block-start: layout.$spacing-03;
+    border-block-start: 1px solid #161616;
+    text-align: center;
   }
 }
 
+.tableWrapper {
+  overflow-x: auto;
+}
+
 @media print {
+  // The print library leaves the page without margins, and printers cut what touches the edge.
+  @page clinical-report {
+    margin: layout.$spacing-08;
+  }
+
   .report {
+    page: clinical-report;
     padding: 0;
     font-size: 10pt;
+
+    table {
+      min-inline-size: 0;
+    }
+  }
+
+  .tableWrapper {
+    overflow: visible;
   }
 }

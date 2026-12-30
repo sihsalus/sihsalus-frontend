@@ -13,7 +13,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
 } from '@carbon/react';
 import { Add } from '@carbon/react/icons';
 import {
@@ -21,19 +20,20 @@ import {
   EmptyCard,
   ErrorState,
   formatDate,
-  formatPartialDate,
   isDesktop as isDesktopLayout,
   launchWorkspace2,
   parseDate,
   useConfig,
   useLayoutType,
+  usePagination,
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
-import { PatientChartPagination } from '@openmrs/esm-patient-common-lib';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { compare, PatientChartPagination, useConditionTableSorting } from '@openmrs/esm-patient-common-lib';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigObject } from '../../config-schema';
+import { formatStartDate } from '../../format-start-date';
 import { useProcedures } from '../../procedures.resource';
 import { ProceduresActionMenu } from '../action-menu/procedures-action-menu.component';
 import styles from './procedures-detailed-summary.scss';
@@ -50,10 +50,20 @@ type ProcedureTableRow = {
   startDateTimeRender: string;
   endDateTimeRender: string;
   status: string;
-  notes?: string;
+  startTime?: number;
+  endTime?: number;
 };
 
-const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) => {
+const toTime = (dateTime?: string) => (dateTime ? parseDate(dateTime).getTime() : undefined);
+
+const byText =
+  (key: 'display' | 'procedureType' | 'bodySite' | 'status') => (a: ProcedureTableRow, b: ProcedureTableRow) =>
+    a[key].localeCompare(b[key]);
+
+const byTime = (key: 'startTime' | 'endTime') => (a: ProcedureTableRow, b: ProcedureTableRow) =>
+  compare(a[key], b[key]);
+
+const ProceduresDetailedTable = ({ patient }: ProceduresDetailedSummaryProps) => {
   const { t } = useTranslation();
   const { detailedViewPageSize } = useConfig<ConfigObject>();
   const session = useSession();
@@ -67,27 +77,16 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
     [],
   );
 
-  const [pagination, setPagination] = useState({ patientUuid: patient.id, page: 1 });
-  const currentPage = pagination.patientUuid === patient.id ? pagination.page : 1;
-  useEffect(() => {
-    setPagination({ patientUuid: patient.id, page: 1 });
-  }, [patient.id]);
-  const startIndex = (currentPage - 1) * detailedViewPageSize;
-
-  const { procedures, totalCount, error, isLoading, isValidating } = useProcedures(
-    patient.id,
-    startIndex,
-    detailedViewPageSize,
-  );
+  const { procedures, error, isLoading, isValidating } = useProcedures(patient.id);
 
   const headers = useMemo(
     () => [
-      { key: 'display', header: t('procedure', 'Procedure') },
-      { key: 'procedureType', header: t('procedureType', 'Procedure type') },
-      { key: 'bodySite', header: t('bodySite', 'Body site') },
-      { key: 'startDateTimeRender', header: t('startDate', 'Start date') },
-      { key: 'endDateTimeRender', header: t('endDate', 'End date') },
-      { key: 'status', header: t('status', 'Status') },
+      { key: 'display', header: t('procedure', 'Procedure'), sortFunc: byText('display') },
+      { key: 'procedureType', header: t('procedureType', 'Procedure type'), sortFunc: byText('procedureType') },
+      { key: 'bodySite', header: t('bodySite', 'Body site'), sortFunc: byText('bodySite') },
+      { key: 'startDateTimeRender', header: t('startDate', 'Start date'), sortFunc: byTime('startTime') },
+      { key: 'endDateTimeRender', header: t('endDate', 'End date'), sortFunc: byTime('endTime') },
+      { key: 'status', header: t('status', 'Status'), sortFunc: byText('status') },
     ],
     [t],
   );
@@ -99,17 +98,17 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
         display: p.display ?? p.procedureNonCoded ?? '--',
         procedureType: p.procedureType?.name ?? '--',
         bodySite: p.bodySite?.display ?? '--',
-        startDateTimeRender: p.estimatedStartDate
-          ? `${formatPartialDate(p.estimatedStartDate, { mode: 'wide' })}`
-          : p.startDateTime
-            ? formatDate(parseDate(p.startDateTime), { mode: 'wide', time: true })
-            : '--',
+        startDateTimeRender: formatStartDate(p),
         endDateTimeRender: p.endDateTime ? formatDate(parseDate(p.endDateTime), { mode: 'wide' }) : '--',
         status: p.status?.display ?? '--',
-        notes: p.notes,
+        startTime: toTime(p.startDateTime),
+        endTime: toTime(p.endDateTime),
       })),
     [procedures],
   );
+
+  const { sortedRows, sortRow, onHeaderClick } = useConditionTableSorting(headers, tableRows);
+  const { results: paginatedRows, currentPage, goTo } = usePagination(sortedRows, detailedViewPageSize);
 
   if (isLoading) {
     return <DataTableSkeleton role="progressbar" zebra />;
@@ -119,7 +118,7 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
     return <ErrorState error={error} headerTitle={headerTitle} />;
   }
 
-  if (totalCount > 0 || procedures?.length) {
+  if (procedures?.length) {
     return (
       <div className={styles.widgetCard}>
         <CardHeader title={headerTitle}>
@@ -139,7 +138,8 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
           headers={headers}
           isSortable
           overflowMenuOnHover={isDesktop}
-          rows={tableRows ?? []}
+          rows={paginatedRows}
+          sortRow={sortRow}
           size={isDesktop ? 'sm' : 'lg'}
           useZebraStyles
         >
@@ -155,7 +155,7 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
                     <TableRow>
                       <TableExpandHeader aria-label="expand row" />
                       {carbonHeaders.map((header) => (
-                        <TableHeader {...getHeaderProps({ header })} key={header.key}>
+                        <TableHeader {...getHeaderProps({ header, onClick: onHeaderClick })} key={header.key}>
                           {header.header}
                         </TableHeader>
                       ))}
@@ -193,21 +193,12 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
                   </TableBody>
                 </Table>
               </TableContainer>
-              {rows.length === 0 ? (
-                <div className={styles.tileContainer}>
-                  <Tile className={styles.tile}>
-                    <div className={styles.tileContent}>
-                      <p className={styles.content}>{t('noProceduresToDisplay', 'No procedures to display')}</p>
-                    </div>
-                  </Tile>
-                </div>
-              ) : null}
               <PatientChartPagination
                 currentItems={rows.length}
-                totalItems={totalCount}
+                totalItems={procedures.length}
                 pageNumber={currentPage}
                 pageSize={detailedViewPageSize}
-                onPageNumberChange={({ page }: { page: number }) => setPagination({ patientUuid: patient.id, page })}
+                onPageNumberChange={({ page }: { page: number }) => goTo(page)}
               />
             </>
           )}
@@ -224,5 +215,9 @@ const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) 
     />
   );
 };
+
+const ProceduresDetailedSummary = ({ patient }: ProceduresDetailedSummaryProps) => (
+  <ProceduresDetailedTable key={patient.id} patient={patient} />
+);
 
 export default ProceduresDetailedSummary;

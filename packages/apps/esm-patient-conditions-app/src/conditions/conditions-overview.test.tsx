@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockPatient } from 'test-utils';
 import { type ConfigObject, configSchema } from '../config-schema';
-import { useConditions } from './conditions.resource';
+import { type Condition, useConditions } from './conditions.resource';
 import ConditionsOverview from './conditions-overview.component';
 
 vi.mock('./conditions.resource', async () => {
@@ -28,6 +28,23 @@ const mockUseConditions = vi.mocked(useConditions);
 mockUseConfig.mockReturnValue({
   ...getDefaultsFromConfigSchema(configSchema),
   conditionPageSize: 5,
+});
+
+const antecedentWithOnset = (display: string, onsetDateTime?: string): Condition => ({
+  id: display,
+  conceptId: 'synthetic-concept',
+  display,
+  clinicalStatus: 'Active',
+  antecedentType: 'other',
+  onsetDateTime,
+  source: {
+    uuid: display,
+    patient: { uuid: mockPatient.id },
+    clinicalStatus: 'ACTIVE',
+    condition: { coded: { uuid: 'synthetic-concept', display } },
+    onsetDate: onsetDateTime,
+    voided: false,
+  },
 });
 
 describe('ConditionsOverview', () => {
@@ -365,6 +382,32 @@ describe('ConditionsOverview', () => {
     unmount();
     render(<ConditionsOverview patientUuid={mockPatient.id} section="past-diagnoses" />);
     expect(screen.getByRole('row', { name: /resolved pneumonia/i })).toBeInTheDocument();
+  });
+
+  it('sorts by onset date and shows only the recorded precision', async () => {
+    const user = userEvent.setup();
+    const currentYear = String(new Date().getFullYear());
+    mockUseConditions.mockReturnValue({
+      conditions: [
+        antecedentWithOnset('Synthetic recent', currentYear),
+        antecedentWithOnset('Synthetic undated'),
+        antecedentWithOnset('Synthetic old', '2010-03-01T05:00:00.000+0000'),
+      ],
+      error: null,
+      isLoading: false,
+      isValidating: false,
+      mutate: vi.fn(),
+    });
+    render(<ConditionsOverview patientUuid={mockPatient.id} />);
+    expect(screen.getByRole('cell', { name: currentYear })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /date of onset/i }));
+
+    expect(screen.getAllByText(/^synthetic /i).map((cell) => cell.textContent)).toEqual([
+      'Synthetic undated',
+      'Synthetic old',
+      'Synthetic recent',
+    ]);
   });
 
   it('clicking the Add button or Record Antecedents link launches the antecedents form', async () => {

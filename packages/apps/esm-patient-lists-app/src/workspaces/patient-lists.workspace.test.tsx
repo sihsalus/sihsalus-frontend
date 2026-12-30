@@ -28,6 +28,21 @@ it('renders an empty state if patient list data is unavailable', () => {
   expect(screen.getByText(/no patient lists to display/i)).toBeInTheDocument();
 });
 
+it('says that the lists could not be loaded, and not that there are none', () => {
+  mockUsePatientLists.mockReturnValue({
+    isLoading: false,
+    error: new Error('Synthetic failure of the server'),
+    patientLists: [],
+    mutate: vi.fn(),
+    isValidating: false,
+  });
+  renderPatientListWorkspace();
+
+  expect(screen.getByText(/there was a problem displaying this information/i)).toBeInTheDocument();
+  expect(screen.queryByText(/no patient lists to display/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/synthetic failure/i)).not.toBeInTheDocument();
+});
+
 it('renders a tabular overview of the available patient lists', async () => {
   const user = userEvent.setup();
 

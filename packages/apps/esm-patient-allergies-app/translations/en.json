@@ -5,6 +5,7 @@
   "allergies": "Allergies",
   "allergiesNotLoaded": "Could not be loaded. Confirm with the patient before continuing",
   "Allergies": "Allergies",
+  "allergiesNotAssessed": "Not assessed. Ask the patient",
   "allergyDeleted": "Allergy deleted",
   "allergyIntolerances": "allergy intolerances",
   "allergyNowVisible": "It is now visible on the Allergies page",
@@ -14,6 +15,7 @@
   "atLeastOneReactionRequired": "At least one reaction is required",
   "cancel": "Cancel",
   "comments": "Comments",
+  "confirmNoKnownAllergies": "Confirm no known allergies",
   "delete": "Delete",
   "deleteModalConfirmationText": "Are you sure you want to delete this allergy?",
   "deletePatientAllergy": "Delete allergy",
@@ -27,6 +29,9 @@
   "mild": "Mild",
   "moderate": "Moderate",
   "name": "Name",
+  "noKnownAllergies": "No known allergies",
+  "noKnownAllergiesNotSaved": "It was not saved. Try again",
+  "noKnownAllergiesSaved": "Saved: no known allergies",
   "nonCodedAllergenRequired": "Please specify the non-coded allergen",
   "nonCodedAllergenWarningDescription": "Adding a custom allergen may impact system-wide allergy notifications. It's recommended to choose from the provided list for accurate alerts. Custom entries may not trigger notifications in all relevant contexts.",
   "nonCodedAllergenWarningTitle": "Warning: Custom Allergen Entry",
@@ -48,6 +53,5 @@
   "severityRequired": "Severity is required",
   "typeAdditionalComments": "Type any additional comments here",
   "typeAllergenName": "Please type in the name of the allergen",
-  "typeAllergicReactionName": "Please type in the name of the allergic reaction",
-  "unknown": "Unknown"
+  "typeAllergicReactionName": "Please type in the name of the allergic reaction"
 }

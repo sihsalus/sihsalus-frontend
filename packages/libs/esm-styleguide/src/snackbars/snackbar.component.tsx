@@ -1,11 +1,12 @@
 /** @module @category UI */
 
-import { ActionableNotification, Button } from '@carbon/react';
+import { Button } from '@carbon/react';
 import { getCoreTranslation } from '@openmrs/esm-translations';
 import classnames from 'classnames';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import styles from './snackbar.module.scss';
+import { PoliteNotification } from '../notifications/polite-notification.component';
 import { NotificationDetailsModal, type NotificationDetailsSection } from '../toasts/notification-details.modal';
+import styles from './snackbar.module.scss';
 
 // Design documentation for Snackbars https://zeroheight.com/23a080e38/p/683580-notifications/t/468baf
 export interface SnackbarProps {
@@ -61,12 +62,14 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
     id,
     ...props
   } = snackbar;
-  const effectiveTimeoutInMs = timeoutInMs ?? (kind === 'error' ? 8000 : 5000);
+  const effectiveTimeoutInMs = timeoutInMs ?? (kind === 'error' || actionButtonLabel ? 8000 : 5000);
 
   const [actionText, setActionText] = useState(actionButtonLabel);
   const [applyAnimation, setApplyAnimation] = useState(true);
   const [isClosing, setIsClosing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  // The notice does not take the focus: it waits for whoever goes to it with the mouse or the keyboard.
+  const [isHeld, setIsHeld] = useState(false);
   const { isTruncated, preview } = getSnackbarPreview(subtitle);
   const removeSnackBarFromDomRef = useRef(removeSnackBarFromDom);
 
@@ -104,11 +107,11 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
   };
 
   useEffect(() => {
-    if (autoClose && !showDetails) {
+    if (autoClose && !showDetails && !isHeld) {
       const timeoutId = setTimeout(onCloseSnackbar, effectiveTimeoutInMs);
       return () => clearTimeout(timeoutId);
     }
-  }, [effectiveTimeoutInMs, autoClose, onCloseSnackbar, showDetails]);
+  }, [effectiveTimeoutInMs, autoClose, onCloseSnackbar, showDetails, isHeld]);
 
   useEffect(() => {
     setApplyAnimation(false);
@@ -131,7 +134,7 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
 
   return (
     <>
-      <ActionableNotification
+      <PoliteNotification
         actionButtonLabel={actionText}
         aria-label={getCoreTranslation('closeSnackbar', 'Close snackbar')}
         className={classnames(styles.slideIn, {
@@ -142,6 +145,9 @@ export const Snackbar: React.FC<SnackbarProps> = ({ snackbar, closeSnackbar: rem
         lowContrast={isLowContrast}
         onActionButtonClick={handleActionClick}
         onClose={onCloseSnackbar}
+        onFocus={() => setIsHeld(true)}
+        onMouseEnter={() => setIsHeld(true)}
+        onMouseLeave={() => setIsHeld(false)}
         statusIconDescription={getCoreTranslation('snackbarNotification', 'Snackbar notification')}
         subtitle={previewContent}
         title={title}

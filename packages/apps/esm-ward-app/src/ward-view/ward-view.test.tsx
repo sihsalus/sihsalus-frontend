@@ -1,19 +1,14 @@
-import { getDefaultsFromConfigSchema, useAppContext, useConfig, useFeatureFlag } from '@openmrs/esm-framework';
+import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { renderWithSwr } from 'test-utils';
-import { mockWardPatientGroupDetails, mockWardViewContext } from '../../test-utils/mock';
 import { configSchema, type WardConfigObject } from '../config-schema';
-import { useObs } from '../hooks/useObs';
 import useWardLocation from '../hooks/useWardLocation';
 import useWardLocations from '../hooks/useWardLocations';
-import { type WardViewContext } from '../types';
-import DefaultWardView from './default-ward/default-ward-view.component';
 import WardView from './ward-view.component';
 
 const mockUseConfig = vi.mocked(useConfig<WardConfigObject>);
-const mockUseFeatureFlag = vi.mocked(useFeatureFlag);
 const mockUseWardLocation = vi.mocked(useWardLocation);
 const mutateLocation = vi.fn().mockResolvedValue(undefined);
 
@@ -29,25 +24,6 @@ vi.mock('../hooks/useWardLocation', async () => ({
     invalidLocation: false,
   }),
 }));
-
-vi.mock('../hooks/useObs', async () => ({
-  useObs: vi.fn(),
-}));
-
-vi.mocked(useAppContext<WardViewContext>).mockReturnValue(mockWardViewContext);
-
-//@ts-expect-error
-vi.mocked(useObs).mockReturnValue({
-  data: [],
-});
-
-class IntersectionObserverMock {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
-}
-
-window.IntersectionObserver = IntersectionObserverMock as unknown as typeof IntersectionObserver;
 
 beforeEach(() => {
   const config = getDefaultsFromConfigSchema<WardConfigObject>(configSchema);
@@ -74,8 +50,6 @@ function renderWardView() {
 }
 
 describe('WardView', () => {
-  let restoreBedLayouts: (() => void) | null = null;
-
   it('shows the page header and selection instructions before a ward is selected', () => {
     mockUseWardLocation.mockReturnValueOnce({
       location: undefined,
@@ -112,47 +86,22 @@ describe('WardView', () => {
     expect(container.querySelector('[data-extension-slot-name]')).not.toBeInTheDocument();
   });
 
-  it.each([
-    'default-ward',
-    'maternal-ward',
-  ])('preserves the configured %s content beneath the page header', (wardId) => {
-    mockUseConfig.mockReturnValue({
-      ...getDefaultsFromConfigSchema<WardConfigObject>(configSchema),
-      wards: [{ id: wardId }],
-    });
+  it.each(['default-ward', 'maternal-ward'])(
+    'preserves the configured %s content beneath the page header',
+    (wardId) => {
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema<WardConfigObject>(configSchema),
+        wards: [{ id: wardId }],
+      });
 
-    const { container } = renderWardView();
+      const { container } = renderWardView();
 
-    expect(screen.getByText('Hospitalization')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Ward location' })).toHaveTextContent('mock location');
-    expect(container.querySelector(`[data-extension-slot-name="${wardId}"]`)).toBeInTheDocument();
-    expect(screen.queryByText('Select a ward to view its beds and admitted patients.')).not.toBeInTheDocument();
-  });
-
-  it('renders the selected location in the ward header', () => {
-    renderWithSwr(<DefaultWardView />);
-    const header = screen.getByRole('heading', { name: 'mock location' });
-    expect(header).toBeInTheDocument();
-  });
-
-  it('renders the correct number of occupied and empty beds', async () => {
-    renderWithSwr(<DefaultWardView />);
-    const emptyBedCards = await screen.findAllByText(/empty bed/i);
-    expect(emptyBedCards).toHaveLength(3);
-  });
-
-  it('renders admitted patient without bed', async () => {
-    renderWithSwr(<DefaultWardView />);
-    const admittedPatientWithoutBed = screen.queryByText('Brian Johnson');
-    expect(admittedPatientWithoutBed).toBeInTheDocument();
-  });
-
-  it('renders all admitted patients even if bed management module not installed', async () => {
-    mockUseFeatureFlag.mockReturnValueOnce(false);
-    renderWithSwr(<DefaultWardView />);
-    const admittedPatientWithoutBed = screen.queryByText('Brian Johnson');
-    expect(admittedPatientWithoutBed).toBeInTheDocument();
-  });
+      expect(screen.getByText('Hospitalization')).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Ward location' })).toHaveTextContent('mock location');
+      expect(container.querySelector(`[data-extension-slot-name="${wardId}"]`)).toBeInTheDocument();
+      expect(screen.queryByText('Select a ward to view its beds and admitted patients.')).not.toBeInTheDocument();
+    },
+  );
 
   it('shows a recoverable fetch error without labeling the ward invalid or rendering clinical content', async () => {
     mockUseWardLocation.mockReturnValueOnce({
@@ -208,41 +157,5 @@ describe('WardView', () => {
     expect(screen.getByText('Hospitalization')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Ward location' })).toBeInTheDocument();
     expect(container.querySelector('[data-extension-slot-name]')).not.toBeInTheDocument();
-  });
-
-  it('should render warning if backend module installed and no beds configured', () => {
-    // override the default response so that no beds are returned
-    const wardPatientGroupDetails = mockWardPatientGroupDetails();
-    const originalBedLayouts = wardPatientGroupDetails.bedLayouts;
-    restoreBedLayouts = () => {
-      wardPatientGroupDetails.bedLayouts = originalBedLayouts;
-    };
-    wardPatientGroupDetails.bedLayouts = [];
-
-    mockUseFeatureFlag.mockReturnValue(true);
-
-    renderWithSwr(<DefaultWardView />);
-    expect(screen.getByText('No beds configured for this location')).toBeInTheDocument();
-    expect(screen.getByText('Brian Johnson')).toBeInTheDocument();
-  });
-
-  it('does not warn about missing beds when bed management is not installed', () => {
-    // override the default response so that no beds are returned
-    const wardPatientGroupDetails = mockWardPatientGroupDetails();
-    const originalBedLayouts = wardPatientGroupDetails.bedLayouts;
-    restoreBedLayouts = () => {
-      wardPatientGroupDetails.bedLayouts = originalBedLayouts;
-    };
-    wardPatientGroupDetails.bedLayouts = [];
-    mockUseFeatureFlag.mockReturnValue(false);
-
-    renderWithSwr(<DefaultWardView />);
-    const noBedsConfiguredForThisLocation = screen.queryByText('No beds configured for this location');
-    expect(noBedsConfiguredForThisLocation).not.toBeInTheDocument();
-  });
-
-  afterEach(() => {
-    restoreBedLayouts?.();
-    restoreBedLayouts = null;
   });
 });

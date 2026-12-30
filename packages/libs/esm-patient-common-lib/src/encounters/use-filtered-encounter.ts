@@ -5,6 +5,8 @@ import { validate as isUuid } from 'uuid';
 type Obs = {
   uuid: string;
   display: string;
+  concept?: { uuid: string; display?: string };
+  value?: unknown;
   groupMembers?: Obs[];
 };
 
@@ -36,7 +38,7 @@ export function useFilteredEncounter(
   mutate: ReturnType<typeof useOpenmrsFetchAll<ObsEncounter>>['mutate'];
 } {
   const customRepresentation =
-    'custom:(uuid,encounterDatetime,form:(uuid,name,display),obs:(uuid,display,groupMembers:(uuid,display)))';
+    'custom:(uuid,encounterDatetime,form:(uuid,name,display),obs:(uuid,display,concept:(uuid,display),value,groupMembers:(uuid,display,concept:(uuid,display),value)))';
 
   const normalizedPatientUuid = patientUuid?.trim();
   const normalizedEncounterType = encounterType?.trim();

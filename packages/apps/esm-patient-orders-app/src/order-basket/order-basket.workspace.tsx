@@ -326,6 +326,7 @@ const OrderBasket: React.FC<OrderBasketProps> = (props) => {
                 kind="error"
                 actionButtonLabel={t('startVisit', 'Start visit')}
                 onActionButtonClick={openStartVisitDialog}
+                role="alert"
                 title={t('startAVisitToRecordOrders', 'Start a visit to order')}
                 subtitle={t('activeVisitRequired', 'An active visit is required to make orders')}
                 lowContrast={true}

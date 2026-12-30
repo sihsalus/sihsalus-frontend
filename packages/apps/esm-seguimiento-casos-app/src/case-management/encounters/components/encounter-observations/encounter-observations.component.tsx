@@ -1,4 +1,5 @@
 import { SkeletonText } from '@carbon/react';
+import { getObservationAnswer } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,13 +11,8 @@ import styles from './encounter-observations.scss';
 type ObservationSummary = Pick<Observation, 'uuid' | 'display'> & {
   concept: { display?: string };
   groupMembers?: Array<ObservationSummary> | null;
+  value?: unknown;
 };
-
-/** The server describes an observation as `concept: value`, and the name of a concept may have a colon too. */
-function getValue({ concept, display = '' }: ObservationSummary) {
-  const prefix = `${concept.display}: `;
-  return display.startsWith(prefix) ? display.slice(prefix.length) : display;
-}
 
 const ObservationList: React.FC<{ observations: Array<ObservationSummary> }> = ({ observations }) => (
   <dl className={styles.observations}>
@@ -27,7 +23,7 @@ const ObservationList: React.FC<{ observations: Array<ObservationSummary> }> = (
           {observation.groupMembers?.length ? (
             <ObservationList observations={observation.groupMembers} />
           ) : (
-            getValue(observation)
+            getObservationAnswer(observation)
           )}
         </dd>
       </div>

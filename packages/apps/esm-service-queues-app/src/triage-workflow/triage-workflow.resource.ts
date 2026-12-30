@@ -5,6 +5,7 @@ import {
   fetchPersonInsurance,
   fetchVisitInsurance,
   getCodedValueUuid,
+  getLinkedAppointmentUuids,
   getPersonSisFinancingState,
   getSisFinancingState,
   getTextValue,
@@ -94,30 +95,16 @@ function getAttributeValue(queueEntry: QueueEntry, attributeTypeUuid: string): A
 }
 
 /**
- * Citas vinculadas vigentes de una visita, sin repetir y en el orden recibido.
- * Una visita compartida conserva un vínculo por cada cita que registró llegada.
- */
-function getLinkedAppointmentUuids(visit: VisitAttributesSource, attributeTypeUuid: string | undefined): Array<string> {
-  if (!attributeTypeUuid) {
-    return [];
-  }
-  return Array.from(
-    new Set(
-      getActiveAttributes(visit, attributeTypeUuid)
-        .map((attribute) => getCodedValueUuid(attribute.value))
-        .filter((uuid): uuid is string => Boolean(uuid)),
-    ),
-  );
-}
-
-/**
  * Cita que la tabla muestra para una entrada. Cada llegada a una visita compartida
  * agrega su vínculo después de los anteriores, así que el último vigente es el de
  * la llegada más reciente. La decisión de enrutar no depende de este orden: la
  * confirma `transitionTriagedPatient` con la fecha de cada vínculo.
  */
 export function getLinkedAppointmentUuid(queueEntry: QueueEntry, config?: AppointmentTriageConfig): string | null {
-  const linkedAppointmentUuids = getLinkedAppointmentUuids(queueEntry.visit, config?.appointmentVisitAttributeTypeUuid);
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(
+    queueEntry.visit ?? {},
+    config?.appointmentVisitAttributeTypeUuid,
+  );
   return linkedAppointmentUuids[linkedAppointmentUuids.length - 1] ?? null;
 }
 
@@ -486,7 +473,10 @@ export function useQueueWorkflowMetadata(queueEntries: Array<QueueEntry>) {
 
 export async function transitionTriagedPatient(queueEntry: QueueEntry): Promise<FetchResponse<QueueEntry>> {
   const config = await getAppointmentTriageConfig();
-  const linkedAppointmentUuids = getLinkedAppointmentUuids(queueEntry.visit, config?.appointmentVisitAttributeTypeUuid);
+  const linkedAppointmentUuids = getLinkedAppointmentUuids(
+    queueEntry.visit ?? {},
+    config?.appointmentVisitAttributeTypeUuid,
+  );
   if (linkedAppointmentUuids.length === 0) {
     throw new Error('La consulta no conserva el vínculo con la cita que originó el triaje.');
   }

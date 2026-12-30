@@ -1167,6 +1167,24 @@ window.headerStyles = header;`,
     const notices = await page.locator('.omrs-snackbars-container').boundingBox();
     assert.ok(notices.x >= 0 && notices.x + notices.width <= width, `the notices fit at ${width}px`);
   }
+
+  await t.test('the space beside an offline notice does not block the arrival button', async () => {
+    await page.setViewportSize({ width: 1280, height: 840 });
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<button id="start" style="position:fixed;right:32px;bottom:40px;padding:12px">Iniciar consulta</button>' +
+        '<div class="omrs-inline-notifications-container"><div role="alert" style="padding:24px">' +
+        'Modo sin conexión no disponible<button id="dismiss">Cerrar</button></div></div>';
+    });
+    const start = page.locator('#start');
+    const notice = page.getByRole('alert');
+    const button = await start.boundingBox();
+    const host = await page.locator('.omrs-inline-notifications-container').boundingBox();
+    assert.ok(button.y >= host.y && button.y + button.height <= host.y + host.height);
+    assert.ok((await notice.boundingBox()).width < button.x);
+    await start.click({ trial: true, timeout: 2000 });
+    await page.locator('#dismiss').click({ trial: true, timeout: 2000 });
+  });
 });
 
 test('mobile workspace actions stay above the intrinsic action menu when labels wrap or change', async (t) => {

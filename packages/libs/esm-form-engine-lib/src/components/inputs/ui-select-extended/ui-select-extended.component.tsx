@@ -37,6 +37,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
   const [isSearching, setIsSearching] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const isProcessingSelection = useRef(false);
+  const clearedByTyping = useRef(false);
   const [dataSource, setDataSource] = useState<DataSource<OpenmrsResource> | null>(null);
   const [config, setConfig] = useState<Record<string, unknown>>({});
   const dataSourceDependentValue = useDataSourceDependentValue(field);
@@ -193,6 +194,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
             selectedItem={selectedItem}
             placeholder={isSearchable ? t('search', 'Search') + '...' : null}
             onChange={({ selectedItem }) => {
+              clearedByTyping.current = false;
               isProcessingSelection.current = true;
               setFieldValue(selectedItem?.uuid ?? null);
             }}
@@ -212,13 +214,15 @@ const UiSelectExtended: React.FC<FormFieldInputProps<string | null | undefined>>
                 setSearchTerm(nextValue);
               }
             }}
-            onBlur={(event): void => {
-              // Notes:
-              // There is an issue with the onBlur event where the value is not persistently set to null when the user clears the input field.
-              // This is a workaround to ensure that the value is set to null when the user clears the input field.
-              if (!event.target.value) {
+            onInput={(event) => {
+              clearedByTyping.current = !event.currentTarget.value;
+            }}
+            onBlur={(event) => {
+              // A fast blur can precede Carbon painting the selected label.
+              if (clearedByTyping.current && !event.currentTarget.value) {
                 setFieldValue(null);
               }
+              clearedByTyping.current = false;
             }}
           />
           {isSearching && <InlineLoading className={styles.loader} description={t('searching', 'Searching') + '...'} />}

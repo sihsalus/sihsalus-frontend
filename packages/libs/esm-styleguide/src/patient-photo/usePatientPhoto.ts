@@ -1,7 +1,7 @@
 /** @module @category UI */
 
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-api';
-import { useConfig } from '@openmrs/esm-react-utils';
+import { openmrsFetch, restBaseUrl, userHasAccess } from '@openmrs/esm-api';
+import { useConfig, useSession } from '@openmrs/esm-react-utils';
 import useSWR from 'swr';
 import { type StyleguideConfigObject } from '../config-schema';
 
@@ -79,8 +79,10 @@ export function usePatientPhoto(patientUuid: string): UsePatientPhotoResult {
     externalModuleName: '@openmrs/esm-styleguide',
   });
 
+  const { user } = useSession();
+  const canReadPhotos = Boolean(user && userHasAccess('Get Observations', user));
   const url =
-    patientUuid && patientPhotoConceptUuid
+    canReadPhotos && patientUuid && patientPhotoConceptUuid
       ? `${restBaseUrl}/obs?patient=${patientUuid}&concept=${patientPhotoConceptUuid}&v=full`
       : null;
 
@@ -90,8 +92,7 @@ export function usePatientPhoto(patientUuid: string): UsePatientPhotoResult {
     patientPhotoConceptUuid === legacyAttachmentImageConceptUuid ? isLegacyPatientPhoto : undefined,
   );
   const shouldLoadLegacyPhoto = Boolean(
-    patientUuid &&
-      patientPhotoConceptUuid &&
+    url &&
       patientPhotoConceptUuid !== legacyAttachmentImageConceptUuid &&
       !primary.isLoading &&
       !primary.error &&
@@ -101,6 +102,10 @@ export function usePatientPhoto(patientUuid: string): UsePatientPhotoResult {
     ? `${restBaseUrl}/obs?patient=${patientUuid}&concept=${legacyAttachmentImageConceptUuid}&v=full`
     : null;
   const legacy = useSWR<{ data: ObsFetchResponse }, Error>(legacyUrl, openmrsFetch);
+  if (!canReadPhotos) {
+    return { data: null, isLoading: false };
+  }
+
   const legacyItem = getLatestPhoto(legacy.data?.data?.results ?? [], isLegacyPatientPhoto);
   const item = primaryItem ?? legacyItem;
 

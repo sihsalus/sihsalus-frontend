@@ -2,6 +2,7 @@ import {
   Button,
   DataTable,
   DataTableSkeleton,
+  InlineNotification,
   Pagination,
   Search,
   Select,
@@ -26,13 +27,15 @@ import {
   showModal,
   showSnackbar,
   usePagination,
+  userHasAccess,
+  useSession,
 } from '@openmrs/esm-framework';
 import { getPreferredIdentifier } from '@openmrs/esm-utils';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 
-import { ModuleFuaRestURL } from '../constant';
+import { fuaStatusUpdatePrivileges, ModuleFuaRestURL } from '../constant';
 import useFuaRequests, { type FuaRequest, setFuaEstado, useFuaEstados } from '../hooks/useFuaRequests';
 import type { VisitPatientInfo } from '../hooks/useVisit';
 import { exportFuasToExcel } from '../utils/fua-export';
@@ -207,10 +210,25 @@ function getPatientCellValue(patientInfo?: FuaRequestPatientInfo) {
   return [patientInfo?.display, patientInfo?.identifier].filter(Boolean).join(' ') || '—';
 }
 
+// Check both ends of the generator output before reporting a download.
+async function hasFuaPdfMarkers(file: Blob) {
+  if ((await file.slice(0, 5).text()) !== '%PDF-') return false;
+  const trailer = await file.slice(-1024).text();
+  return trailer.trimEnd().endsWith('%%EOF');
+}
+
+function formatFuaRequestDate(value: unknown) {
+  if (typeof value !== 'number' && typeof value !== 'string') return 'N/A';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'N/A' : formatDate(date, { mode: 'standard' });
+}
+
 const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' }) => {
   const { t } = useTranslation();
+  const { user } = useSession();
+  const canUpdateStatus = Boolean(user && userHasAccess(fuaStatusUpdatePrivileges, user));
 
-  const { fuaOrders, isLoading, isValidating, mutate } = useFuaRequests({
+  const { fuaOrders, hasLoadedRequests, isError, isLoading, isValidating, mutate } = useFuaRequests({
     status: statusFilter !== 'all' ? statusFilter : null,
     excludeCanceled: true,
   });
@@ -324,6 +342,15 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
           },
         );
         const blob = await response.blob();
+        if (!(await hasFuaPdfMarkers(blob))) {
+          showSnackbar({
+            kind: 'error',
+            title: t('errorDownloadingFua', 'Error al descargar FUA'),
+            subtitle: t('invalidFuaPdf', 'El PDF está incompleto o no es válido. Vuelva a intentarlo.'),
+          });
+          return;
+        }
+
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -332,6 +359,8 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
+
+        if (!canUpdateStatus) return;
 
         if (!downloadedEstado) {
           showSnackbar({
@@ -376,7 +405,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
         });
       }
     },
-    [downloadedEstado, t],
+    [canUpdateStatus, downloadedEstado, t],
   );
 
   const handleViewHistorial = useCallback((fuaRequest: FuaRequest) => {
@@ -390,8 +419,12 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     void exportFuasToExcel(filteredData);
   }, [filteredData]);
 
-  const handleRefresh = useCallback(() => {
-    mutate();
+  const handleRefresh = useCallback(async () => {
+    try {
+      await mutate();
+    } catch {
+      // SWR exposes revalidation failures through isError.
+    }
   }, [mutate]);
 
   const headers = [
@@ -408,11 +441,9 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       id: getFuaRequestRowId(request, index),
       requestId: request.id,
       patient: getPatientCellValue(patientInfoByVisitUuid?.get(request.visitUuid)),
-      fechaActualizacion: request.fechaActualizacion
-        ? formatDate(new Date(request.fechaActualizacion), { mode: 'standard' })
-        : 'N/A',
+      fechaActualizacion: formatFuaRequestDate(request.fechaActualizacion),
       estado: request.fuaEstado?.nombre || t('noStatus', 'Sin estado'),
-      fechaCreacion: formatDate(new Date(request.fechaCreacion), { mode: 'standard' }),
+      fechaCreacion: formatFuaRequestDate(request.fechaCreacion),
       actions: request,
     })) ?? [];
 
@@ -421,12 +452,47 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     [results],
   );
 
-  if (isLoading) {
+  if (isLoading && !hasLoadedRequests && !isError) {
     return <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />;
   }
 
+  const loadNotice = (
+    <div className={styles.cachedError}>
+      <InlineNotification
+        hideCloseButton
+        kind="error"
+        lowContrast
+        role="alert"
+        title={
+          hasLoadedRequests
+            ? t('fuaRequestsRefreshError', 'No se pudieron actualizar las solicitudes FUA')
+            : t('fuaRequestsLoadError', 'No se pudieron cargar las solicitudes FUA')
+        }
+        subtitle={
+          hasLoadedRequests
+            ? t('visitsRefreshErrorCached', 'Se muestran los últimos datos disponibles. Intente actualizar nuevamente.')
+            : undefined
+        }
+      />
+    </div>
+  );
+
+  if (isError && !hasLoadedRequests) {
+    return (
+      <div className={styles.tableContainer} aria-busy={isValidating}>
+        {loadNotice}
+        <div className={styles.errorActions}>
+          <Button kind="ghost" size="sm" renderIcon={Renew} onClick={handleRefresh} disabled={isValidating}>
+            {isValidating ? t('refreshing', 'Actualizando...') : t('retry', 'Reintentar')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={styles.tableContainer}>
+    <div className={styles.tableContainer} aria-busy={isValidating}>
+      {isError && loadNotice}
       <DataTable rows={rows} headers={headers} isSortable useZebraStyles size="sm">
         {({ rows, headers, getHeaderProps, getTableProps, getRowProps }) => (
           <TableContainer>
@@ -543,7 +609,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
                 })}
               </TableBody>
             </Table>
-            {rows.length === 0 ? (
+            {!isError && rows.length === 0 ? (
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>

@@ -45,7 +45,8 @@ export const checkedInAppointmentsPanelConfigSchema = {
   showForPastDate: {
     _type: Type.Boolean,
     _description: 'Whether to display this panel when viewing scheduled appointments for a past date',
-    _default: false,
+    // A recorded arrival can outlive the visit. Keep it visible when reviewing a previous day.
+    _default: true,
   },
   showForToday: {
     _type: Type.Boolean,

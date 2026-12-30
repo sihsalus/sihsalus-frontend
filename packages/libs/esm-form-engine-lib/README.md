@@ -339,6 +339,10 @@ typing. CRED uses explicit nursing/medical role selection; the authenticated
 provider remains the default responsible professional and editing retains the
 stored provider and role. Encounter roles do not grant clinical privileges.
 
+Carbon can emit a selection before it renders the label. Moving to the next
+field during that interval keeps the selected role. Erasing the label and
+leaving the field or using the clear button removes the selection.
+
 When no default role exists and the encounter/program history is empty, custom
 dependencies may remain uninitialized. Submission still honors an explicitly
 selected encounter role; it neither dereferences missing dependencies nor

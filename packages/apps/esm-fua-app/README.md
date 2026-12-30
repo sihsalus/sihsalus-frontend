@@ -11,6 +11,23 @@ Microfrontend para OpenMRS 3.x que implementa la UI del Formato Único de Atenci
 - Visor HTML del FUA (integrado con el microservicio generador).
 - Link de acceso desde el panel izquierdo de OpenMRS 3.
 
+En **FUAs solicitados**, un fallo de carga permite reintentar. Si falla una
+actualización, la tabla indica que está mostrando los últimos datos disponibles.
+La tabla acepta la lista de solicitudes directamente o dentro de `results`.
+Cada fila debe incluir el ID numérico de su solicitud. Ante una respuesta
+mal formada se muestra el aviso de carga correspondiente. Las fechas ausentes
+o ilegibles se muestran como `N/A`.
+
+**Descargar FUA** comprueba la cabecera `%PDF-` y el marcador final `%%EOF` antes de
+iniciar la descarga y solicitar el cambio de estado. Detecta respuestas vacías,
+HTML y cortes sin marcador final. No comprueba el contenido de cada página ni
+si el navegador terminó de guardar el archivo.
+
+El PDF generado se puede descargar con acceso de lectura. La tabla solo solicita
+el cambio de estado cuando la sesión tiene los permisos de la aplicación
+`app:home.fua` y `app:home.fua.editar`, además de `Read Fua` y `Update Fua`
+del módulo FUA 1.0.99. El servidor valida cada operación.
+
 ### Integridad de la acreditación SIS
 
 Una acreditación se considera completa únicamente cuando la visita conserva el

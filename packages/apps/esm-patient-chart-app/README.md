@@ -129,6 +129,18 @@ inglés, navegación con teclado, menú de escritorio/tablet y conservación del
 paciente al abrir Citas y volver al Resumen. Las pruebas locales no sustituyen
 ese smoke autenticado ni requieren crear citas para comprobar el orden.
 
+### Lecturas clínicas al iniciar una consulta
+
+El formulario consulta las inscripciones del paciente solo cuando está activa
+la opción `showRecommendedVisitTypeTab` y la sesión tiene `Get Patient Programs`.
+En los demás casos mantiene el tipo indicado por la cita o el selector habitual.
+
+El componente compartido `usePatientPhoto` de la versión local de
+`@openmrs/esm-styleguide` requiere `Get Observations` para leer la foto actual
+y las imágenes antiguas. Sin ese permiso, la cabecera usa el avatar habitual.
+Probar la llegada con Admisión y comprobar que las sesiones clínicas con
+permiso conservan la foto y el filtro de adjuntos.
+
 ### Fecha y hora de la consulta
 
 El diálogo de inicio admite `newVisitOnly` para continuar una atención cuya

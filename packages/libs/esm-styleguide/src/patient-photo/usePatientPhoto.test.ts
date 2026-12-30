@@ -1,10 +1,11 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-api';
+import { openmrsFetch, restBaseUrl, userHasAccess } from '@openmrs/esm-api';
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePatientPhoto } from './usePatientPhoto';
 
 const mocks = vi.hoisted(() => ({
   useConfig: vi.fn(),
+  useSession: vi.fn(),
   useSWR: vi.fn(),
 }));
 
@@ -12,6 +13,7 @@ const legacyAttachmentImageConceptUuid = '7cac8397-53cd-4f00-a6fe-028e8d743f8e';
 
 vi.mock('@openmrs/esm-react-utils', () => ({
   useConfig: mocks.useConfig,
+  useSession: mocks.useSession,
 }));
 
 vi.mock('swr', () => ({
@@ -20,6 +22,8 @@ vi.mock('swr', () => ({
 
 describe('usePatientPhoto', () => {
   beforeEach(() => {
+    mocks.useSession.mockReturnValue({ user: { roles: [], privileges: [] } });
+    vi.mocked(userHasAccess).mockReturnValue(true);
     mocks.useConfig.mockReturnValue({ patientPhotoConceptUuid: 'patient-photo-concept-uuid' });
     mocks.useSWR.mockReturnValue({
       data: null,
@@ -30,6 +34,31 @@ describe('usePatientPhoto', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('does not read current or legacy photos without observation access', () => {
+    vi.mocked(userHasAccess).mockReturnValue(false);
+    const { result } = renderHook(() => usePatientPhoto('patient-uuid'));
+
+    expect(userHasAccess).toHaveBeenCalledWith('Get Observations', mocks.useSession().user);
+    expect(mocks.useSWR).toHaveBeenNthCalledWith(1, null, openmrsFetch);
+    expect(mocks.useSWR).toHaveBeenNthCalledWith(2, null, openmrsFetch);
+    expect(result.current).toEqual({ data: null, isLoading: false });
+  });
+
+  it('does not display previously loaded photos when the session loses access', () => {
+    mocks.useSWR.mockReturnValue({
+      data: { data: { results: [{ value: { links: { uri: '/photo.jpg' } } }] } },
+      isLoading: false,
+    });
+    const { result, rerender } = renderHook(() => usePatientPhoto('patient-uuid'));
+    expect(result.current.data?.imageSrc).toBe('/photo.jpg');
+
+    mocks.useSession.mockReturnValue({});
+    rerender();
+
+    expect(mocks.useSWR).toHaveBeenLastCalledWith(null, openmrsFetch);
+    expect(result.current.data).toBeNull();
   });
 
   it('fetches patient photo observations by configured concept', () => {

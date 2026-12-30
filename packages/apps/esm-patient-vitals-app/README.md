@@ -3,6 +3,12 @@
 The vitals widget provides tabular and chart-based overviews, a form for
 recording vitals and biometrics, and a header with the most recent values.
 
+## Weight in visit forms
+
+The `weight-tile` extension requires `Get Observations`. This keeps visit
+forms available to users who cannot read patient measurements and avoids
+fetching biometrics for those sessions.
+
 ## Header reference ranges
 
 The normal-range tooltip uses the same patient-specific range resolver as the

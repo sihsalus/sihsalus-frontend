@@ -11,7 +11,7 @@ import {
   saveProgramEnrollment,
 } from '../../api';
 import { cloneRepeatField } from '../../components/repeat/helpers';
-import { ConceptTrue } from '../../constants';
+import { ConceptTrue, UnknownEncounterRoleUuid } from '../../constants';
 import { type FormContextProps } from '../../provider/form-provider';
 import {
   type Diagnosis,
@@ -271,7 +271,7 @@ export function saveAttachments(
 }
 
 export function getMutableSessionProps(context: FormContextProps): {
-  encounterRole?: string;
+  encounterRole: string;
   encounterProvider: string;
   encounterDate?: Date;
   encounterLocation: string;
@@ -323,7 +323,10 @@ export function getMutableSessionProps(context: FormContextProps): {
       ? dayjs(visit.stopDatetime).toDate()
       : undefined;
   return {
-    encounterRole: isStringValue(encounterRoleValue) ? encounterRoleValue : getResourceUuid(defaultEncounterRole),
+    // The server refuses a provider without a role, so a form that does not ask for it could never be saved.
+    encounterRole: isStringValue(encounterRoleValue)
+      ? encounterRoleValue
+      : (getResourceUuid(defaultEncounterRole) ?? UnknownEncounterRoleUuid),
     encounterProvider: isStringValue(encounterProviderValue) ? encounterProviderValue : currentProvider.uuid,
     encounterDate: submittedEncounterDate ?? existingEncounterDatetime ?? defaultEncounterDatetime ?? stoppedVisitDate,
     encounterLocation: isStringValue(encounterLocationValue)

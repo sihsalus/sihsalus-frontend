@@ -22,7 +22,7 @@ test('the installed plugin uses the local packages shipped with the assembly scr
   );
 });
 
-test('a production build writes the template as it is', async (t) => {
+test('in production the plugin writes the template as it is', async (t) => {
   const output = mkdtempSync(path.join(tmpdir(), 'shell-template-'));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   const page = '<!DOCTYPE html>\n<html>\n  <body>\n    <p>SIH.SALUS</p>\n  </body>\n</html>\n';
@@ -30,6 +30,8 @@ test('a production build writes the template as it is', async (t) => {
     webpack(
       {
         mode: 'production',
+        // Webpack has its own minimizer for HTML; the shell is built with Rspack, which has none.
+        optimization: { minimize: false },
         entry: {},
         output: { path: output },
         plugins: [new HtmlWebpackPlugin({ inject: false, templateContent: page })],

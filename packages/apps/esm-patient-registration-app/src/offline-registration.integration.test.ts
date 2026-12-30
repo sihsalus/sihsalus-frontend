@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { getDefaultsFromConfigSchema, type Session } from '@openmrs/esm-framework';
+import { getConfig, getDefaultsFromConfigSchema, type Session, showSnackbar } from '@openmrs/esm-framework';
 import { OfflineDb } from '../../../libs/esm-offline/src/offline-db';
 import {
   getOfflineSynchronizationStore,
@@ -14,6 +14,8 @@ import { FormManager, SavePatientTransactionManager } from './patient-registrati
 import {
   generateIdentifier,
   savePatient,
+  savePatientPhoto,
+  savePatientPhotoAsAttachment,
   savePerson,
   saveRelationship,
 } from './patient-registration/patient-registration.resource';
@@ -44,6 +46,8 @@ vi.mock('@openmrs/esm-framework', async () => ({
 vi.mock('./patient-registration/patient-registration.resource', async () => ({
   ...(await vi.importActual('./patient-registration/patient-registration.resource')),
   savePatient: vi.fn(),
+  savePatientPhoto: vi.fn(),
+  savePatientPhotoAsAttachment: vi.fn(),
   generateIdentifier: vi.fn(),
   savePerson: vi.fn(),
   saveRelationship: vi.fn(),
@@ -420,4 +424,68 @@ it.each([
   await expect(runSynchronization()).rejects.toThrow();
   expect(savePatient).toHaveBeenCalledOnce();
   expect(saveRelationship).not.toHaveBeenCalled();
+});
+
+describe('a queued registration with a photo', () => {
+  const enqueueWithPhoto = () => {
+    const queued = makeQueued();
+    queued._patientRegistrationData.capturePhotoProps = {
+      dateTime: '2026-12-23T10:00:00.000-0500',
+      imageData: 'data:image/jpeg;base64,c3ludGhldGlj',
+    };
+    return enqueue(queued);
+  };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(getConfig).mockResolvedValue({ patientPhotoConceptUuid: 'synthetic-photo-concept' } as never);
+    vi.mocked(savePatientPhoto).mockReset();
+    vi.mocked(savePatientPhotoAsAttachment).mockReset();
+  });
+
+  afterEach(() => {
+    vi.mocked(getConfig).mockReset();
+  });
+
+  it.each([403, 413, 415])('leaves the queue when the server refuses the photo with HTTP %s', async (status) => {
+    vi.mocked(savePatientPhoto).mockRejectedValue({ response: { status } });
+    vi.mocked(savePatientPhotoAsAttachment).mockRejectedValue({ response: { status } });
+    await enqueueWithPhoto();
+
+    await runSynchronization();
+
+    expect(savePatient).toHaveBeenCalledOnce();
+    expect(savePatientPhotoAsAttachment).toHaveBeenCalledOnce();
+    expect(await pending()).toBeUndefined();
+    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning' }));
+  });
+
+  it('does not send again a photo that may have been saved', async () => {
+    vi.mocked(savePatientPhoto).mockRejectedValue(new TypeError('Synthetic lost response'));
+    await enqueueWithPhoto();
+
+    await expect(runSynchronization()).rejects.toThrow();
+    await expect(runSynchronization()).rejects.toThrow();
+
+    expect((await pending())._patientRegistrationData.savePatientTransactionManager).toMatchObject({
+      patientSaved: true,
+      pendingWrites: { photo: true },
+    });
+    expect(savePatientPhoto).toHaveBeenCalledOnce();
+    expect(savePatientPhotoAsAttachment).not.toHaveBeenCalled();
+  });
+
+  it('sends the photo after the session is renewed', async () => {
+    vi.mocked(savePatientPhoto).mockRejectedValueOnce({ response: { status: 401 } });
+    vi.mocked(savePatientPhoto).mockResolvedValueOnce({ ok: true } as never);
+    await enqueueWithPhoto();
+
+    await expect(runSynchronization()).rejects.toThrow();
+    expect(savePatientPhotoAsAttachment).not.toHaveBeenCalled();
+    await runSynchronization();
+
+    expect(savePatient).toHaveBeenCalledOnce();
+    expect(savePatientPhoto).toHaveBeenCalledTimes(2);
+    expect(await pending()).toBeUndefined();
+  });
 });

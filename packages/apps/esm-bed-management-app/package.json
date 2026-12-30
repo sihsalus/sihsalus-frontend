@@ -38,15 +38,13 @@
   },
   "dependencies": {
     "@carbon/react": "^1.121.0",
-    "@hookform/resolvers": "^6.0.0",
     "@sihsalus/esm-rbac": "workspace:*",
     "classnames": "^2.3.2",
-    "lodash-es": "^4.17.15",
-    "react-hook-form": "^7.92.0",
-    "zod": "^4.6.7"
+    "react-hook-form": "^7.92.0"
   },
   "peerDependencies": {
     "@openmrs/esm-framework": "*",
+    "@openmrs/esm-patient-common-lib": "*",
     "dayjs": "1.x",
     "react": "18.x",
     "react-i18next": "17.x",
@@ -55,6 +53,7 @@
   },
   "devDependencies": {
     "@openmrs/esm-framework": "workspace:*",
+    "@openmrs/esm-patient-common-lib": "workspace:*",
     "@rspack/cli": "2.3.4",
     "@typescript/native": "npm:typescript@7.0.2",
     "openmrs": "*",

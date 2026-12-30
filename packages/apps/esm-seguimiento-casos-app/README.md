@@ -23,6 +23,18 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - En el patient chart, el item relacionado debe mostrarse traducido; keys como `caseMonitoringEncounters` no deben llegar a UI.
 - Las rutas internas pueden seguir usando `case-monitoring`, pero el usuario final no debe ver nombres técnicos.
 
+## Lista de seguimientos en Home
+- Muestra los pacientes que sigue la persona que inició sesión, con los más recientes primero. Un seguimiento es una relación de OpenMRS en la que esa persona es A y cuyo lado B se llama `Paciente` en content (hoy `Doctor` y `Agente Comunitario`). Sus relaciones familiares no son seguimientos y no se listan.
+- El formulario ofrece como rol del responsable esos mismos tipos. Si content no define ninguno, lo dice y no permite guardar.
+- La relación solo guarda el responsable, el paciente, el rol y las fechas de inicio y fin; el formulario no debe pedir datos que el backend no conserva.
+- La lista distingue entre cargar, fallar, no tener seguimientos y no encontrar coincidencias; la búsqueda permanece visible aunque nadie coincida.
+
+## Seguimiento en la hoja clínica
+- Los formularios se configuran por nombre (`caseManagementForms`), porque cada versión de un formulario tiene otro UUID. Solo se ofrecen los que el servidor tiene publicados y que corresponden a la edad del paciente.
+- La lista muestra las atenciones registradas con cualquier versión de esos formularios. Una atención se edita con la versión que la registró y sus observaciones se leen recién al abrirla.
+- Registrar un seguimiento exige una consulta activa.
+- Si content no tiene el formulario, la página lo explica a quien puede registrar y no ofrece la acción. Es el caso actual de `Pérdida de seguimiento`: content no define su formulario ni su tipo de atención, y ambos se configuran con `formsList.defaulterTracingFormUuid` y `defaulterTracingEncounterUuid`.
+
 ## Dependencias backend/content
 - Relaciones/casos modelados en OpenMRS según el flujo clínico de seguimiento.
 - Conceptos y forms del programa especializado.

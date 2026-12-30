@@ -6,6 +6,8 @@ import useSWR from 'swr';
 import type { ConfirmationModalProps } from '../components/confirmation.modal';
 import { useOfflineOwnerId } from '../hooks/use-offline-owner';
 
+import styles from './offline-readiness.scss';
+
 export default function OfflineReadiness() {
   const { t } = useTranslation();
   const owner = useOfflineOwnerId();
@@ -49,9 +51,9 @@ export default function OfflineReadiness() {
     } satisfies ConfirmationModalProps);
   };
   return (
-    <Tile aria-label={t('offlinePreparation', 'Offline preparation')}>
-      <h3>{t('offlinePreparation', 'Offline preparation')}</h3>
-      <p>
+    <Tile aria-label={t('offlinePreparation', 'Offline preparation')} className={styles.readiness}>
+      <h2 className={styles.title}>{t('offlinePreparation', 'Offline preparation')}</h2>
+      <p className={styles.state}>
         {data?.ready
           ? t('offlineDownloadsVerified', 'Selected downloads verified')
           : t('offlinePreparationIncomplete', 'Preparation is incomplete or has not been verified')}
@@ -74,6 +76,7 @@ export default function OfflineReadiness() {
           <p>
             {t('offlineOldestDownload', 'Oldest verified download: {{date}}', {
               date: data.oldestDownload?.toLocaleString() ?? '—',
+              interpolation: { escapeValue: false },
             })}
           </p>
           <p>
@@ -105,29 +108,31 @@ export default function OfflineReadiness() {
           subtitle={t('offlinePreparationRetry', 'Check your connection and pending actions, then try again.')}
         />
       )}
-      <Button
-        kind="tertiary"
-        size="sm"
-        disabled={busy || isValidating || !owner}
-        onClick={() => void execute(async () => {})}
-      >
-        {t('checkOfflinePreparation', 'Check preparation')}
-      </Button>
-      <Button
-        kind="tertiary"
-        size="sm"
-        disabled={busy || !owner || !navigator.storage?.persist || data?.persistent}
-        onClick={() =>
-          void execute(async () => {
-            await navigator.storage.persist();
-          })
-        }
-      >
-        {t('requestPersistentStorage', 'Request persistent storage')}
-      </Button>
-      <Button kind="danger--tertiary" size="sm" disabled={busy || !owner || !navigator.onLine} onClick={confirmClear}>
-        {t('clearOfflineDownloads', 'Clear downloaded copies')}
-      </Button>
+      <div className={styles.buttons}>
+        <Button
+          kind="tertiary"
+          size="sm"
+          disabled={busy || isValidating || !owner}
+          onClick={() => void execute(async () => {})}
+        >
+          {t('checkOfflinePreparation', 'Check preparation')}
+        </Button>
+        <Button
+          kind="tertiary"
+          size="sm"
+          disabled={busy || !owner || !navigator.storage?.persist || data?.persistent}
+          onClick={() =>
+            void execute(async () => {
+              await navigator.storage.persist();
+            })
+          }
+        >
+          {t('requestPersistentStorage', 'Request persistent storage')}
+        </Button>
+        <Button kind="danger--tertiary" size="sm" disabled={busy || !owner || !navigator.onLine} onClick={confirmClear}>
+          {t('clearOfflineDownloads', 'Clear downloaded copies')}
+        </Button>
+      </div>
     </Tile>
   );
 }

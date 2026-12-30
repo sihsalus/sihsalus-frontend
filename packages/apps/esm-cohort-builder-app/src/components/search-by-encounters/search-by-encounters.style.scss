@@ -1,12 +1,12 @@
 .column {
-  padding-top: 1.5rem;
   display: flex;
-}
-
-.multipleInputs {
-  margin-right: 0.2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
 }
 
 .encounterRange {
   display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
 }

@@ -13,7 +13,7 @@ import {
   TableRow,
   Tile,
 } from '@carbon/react';
-import { AddIcon, formatPartialDate, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
+import { AddIcon, useLayoutType, userHasAccess, useSession } from '@openmrs/esm-framework';
 import {
   CardHeader,
   clearClinicalSearchTarget,
@@ -30,6 +30,7 @@ import { type ConditionTableHeader, useConditions, useConditionsSorting } from '
 import { ConditionsActionMenu } from './conditions-action-menu.component';
 import { type ConditionStatusFilter, workspaceNamesBySection } from './conditions-categories';
 import styles from './conditions-detailed-summary.scss';
+import { compareDates, formatOnsetDate } from './utils';
 
 interface ConditionsDetailedSummaryProps {
   patient: fhir.Patient;
@@ -77,10 +78,7 @@ function ConditionsDetailedTable({ patient }: ConditionsDetailedSummaryProps) {
         key: 'onsetDateTimeRender',
         header: t('dateOfOnset', 'Date of onset'),
         isSortable: true,
-        sortFunc: (valueA, valueB) =>
-          valueA.onsetDateTime && valueB.onsetDateTime
-            ? new Date(valueA.onsetDateTime).getTime() - new Date(valueB.onsetDateTime).getTime()
-            : 0,
+        sortFunc: (valueA, valueB) => compareDates(valueA.onsetDateTime, valueB.onsetDateTime),
       },
       {
         key: 'status',
@@ -102,12 +100,7 @@ function ConditionsDetailedTable({ patient }: ConditionsDetailedSummaryProps) {
         antecedentTypeRender: condition.antecedentType
           ? getAntecedentTypeLabel(condition.antecedentType, t)
           : (condition.categoryText ?? '--'),
-        onsetDateTimeRender: condition.onsetDateTime
-          ? formatPartialDate(condition.onsetDateTime, {
-              mode: 'wide',
-              time: 'for today',
-            })
-          : '--',
+        onsetDateTimeRender: formatOnsetDate(condition.onsetDateTime),
         status: t(condition.clinicalStatus.toLowerCase(), condition.clinicalStatus),
       };
     });

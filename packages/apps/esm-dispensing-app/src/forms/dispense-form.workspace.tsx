@@ -361,6 +361,7 @@ const DispenseForm: React.FC<Workspace2DefinitionProps<DispenseFormProps, {}, {}
       medicationDispensePayload.dosageInstruction[0]?.timing?.code?.coding[0].code;
 
     return (
+      medicationDispensePayload.whenHandedOver &&
       medicationDispensePayload.performer &&
       medicationDispensePayload.performer[0]?.actor.reference &&
       medicationDispensePayload.quantity?.value &&

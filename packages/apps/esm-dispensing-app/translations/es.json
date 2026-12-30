@@ -38,6 +38,7 @@
   "dispenseAllPrescriptionsConfirmation": "¿Desea marcar como dispensadas las recetas de <1>{{patientName}}</1>? Las órdenes sin reabastecimiento serán marcadas como completadas.",
   "dispensed": "Dispensado",
   "dispenseDate": "Fecha de entrega",
+  "dispenseDateRequired": "Seleccione la fecha de entrega",
   "dispensedBy": "Entregado por",
   "dispensedMedication": "Medicamentos dispensados",
   "dispensePrescription": "Dispensar receta",

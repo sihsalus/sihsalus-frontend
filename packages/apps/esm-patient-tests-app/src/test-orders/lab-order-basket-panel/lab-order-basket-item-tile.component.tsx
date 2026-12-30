@@ -30,14 +30,7 @@ export function LabOrderBasketItemTile({ orderBasketItem, onItemClick, onRemoveC
   const { patientUuid } = usePatient();
   const config = useConfig<ConfigObject>();
 
-  const { data: existingOrders } = usePatientOrders(
-    patientUuid,
-    'any',
-    null,
-    null,
-    null,
-    config.orders.careSettingUuid,
-  );
+  const { data: existingOrders } = usePatientOrders(patientUuid, config.orders.careSettingUuid);
 
   const hasRecentOrder = useMemo(() => {
     if (!existingOrders || !orderBasketItem.testType?.conceptUuid) return false;

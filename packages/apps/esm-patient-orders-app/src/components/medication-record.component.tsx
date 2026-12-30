@@ -1,88 +1,56 @@
-import { Toggletip, ToggletipButton, ToggletipContent } from '@carbon/react';
-import { formatDate, UserIcon } from '@openmrs/esm-framework';
-import { type Order } from '@openmrs/esm-patient-common-lib';
-import capitalize from 'lodash-es/capitalize';
+import { formatDate, parseDate } from '@openmrs/esm-framework';
+import type { Order } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import styles from './medication-record.scss';
+import { useOrderNotes } from '../hooks/useOrderNotes';
+import OrderNotes from './order-notes.component';
 
-interface MedicationRecordProps {
-  medication: Order;
-}
-
-const MedicationRecord: React.FC<MedicationRecordProps> = ({ medication }) => {
+/** How to take a medication, for what, and how much was asked for. */
+const MedicationRecord: React.FC<{ medication: Order }> = ({ medication }) => {
   const { t } = useTranslation();
-  return (
-    <div className={styles.medicationContainer}>
-      <div className={styles.startDateColumn}>
-        <span>{formatDate(new Date(medication.dateActivated))}</span>
-        <InfoTooltip orderer={medication.orderer?.display ?? '--'} />
-      </div>
-      <div className={styles.medicationRecord}>
-        <p className={styles.bodyLong01}>
-          <strong>{capitalize(medication.drug?.display)}</strong>{' '}
-          {medication.drug?.strength && <>&mdash; {medication.drug?.strength.toLowerCase()}</>}{' '}
-          {medication.drug?.dosageForm?.display && <>&mdash; {medication.drug.dosageForm.display.toLowerCase()}</>}
-        </p>
-        <p className={styles.bodyLong01}>
-          <span className={styles.label01}>{t('dose', 'Dose').toUpperCase()}</span>{' '}
-          <span className={styles.dosage}>
-            {medication.dose} {medication.doseUnits?.display.toLowerCase()}
-          </span>{' '}
-          {medication.route?.display && <>&mdash; {medication.route?.display.toLowerCase()}</>}{' '}
-          {medication.frequency?.display && <>&mdash; {medication.frequency?.display.toLowerCase()}</>} &mdash;{' '}
-          {!medication.duration
-            ? t('medicationIndefiniteDuration', 'Indefinite duration').toLowerCase()
-            : t('medicationDurationAndUnit', 'for {{duration}} {{durationUnit}}', {
-                duration: medication.duration,
-                durationUnit: medication.durationUnits?.display.toLowerCase(),
-              })}{' '}
-          {medication.numRefills !== 0 && (
-            <span>
-              <span className={styles.label01}> &mdash; {t('refills', 'Refills').toUpperCase()}</span>{' '}
-              {medication.numRefills}
-            </span>
-          )}
-          {medication.dosingInstructions && <span> &mdash; {medication.dosingInstructions.toLocaleLowerCase()}</span>}
-        </p>
-        <p className={styles.bodyLong01}>
-          {medication.orderReasonNonCoded ? (
-            <span>
-              <span className={styles.label01}>{t('indication', 'Indication').toUpperCase()}</span>{' '}
-              {medication.orderReasonNonCoded}
-            </span>
-          ) : null}
-          {medication.quantity ? (
-            <span>
-              <span className={styles.label01}> &mdash; {t('quantity', 'Quantity').toUpperCase()}</span>{' '}
-              {medication.quantity} {medication?.quantityUnits?.display}
-            </span>
-          ) : null}
-          {medication.dateStopped ? (
-            <span>
-              <span className={styles.label01}> &mdash; {t('endDate', 'End date').toUpperCase()}</span>{' '}
-              {formatDate(new Date(medication.dateStopped))}
-            </span>
-          ) : null}
-        </p>
-      </div>
-    </div>
-  );
+  const getNotes = useOrderNotes();
+  const {
+    concept,
+    dateStopped,
+    dose,
+    doseUnits,
+    dosingInstructions,
+    drug,
+    duration,
+    durationUnits,
+    frequency,
+    numRefills,
+    route,
+  } = medication;
+
+  const notes = [
+    {
+      label: t('medication', 'Medication'),
+      value: [drug?.display ?? concept?.display, drug?.strength, drug?.dosageForm?.display],
+    },
+    {
+      label: t('dose', 'Dose'),
+      value: [
+        dose && [dose, doseUnits?.display].filter(Boolean).join(' '),
+        route?.display,
+        frequency?.display,
+        duration
+          ? t('medicationDurationAndUnit', 'for {{duration}} {{durationUnit}}', {
+              duration,
+              durationUnit: durationUnits?.display,
+            })
+          : t('medicationIndefiniteDuration', 'Indefinite duration'),
+        dosingInstructions,
+      ],
+    },
+    { label: t('refills', 'Refills'), value: [numRefills] },
+    { label: t('endDate', 'End date'), value: [dateStopped && formatDate(parseDate(dateStopped))] },
+  ]
+    .map(({ label, value }) => ({ label, value: value.filter(Boolean).join(' · ') }))
+    .filter(({ value }) => value);
+
+  return <OrderNotes notes={[...notes, ...getNotes(medication)]} />;
 };
-
-function InfoTooltip({ orderer }: { orderer: string }) {
-  const { t } = useTranslation();
-  return (
-    <Toggletip align="top-left">
-      <ToggletipButton label={t('ordererInformation', 'Orderer information')}>
-        <UserIcon size={16} />
-      </ToggletipButton>
-      <ToggletipContent>
-        <p>{orderer}</p>
-      </ToggletipContent>
-    </Toggletip>
-  );
-}
 
 export default MedicationRecord;

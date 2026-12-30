@@ -1,10 +1,9 @@
-import { type FetchResponse, openmrsFetch, restBaseUrl, translateFrom } from '@openmrs/esm-framework';
-import { useCallback, useMemo } from 'react';
-import useSWR, { useSWRConfig } from 'swr';
+import { openmrsFetch, restBaseUrl, translateFrom } from '@openmrs/esm-framework';
+import useSWR from 'swr';
 
-import type { PatientOrderFetchResponse, PriorityOption } from './types';
+import { fetchAllOrders } from './fetchAllOrders';
+import type { Order, PriorityOption } from './types';
 
-export type Status = 'ACTIVE' | 'any';
 const patientChartAppModuleName = '@sihsalus/esm-patient-chart-app';
 
 export const drugCustomRepresentation =
@@ -15,49 +14,20 @@ export const drugCustomRepresentation =
   'frequency:ref,asNeeded,asNeededCondition,quantity,quantityUnits:ref,numRefills,dosingInstructions,' +
   'duration,durationUnits:ref,route:ref,brandName,dispenseAsWritten)';
 
-export function usePatientOrders(
-  patientUuid: string,
-  status?: Status,
-  orderType?: string,
-  startDate?: string,
-  endDate?: string,
-  configuredCareSettingUuid?: string,
-) {
-  const { mutate } = useSWRConfig();
-  const baseOrdersUrl =
-    !patientUuid || !configuredCareSettingUuid
-      ? null
-      : startDate && endDate
-        ? `${restBaseUrl}/order?patient=${patientUuid}&careSetting=${configuredCareSettingUuid}&v=full&activatedOnOrAfterDate=${startDate}&activatedOnOrBeforeDate=${endDate}`
-        : `${restBaseUrl}/order?patient=${patientUuid}&careSetting=${configuredCareSettingUuid}&v=full&status=${status}`;
-  const ordersUrl = baseOrdersUrl && orderType ? `${baseOrdersUrl}&orderType=${orderType}` : baseOrdersUrl;
+const fetchNewestFirst = async (url: string) =>
+  (await fetchAllOrders<Order>(url)).sort((a, b) => b.dateActivated.localeCompare(a.dateActivated));
 
-  const { data, error, isLoading, isValidating } = useSWR<FetchResponse<PatientOrderFetchResponse>, Error>(
-    ordersUrl,
-    openmrsFetch,
+/**
+ * Every order of a patient, the newest first. The server answers by pages and starts with the oldest
+ * orders, so reading only the first page would leave out the newest ones.
+ */
+export function usePatientOrders(patientUuid?: string | null, careSettingUuid?: string | null) {
+  return useSWR<Array<Order>, Error>(
+    patientUuid && careSettingUuid
+      ? `${restBaseUrl}/order?patient=${patientUuid}&careSetting=${careSettingUuid}&v=full&status=any`
+      : null,
+    fetchNewestFirst,
   );
-
-  const mutateOrders = useCallback(
-    () =>
-      mutate((key) => typeof key === 'string' && key.startsWith(`${restBaseUrl}/order?patient=${patientUuid}`), data),
-    [data, mutate, patientUuid],
-  );
-
-  const orders = useMemo(
-    () =>
-      data?.data?.results
-        ? data.data.results?.sort((order1, order2) => (order2.dateActivated > order1.dateActivated ? 1 : -1))
-        : null,
-    [data],
-  );
-
-  return {
-    data: orders,
-    error,
-    isLoading,
-    isValidating,
-    mutate: mutateOrders,
-  };
 }
 
 export function getDrugOrderByUuid(orderUuid: string) {

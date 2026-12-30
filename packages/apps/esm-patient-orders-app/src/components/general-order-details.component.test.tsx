@@ -88,12 +88,12 @@ describe('GeneralOrderDetails', () => {
     expect(screen.getByText('There is no result yet.')).toBeInTheDocument();
   });
 
-  it('says why the service rejected the order', () => {
+  it('says why the order was cancelled', () => {
     mockEncounter({ obs: [] });
-    const rejected = { ...order, fulfillerStatus: 'DECLINED', fulfillerComment: 'The patient left' } as Order;
-    render(<GeneralOrderDetails order={rejected} />);
+    const cancelled = { ...order, fulfillerStatus: 'DECLINED', fulfillerComment: 'The patient left' } as Order;
+    render(<GeneralOrderDetails order={cancelled} />);
 
-    expect(detail('Reason for decline')).toHaveTextContent('The patient left');
+    expect(detail('Reason for cancellation')).toHaveTextContent('The patient left');
     expect(screen.queryByText('There is no result yet.')).not.toBeInTheDocument();
   });
 

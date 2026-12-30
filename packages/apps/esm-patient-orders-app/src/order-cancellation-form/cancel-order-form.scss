@@ -2,86 +2,45 @@
 @use '@carbon/type';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
-.productiveHeading03 {
-  @include type.type-style('heading-03');
-}
-
-.title {
-  @extend .productiveHeading03;
-  margin: 0 layout.$spacing-03 layout.$spacing-03 0;
-}
-
-.orderDisplay {
-  margin-bottom: layout.$spacing-05;
-}
-
-.danger {
-  color: $danger;
-}
-
-.button {
-  height: layout.$spacing-10;
-  display: flex;
-  align-content: flex-start;
-  align-items: baseline;
-  min-width: 50%;
-
-  :global(.cds--inline-loading) {
-    min-height: layout.$spacing-05 !important;
-  }
-
-  :global(.cds--inline-loading__text) {
-    font-size: unset !important;
-  }
-}
-
-.tablet {
-  padding: layout.$spacing-06 layout.$spacing-05;
-  background-color: $ui-02;
-}
-
-.desktop {
-  padding: 0;
-}
-
 .form {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100%;
+  block-size: 100%;
 }
 
-:global(.omrs-breakpoint-lt-desktop) .form {
-  background-color: #ededed;
-}
-
-:global(.omrs-breakpoint-gt-tablet) .form {
-  background-color: $ui-02;
-}
-
-.grid {
-  margin: layout.$spacing-05;
-}
-
-.row {
-  margin: layout.$spacing-03 0 0;
-  display: flex;
-  flex-flow: row wrap;
+.content {
+  display: grid;
   gap: layout.$spacing-05;
+  padding: layout.$spacing-05;
 }
 
-.spacer {
-  margin-top: layout.$spacing-05;
+.order {
+  @include type.type-style('heading-compact-02');
+
+  overflow-wrap: anywhere;
 }
 
-.noteInput {
-  width: 100%;
+.commonReasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+
+  :global(.cds--btn) {
+    max-inline-size: 100%;
+    padding-inline-end: layout.$spacing-05;
+  }
 }
 
-.errorNotification {
-  margin: layout.$spacing-03 0;
+.buttonSet {
+  display: flex;
+  border-block-start: 1px solid $ui-03;
 }
 
-.errorContainer {
-  margin: layout.$spacing-05;
+.buttonSet .button {
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding-inline: layout.$spacing-05;
 }

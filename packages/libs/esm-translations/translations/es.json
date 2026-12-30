@@ -88,6 +88,7 @@
   "paginationNextPage": "Página siguiente",
   "paginationOfOnePage": "de 1 página",
   "paginationOfPages": "de {{count}} páginas",
+  "paginationPage": "Página",
   "paginationPreviousPage": "Página anterior",
   "patientAvatarAlt": "Avatar de {{patientName}}",
   "patientIdentifierSticker": "Etiqueta de identificación del paciente",

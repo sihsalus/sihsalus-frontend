@@ -1,10 +1,12 @@
 import { InlineNotification, SkeletonText } from '@carbon/react';
 import { formatDate, parseDate } from '@openmrs/esm-framework';
-import { type Order, splitOrderPriority } from '@openmrs/esm-patient-common-lib';
+import type { Order } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOrderNotes } from '../hooks/useOrderNotes';
 import { useLabEncounter } from '../lab-results/lab-results.resource';
 import styles from './general-order-details.scss';
+import OrderNotes from './order-notes.component';
 
 /** REST sends a coded value as an object, and a text or a number as it is. */
 interface ResultObservation {
@@ -33,29 +35,14 @@ function getResults(observations: Array<ResultObservation>): Array<ResultObserva
 /** Orders that are answered in words, such as imaging exams and consultations with other specialties. */
 const GeneralOrderDetails: React.FC<{ order: Order }> = ({ order }) => {
   const { t } = useTranslation();
+  const getNotes = useOrderNotes();
   const { encounter, error, isLoading } = useLabEncounter(order.encounter?.uuid);
-  const isRejected = order.fulfillerStatus?.toUpperCase() === 'DECLINED';
   const observations = (encounter?.obs ?? []) as unknown as Array<ResultObservation & { order?: { uuid: string } }>;
   const results = getResults(observations.filter((observation) => observation.order?.uuid === order.uuid));
 
-  const request = [
-    { label: t('presumptiveDiagnosis', 'Presumptive diagnosis'), value: order.orderReasonNonCoded },
-    { label: t('instructions', 'Instructions'), value: splitOrderPriority(order.instructions).instructions },
-    { label: t('reasonForDecline', 'Reason for decline'), value: isRejected ? order.fulfillerComment : null },
-  ].filter(({ value }) => value);
-
   return (
-    <div className={styles.order}>
-      {request.length > 0 && (
-        <dl className={styles.request}>
-          {request.map(({ label, value }) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+    <>
+      <OrderNotes notes={getNotes(order)} />
       {isLoading ? (
         <SkeletonText lineCount={2} paragraph />
       ) : error ? (
@@ -81,9 +68,11 @@ const GeneralOrderDetails: React.FC<{ order: Order }> = ({ order }) => {
           )}
         </dl>
       ) : (
-        !isRejected && <p>{t('noResultYet', 'There is no result yet.')}</p>
+        order.fulfillerStatus !== 'DECLINED' && (
+          <p className={styles.noResult}>{t('noResultYet', 'There is no result yet.')}</p>
+        )
       )}
-    </div>
+    </>
   );
 };
 

@@ -96,6 +96,29 @@ describe('Openmrs Dates', () => {
     expect(formatPartialDate('2021-12')).toEqual('Dec 2021');
   });
 
+  it('does not complete a partial date with the current day or time', () => {
+    timezoneMock.register('UTC');
+    window.i18next.language = 'en';
+    const now = new Date();
+    const [year, month, day] = now.toISOString().slice(0, 10).split('-');
+
+    // The server sends an estimated birth date without its day: a baby born this month was not born today.
+    expect(formatPartialDate(`${year}-${month}`)).toEqual(formatDate(now, { day: false, noToday: true, time: false }));
+    expect(formatPartialDate(`${year}-${month}`)).not.toContain('Today');
+    expect(formatPartialDate(year)).toEqual(year);
+    expect(formatPartialDate(year, { time: 'for today' })).toEqual(year);
+
+    expect(formatPartialDate(`${year}-${month}-${day}`)).toEqual('Today');
+    expect(formatPartialDate(`${year}-${month}-${day}`, { time: true })).toEqual('Today');
+    expect(formatPartialDate(`${year}-${month}-${day}T08:15:00`)).toMatch(/^Today, 08:15/);
+  });
+
+  it('does not change the options that it receives', () => {
+    const options = { mode: 'wide' as const };
+    formatPartialDate('2021', options);
+    expect(options).toEqual({ mode: 'wide' });
+  });
+
   it('does not throw on nullish input', () => {
     window.i18next.language = 'en';
     expect(formatDate(null as unknown as Date)).toEqual('');

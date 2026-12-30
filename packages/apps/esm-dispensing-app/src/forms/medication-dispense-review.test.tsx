@@ -1,5 +1,6 @@
-import { useConfig, useSession } from '@openmrs/esm-framework';
-import { render } from '@testing-library/react';
+import { type OpenmrsDatePickerProps, useConfig, useSession } from '@openmrs/esm-framework';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useCallback, useState } from 'react';
 import { useProviders } from '../medication-dispense/medication-dispense.resource';
 import { type MedicationDispense, MedicationDispenseStatus } from '../types';
 import MedicationDispenseReview from './medication-dispense-review.component';
@@ -8,6 +9,20 @@ vi.mock('../medication-dispense/medication-dispense.resource', async () => ({
   ...(await vi.importActual('../medication-dispense/medication-dispense.resource')),
   useProviders: vi.fn(),
 }));
+
+// The real picker reports null when it is emptied; the shared mock reports an Invalid Date.
+vi.mock('@openmrs/esm-framework', async (importOriginal) => {
+  const framework = await importOriginal<typeof import('@openmrs/esm-framework')>();
+  return {
+    ...framework,
+    OpenmrsDatePicker: ({ onChange, ...props }: OpenmrsDatePickerProps) => (
+      <framework.OpenmrsDatePicker
+        {...props}
+        onChange={(date) => onChange?.(date && !Number.isNaN(date.getTime()) ? date : null)}
+      />
+    ),
+  };
+});
 
 const mockUseConfig = vi.mocked(useConfig);
 const mockUseProviders = vi.mocked(useProviders);
@@ -160,5 +175,85 @@ describe('Medication Dispense Review Component tests', () => {
     // `// TODO test expected views` this replaces.
     expect(container).not.toBeEmptyDOMElement();
     expect(container.querySelectorAll('input,select,textarea').length).toBeGreaterThan(0);
+  });
+});
+
+describe('Dispense date', () => {
+  const onUpdate = vi.fn();
+  const baseDispense: MedicationDispense = {
+    resourceType: 'MedicationDispense',
+    status: MedicationDispenseStatus.completed,
+    medicationReference: { reference: 'Medication/synthetic-drug', display: 'Synthetic drug' },
+    subject: { reference: 'Patient/synthetic-patient' },
+    performer: [{ actor: { reference: 'Practitioner/synthetic-provider' } }],
+    location: { reference: 'Location/synthetic-pharmacy' },
+    quantity: { value: 30, code: 'tablet' },
+    dosageInstruction: [
+      {
+        timing: { code: { coding: [{ code: 'daily' }] } },
+        asNeededBoolean: false,
+        route: { coding: [{ code: 'oral' }] },
+        doseAndRate: [{ doseQuantity: { value: 1, code: 'tablet' } }],
+      },
+    ],
+    substitution: { wasSubstituted: false },
+    whenPrepared: '2023-01-10T15:52:22.000Z',
+  };
+
+  function ReviewWithState({ whenHandedOver }: { whenHandedOver?: string }) {
+    const [medicationDispense, setMedicationDispense] = useState<MedicationDispense>({ ...baseDispense, whenHandedOver });
+    const updateMedicationDispense = useCallback((updates: Partial<MedicationDispense>) => {
+      onUpdate(updates);
+      setMedicationDispense((current) => ({ ...current, ...updates }));
+    }, []);
+    return (
+      <MedicationDispenseReview
+        medicationDispense={medicationDispense}
+        updateMedicationDispense={updateMedicationDispense}
+        isFreeTextDosage={false}
+        setIsFreeTextDosage={() => {}}
+        quantityRemaining={30}
+        quantityDispensed={0}
+      />
+    );
+  }
+
+  const getDateField = () => screen.getByLabelText('Date of Dispense');
+
+  test('stays empty and says what is missing when it is emptied', () => {
+    render(<ReviewWithState whenHandedOver="2023-01-10T15:52:22.000Z" />);
+    expect(getDateField()).toHaveValue('10/01/2023');
+    expect(screen.queryByText('Select the date of dispense')).not.toBeInTheDocument();
+
+    fireEvent.change(getDateField(), { target: { value: '' } });
+
+    expect(onUpdate).toHaveBeenLastCalledWith({ whenHandedOver: null });
+    expect(getDateField()).toHaveValue('');
+    expect(screen.getByText('Select the date of dispense')).toBeInTheDocument();
+  });
+
+  test('keeps the recorded time when the same day is chosen again after emptying it', () => {
+    render(<ReviewWithState whenHandedOver="2023-01-10T15:52:22.000Z" />);
+
+    fireEvent.change(getDateField(), { target: { value: '' } });
+    fireEvent.change(getDateField(), { target: { value: '2023-01-10' } });
+
+    expect(onUpdate).toHaveBeenLastCalledWith({ whenHandedOver: '2023-01-10T15:52:22.000Z' });
+    expect(screen.queryByText('Select the date of dispense')).not.toBeInTheDocument();
+  });
+
+  test('records the chosen local day when the day changes', () => {
+    render(<ReviewWithState whenHandedOver="2023-01-10T15:52:22.000Z" />);
+
+    fireEvent.change(getDateField(), { target: { value: '2023-01-09' } });
+
+    expect(onUpdate).toHaveBeenLastCalledWith({ whenHandedOver: new Date(2023, 0, 9).toISOString() });
+  });
+
+  test('does not show today for an older dispense that has no dispense date', () => {
+    render(<ReviewWithState />);
+
+    expect(getDateField()).toHaveValue('');
+    expect(screen.getByText('Select the date of dispense')).toBeInTheDocument();
   });
 });

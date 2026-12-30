@@ -77,9 +77,12 @@ const MedicationDispenseReview: React.FC<MedicationDispenseReviewProps> = ({
   const [substitutionReasons, setSubstitutionReasons] = useState([]);
   //quantity prescribed
   const [quantityPrescribed] = useState(medicationDispense.quantity.value);
+  // date and time on opening the form: its time is kept if the date is emptied and the same day is chosen again
+  const [initialWhenHandedOver] = useState(medicationDispense.whenHandedOver);
   const [userCanModify, setUserCanModify] = useState(false);
 
   const allowEditing = config.dispenseBehavior.allowModifyingPrescription;
+  const isDispenseDateMissing = !medicationDispense.whenHandedOver;
 
   const { orderConfigObject } = useOrderConfig();
   const { substitutionTypeValueSet } = useSubstitutionTypeValueSet(config.valueSets.substitutionType.uuid);
@@ -654,15 +657,21 @@ const MedicationDispenseReview: React.FC<MedicationDispenseReviewProps> = ({
           minDate={prescriptionDate ? dayjs(prescriptionDate).startOf('day').toDate() : null}
           maxDate={dayjs().toDate()}
           onChange={(input) => {
-            const currentDate = medicationDispense.whenHandedOver ? dayjs(medicationDispense.whenHandedOver) : null;
+            if (!input) {
+              updateMedicationDispense({ whenHandedOver: null });
+              return;
+            }
+            const initialDate = initialWhenHandedOver ? dayjs(initialWhenHandedOver) : null;
             const selectedDate = dayjs(input);
             updateMedicationDispense({
-              whenHandedOver: currentDate?.isSame(selectedDate, 'day')
-                ? currentDate.toISOString()
+              whenHandedOver: initialDate?.isSame(selectedDate, 'day')
+                ? initialDate.toISOString()
                 : selectedDate.toISOString(), // to preserve any time component, only update if the day actually changes
             });
           }}
-          value={dayjs(medicationDispense.whenHandedOver).toDate()}
+          value={isDispenseDateMissing ? null : dayjs(medicationDispense.whenHandedOver).toDate()}
+          invalid={isDispenseDateMissing}
+          invalidText={isDispenseDateMissing ? t('dispenseDateRequired', 'Select the date of dispense') : undefined}
         ></OpenmrsDatePicker>
 
         {providersPlusCurrentUser && (

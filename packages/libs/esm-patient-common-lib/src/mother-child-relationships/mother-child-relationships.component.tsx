@@ -1,8 +1,10 @@
-import { InlineLoading, InlineNotification, Link, ListItem, Tile, UnorderedList } from '@carbon/react';
+import { InlineLoading, InlineNotification, Link, ListItem, UnorderedList } from '@carbon/react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CardHeader } from '../cards';
 import { useMotherAndChildLinks } from './mother-child-relationships.resource';
+import styles from './mother-child-relationships.scss';
 
 export interface MotherChildRelationshipsProps {
   patientUuid: string;
@@ -35,39 +37,43 @@ function RelationshipRecords({
   }
 
   return (
-    <Tile>
-      <h5>{title}</h5>
-      <p>{t('motherChildRelationshipHelp')}</p>
-      {error || invalidResponse ? (
-        <InlineNotification
-          kind="error"
-          title={t('motherChildRelationshipError')}
-          subtitle={t('motherChildRelationshipErrorHelp')}
-          hideCloseButton
-          lowContrast
-        />
-      ) : isLoading || data === undefined ? (
-        <InlineLoading description={t('motherChildRelationshipLoading')} />
-      ) : relatives.size ? (
-        <UnorderedList>
-          {Array.from(relatives.values()).map(({ uuid, display }) => {
-            const name = display?.trim() || t('motherChildNameUnavailable');
-            return (
-              <ListItem key={uuid}>
-                <Link
-                  href={`${window.getOpenmrsSpaBase()}patient/${encodeURIComponent(uuid)}/chart`}
-                  aria-label={t('motherChildOpenChart', { name })}
-                >
-                  {name}
-                </Link>
-              </ListItem>
-            );
-          })}
-        </UnorderedList>
-      ) : (
-        <p>{t(patientRole === 'mother' ? 'motherChildNoLinkedChildren' : 'motherChildNoLinkedMother')}</p>
-      )}
-    </Tile>
+    <div className={styles.card}>
+      <CardHeader title={title}>{null}</CardHeader>
+      <div className={styles.content}>
+        {error || invalidResponse ? (
+          <InlineNotification
+            kind="error"
+            title={t('motherChildRelationshipError')}
+            subtitle={t('motherChildRelationshipErrorHelp')}
+            hideCloseButton
+            lowContrast
+          />
+        ) : isLoading || data === undefined ? (
+          <InlineLoading description={t('motherChildRelationshipLoading')} />
+        ) : relatives.size ? (
+          <>
+            <p>{t('motherChildRelationshipHelp')}</p>
+            <UnorderedList>
+              {Array.from(relatives.values()).map(({ uuid, display }) => {
+                const name = display?.trim() || t('motherChildNameUnavailable');
+                return (
+                  <ListItem key={uuid}>
+                    <Link
+                      href={`${window.getOpenmrsSpaBase()}patient/${encodeURIComponent(uuid)}/chart`}
+                      aria-label={t('motherChildOpenChart', { name })}
+                    >
+                      {name}
+                    </Link>
+                  </ListItem>
+                );
+              })}
+            </UnorderedList>
+          </>
+        ) : (
+          <p>{t(patientRole === 'mother' ? 'motherChildNoLinkedChildren' : 'motherChildNoLinkedMother')}</p>
+        )}
+      </div>
+    </div>
   );
 }
 

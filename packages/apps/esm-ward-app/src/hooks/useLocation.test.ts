@@ -33,7 +33,7 @@ describe('useLocation with SWR', () => {
     const { result } = renderHook(() => useLocation('ward-one'), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.data).toEqual(wardResponse));
     expect(mockFetch).toHaveBeenCalledWith(
-      restBaseUrl + '/location/ward-one?v=custom:(display,uuid,tags:(uuid,display))',
+      restBaseUrl + '/location/ward-one?v=custom:(display,uuid,parentLocation:(uuid,display),tags:(uuid,display))',
     );
   });
 
@@ -59,7 +59,10 @@ describe('useLocation with SWR', () => {
     const { result } = renderHook(() => useLocation(uuid), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.data).toEqual(wardResponse));
     expect(mockFetch).toHaveBeenCalledWith(
-      restBaseUrl + '/location/' + encoded + '?v=custom:(display,uuid,tags:(uuid,display))',
+      restBaseUrl +
+        '/location/' +
+        encoded +
+        '?v=custom:(display,uuid,parentLocation:(uuid,display),tags:(uuid,display))',
     );
   });
 

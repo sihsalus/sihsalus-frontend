@@ -1,0 +1,93 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.page {
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+  padding: layout.$spacing-05;
+}
+
+.back {
+  @include type.type-style('body-compact-01');
+
+  align-items: center;
+  color: $interactive-01;
+  display: inline-flex;
+  gap: layout.$spacing-03;
+  justify-self: start;
+  min-block-size: layout.$spacing-06;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $interactive-01;
+    outline-offset: 1px;
+  }
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}
+
+.header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05;
+  justify-content: space-between;
+}
+
+.heading {
+  h2 {
+    @include type.type-style('heading-04');
+
+    color: $ui-05;
+  }
+
+  p {
+    @include type.type-style('body-01');
+
+    color: $text-02;
+  }
+}
+
+.name {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02 layout.$spacing-03;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+}
+
+// The panel goes beside the bill while both have enough room, and under it when they do not.
+.columns {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-05;
+}
+
+.document {
+  background-color: $ui-02;
+  border: 1px solid $ui-03;
+  flex: 999 1 28rem;
+  max-inline-size: 50rem;
+  min-inline-size: 0;
+
+  h3 {
+    @include type.type-style('heading-02');
+
+    color: $ui-05;
+    padding: layout.$spacing-06 layout.$spacing-05 layout.$spacing-03;
+  }
+}

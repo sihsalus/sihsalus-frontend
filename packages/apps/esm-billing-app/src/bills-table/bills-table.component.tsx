@@ -1,331 +1,103 @@
-import {
-  DataTable,
-  DataTableSkeleton,
-  Dropdown,
-  InlineLoading,
-  Layer,
-  Search,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tile,
-} from '@carbon/react';
-import {
-  ConfigurableLink,
-  EmptyCardIllustration,
-  ErrorState,
-  formatDate,
-  isDesktop,
-  type LayoutType,
-  parseDate,
-  TablePagination,
-  useConfig,
-  useDebounce,
-  useLayoutType,
-} from '@openmrs/esm-framework';
-import classNames from 'classnames';
-import React, { useCallback, useMemo, useState } from 'react';
+import { launchWorkspace2, useDebounce, type Workspace2DefinitionProps } from '@openmrs/esm-framework';
+import { ListFilter, ListPage, RowNote } from '@openmrs/esm-patient-common-lib';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePaginatedBills } from '../billing.resource';
-import type { BillingConfig } from '../config-schema';
-import type { MappedBill } from '../types';
+import { Link } from 'react-router-dom';
+import { useBillColumns } from '../bill-columns/use-bill-columns';
+import { useCashPoints } from '../billable-services/billable-service.resource';
+import { AddButton } from '../billable-services/edit-access.component';
+import { type Bill, type BillFilter, useBills } from '../billing.resource';
+import { type BillingFormProps } from '../billing-form/billing-form.workspace';
 import styles from './bills-table.scss';
 
-interface BillDisplayItem extends Omit<MappedBill, 'id'> {
-  id: string;
-  receiptNumberDisplay: React.ReactNode;
-  billedItems: string;
+/** What whoever charges looks for first. */
+export const firstFilter: BillFilter = { cashPoint: '', search: '', state: 'due' };
+
+interface BillsTableProps {
+  filter: BillFilter;
+  onFilterChange: (filter: BillFilter) => void;
 }
 
-interface BillPaymentStatusFilterItem {
-  id: string;
-  text: string;
-  status: string;
-}
-
-const mapLineItems = (bill: MappedBill) =>
-  bill?.lineItems
-    ?.map((item) => item.billableService || item.item)
-    .filter(Boolean)
-    .join(' & ');
-
-const BillsTable: React.FC = () => {
+const BillsTable: React.FC<BillsTableProps> = ({ filter, onFilterChange }) => {
   const { t } = useTranslation();
-  const layout = useLayoutType();
-  const { pageSize: defaultPageSize } = useConfig<BillingConfig>();
-  const [pageSize, setPageSize] = useState(defaultPageSize ?? 10);
-  const pageSizes = [10, 20, 30, 40, 50];
-  const responsiveSize = isDesktop(layout) ? 'sm' : 'lg';
+  const columns = useBillColumns();
+  const { data: cashPoints = [] } = useCashPoints();
+  const list = useBills({ ...filter, search: useDebounce(filter.search) });
+  const hasSeveralCashPoints = cashPoints.length > 1;
+  const isFiltered = Boolean(filter.search || filter.cashPoint || filter.state === 'paid');
 
-  const billPaymentStatusFilterItems: BillPaymentStatusFilterItem[] = useMemo(
-    () => [
-      { id: '', text: t('allBills', 'All bills'), status: '' },
-      { id: 'PENDING', text: t('pendingConfirmationBills', 'Pending confirmation'), status: 'PENDING' },
-      { id: 'PAID', text: t('paidBills', 'Paid bills'), status: 'PAID' },
-    ],
-    [t],
-  );
-  const [billPaymentStatus, setBillPaymentStatus] = useState<BillPaymentStatusFilterItem>(
-    billPaymentStatusFilterItems[1],
-  );
-  const [searchString, setSearchString] = useState('');
-  const debouncedSearchString = useDebounce(searchString, 500);
-  const { bills, error, currentPage, isLoading, isValidating, totalCount, goTo } = usePaginatedBills(
-    pageSize,
-    billPaymentStatus.status,
-    debouncedSearchString || undefined,
-  );
-
-  const headerData = [
-    {
-      header: t('billDate', 'Bill date'),
-      key: 'dateCreated',
-    },
-    {
-      header: t('invoiceNumber', 'Invoice number'),
-      key: 'receiptNumberDisplay',
-    },
-    {
-      header: t('patientIdentifier', 'Patient identifier'),
-      key: 'identifier',
-    },
-    {
-      header: t('patientName', 'Patient name'),
-      key: 'patientName',
-    },
-    {
-      header: t('billedItems', 'Billed items'),
-      key: 'billedItems',
-    },
-  ];
-
-  const billList: Array<BillDisplayItem> = useMemo(() => {
-    const openmrsSpaBase = globalThis.getOpenmrsSpaBase ? globalThis.getOpenmrsSpaBase() : '/openmrs/spa/';
-    const normalizedSpaBase = openmrsSpaBase.endsWith('/') ? openmrsSpaBase.slice(0, -1) : openmrsSpaBase;
-
-    const mappedBills = bills?.map((bill) => {
-      const billingUrl = `${normalizedSpaBase}/home/billing/patient/${bill.patientUuid}/${bill.uuid}`;
-
-      const object = {
-        ...bill,
-        id: String(bill.id),
-        dateCreated: bill.dateCreated ? formatDate(parseDate(bill.dateCreated), { mode: 'wide' }) : '--',
-        receiptNumberDisplay: (
-          <ConfigurableLink
-            style={{ textDecoration: 'none' }}
-            to={billingUrl}
-            templateParams={{ patientUuid: bill.patientUuid, uuid: bill.uuid }}
-          >
-            {bill.receiptNumber}
-          </ConfigurableLink>
-        ),
-        billedItems: mapLineItems(bill),
-      };
-      return object;
+  const startBill = () =>
+    launchWorkspace2('billing-patient-search-workspace', {
+      onPatientSelected: (
+        patientUuid: string,
+        _patient: fhir.Patient,
+        launchChildWorkspace: Workspace2DefinitionProps['launchChildWorkspace'],
+      ) => {
+        const formProps: BillingFormProps = { opensBill: true, patientUuid };
+        launchChildWorkspace('billing-desk-form-workspace', formProps);
+      },
+      workspaceTitle: t('newBill', 'New bill'),
     });
 
-    return mappedBills;
-  }, [bills]);
-
-  // Server-side search is now handled by the API, so we just use the bills directly
-  const searchResults = billList;
-
-  // Check if user has applied any filters (not "All bills") or search
-  const hasActiveFiltersOrSearch = searchString.trim() !== '' || billPaymentStatus.id !== '';
-
-  const handleSearch = useCallback(
-    (e) => {
-      goTo(1);
-      setSearchString(e.target.value);
-    },
-    [goTo],
-  );
-
-  const handleFilterChange = useCallback(
-    ({ selectedItem }) => {
-      setBillPaymentStatus(selectedItem);
-      goTo(1);
-    },
-    [goTo],
-  );
-
   return (
-    <>
-      <div className={styles.filterContainer}>
-        <Dropdown
-          className={styles.filterDropdown}
-          direction="bottom"
-          id="bill-payment-status-filter"
-          initialSelectedItem={billPaymentStatusFilterItems[1]}
-          selectedItem={billPaymentStatus}
-          items={billPaymentStatusFilterItems}
-          itemToString={(item: BillPaymentStatusFilterItem) => (item ? item.text : '')}
-          label=""
-          onChange={handleFilterChange}
-          size={responsiveSize}
-          titleText={t('filterBy', 'Filter by:')}
-          type="inline"
-        />
-      </div>
-
-      {isLoading && !bills?.length ? (
-        <div className={styles.loaderContainer} role="progressbar" aria-label={t('loading', 'Loading')}>
-          <DataTableSkeleton
-            rowCount={pageSize}
-            showHeader={false}
-            showToolbar={false}
-            zebra
-            columnCount={headerData?.length}
+    <ListPage<Bill>
+      {...list}
+      actions={<AddButton onClick={startBill}>{t('newBill', 'New bill')}</AddButton>}
+      columns={[
+        {
+          header: t('patient', 'Patient'),
+          key: 'patient',
+          render: ({ patient, uuid }) => (
+            <>
+              <Link className={styles.bill} to={`/patient/${patient.uuid}/${uuid}`}>
+                {patient.name}
+              </Link>
+              <RowNote>{patient.identifier}</RowNote>
+            </>
+          ),
+          text: 'long',
+        },
+        columns.balance,
+        columns.state,
+        columns.services,
+        columns.number(({ number }) => number, hasSeveralCashPoints),
+      ]}
+      emptyText={
+        filter.state === 'due'
+          ? t('noBillsDue', 'There are no bills to be paid.')
+          : t('noBills', 'No bills have been made yet.')
+      }
+      filters={
+        <>
+          <ListFilter
+            label={t('status', 'Status')}
+            onChange={(state: BillFilter['state']) => onFilterChange({ ...filter, state })}
+            options={[
+              { label: t('billUnpaid', 'To be paid'), value: 'due' },
+              { label: t('billPaid', 'Paid'), value: 'paid' },
+            ]}
+            value={filter.state}
           />
-        </div>
-      ) : error ? (
-        <div className={styles.errorContainer}>
-          <Layer>
-            <ErrorState error={error} headerTitle={t('billList', 'Bill list')} />
-          </Layer>
-        </div>
-      ) : billList?.length > 0 || hasActiveFiltersOrSearch ? (
-        <div className={styles.billListContainer}>
-          <FilterableTableHeader
-            handleSearch={handleSearch}
-            isValidating={isValidating}
-            layout={layout}
-            responsiveSize={responsiveSize}
-            searchString={searchString}
-            t={t}
-          />
-          <DataTable
-            isSortable
-            rows={searchResults}
-            headers={headerData}
-            size={responsiveSize}
-            useZebraStyles={searchResults?.length > 1 ? true : false}
-          >
-            {({ rows, headers, getRowProps, getTableProps }) => (
-              <TableContainer>
-                <Table {...getTableProps()} aria-label={t('billList', 'Bill list')}>
-                  <TableHead>
-                    <TableRow>
-                      {headers.map((header) => (
-                        <TableHeader key={header.key}>{header.header}</TableHeader>
-                      ))}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {rows.map((row) => {
-                      const { key, ...rowProps } = getRowProps({ row });
-                      return (
-                        <TableRow key={key} {...rowProps}>
-                          {row.cells.map((cell) => (
-                            <TableCell key={cell.id}>{cell.value}</TableCell>
-                          ))}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </DataTable>
-          {searchResults?.length === 0 && (
-            <div className={styles.filterEmptyState}>
-              <Layer level={0}>
-                <Tile className={styles.filterEmptyStateTile}>
-                  <p className={styles.filterEmptyStateContent}>
-                    {t('noMatchingBillsToDisplay', 'No matching bills to display')}
-                  </p>
-                  <p className={styles.filterEmptyStateHelper}>{t('checkFilters', 'Check the filters above')}</p>
-                </Tile>
-              </Layer>
-            </div>
-          )}
-          {totalCount > 0 && (
-            <TablePagination
-              forwardText={t('nextPage', 'Next page')}
-              backwardText={t('previousPage', 'Previous page')}
-              page={currentPage}
-              pageSize={pageSize}
-              pageSizes={pageSizes}
-              totalItems={totalCount}
-              onChange={({ pageSize: newPageSize, page }) => {
-                if (newPageSize !== pageSize) {
-                  // User changed page size, reset to page 1
-                  setPageSize(newPageSize);
-                  goTo(1);
-                } else if (page !== currentPage) {
-                  // User navigated to different page
-                  goTo(page);
-                }
-              }}
+          {hasSeveralCashPoints ? (
+            <ListFilter
+              label={t('cashPoint', 'Cash point')}
+              onChange={(cashPoint) => onFilterChange({ ...filter, cashPoint })}
+              options={cashPoints.map(({ name, uuid }) => ({ label: name, value: uuid }))}
+              value={filter.cashPoint}
             />
-          )}
-        </div>
-      ) : (
-        <Layer className={styles.emptyStateContainer}>
-          <Tile className={styles.tile}>
-            <div className={styles.illo}>
-              <EmptyCardIllustration />
-            </div>
-            <p className={styles.content}>{t('noBillsToDisplay', 'There are no bills to display.')}</p>
-          </Tile>
-        </Layer>
-      )}
-    </>
+          ) : null}
+        </>
+      }
+      isFiltered={isFiltered}
+      onClear={() => onFilterChange(firstFilter)}
+      search={{
+        label: t('searchBills', 'Search by name or identifier of the patient'),
+        onChange: (search) => onFilterChange({ ...filter, search }),
+        value: filter.search,
+      }}
+      title={t('bills', 'Bills')}
+    />
   );
 };
-
-interface FilterableTableHeaderProps {
-  layout: LayoutType;
-  handleSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  isValidating: boolean;
-  responsiveSize: 'sm' | 'md' | 'lg';
-  searchString: string;
-  t: (key: string, fallback: string) => string;
-}
-
-function FilterableTableHeader({
-  layout,
-  handleSearch,
-  isValidating,
-  responsiveSize,
-  searchString,
-  t,
-}: FilterableTableHeaderProps) {
-  return (
-    <>
-      <div className={styles.headerContainer}>
-        <div
-          className={classNames({
-            [styles.tabletHeading]: !isDesktop(layout),
-            [styles.desktopHeading]: isDesktop(layout),
-          })}
-        >
-          <h4>{t('billList', 'Bill list')}</h4>
-        </div>
-        {isValidating && (
-          <div className={styles.backgroundDataFetchingIndicator}>
-            <span>
-              <InlineLoading />
-            </span>
-          </div>
-        )}
-      </div>
-      <Search
-        autoFocus
-        closeButtonLabelText={t('clearSearch', 'Clear')}
-        data-testid="billsTableSearchBar"
-        labelText={t('searchForPatient', 'Search for a patient')}
-        placeholder={t('filterBillsByPatient', 'Filter bills by patient name or identifier')}
-        value={searchString}
-        onChange={handleSearch}
-        size={responsiveSize}
-      />
-    </>
-  );
-}
 
 export default BillsTable;

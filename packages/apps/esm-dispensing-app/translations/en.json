@@ -104,7 +104,7 @@
   "medicationOrderCreated": "New medication order",
   "medicationOrderCreatedMessage": "A new medication order was added to the pharmacy worklist.",
   "missedCollections": "Missed collections",
-  "noAllergyDetailsFound": "No allergy details found",
+  "noAllergyDetailsFound": "No allergies recorded. Confirm with the patient",
   "noHistoryFound": "No history found",
   "noPrescriptionsFound": "No prescriptions found",
   "noPrescriptionsToDisplay": "No prescriptions to display",

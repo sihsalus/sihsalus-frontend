@@ -1,36 +1,35 @@
-import { restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
-import type { DispositionType, InpatientRequest } from '../types';
+import { restBaseUrl } from '@openmrs/esm-framework';
+import type { InpatientRequest } from '../types';
+import { useEmrapiList } from './useEmrapiList';
 import useWardLocation from './useWardLocation';
 
 // prettier-ignore
-const defaultRep =
+const representation =
   'custom:(' +
   'dispositionLocation,' +
   'dispositionType,' +
   'disposition,' +
-  'dispositionEncounter:full,' +
+  'dispositionEncounter:(uuid,encounterDatetime,location:(uuid,display),' +
+  'encounterProviders:(uuid,provider:(uuid,person:(uuid,display)))),' +
   'patient:(uuid,identifiers,voided,' +
   'person:(uuid,display,gender,age,birthdate,birthtime,preferredName,preferredAddress,dead,deathDate)),' +
   'dispositionObsGroup,' +
   'visit)';
 
+export const getInpatientRequestsUrl = (criteria: Record<string, string>) =>
+  `${restBaseUrl}/emrapi/inpatient/request?${new URLSearchParams({
+    dispositionType: 'ADMIT,TRANSFER',
+    ...criteria,
+    v: representation,
+  })}`;
+
 /**
  * fetches a list of pending inpatient requests for the current ward location
  */
-export function useInpatientRequest(
-  dispositionType: Array<DispositionType> = ['ADMIT', 'TRANSFER'],
-  rep: string = defaultRep,
-) {
+export function useInpatientRequest() {
   const { location } = useWardLocation();
-  const searchParams = new URLSearchParams();
-  searchParams.set('dispositionType', dispositionType.join(','));
-  if (location?.uuid) {
-    searchParams.set('dispositionLocation', location.uuid);
-  }
-  searchParams.set('v', rep);
-
-  const { data, ...rest } = useOpenmrsFetchAll<InpatientRequest>(
-    location?.uuid ? `${restBaseUrl}/emrapi/inpatient/request?${searchParams.toString()}` : null,
+  const { data, ...rest } = useEmrapiList<InpatientRequest>(
+    location?.uuid ? getInpatientRequestsUrl({ dispositionLocation: location.uuid }) : null,
   );
 
   return { inpatientRequests: data, ...rest };

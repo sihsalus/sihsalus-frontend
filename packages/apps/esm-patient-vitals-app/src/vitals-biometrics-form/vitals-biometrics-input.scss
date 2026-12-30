@@ -16,7 +16,6 @@
 }
 
 .container {
-  width: 11.625rem;
   margin-bottom: layout.$spacing-03;
 }
 
@@ -39,6 +38,8 @@
 
   // TODO: Move to styleguide overrides
   :global(.cds--number input[type="number"]) {
+    // The color is the one of the whole field: it says when a value is out of range.
+    background-color: transparent;
     border: none !important;
     text-align: center;
     @include type.type-style("heading-04");
@@ -103,25 +104,14 @@
 .inputContainer {
   &:global(.red) {
     background-color: colors.$red-20;
-
-    input {
-      background-color: colors.$red-20;
-    }
   }
 
   &:global(.green) {
     background-color: colors.$green-20;
-
-    input {
-      background-color: colors.$green-20;
-    }
   }
 
   &:global(.yellow) {
     background-color: colors.$yellow-10;
-    input {
-      background-color: colors.$yellow-10;
-    }
   }
 }
 
@@ -143,7 +133,6 @@
 
 .textAreaContainer {
   height: auto;
-  min-height: 7.5rem;
   justify-content: flex-start;
   text-align: left;
   background-color: transparent;
@@ -154,13 +143,20 @@
   }
 }
 
+:global(.omrs-breakpoint-lt-desktop) .textAreaContainer {
+  background-color: transparent;
+
+  textarea {
+    background-color: $ui-02;
+  }
+}
+
 .textAreaField > .labelContainer {
   display: none;
 }
 
 .selectInput {
   width: 100%;
-  min-width: 11rem;
   text-align: left;
 
   :global(.cds--select-input) {
@@ -192,7 +188,6 @@
 }
 
 .invalidInputError {
-  max-width: 11rem;
   color: $danger;
   margin-bottom: layout.$spacing-03;
 }
@@ -236,15 +231,15 @@
   }
 }
 
-.critical-value {
+.critical-value,
+:global(.omrs-breakpoint-lt-desktop) .critical-value {
   background-color: colors.$red-10;
+}
+
+.critical-value {
   .numberInput {
     svg {
       display: none;
-    }
-
-    input {
-      background-color: colors.$red-10;
     }
 
     input[data-invalid]:not(:focus) {
@@ -258,11 +253,8 @@
     .inputContainer {
       background-color: colors.$red-20;
 
-      .numberInput {
-        input {
-          background-color: colors.$red-20;
-          outline: none;
-        }
+      .numberInput input {
+        outline: none;
       }
     }
   }

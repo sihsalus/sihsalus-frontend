@@ -19,7 +19,7 @@ describe('Overlay', () => {
     );
 
     expect(screen.getByText('Test Header')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close overlay' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 
   it('renders the tablet version of the overlay', () => {
@@ -33,7 +33,7 @@ describe('Overlay', () => {
     );
 
     expect(screen.getByText('Test Header')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close overlay' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 
   it('calls the close function when close button is clicked', async () => {
@@ -46,7 +46,7 @@ describe('Overlay', () => {
       </Overlay>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Close overlay' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(mockClose).toHaveBeenCalled();
   });
 });

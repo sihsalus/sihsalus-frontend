@@ -52,7 +52,6 @@ export const wardPatientActionButton = getAsyncLifecycle(
   () => import('./ward-workspace/patient-details/ward-patient-action-button.component'),
   options,
 );
-export const wardPatientActionButtonExtension = wardPatientActionButton;
 
 export const wardPatientCancelAdmissionRequestWorkspace = getAsyncLifecycle(
   () => import('./ward-workspace/cancel-admission-request-workspace/ward-patient-cancel-admission-request.workspace'),
@@ -63,7 +62,6 @@ export const wardPatientNotesActionButton = getAsyncLifecycle(
   () => import('./ward-workspace/ward-patient-notes/notes-action-button.component'),
   options,
 );
-export const wardPatientNotesActionButtonExtension = wardPatientNotesActionButton;
 
 export const patientTransferAndSwapWorkspace = getAsyncLifecycle(
   () => import('./ward-workspace/patient-transfer-bed-swap/patient-transfer-swap.workspace'),

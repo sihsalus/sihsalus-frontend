@@ -29,6 +29,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 14rem);
   column-gap: layout.$spacing-07;
   align-items: start;
+
+  // Without permission to save photos there is no photo widget, and no column for it.
+  &:not(:has(> .photoExtension:not(:empty))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .nameInputsPanel {
@@ -123,6 +128,10 @@
   // Reserve the space the photo capture widget occupies so the column does not
   // collapse (and the surrounding layout does not jump) while the widget mounts.
   min-height: 13.75rem;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .sexField,

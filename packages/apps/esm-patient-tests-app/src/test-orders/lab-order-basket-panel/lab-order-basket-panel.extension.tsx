@@ -3,6 +3,7 @@ import {
   AddIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  getCoreTranslation,
   MaybeIcon,
   OpenmrsDatePicker,
   useConfig,
@@ -474,7 +475,7 @@ function LabOrderBasketPanel({
             className={styles.chevron}
             disabled={orders.length === 0}
             hasIconOnly
-            iconDescription="View"
+            iconDescription={getCoreTranslation(isExpanded ? 'showLess' : 'showMore')}
             kind="ghost"
             onClick={() => setIsExpanded(!isExpanded)}
             renderIcon={(props: ComponentProps<typeof ChevronUpIcon>) =>

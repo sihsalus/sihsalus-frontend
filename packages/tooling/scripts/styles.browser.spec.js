@@ -380,16 +380,16 @@ test('every table keeps the arrows that change its page in sight on a phone', as
   }
 });
 
-test('visit date and time fit the workspace and keep validation readable', async (t) => {
-  const fixture = await mkdtemp(path.join(tmpdir(), 'visit-date-time-'));
+async function createCarbonStyleFixture(t, app, stylesheet) {
+  const fixture = await mkdtemp(path.join(tmpdir(), app + '-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
-  const workspace = path.join(repositoryRoot, 'packages/apps/esm-patient-chart-app');
+  const workspace = path.join(repositoryRoot, 'packages/apps', app);
   const config = loadConfig(workspace, 'rspack.config.js');
   const outputPath = path.join(fixture, 'dist');
   await writeFile(
     path.join(fixture, 'entry.js'),
-    `import styles from ${JSON.stringify(path.join(workspace, 'src/visit/visit-form/visit-form.scss'))};
-window.visitStyles = styles;`,
+    `import styles from ${JSON.stringify(path.join(workspace, stylesheet))};
+window.fixtureStyles = styles;`,
   );
   await compile(
     {
@@ -422,7 +422,145 @@ window.visitStyles = styles;`,
     await page.addStyleTag({ path: path.join(outputPath, asset) });
   }
   await page.addScriptTag({ path: path.join(outputPath, 'styles.js') });
-  const styles = await page.evaluate(() => window.visitStyles);
+  return { page, styles: await page.evaluate(() => window.fixtureStyles) };
+}
+
+test('appointment search and actions fill the toolbar with or without a selection', async (t) => {
+  const { page, styles } = await createCarbonStyleFixture(
+    t,
+    'esm-appointments-app',
+    'src/appointments/common-components/appointments-table.scss',
+  );
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Button, Layer, Search } = require('@carbon/react');
+  const { Download } = require('@carbon/react/icons');
+  // The clinical type scale can make a small button taller than a Carbon search input.
+  await page.addStyleTag({ content: '.cds--btn { line-height: 1.45 }' });
+  for (const [width, size, selected, stacked] of [
+    [920, 'sm', false, false],
+    [560, 'sm', true, false],
+    [768, 'lg', false, false],
+    [360, 'sm', true, true],
+    [320, 'lg', false, true],
+  ]) {
+    const markup = renderToStaticMarkup(
+      h(
+        Layer,
+        { className: styles.container, style: { width } },
+        h(
+          'div',
+          { className: styles.toolbar, id: 'toolbar' },
+          h(Search, { className: styles.searchbar, id: 'search', labelText: 'Filtrar tabla', size }),
+          selected && h(Button, { size }, 'Cambiar estado de citas'),
+          h(Button, { kind: 'tertiary', renderIcon: Download, size }, 'Descargar'),
+        ),
+      ),
+    );
+    await page.locator('#fixture').evaluate((node, html) => {
+      node.innerHTML = html;
+    }, markup);
+    const toolbar = await page.locator('#toolbar').boundingBox();
+    let previous = await page.locator('#search').boundingBox();
+    assert.equal(previous.x, toolbar.x);
+    assert.equal(previous.y, toolbar.y, 'the search field starts level with the toolbar');
+    assert.ok(previous.height >= (size === 'lg' ? 48 : 32), 'search retains its target size');
+    const actions = page.locator('#toolbar > button');
+    await expect(actions).toHaveCount(selected ? 2 : 1);
+    for (const button of await actions.all()) {
+      const box = await button.boundingBox();
+      if (stacked) {
+        assert.equal(box.y, previous.y + previous.height, 'narrow controls stack without gaps');
+        assert.equal(box.width, toolbar.width);
+      } else {
+        assert.equal(box.x, previous.x + previous.width, 'adjacent controls have no gap');
+        assert.equal(box.y, previous.y);
+        assert.equal(box.height, previous.height);
+      }
+      previous = box;
+    }
+    assert.equal(previous.x + previous.width, toolbar.x + toolbar.width, 'download reaches the table edge');
+  }
+});
+
+test('arrival instructions fit above the patient even in a short workspace', async (t) => {
+  const { page, styles } = await createCarbonStyleFixture(
+    t,
+    'esm-patient-chart-app',
+    'src/visit/visit-form/visit-form.scss',
+  );
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { Button, ButtonSet, Form, InlineNotification, Stack } = require('@carbon/react');
+  const subtitle = 'El paciente pasará a la cola de triaje.';
+  const markup = renderToStaticMarkup(
+    h(
+      Form,
+      { className: styles.form },
+      h(InlineNotification, {
+        className: styles.workspaceDescription,
+        hideCloseButton: true,
+        kind: 'info',
+        lowContrast: true,
+        title: 'Revise los datos de la atención',
+        subtitle,
+      }),
+      h(
+        'fieldset',
+        { className: styles.persistedVisitFields },
+        h('div', { id: 'patient', style: { height: 240 } }, 'Paciente de prueba'),
+        h(
+          Stack,
+          { className: styles.container },
+          h(
+            'section',
+            null,
+            h('div', { className: styles.sectionTitle }, 'UPSS de atención'),
+            h('div', { className: styles.sectionField }, 'UPSS - CONSULTA EXTERNA'),
+          ),
+        ),
+      ),
+      h(
+        ButtonSet,
+        { className: styles.buttonSet },
+        h(Button, { className: styles.button, kind: 'secondary' }, 'Descartar'),
+        h(Button, { className: styles.button }, 'Iniciar consulta'),
+      ),
+    ),
+  );
+  await page.locator('#fixture').evaluate((node, html) => {
+    node.innerHTML = html;
+    node.style.height = '200px';
+  }, markup);
+  for (const [viewport, width] of [
+    [1728, 515],
+    [768, 768],
+    [768, 320],
+    [320, 320],
+  ]) {
+    await page.setViewportSize({ width: viewport, height: 640 });
+    await page.locator('#fixture').evaluate((node, width) => {
+      node.style.width = width + 'px';
+      node.className = innerWidth < 1024 ? 'omrs-breakpoint-lt-desktop' : '';
+    }, width);
+    const form = await page.locator('form').boundingBox();
+    const notice = await page.locator('.cds--inline-notification').boundingBox();
+    const text = await page.getByText(subtitle, { exact: true }).boundingBox();
+    const patient = await page.locator('#patient').boundingBox();
+    assert.ok(notice.x > form.x, 'the instructions are inset');
+    assert.equal(notice.x - form.x, form.x + form.width - notice.x - notice.width, 'both margins match');
+    assert.ok(text.y + text.height < notice.y + notice.height, 'the full subtitle fits inside the notice');
+    assert.ok(notice.y + notice.height < patient.y, 'the patient header clears the instructions');
+    assert.ok(await page.locator('form').evaluate((node) => node.scrollWidth <= node.clientWidth));
+  }
+});
+
+test('visit date and time fit the workspace and keep validation readable', async (t) => {
+  const { page, styles } = await createCarbonStyleFixture(
+    t,
+    'esm-patient-chart-app',
+    'src/visit/visit-form/visit-form.scss',
+  );
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const { DatePicker, DatePickerInput, TimePicker, TimePickerSelect, SelectItem } = require('@carbon/react');
@@ -471,28 +609,42 @@ window.visitStyles = styles;`,
           ),
         ),
       ),
+      element(
+        'section',
+        null,
+        element('h1', { className: styles.sectionTitle, id: 'place-name' }, 'UPSS de atención *'),
+        element('p', { className: styles.sectionField, id: 'place' }, 'UPSS - HOSPITALIZACIÓN'),
+      ),
     ),
   );
   await page.locator('#fixture').evaluate((node, html) => {
     node.innerHTML = html;
   }, markup);
-  for (const [viewport, width, tablet] of [
-    [1280, 280, false],
-    [1280, 460, false],
-    [768, 620, true],
+  for (const [viewport, width, breakpoints] of [
+    [1280, 280, ''],
+    [1280, 460, ''],
+    [768, 620, 'omrs-breakpoint-lt-desktop'],
+    [390, 390, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
+    [320, 280, 'omrs-breakpoint-lt-desktop omrs-breakpoint-lt-tablet'],
   ]) {
     await page.setViewportSize({ width: viewport, height: 800 });
     await page.locator('#fixture').evaluate(
       (node, state) => {
         node.style.width = state.width + 'px';
-        node.className = state.tablet ? 'omrs-breakpoint-lt-desktop' : '';
+        node.className = state.breakpoints;
       },
-      { width, tablet },
+      { width, breakpoints },
     );
+    const placeName = await page.locator('#place-name').boundingBox();
+    const place = await page.locator('#place').boundingBox();
+    if (width === 620) assert.ok(place.x >= placeName.x + placeName.width, 'a tablet has the name beside the field');
+    else assert.ok(place.y >= placeName.y + placeName.height, 'the name of a field goes over it');
     const date = await page.locator('#date').boundingBox();
     const time = await page.locator('#time').boundingBox();
     const period = await page.locator('#period').boundingBox();
-    if (width === 280) assert.ok(time.y >= date.y + date.height + 16, 'narrow workspace stacks fields');
+    const arrow = await page.locator('#period + .cds--select__arrow').boundingBox();
+    assert.ok(arrow.x >= period.x && arrow.x + arrow.width <= period.x + period.width, 'AM/PM contains its arrow');
+    if (width < 460) assert.ok(time.y >= date.y + date.height + 16, 'narrow workspace stacks fields');
     else {
       assert.ok(Math.abs(date.y - time.y) < 1, 'date and time inputs align');
       assert.ok(time.x >= date.x + date.width + 16, 'fields have a clear gap');
@@ -929,7 +1081,9 @@ window.headerStyles = header;`,
       '<button class="cds--btn cds--btn--primary" id="action" type="button">Agregar seguimiento</button></div>' +
       '<div class="cds--tabs"><button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="line-tab"></button></div>' +
       '<div class="cds--tabs cds--tabs--contained">' +
-      '<button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="contained-tab"></button></div></main></div>' +
+      '<button class="cds--tabs__nav-item cds--tabs__nav-item--selected" id="contained-tab"></button></div>' +
+      '<div class="cds--btn-set" id="buttons" style="padding: 0 16px"><button class="cds--btn cds--btn--secondary">Cancelar</button>' +
+      '<button class="cds--btn cds--btn--primary">Guardar</button></div></main></div>' +
       '<div class="omrs-snackbars-container"><div>Paciente registrado</div></div>',
   );
   for (const asset of (await readdir(outputPath)).filter((file) => file.endsWith('.css'))) {
@@ -1002,6 +1156,10 @@ window.headerStyles = header;`,
       action.y >= title.y + title.height || action.x >= title.x + title.width,
       `the action does not cover the title at ${width}px: ${JSON.stringify({ title, action })}`,
     );
+    for (const button of await page.locator('#buttons > button').all()) {
+      const { x, width: buttonWidth } = await button.boundingBox();
+      assert.ok(x >= 16 && x + buttonWidth <= width - 16, `the buttons of a form fit at ${width}px: ${x}+${buttonWidth}`);
+    }
     const notices = await page.locator('.omrs-snackbars-container').boundingBox();
     assert.ok(notices.x >= 0 && notices.x + notices.width <= width, `the notices fit at ${width}px`);
   }
@@ -1751,15 +1909,13 @@ test('a saved close refreshes observations across independently bundled microfro
     import React from 'react';
     import { createRoot } from 'react-dom/client';
     import { SWRConfig } from 'swr';
-    import { initCache } from 'swr/_internal';
-    const cache = new Map(); initCache(cache);
     window.mountReaders = async () => {
       await __webpack_init_sharing__('default');
       for (const name of ['reader', 'saver']) {
         await window[name].init(__webpack_share_scopes__.default);
         const component = (await window[name].get('./start'))().default;
         createRoot(document.getElementById(name)).render(React.createElement(SWRConfig,
-          {value:{provider:()=>cache,revalidateOnFocus:false,shouldRetryOnError:false}}, React.createElement(component)));
+          {value:{revalidateOnFocus:false,shouldRetryOnError:false}}, React.createElement(component)));
       }
     };
     window.hostReady = true;
@@ -1795,13 +1951,17 @@ test('a saved close refreshes observations across independently bundled microfro
   await writeFile(
     path.join(fixture, 'saver.js'),
     `
-    import React from 'react'; import {useSWRConfig} from 'swr';
+    import React from 'react'; import {mutate as importedMutate, useSWRConfig} from 'swr';
     import {invalidateVisitAndEncounterData} from ${JSON.stringify(helper)};
     export default function Saver() {
       const {mutate,cache}=useSWRConfig();
-      return React.createElement('button', {onClick:()=>{
-        window.saved=true; invalidateVisitAndEncounterData(mutate,'synthetic-child',cache);
-      }}, 'Confirmed synthetic save');
+      return React.createElement('div', null,
+        React.createElement('button', {onClick:()=>{
+          window.saved=true; invalidateVisitAndEncounterData(mutate,'synthetic-child',cache);
+        }}, 'Confirmed synthetic save'),
+        React.createElement('button', {onClick:()=>{
+          void importedMutate((key) => key === '/ws/rest/v1/concept/stimulation');
+        }}, 'Refresh metadata'));
     }
   `,
   );
@@ -1908,5 +2068,9 @@ test('a saved close refreshes observations across independently bundled microfro
   )) {
     assert.equal(after[key], before[key], `${key} is not revalidated`);
   }
+  // Modules also import `mutate` from `swr`: it has to reach what another module shows.
+  await page.getByRole('button', { name: 'Refresh metadata' }).click();
+  await expect(page.getByLabel('metadata')).toHaveText('1');
+  await expect(page.getByLabel('other patient')).toHaveText('0');
   assert.deepEqual(errors, []);
 });

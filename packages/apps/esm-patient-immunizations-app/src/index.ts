@@ -56,6 +56,6 @@ export const schedulingAdminPageCardLink = getAsyncLifecycle(
 );
 
 export const vaccineSchedulingBuilderPage = getAsyncLifecycle(
-  () => import('./vaccine-scheduling-builder/vaccine-scheduling-builder.component'),
+  () => import('./vaccination-calendar/vaccination-calendar.component'),
   options,
 );

@@ -1,6 +1,6 @@
 import { Button, Header } from '@carbon/react';
 import { ArrowLeft, Close } from '@carbon/react/icons';
-import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
+import { getCoreTranslation, isDesktop, useLayoutType } from '@openmrs/esm-framework';
 import React from 'react';
 
 import styles from './overlay.scss';
@@ -26,7 +26,7 @@ const Overlay: React.FC<OverlayProps> = ({ buttonsGroup, children, close, header
           <Button
             className={styles.closeButton}
             hasIconOnly
-            iconDescription="Close overlay"
+            iconDescription={getCoreTranslation('close')}
             kind="ghost"
             onClick={close}
             renderIcon={(props) => <Close size={16} {...props} />}
@@ -34,12 +34,12 @@ const Overlay: React.FC<OverlayProps> = ({ buttonsGroup, children, close, header
           />
         </div>
       ) : (
-        <Header aria-label="Tablet overlay" className={styles.tabletOverlayHeader}>
+        <Header aria-label={header} className={styles.tabletOverlayHeader}>
           <Button
             onClick={close}
             hasIconOnly
             renderIcon={(props) => <ArrowLeft size={16} {...props} />}
-            iconDescription="Close overlay"
+            iconDescription={getCoreTranslation('close')}
           />
           <div className={styles.headerContent}>{header}</div>
         </Header>

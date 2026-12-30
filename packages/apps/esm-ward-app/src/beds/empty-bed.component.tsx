@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Bed } from '../types';
@@ -14,14 +15,12 @@ const EmptyBed: React.FC<EmptyBedProps> = ({ bed }) => {
   const getStatusText = useBedStatusText();
 
   return (
-    <div id={`bed-${bed.bedNumber}`} className={styles.emptyBed}>
-      <span className={`${wardPatientCardStyles.wardPatientBedNumber} ${wardPatientCardStyles.empty}`}>
+    <li id={`bed-${bed.bedNumber}`} className={styles.emptyBed}>
+      <span className={classNames(wardPatientCardStyles.wardPatientBedNumber, wardPatientCardStyles.empty)}>
         {bed.bedNumber}
       </span>
-      <p className={styles.emptyBedText}>
-        {[t('emptyBed', 'Empty bed'), getStatusText(bed.status)].filter(Boolean).join(' · ')}
-      </p>
-    </div>
+      <span>{[t('emptyBed', 'Empty bed'), getStatusText(bed.status)].filter(Boolean).join(' · ')}</span>
+    </li>
   );
 };
 

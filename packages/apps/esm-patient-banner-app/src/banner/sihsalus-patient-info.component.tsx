@@ -4,6 +4,8 @@ import React, { useMemo } from 'react';
 import styles from './patient-banner.scss';
 
 interface SihsalusPatientInfoProps {
+  /** Goes at the end of the last line. */
+  children?: React.ReactNode;
   patient: fhir.Patient;
   renderedFrom?: string;
 }
@@ -109,7 +111,7 @@ function PatientIdentifiers({ identifiers }: { identifiers?: fhir.Identifier[] }
   );
 }
 
-export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientInfoProps) {
+export function SihsalusPatientInfo({ children, patient, renderedFrom }: SihsalusPatientInfoProps) {
   const gender = getGenderDisplay(patient.gender);
   const hasIdentifiers = getVisibleIdentifiers(patient.identifier).length > 0;
   const extensionState = useMemo(() => ({ patientUuid: patient.id, patient, renderedFrom }), [patient, renderedFrom]);
@@ -137,6 +139,7 @@ export function SihsalusPatientInfo({ patient, renderedFrom }: SihsalusPatientIn
         ) : null}
         <PatientIdentifiers identifiers={patient.identifier} />
         <ExtensionSlot className={styles.patientBottomSlot} name="patient-banner-bottom-slot" state={extensionState} />
+        {children}
       </div>
     </div>
   );

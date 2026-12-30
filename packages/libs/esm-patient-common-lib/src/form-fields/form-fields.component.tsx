@@ -79,8 +79,9 @@ export function TextAreaField<T extends FieldValues>({
   label,
   maxCount,
   name,
+  rows = 2,
   rules,
-}: FieldProps<T> & { maxCount: number }) {
+}: FieldProps<T> & { maxCount: number; rows?: number }) {
   const { field, id, message } = useField({ control, name, rules });
 
   return (
@@ -96,7 +97,7 @@ export function TextAreaField<T extends FieldValues>({
       onBlur={field.onBlur}
       onChange={field.onChange}
       ref={field.ref}
-      rows={2}
+      rows={rows}
       value={field.value ?? ''}
     />
   );

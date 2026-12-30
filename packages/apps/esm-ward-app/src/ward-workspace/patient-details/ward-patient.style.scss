@@ -1,23 +1,13 @@
 @use '@carbon/layout';
 @use '@carbon/type';
 
-.workspaceContainer {
-  min-height: var(--desktop-workspace-window-height);
-}
+.chartLink {
+  @include type.type-style('body-compact-01');
 
-.patientWorkspace {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-}
-
-.headerPatientDetail {
-  @include type.type-style('body-compact-02');
-  margin: 0 layout.$spacing-02;
-}
-
-.patientWorkspaceContentSlot {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+  align-items: center;
+  align-self: flex-start;
+  display: inline-flex;
+  gap: layout.$spacing-03;
+  min-block-size: 3rem;
+  padding-inline: layout.$spacing-05;
 }

@@ -56,6 +56,7 @@ const SisFinancingWarning: React.FC<SisFinancingWarningProps> = ({ patientUuid }
       kind="warning"
       lowContrast
       onActionButtonClick={() => navigate({ to: `${globalThis.getOpenmrsSpaBase()}home/billing` })}
+      role="status"
       subtitle={subtitle}
       title={title}
     />

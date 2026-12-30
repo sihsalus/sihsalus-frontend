@@ -69,6 +69,27 @@
   overflow-wrap: anywhere;
 }
 
+.recorded-at {
+  @include type.type-style('label-01');
+  color: $text-02;
+}
+
+// Three values share the width of a phone, so the units are smaller and the frames tighter.
+@container (max-width: 26rem) {
+  .container {
+    margin-block-start: layout.$spacing-02;
+  }
+
+  .units {
+    @include type.type-style('label-01');
+  }
+
+  .abnormal-value {
+    gap: 0;
+    padding-block: layout.$spacing-01;
+  }
+}
+
 .pad-right {
   display: flex;
   align-items: baseline;

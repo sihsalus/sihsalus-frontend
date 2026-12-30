@@ -1,12 +1,13 @@
 import { Button, ModalBody, ModalFooter, ModalHeader } from '@carbon/react';
 import { getCoreTranslation, getUserFacingErrorMessage, showSnackbar } from '@openmrs/esm-framework';
+import { type FormNotice, InlineNotice } from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteEncounter } from '../../../ward.resource';
 
 interface DeleteEncounterConfirmationProps {
-  encounterUuid: string;
   close: () => void;
+  encounterUuid: string;
   onDelete?: () => void;
 }
 
@@ -17,46 +18,41 @@ const DeleteEncounterConfirmation: React.FC<DeleteEncounterConfirmationProps> = 
 }) => {
   const { t } = useTranslation();
   const [isDeleting, setIsDeleting] = useState(false);
-  const handleCancel = () => close();
+  const [refusal, setRefusal] = useState<FormNotice | null>(null);
 
   const handleDelete = async () => {
+    setIsDeleting(true);
+    setRefusal(null);
     try {
-      setIsDeleting(true);
       await deleteEncounter(encounterUuid);
-      showSnackbar({
-        kind: 'success',
-        title: t('noteDeletedSuccessfully', 'Note deleted successfully'),
-      });
-      close();
+      showSnackbar({ kind: 'success', title: t('noteDeletedSuccessfully', 'Note deleted successfully') });
       onDelete?.();
-    } catch (e) {
-      showSnackbar({
-        kind: 'error',
-        title: t('errorDeletingNote', 'Error deleting note'),
-        subtitle: getUserFacingErrorMessage(
-          e,
+      close();
+    } catch (failure) {
+      setRefusal({
+        reason: getUserFacingErrorMessage(
+          failure,
           t('errorDeletingNoteMessage', 'No se pudo eliminar la nota. Intente nuevamente.'),
           { logContext: `Delete inpatient note encounter ${encounterUuid}` },
         ),
+        title: t('errorDeletingNote', 'Error deleting note'),
       });
-    } finally {
       setIsDeleting(false);
     }
   };
 
   return (
     <>
-      <ModalHeader closeModal={close}>{t('deleteNote', 'Delete note')}?</ModalHeader>
+      <ModalHeader closeModal={close} title={t('deleteNoteQuestion', 'Delete this note?')} />
       <ModalBody>
-        <p>
-          {t('deleteNoteConfirmationText', `Are you sure you want to delete this note? This action can't be undone.`)}
-        </p>
+        {refusal ? <InlineNotice kind="error" subtitle={refusal.reason} title={refusal.title} /> : null}
+        <p>{t('deleteNoteConfirmationText', "This action can't be undone.")}</p>
       </ModalBody>
       <ModalFooter>
-        <Button size="lg" kind="secondary" onClick={handleCancel}>
+        <Button kind="secondary" onClick={close}>
           {getCoreTranslation('cancel')}
         </Button>
-        <Button autoFocus kind="danger" disabled={isDeleting} onClick={handleDelete} size="lg">
+        <Button disabled={isDeleting} kind="danger" onClick={handleDelete}>
           {getCoreTranslation('delete')}
         </Button>
       </ModalFooter>

@@ -1,124 +1,66 @@
-import { getDefaultsFromConfigSchema, useConfig } from '@openmrs/esm-framework';
-import { render, screen } from '@testing-library/react';
+import { launchWorkspace2, type Visit } from '@openmrs/esm-framework';
+import { getPatientChartStore } from '@openmrs/esm-patient-common-lib';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useBills } from '../billing.resource';
-import { type BillingConfig, configSchema } from '../config-schema';
+import { renderWithSwr } from 'test-utils';
+import { readAmounts, readRows, signIn, startBillingServer } from '../../test-utils/billing-server';
 import BillHistory from './bill-history.component';
 
-type UseBillsResult = ReturnType<typeof useBills>;
-
-const mockUseConfig = vi.mocked(useConfig<BillingConfig>);
-const mockUseBills = vi.mocked<typeof useBills>(useBills);
-
-vi.mock('../billing.resource', () => ({
-  useBills: vi.fn(() => ({
-    bills: mockBillData,
-    isLoading: false,
-    isValidating: false,
-    error: null,
-  })),
-}));
-
-window.i18next = {
-  language: 'en-US',
-} as unknown as typeof window.i18next;
-
-const testProps = {
-  patientUuid: 'some-uuid',
-};
-
-const mockBillData = [
-  { uuid: '1', patientName: 'John Doe', identifier: '12345678', billingService: 'Checkup', totalAmount: 500 },
-  { uuid: '2', patientName: 'John Doe', identifier: '12345678', billingService: 'Consulatation', totalAmount: 600 },
-  { uuid: '3', patientName: 'John Doe', identifier: '12345678', billingService: 'Child services', totalAmount: 700 },
-  { uuid: '4', patientName: 'John Doe', identifier: '12345678', billingService: 'Medication', totalAmount: 800 },
-  { uuid: '5', patientName: 'John Doe', identifier: '12345678', billingService: 'Lab', totalAmount: 900 },
-  { uuid: '6', patientName: 'John Doe', identifier: '12345678', billingService: 'Pharmacy', totalAmount: 400 },
-  { uuid: '7', patientName: 'John Doe', identifier: '12345678', billingService: 'Nutrition', totalAmount: 300 },
-  { uuid: '8', patientName: 'John Doe', identifier: '12345678', billingService: 'Physiotherapy', totalAmount: 200 },
-  { uuid: '9', patientName: 'John Doe', identifier: '12345678', billingService: 'Dentist', totalAmount: 1100 },
-  { uuid: '10', patientName: 'John Doe', identifier: '12345678', billingService: 'Neuro', totalAmount: 1200 },
-  { uuid: '11', patientName: 'John Doe', identifier: '12345678', billingService: 'Outpatient', totalAmount: 1050 },
-  { uuid: '12', patientName: 'John Doe', identifier: '12345678', billingService: 'MCH', totalAmount: 1300 },
-];
+const setVisitOfChart = (patientUuid: string | null, visitContext: Visit | null) =>
+  act(() => getPatientChartStore().setState({ mutateVisitContext: null, patient: null, patientUuid, visitContext }));
 
 describe('BillHistory', () => {
-  beforeEach(() => {
-    mockUseConfig.mockReturnValue({ ...getDefaultsFromConfigSchema(configSchema), defaultCurrency: 'USD' });
+  afterEach(() => {
+    setVisitOfChart(null, null);
   });
 
-  test('should render loading datatable skeleton', () => {
-    mockUseBills.mockReturnValueOnce({
-      isLoading: true,
-      isValidating: false,
-      error: null,
-      bills: [],
-      mutate: vi.fn(),
-    });
-    render(<BillHistory {...testProps} />);
-    const loadingSkeleton = screen.getByRole('table');
-    expect(loadingSkeleton).toBeInTheDocument();
-    expect(loadingSkeleton).toHaveClass('cds--skeleton cds--data-table cds--data-table--zebra');
-  });
-
-  test('should render error state when API call fails', () => {
-    mockUseBills.mockReturnValueOnce({
-      isLoading: false,
-      isValidating: false,
-      error: new Error('some error'),
-      bills: [],
-      mutate: vi.fn(),
-    });
-    render(<BillHistory {...testProps} />);
-    const errorState = screen.getByText(/Error/);
-    expect(errorState).toBeInTheDocument();
-  });
-
-  test('should render bills table', async () => {
+  it('lists the bills of the patient, and what is in each one', async () => {
     const user = userEvent.setup();
-    mockUseBills.mockReturnValueOnce({
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      bills: mockBillData as unknown as UseBillsResult['bills'],
-      mutate: vi.fn(),
-    });
-    render(<BillHistory {...testProps} />);
+    startBillingServer();
+    renderWithSwr(<BillHistory patientUuid="rosa" />);
 
-    // Verify headers
-    expect(screen.getByText('Bill date')).toBeInTheDocument();
-    expect(screen.getByText('Invoice number')).toBeInTheDocument();
-
-    const tableRowGroup = screen.getAllByRole('rowgroup');
-    expect(tableRowGroup).toHaveLength(2);
-
-    // Page navigation should work as expected
-    const nextPageButton = screen.getByRole('button', { name: /Next page/ });
-    const prevPageButton = screen.getByRole('button', { name: /Previous page/ });
-
-    expect(nextPageButton).toBeInTheDocument();
-    expect(prevPageButton).toBeInTheDocument();
-
-    // Check pagination text (using translation keys since we mocked the translator)
-    await user.click(nextPageButton);
-    await user.click(prevPageButton);
-
-    // clicking the row should expand the row
-    const expandAllRowButton = screen.getByRole('button', { name: /Expand all rows/ });
-    expect(expandAllRowButton).toBeInTheDocument();
-    await user.click(expandAllRowButton);
+    await waitFor(() =>
+      expect(readRows()).toEqual([
+        ['', expect.stringMatching(/^0002/), 'PEN 21.50', 'To be paid', 'Consultation, Paracetamol'],
+        ['', expect.stringMatching(/^0001/), 'PEN 0.00of PEN 10.00', 'Paid', 'Consultation'],
+      ]),
+    );
+    expect(screen.getByRole('link', { name: '0002' })).toHaveAttribute(
+      'href',
+      '/openmrs/spa/home/billing/patient/rosa/unpaid',
+    );
+    await user.click(screen.getByRole('button', { name: 'Details of Bill 0001' }));
+    expect(readAmounts('Services')[0]).toEqual(['Consultation1 × PEN 10.00 · Cash', 'PEN 10.00']);
+    expect(readAmounts('Payments')).toHaveLength(1);
   });
 
-  test('should render empty state view when there are no bills', () => {
-    mockUseBills.mockReturnValueOnce({
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      bills: [],
-      mutate: vi.fn(),
+  it('makes a bill for the visit that the chart shows', async () => {
+    const user = userEvent.setup();
+    startBillingServer();
+    setVisitOfChart('rosa', { uuid: 'yesterday' } as Visit);
+    renderWithSwr(<BillHistory patientUuid="rosa" />);
+
+    await user.click(await screen.findByRole('button', { name: 'New bill' }));
+    expect(launchWorkspace2).toHaveBeenCalledWith('billing-form-workspace', {
+      patientUuid: 'rosa',
+      visitUuid: 'yesterday',
     });
-    render(<BillHistory {...testProps} />);
-    const emptyState = screen.getByText(/There are no bills to display./);
-    expect(emptyState).toBeInTheDocument();
+  });
+
+  it('says that the patient has none', async () => {
+    startBillingServer({ bills: [] });
+    renderWithSwr(<BillHistory patientUuid="rosa" />);
+
+    expect(await screen.findByText('This patient has no bills.')).toBeInTheDocument();
+  });
+
+  it('only shows them to whoever cannot charge', async () => {
+    startBillingServer();
+    signIn({ privileges: ['app:hoja.clinica.facturacion'] });
+    renderWithSwr(<BillHistory patientUuid="rosa" />);
+
+    expect(await screen.findByText('0002')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New bill' })).not.toBeInTheDocument();
   });
 });

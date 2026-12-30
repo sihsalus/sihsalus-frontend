@@ -41,9 +41,7 @@
     "@openmrs/esm-patient-common-lib": "workspace:*",
     "@sihsalus/esm-rbac": "workspace:*",
     "classnames": "^2.3.2",
-    "lodash-es": "^4.17.15",
-    "react-hook-form": "^7.92.0",
-    "zod": "^4.6.7"
+    "react-hook-form": "^7.92.0"
   },
   "peerDependencies": {
     "@openmrs/esm-framework": "*",

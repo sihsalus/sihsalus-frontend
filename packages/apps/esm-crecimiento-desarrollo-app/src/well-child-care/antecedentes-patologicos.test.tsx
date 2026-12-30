@@ -70,7 +70,7 @@ it.each([
   expect(screen.getAllByRole('cell', { name: 'Anemia' })).toHaveLength(patientPathology.length);
   const rows = screen.getAllByRole('row').slice(1);
   for (const [index, row] of rows.entries()) {
-    await user.click(within(row).getByRole('button', { name: 'Options' }));
+    await user.click(within(row).getByRole('button', { name: 'Edit or delete antecedent' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(launchWorkspace2).toHaveBeenLastCalledWith(
       'maternal-conditions-form-workspace',

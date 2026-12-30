@@ -95,6 +95,7 @@ export * from './parse-decimal';
 export * from './patient-summary/patient-summary-extension-order';
 export * from './patient-vital-status/patient-vital-status.resource';
 export * from './programs/usePatientProgramEnrollment';
+export * from './providers/provider-signature';
 export * from './removal';
 export * from './results';
 export * from './search-picker';

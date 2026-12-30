@@ -32,6 +32,7 @@
 }
 
 .container {
+  container-type: inline-size;
   border: 1px solid colors.$gray-20;
 }
 
@@ -166,9 +167,10 @@
 }
 
 .searchbar {
-  width: 100%;
+  min-inline-size: 0;
 
   input {
+    min-block-size: 100%;
     background-color: colors.$gray-10;
   }
 }
@@ -180,9 +182,8 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 
 @media (max-width: $breakpoint-small-desktop-max) {
@@ -195,9 +196,11 @@
   .table {
     min-width: 48rem;
   }
+}
 
+@container (max-width: 32rem) {
   .toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
 
     > * {
       width: 100%;

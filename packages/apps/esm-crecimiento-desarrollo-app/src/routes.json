@@ -57,13 +57,6 @@
       "privileges": "app:hoja.clinica.cred.cursoVida"
     },
     {
-      "name": "cred-controls-timeline",
-      "component": "credControls",
-      "slot": "cred-schedule-slot",
-      "order": 1,
-      "privileges": "app:hoja.clinica.cred.cursoVida"
-    },
-    {
       "name": "cred-matrix",
       "component": "credControlsMatrix",
       "slot": "cred-following-slot",

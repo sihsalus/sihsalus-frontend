@@ -46,7 +46,7 @@ describe('EncounterList', () => {
       ({ datetime, encounterType, form, provider, visitType }) =>
         `${formatDatetime(parseDate(datetime))} ${visitType} ${encounterType} ${form?.display ?? '--'} ${getProviderName(
           provider,
-        )} Options`,
+        )} Actions`,
     );
 
     expectedColumnHeaders.forEach((header) => {
@@ -98,7 +98,7 @@ describe('Delete Encounter', () => {
       name: new RegExp(
         `${formatDatetime(parseDate(firstEncounter.datetime))} ${firstEncounter.visitType} ${
           firstEncounter.encounterType
-        } ${firstEncounter.form?.display ?? '--'} ${getProviderName(firstEncounter.provider)} Options`,
+        } ${firstEncounter.form?.display ?? '--'} ${getProviderName(firstEncounter.provider)} Actions`,
         'i',
       ),
     });

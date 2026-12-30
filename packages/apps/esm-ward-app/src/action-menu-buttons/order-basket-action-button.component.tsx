@@ -1,5 +1,6 @@
 import { ActionMenuButton2, ShoppingCartIcon, usePatient } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
+import { useCanEditWards } from '../hooks/useCanEditWards';
 import { type WardPatientWorkspaceDefinition } from '../types';
 
 /**
@@ -7,7 +8,12 @@ import { type WardPatientWorkspaceDefinition } from '../types';
  */
 function WardPatientOrderBasketActionButton({ groupProps: { wardPatient } }: WardPatientWorkspaceDefinition) {
   const { t } = useTranslation();
+  const canEdit = useCanEditWards();
   const { patient: fhirPatient } = usePatient(wardPatient.patient.uuid);
+
+  if (!canEdit) {
+    return null;
+  }
 
   return (
     <ActionMenuButton2

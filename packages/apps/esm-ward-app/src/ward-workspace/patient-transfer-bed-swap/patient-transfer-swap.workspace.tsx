@@ -1,75 +1,62 @@
 import { ContentSwitcher, Switch } from '@carbon/react';
-import { closeWorkspaceGroup2, useFeatureFlag, Workspace2 } from '@openmrs/esm-framework';
+import { isDesktop, useLayoutType } from '@openmrs/esm-framework';
+import { FormLoader } from '@openmrs/esm-patient-common-lib';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useKnownVisit } from '../../hooks/useKnownVisit';
 import type { WardPatientWorkspaceDefinition } from '../../types';
-import WardPatientWorkspaceBanner from '../patient-banner/patient-banner.component';
-import PatientAdmitOrTransferForm, {
-  type PatientAdmitOrTransferFormProps,
-} from './patient-admit-or-transfer-request-form.component';
+import { useWardBeds } from '../bed-field.component';
+import { WardPanel } from '../ward-panel/ward-panel.component';
+import PatientAdmitOrTransferForm from './patient-admit-or-transfer-request-form.component';
 import PatientBedSwapForm from './patient-bed-swap-form.component';
 import styles from './patient-transfer-swap.scss';
 
-const TransferSection = {
-  TRANSFER: 'transfer',
-  BED_SWAP: 'bed-swap',
-} as const;
+type Section = 'bed' | 'ward';
 
-type TransferSectionValues = (typeof TransferSection)[keyof typeof TransferSection];
-
-/**
- * This workspace opens the form to either transfer a patient to a different ward location
- * or to change their currently assigned bed
- */
+/** Moves a patient of the ward: to another ward, which has to receive them, or to another bed of this one. */
 export default function PatientTransferAndSwapWorkspace({
-  groupProps: { wardPatient, relatedTransferPatients },
   closeWorkspace,
+  groupProps,
 }: WardPatientWorkspaceDefinition) {
   const { t } = useTranslation();
-  const [selectedSection, setSelectedSection] = useState<TransferSectionValues>(TransferSection.TRANSFER);
-  const isBedManagementModuleInstalled = useFeatureFlag('bedmanagement-module');
-
-  const props: PatientAdmitOrTransferFormProps = {
-    wardPatient,
-    relatedTransferPatients,
-    onSuccess: async () => {
-      await closeWorkspace({ discardUnsavedChanges: true });
-      closeWorkspaceGroup2();
-    },
-    onCancel: () => {
-      closeWorkspace();
-    },
-  };
+  const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
+  const { error, isLoading, wardPatient } = useKnownVisit(groupProps.wardPatient);
+  const { hasBeds } = useWardBeds();
+  // Whoever has no bed yet needs one before anything else.
+  const [section, setSection] = useState<Section>(hasBeds && !wardPatient.bed ? 'bed' : 'ward');
+  const [isRequestDirty, setIsRequestDirty] = useState(false);
+  const [isBedDirty, setIsBedDirty] = useState(false);
+  const formProps = { closeWorkspace, relatedPatients: groupProps.relatedTransferPatients, wardPatient };
 
   return (
-    <Workspace2 title={t('transfers', 'Transfers')}>
-      <div className={styles.flexWrapper}>
-        <div className={styles.patientWorkspaceBanner}>
-          <WardPatientWorkspaceBanner wardPatient={wardPatient} />
-        </div>
-        {isBedManagementModuleInstalled && (
-          <div className={styles.contentSwitcherWrapper}>
-            <h2 className={styles.productiveHeading02}>{t('typeOfTransfer', 'Type of transfer')}</h2>
-            <div className={styles.contentSwitcher}>
-              <ContentSwitcher
-                size="md"
-                selectedIndex={selectedSection === TransferSection.TRANSFER ? 0 : 1}
-                onChange={({ name }) => setSelectedSection(name as TransferSectionValues)}
-              >
-                <Switch name={TransferSection.TRANSFER}>{t('transfer', 'Transfer')}</Switch>
-                <Switch name={TransferSection.BED_SWAP}>{t('bedSwap', 'Bed swap')}</Switch>
-              </ContentSwitcher>
-            </div>
+    <WardPanel
+      hasUnsavedChanges={isRequestDirty || isBedDirty}
+      title={t('transferOrBed', 'Transfer or change of bed')}
+      wardPatient={wardPatient}
+    >
+      <FormLoader error={error} isLoading={isLoading}>
+        {hasBeds ? (
+          <div className={styles.sections}>
+            <ContentSwitcher
+              onChange={({ name }) => setSection(name as Section)}
+              selectedIndex={section === 'ward' ? 0 : 1}
+              size={size}
+            >
+              <Switch name="ward" text={t('anotherWard', 'Another ward')} />
+              <Switch name="bed" text={t('bedInThisWard', 'Bed in this ward')} />
+            </ContentSwitcher>
           </div>
-        )}
-        <div className={styles.workspaceForm}>
-          {selectedSection === TransferSection.TRANSFER ? (
-            <PatientAdmitOrTransferForm {...props} />
-          ) : (
-            <PatientBedSwapForm {...props} />
-          )}
+        ) : null}
+        {/* What was typed in one of them is still there when coming back from the other. */}
+        <div className={styles.section} hidden={section !== 'ward'}>
+          <PatientAdmitOrTransferForm {...formProps} onDirtyChange={setIsRequestDirty} />
         </div>
-      </div>
-    </Workspace2>
+        {hasBeds ? (
+          <div className={styles.section} hidden={section !== 'bed'}>
+            <PatientBedSwapForm {...formProps} onDirtyChange={setIsBedDirty} />
+          </div>
+        ) : null}
+      </FormLoader>
+    </WardPanel>
   );
 }

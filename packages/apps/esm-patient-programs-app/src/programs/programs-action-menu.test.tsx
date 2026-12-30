@@ -56,7 +56,7 @@ describe('ProgramActionsMenu', () => {
     const user = userEvent.setup();
     renderProgramActionsMenu();
 
-    const overflowMenuButton = screen.getByRole('button', { name: /options/i });
+    const overflowMenuButton = screen.getByRole('button', { name: 'Edit or delete program' });
     await user.click(overflowMenuButton);
 
     await waitFor(() => {

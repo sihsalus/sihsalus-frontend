@@ -55,7 +55,7 @@ const PrescriptionPrintPreviewModal: React.FC<PrescriptionPrintPreviewModalProps
         {isLoading && (
           <InlineLoading
             status="active"
-            iconDescription="Loading"
+            iconDescription={getCoreTranslation('loading')}
             description={t('loading', 'Loading prescriptions') + '....'}
           />
         )}

@@ -4,11 +4,15 @@ import {
   openmrsFetch,
   useConfig,
   useOpenmrsFetchAll,
+  usePatient,
+  useSession,
 } from '@openmrs/esm-framework';
+import { FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID, SIS_CONCEPT_UUID } from '@openmrs/esm-patient-common-lib';
 import { screen, within } from '@testing-library/react';
 import useSWR from 'swr';
 import { vi } from 'vitest';
 import { type BillingConfig, configSchema } from '../src/config-schema';
+import { keepBills, type ServerBill, syntheticBills, syntheticPatients } from './bills';
 
 type Body = Record<string, unknown>;
 
@@ -34,15 +38,20 @@ interface ServerService extends Named {
 }
 
 interface CashDesk {
+  bills: Array<ServerBill>;
   cashPoints: Array<Named & { place: string }>;
   exams: Array<{ kind: string; name: string; uuid: string }>;
+  /** Whether the public insurance pays for the visits. */
+  isInsured: boolean;
   methods: Array<Named>;
+  patients: typeof syntheticPatients;
   places: Array<{ display: string; uuid: string }>;
   services: Array<ServerService>;
   types: Array<{ display: string; uuid: string }>;
 }
 
 const syntheticCashDesk: CashDesk = {
+  bills: syntheticBills,
   cashPoints: [
     { uuid: 'main', description: 'Beside the entrance', name: 'Main cash point', place: 'admission' },
     { uuid: 'night', name: 'Night cash point', place: 'emergency' },
@@ -51,10 +60,12 @@ const syntheticCashDesk: CashDesk = {
     { uuid: 'count', kind: 'LabSet', name: 'Blood count' },
     { uuid: 'glucose', kind: 'Test', name: 'Blood glucose' },
   ],
+  isInsured: false,
   methods: [
     { uuid: 'cash', description: 'Notes and coins', name: 'Cash' },
     { uuid: 'card', name: 'Card' },
   ],
+  patients: syntheticPatients,
   places: [
     { uuid: 'emergency', display: 'Emergency' },
     { uuid: 'admission', display: 'Admission' },
@@ -101,6 +112,24 @@ function useWholeAnswer(url: string) {
   return { data: data?.data.results, error, hasMore: false, isLoading, mutate };
 }
 
+/** Who uses the application, which is somebody who can do everything unless the test says otherwise. */
+export const signIn = ({
+  isProvider = true,
+  privileges = [
+    'app:home.facturacion',
+    'app:home.facturacion.editar',
+    'app:hoja.clinica.facturacion',
+    'app:hoja.clinica.facturacion.editar',
+  ],
+} = {}) =>
+  vi.mocked(useSession).mockReturnValue({
+    authenticated: true,
+    currentProvider: isProvider ? { uuid: 'cashier', identifier: 'cashier' } : undefined,
+    sessionId: 'synthetic-session',
+    sessionLocation: { uuid: 'hospital', display: 'Synthetic hospital', links: [] },
+    user: { privileges: privileges.map((display) => ({ uuid: display, display, links: [] })) },
+  } as unknown as ReturnType<typeof useSession>);
+
 /** A cash desk in memory that answers, and refuses, what the billing module of OpenMRS does. */
 export function startBillingServer(changes: Partial<CashDesk> = {}, config: Partial<BillingConfig> = {}) {
   const desk = structuredClone({ ...syntheticCashDesk, ...changes });
@@ -112,6 +141,8 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
     created += 1;
     return `new-${created}`;
   };
+
+  const ledger = keepBills(desk, getNewUuid);
 
   const findName = (items: Array<Named>, uuid?: string) => {
     const item = items.find((current) => current.uuid === uuid);
@@ -180,6 +211,12 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
   };
 
   const remove = (resource: string, uuid: string | undefined, reason: string | null) => {
+    if (resource === 'billing/bill') {
+      return ledger.remove(uuid, reason);
+    }
+    if (resource === 'billing/billLineItem') {
+      return ledger.removeLine(uuid, reason);
+    }
     if (resource === 'billing/cashPoint' && !reason) {
       throw new Error('[The reason is required]');
     }
@@ -199,6 +236,8 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
       const { location: place, ...values } = body;
       return {
         'billing/api': () => saveService(undefined, body),
+        'billing/bill': () => ledger.save(uuid, body),
+        'billing/bill/payment': () => ledger.pay(uuid, body),
         'billing/billableService': () => saveService(uuid, body),
         'billing/cashPoint': () => saveNamed(desk.cashPoints, uuid, { ...values, place }),
         'billing/paymentMode': () => saveNamed(desk.methods, uuid, body),
@@ -206,6 +245,16 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
     }
     if (resource === 'concept' && uuid) {
       return { setMembers: desk.types };
+    }
+    if (resource === 'billing/bill') {
+      return structuredClone(uuid ? ledger.read(uuid) : ledger.search(query));
+    }
+    if (resource === 'visit') {
+      const payer = {
+        attributeType: { uuid: FINANCIADOR_VISIT_ATTRIBUTE_TYPE_UUID },
+        value: { uuid: SIS_CONCEPT_UUID },
+      };
+      return { attributes: desk.isInsured ? [payer] : [] };
     }
     const search = query.get('q')?.toLowerCase() ?? '';
     return {
@@ -227,8 +276,9 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
   vi.mocked(openmrsFetch).mockImplementation(async (url, { body, method = 'GET' } = {}) => {
     const { pathname, searchParams } = new URL(url.replace('/ws/rest/v1/', '/'), 'http://server');
     const path = pathname.slice(1);
-    const [first, second, third] = path.split('/');
-    const [resource, uuid] = first === 'billing' ? [`${first}/${second}`, third] : [first, second];
+    const [first, second, third, part] = path.split('/');
+    const [resource, uuid] =
+      first === 'billing' ? [[first, second, part].filter(Boolean).join('/'), third] : [first, second];
     const values = body as Body | undefined;
     if (method !== 'GET') {
       sent.push({ ...(values ? { body: values } : {}), request: `${method} ${path}` });
@@ -239,6 +289,16 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
     return { data: answer(method, resource, uuid, values ?? {}, searchParams) } as FetchResponse;
   });
   vi.mocked(useOpenmrsFetchAll).mockImplementation(useWholeAnswer as unknown as typeof useOpenmrsFetchAll);
+  vi.mocked(usePatient).mockImplementation(
+    (uuid) =>
+      ({
+        error: null,
+        isLoading: false,
+        patient: { id: uuid, name: [{ text: desk.patients.find((patient) => patient.uuid === uuid)?.name }] },
+        patientUuid: uuid,
+      }) as ReturnType<typeof usePatient>,
+  );
+  signIn();
   vi.mocked(useConfig<BillingConfig>).mockReturnValue({
     ...getDefaultsFromConfigSchema<BillingConfig>(configSchema),
     ...config,
@@ -247,16 +307,18 @@ export function startBillingServer(changes: Partial<CashDesk> = {}, config: Part
   return { desk, refused, sent };
 }
 
+const readCells = (row: HTMLElement) =>
+  [...row.children].map(({ textContent }) => textContent.replace(/\s+/g, ' ').trim());
+
 /** The texts of a list, row by row and without its header. */
-export const readRows = () =>
-  screen
+export const readRows = () => screen.getAllByRole('row').slice(1).map(readCells);
+
+/** What the amounts of a bill are, one under the other and without their header. */
+export const readAmounts = (table: string) =>
+  within(screen.getByRole('table', { name: table }))
     .getAllByRole('row')
     .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map(({ textContent }) => textContent.replace(/\s+/g, ' ')),
-    );
+    .map((row) => readCells(row).filter(Boolean));
 
 /** What the framework gives to every panel. */
 export const getPanelProps = () => ({

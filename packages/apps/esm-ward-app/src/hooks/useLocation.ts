@@ -3,7 +3,7 @@ import useSWRImmutable from 'swr/immutable';
 
 export default function useLocation(
   locationUuid: string | null,
-  rep: string = 'custom:(display,uuid,tags:(uuid,display))',
+  rep: string = 'custom:(display,uuid,parentLocation:(uuid,display),tags:(uuid,display))',
 ) {
   return useSWRImmutable<FetchResponse<Location>>(
     locationUuid ? `${restBaseUrl}/location/${encodeURIComponent(locationUuid)}?v=${rep}` : null,

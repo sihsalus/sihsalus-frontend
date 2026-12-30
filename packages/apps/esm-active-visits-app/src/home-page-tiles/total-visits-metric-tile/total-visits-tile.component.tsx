@@ -1,25 +1,14 @@
-import { Tile } from '@carbon/react';
+import { MetricTile } from '@openmrs/esm-patient-common-lib';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-
-import styles from '../homepage-tiles.scss';
 
 import useTotalVisits from './total-visits.resource';
 
 const TotalVisitsTile: React.FC = () => {
-  const { data: visitsData } = useTotalVisits();
-
   const { t } = useTranslation();
+  const { count, error, isLoading } = useTotalVisits();
 
-  return (
-    <Tile className={styles.tileContainer}>
-      <header className={styles.tileHeader}>{t('totalVisits', 'Total Visits Today')}</header>
-      <div className={styles.displayDetails}>
-        <div className={styles.countLabel}>{t('patients', 'Patients')}</div>
-        <div className={styles.displayData}>{visitsData?.length ?? 0}</div>
-      </div>
-    </Tile>
-  );
+  return <MetricTile label={t('totalVisits', 'Total Visits Today')} value={isLoading || error ? undefined : count} />;
 };
 
 export default TotalVisitsTile;

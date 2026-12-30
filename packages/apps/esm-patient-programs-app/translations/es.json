@@ -26,7 +26,6 @@
   "enrollmentUpdatesNowVisible": "Los cambios en el programa ahora son visibles en la tabla de Programas",
   "errorDeletingProgram": "Error al eliminar el programa",
   "fullyEnrolled": "Inscrito en todos los programas",
-  "goTo": "Ir a",
   "location": "Ubicación",
   "loadingEnrollment": "Cargando la inscripción al programa",
   "noEligibleEnrollments": "No quedan más programas en los que inscribir a este paciente",

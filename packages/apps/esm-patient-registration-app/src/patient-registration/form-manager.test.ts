@@ -1,4 +1,10 @@
-import { getConfig, getDefaultsFromConfigSchema, type Session } from '@openmrs/esm-framework';
+import {
+  getConfig,
+  getDefaultsFromConfigSchema,
+  restBaseUrl,
+  type Session,
+  showSnackbar,
+} from '@openmrs/esm-framework';
 
 import type { Mock } from 'vitest';
 import { esmPatientRegistrationSchema, type RegistrationConfig } from '../config-schema';
@@ -20,6 +26,8 @@ import {
   promotePersonToPatient,
   saveEncounter,
   savePatient,
+  savePatientPhoto,
+  savePatientPhotoAsAttachment,
   savePerson,
   saveRelationship,
   updatePatientIdentifier,
@@ -63,6 +71,8 @@ vi.mock('./patient-registration.resource', async () => ({
   deleteRelationship: vi.fn(),
   promotePersonToPatient: vi.fn(),
   savePatient: vi.fn(),
+  savePatientPhoto: vi.fn(),
+  savePatientPhotoAsAttachment: vi.fn(),
   saveEncounter: vi.fn(),
   savePerson: vi.fn(),
   saveRelationship: vi.fn(),
@@ -966,6 +976,99 @@ describe('FormManager', () => {
 
       expect(mockSaveEncounter).toHaveBeenCalledTimes(1);
       expect(mockSaveEncounter.mock.calls[0]?.[0]).not.toHaveProperty('encounterDatetime');
+    });
+  });
+
+  describe('patient photo', () => {
+    const photo = { dateTime: '2026-12-23T10:00:00.000-0500', imageData: 'data:image/jpeg;base64,cGhvdG8=' };
+    const mockGetConfig = vi.mocked(getConfig);
+    const mockSavePhoto = vi.mocked(savePatientPhoto);
+    const mockSavePhotoAsAttachment = vi.mocked(savePatientPhotoAsAttachment);
+    const refusedWith = (status: number) => Object.assign(new Error('private detail'), { response: { status } });
+    const savePatientWithPhoto = (transaction = new SavePatientTransactionManager()) =>
+      FormManager.savePatientFormOnline(
+        false,
+        { ...formValues, patientUuid: 'patient-uuid', identifiers: {} },
+        {},
+        {},
+        photo,
+        'location-uuid',
+        [],
+        {},
+        {} as Session,
+        getPeruRegistrationConfig(),
+        transaction,
+      );
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      mockSavePatient.mockResolvedValue({ ok: true, data: { uuid: 'patient-uuid' } } as never);
+      mockGetConfig.mockResolvedValue({ patientPhotoConceptUuid: 'photo-concept-uuid' } as never);
+      mockSavePhoto.mockReset();
+      mockSavePhoto.mockResolvedValue({ ok: true } as never);
+      mockSavePhotoAsAttachment.mockReset();
+      mockSavePhotoAsAttachment.mockResolvedValue({ ok: true } as never);
+    });
+
+    afterEach(() => {
+      mockGetConfig.mockReset();
+      vi.restoreAllMocks();
+    });
+
+    it('saves the photo as the profile photo of the patient', async () => {
+      await savePatientWithPhoto();
+
+      expect(mockSavePhoto).toHaveBeenCalledWith(
+        'patient-uuid',
+        photo.imageData,
+        `${restBaseUrl}/obs`,
+        photo.dateTime,
+        'photo-concept-uuid',
+        undefined,
+      );
+      expect(mockSavePhotoAsAttachment).not.toHaveBeenCalled();
+      expect(showSnackbar).not.toHaveBeenCalled();
+    });
+
+    it('saves the photo as an attachment when the profile photo is refused', async () => {
+      mockSavePhoto.mockRejectedValue(refusedWith(403));
+
+      await savePatientWithPhoto();
+
+      expect(mockSavePhotoAsAttachment).toHaveBeenCalledWith('patient-uuid', photo.imageData, undefined);
+      expect(showSnackbar).not.toHaveBeenCalled();
+    });
+
+    it('saves the photo as an attachment when there is no concept for the profile photo', async () => {
+      mockGetConfig.mockResolvedValue({} as never);
+
+      await savePatientWithPhoto();
+
+      expect(mockSavePhoto).not.toHaveBeenCalled();
+      expect(mockSavePhotoAsAttachment).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [403, 'photoNotAllowed'],
+      [500, 'photoNotSavedSubtitle'],
+    ])('registers the patient and explains why the photo was not saved after an HTTP %s', async (status, subtitle) => {
+      mockSavePhoto.mockRejectedValue(refusedWith(status));
+      mockSavePhotoAsAttachment.mockRejectedValue(refusedWith(status));
+
+      await expect(savePatientWithPhoto()).resolves.toBe('patient-uuid');
+
+      expect(showSnackbar).toHaveBeenCalledOnce();
+      expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'warning', subtitle }));
+    });
+
+    it('does not save the same photo twice', async () => {
+      const transaction = new SavePatientTransactionManager();
+
+      await savePatientWithPhoto(transaction);
+      await savePatientWithPhoto(transaction);
+
+      expect(mockSavePhoto).toHaveBeenCalledOnce();
     });
   });
 

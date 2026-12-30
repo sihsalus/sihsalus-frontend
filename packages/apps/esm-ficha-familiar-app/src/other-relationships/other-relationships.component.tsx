@@ -10,11 +10,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tile,
 } from '@carbon/react';
 import { Add, Edit, TrashCan } from '@carbon/react/icons';
-import { isDesktop, useConfig, useLayoutType, usePagination } from '@openmrs/esm-framework';
-import { CardHeader, EmptyDataIllustration, ErrorState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
+import { useConfig, usePagination } from '@openmrs/esm-framework';
+import { CardHeader, EmptyState, ErrorState, usePaginationInfo } from '@openmrs/esm-patient-common-lib';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -40,7 +39,6 @@ const renderHeaderLabel = (header: React.ReactNode): React.ReactNode =>
 export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientUuid }) => {
   const { t } = useTranslation();
   const config = useConfig<ConfigObject>();
-  const layout = useLayoutType();
   const { concepts, familyRelationshipsTypeList } = config;
   const [pageSize, setPageSize] = useState(10);
 
@@ -123,14 +121,14 @@ export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientU
               renderIcon={Edit}
               hasIconOnly
               kind="ghost"
-              iconDescription="Edit"
+              iconDescription={t('edit', 'Edit')}
               onClick={() => handleEditRelationship(relation.uuid)}
             />
             <Button
               renderIcon={TrashCan}
               hasIconOnly
               kind="ghost"
-              iconDescription="Delete"
+              iconDescription={t('delete', 'Delete')}
               onClick={() => deleteRelationship(relation.uuid)}
             />
           </>
@@ -142,7 +140,7 @@ export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientU
     return (
       <DataTableSkeleton
         headers={headers}
-        aria-label="patient bills table"
+        aria-label={headerTitle}
         showToolbar={false}
         showHeader={false}
         rowCount={3}
@@ -159,18 +157,11 @@ export const OtherRelationships: React.FC<OtherRelationshipsProps> = ({ patientU
 
   if (nonFamilyRelationships.length === 0) {
     return (
-      <div className={styles.widgetCard}>
-        <Tile className={styles.tile}>
-          <div className={!isDesktop(layout) ? styles.tabletHeading : styles.desktopHeading}>
-            <h4>{headerTitle}</h4>
-          </div>
-          <EmptyDataIllustration />
-          <p className={styles.content}>There is no other relationships data to display for this patient.</p>
-          <Button onClick={handleAddHistory} renderIcon={Add} kind="ghost">
-            {t('addRelationship', 'Add relationship')}
-          </Button>
-        </Tile>
-      </div>
+      <EmptyState
+        displayText={t('otherRelationships', 'Other Relationships')}
+        headerTitle={headerTitle}
+        launchForm={handleAddHistory}
+      />
     );
   }
 

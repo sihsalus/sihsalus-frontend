@@ -1,0 +1,58 @@
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
+
+.table {
+  @include type.type-style('body-01');
+
+  border-collapse: collapse;
+  color: $ui-05;
+  inline-size: 100%;
+
+  th,
+  td {
+    padding: layout.$spacing-03 layout.$spacing-05;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    @include type.type-style('helper-text-01');
+
+    color: $text-02;
+  }
+
+  thead th {
+    @include type.type-style('heading-compact-01');
+  }
+
+  thead > tr,
+  tbody > tr {
+    border-block-end: 1px solid $ui-03;
+  }
+
+  tfoot > tr:first-child > * {
+    padding-block-start: layout.$spacing-05;
+  }
+
+  .amount {
+    font-variant-numeric: tabular-nums;
+    padding-inline-start: 0;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  .action {
+    inline-size: 0;
+    padding: 0;
+  }
+
+  .main > * {
+    @include type.type-style('heading-02');
+  }
+}

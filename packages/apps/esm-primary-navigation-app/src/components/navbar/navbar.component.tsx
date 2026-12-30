@@ -9,20 +9,20 @@ import {
   useSession,
 } from '@openmrs/esm-framework';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
-
-import { useNotificationInbox } from '../../notification-inbox.resource';
-import { NotificationInboxButton } from '../navbar-header-panels/notification-inbox.component';
-
 import { type ConfigSchema } from '../../config-schema';
+import { useNotificationInbox } from '../../notification-inbox.resource';
 import { isDesktop } from '../../utils';
 import Logo from '../logo/logo.component';
+import { NotificationInboxButton } from '../navbar-header-panels/notification-inbox.component';
 import NotificationsMenuPanel from '../navbar-header-panels/notifications-menu-panel.component';
 import SideMenuPanel from '../navbar-header-panels/side-menu-panel.component';
 
 import styles from './navbar.scss';
 
 const HeaderItems: React.FC = () => {
+  const { t } = useTranslation();
   const config = useConfig<ConfigSchema>();
   const session = useSession();
   const [notificationOffset, setNotificationOffset] = useState(0);
@@ -88,7 +88,7 @@ const HeaderItems: React.FC = () => {
       <Header aria-label="Sihsalus" className={styles.topNavHeader}>
         {showHamburger && (
           <HeaderMenuButton
-            aria-label="Open menu"
+            aria-label={t('openMenu', 'Open menu')}
             isCollapsible
             className={styles.headerMenuButton}
             onClick={() => {

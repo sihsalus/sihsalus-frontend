@@ -3,12 +3,17 @@
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .action {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02;
 }
 
+// The text keeps a readable width: on a phone or a narrow card the actions
+// move below it instead of squeezing it.
 .content {
   @include type.type-style('heading-compact-01');
   color: $text-02;
+  flex: 1 1 12rem;
   margin: 0;
 }
 
@@ -28,7 +33,7 @@
 
 .desktopHeading,
 .tabletHeading {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
 
   h4:first-letter {
     text-transform: uppercase;
@@ -52,14 +57,15 @@
 }
 
 .tile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: layout.$spacing-04 layout.$spacing-05;
   text-align: left;
   border: 1px solid $ui-03;
 
   > svg {
+    flex: none;
     width: layout.$spacing-08;
     height: layout.$spacing-08;
   }

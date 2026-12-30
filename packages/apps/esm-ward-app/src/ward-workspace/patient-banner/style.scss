@@ -1,7 +1,10 @@
+@use '@carbon/layout';
 @use '@openmrs/esm-styleguide/src/vars' as *;
 
 .wardWorkspacePatientBanner {
   > div {
     background: $ui-01;
+    // It lines up with the title of the panel and with its form.
+    padding-inline: layout.$spacing-05;
   }
 }

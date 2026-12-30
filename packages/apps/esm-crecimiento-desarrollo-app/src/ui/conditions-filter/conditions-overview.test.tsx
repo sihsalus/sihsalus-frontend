@@ -66,13 +66,13 @@ describe.each([
       const display = within(row).getAllByRole('cell')[0].textContent;
       const expected = conditions.find((condition) => condition.display === display);
       expect(expected).toBeDefined();
-      await user.click(within(row).getByRole('button', { name: 'Options' }));
+      await user.click(within(row).getByRole('button', { name: 'Edit or delete antecedent' }));
       await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
       expect(launchWorkspace2).toHaveBeenLastCalledWith(
         'maternal-conditions-form-workspace',
         expect.objectContaining({ condition: expect.objectContaining({ id: expected?.id, source: expected?.source }) }),
       );
-      await user.click(within(row).getByRole('button', { name: 'Options' }));
+      await user.click(within(row).getByRole('button', { name: 'Edit or delete antecedent' }));
       await user.click(await screen.findByRole('menuitem', { name: /^Delete\b/ }));
       expect(showModal).toHaveBeenLastCalledWith(
         'cred-condition-delete-confirmation-dialog',

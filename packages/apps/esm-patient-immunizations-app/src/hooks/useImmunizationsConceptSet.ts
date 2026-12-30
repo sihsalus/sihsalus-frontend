@@ -6,7 +6,7 @@ export function useImmunizationsConceptSet(config: ImmunizationWidgetConfigObjec
   const conceptRepresentation =
     'custom:(uuid,display,answers:(uuid,display),setMembers:(uuid,display),conceptMappings:(conceptReferenceTerm:(conceptSource:(name),code)))';
 
-  const { data, isLoading } = useSWR<{ data: { results: Array<OpenmrsConcept> } }, Error>(
+  const { data, error, isLoading } = useSWR<{ data: { results: Array<OpenmrsConcept> } }, Error>(
     `${restBaseUrl}/concept?references=${config.immunizationConceptSet}&v=${conceptRepresentation}`,
     openmrsFetch,
   );
@@ -22,6 +22,7 @@ export function useImmunizationsConceptSet(config: ImmunizationWidgetConfigObjec
       answers,
     },
     selectableVaccines: getSelectableVaccines(conceptSet, config.supplementalVaccines),
+    error,
     isLoading,
   };
 }

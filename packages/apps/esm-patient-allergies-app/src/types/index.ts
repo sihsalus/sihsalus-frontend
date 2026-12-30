@@ -164,8 +164,16 @@ export type Allergy = {
   lastUpdated: string;
 };
 
+/**
+ * What the record says about the allergies of a patient. With "unknown" nobody has asked yet, which is
+ * not the same as "noneKnown": someone asked and confirmed that there are none.
+ */
+export type AllergyStatus = 'unknown' | 'noneKnown' | 'listed';
+
 export type UseAllergies = {
   allergies: Array<Allergy>;
+  /** Not available while loading or when the request fails. */
+  status?: AllergyStatus;
   error: Error | null;
   isLoading: boolean;
   isValidating: boolean;

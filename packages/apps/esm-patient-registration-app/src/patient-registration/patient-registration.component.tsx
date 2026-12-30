@@ -755,7 +755,7 @@ export const PatientRegistration: React.FC<PatientRegistrationProps> = ({ savePa
                 <InlineLoading
                   className={styles.spinner}
                   description={`${t('submitting', 'Submitting')} ...`}
-                  iconDescription="submitting"
+                  iconDescription={t('submitting', 'Submitting')}
                 />
               ) : inEditMode ? (
                 t('updatePatient', 'Update patient')

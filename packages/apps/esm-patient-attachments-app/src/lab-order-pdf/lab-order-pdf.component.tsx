@@ -1,16 +1,16 @@
 import { Button, InlineLoading, InlineNotification } from '@carbon/react';
 import { DocumentPdf, Upload } from '@carbon/react/icons';
 import {
+  type AttachmentResponse,
   attachmentUrl,
   createAttachment,
-  type AttachmentResponse,
   formatDatetime,
   showModal,
   type UploadedFile,
   useConfig,
   useConnectivity,
-  useSession,
   userHasAccess,
+  useSession,
 } from '@openmrs/esm-framework';
 import type { Order } from '@openmrs/esm-patient-common-lib';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -45,7 +45,6 @@ const EnabledLabOrderPdf: React.FC<LabOrderPdfProps> = ({ order }) => {
   const [error, setError] = useState(false);
   const [isContextVerified, setIsContextVerified] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [preview, setPreview] = useState<AttachmentResponse | null>(null);
   const [revision, setRevision] = useState(0);
   const modalCloseRef = useRef<(() => void) | null>(null);
   const modalOpenRef = useRef(false);
@@ -89,7 +88,6 @@ const EnabledLabOrderPdf: React.FC<LabOrderPdfProps> = ({ order }) => {
   }, [uploadScope]);
 
   useEffect(() => {
-    setPreview(null);
     setAttachments([]);
     setError(false);
     setIsContextVerified(false);
@@ -255,29 +253,19 @@ const EnabledLabOrderPdf: React.FC<LabOrderPdfProps> = ({ order }) => {
         <ul className={styles.list}>
           {attachments.map((attachment) => (
             <li key={attachment.uuid}>
-              <Button kind="ghost" onClick={() => setPreview(attachment)} renderIcon={DocumentPdf} size="sm">
+              <Button
+                href={`${window.openmrsBase}${attachmentUrl}/${attachment.uuid}/bytes`}
+                kind="ghost"
+                rel="noopener noreferrer"
+                renderIcon={DocumentPdf}
+                size="sm"
+                target="_blank"
+              >
                 {getDocumentLabel(attachment)}
               </Button>
             </li>
           ))}
         </ul>
-      )}
-
-      {preview && (
-        <div className={styles.preview}>
-          <div className={styles.previewHeader}>
-            <span>{getDocumentLabel(preview)}</span>
-            <Button kind="ghost" size="sm" onClick={() => setPreview(null)}>
-              {t('closePreview', 'Close preview')}
-            </Button>
-          </div>
-          <iframe
-            referrerPolicy="no-referrer"
-            sandbox=""
-            src={`${window.openmrsBase}${attachmentUrl}/${preview.uuid}/bytes`}
-            title={t('labOrderPdfPreview', 'Laboratory PDF preview')}
-          />
-        </div>
       )}
     </section>
   );

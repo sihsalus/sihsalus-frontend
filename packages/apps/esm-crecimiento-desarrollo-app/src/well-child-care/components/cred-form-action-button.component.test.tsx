@@ -35,7 +35,7 @@ it('uses the workspace group patient rather than a previous patient in the store
     mutateVisitContext: null,
   };
   render(<CREDFormActionButton groupProps={groupProps} />);
-  expect(screen.getByRole('button', { name: 'Formularios Crecimiento y Desarrollo' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Formularios CRED' })).toBeVisible();
   expect(useStartVisitIfNeeded).toHaveBeenCalledWith('synthetic-group-child');
   expect(ActionMenuButton2).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -61,5 +61,5 @@ it('preserves the asynchronous visit requirement before launching forms', async 
 it('does not offer an action without a patient identity', () => {
   vi.mocked(usePatientChartStore).mockReturnValue({ patientUuid: null } as never);
   render(<CREDFormActionButton groupProps={null} />);
-  expect(screen.queryByRole('button', { name: 'Formularios Crecimiento y Desarrollo' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Formularios CRED' })).not.toBeInTheDocument();
 });

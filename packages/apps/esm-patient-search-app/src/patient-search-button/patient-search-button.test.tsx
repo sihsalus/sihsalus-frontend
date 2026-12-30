@@ -24,7 +24,7 @@ describe('PatientSearchButton', () => {
   it('renders with default props', () => {
     render(<PatientSearchButton />);
 
-    const searchButton = screen.getByLabelText('Search Patient Button');
+    const searchButton = screen.getByRole('button', { name: 'Search patient' });
 
     expect(searchButton).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe('PatientSearchButton', () => {
 
     render(<PatientSearchButton selectPatientAction={selectPatientAction} showPrimaryActions />);
 
-    const searchButton = screen.getByLabelText('Search Patient Button');
+    const searchButton = screen.getByRole('button', { name: 'Search patient' });
 
     await user.click(searchButton);
 

@@ -1,374 +1,156 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { launchWorkspace2, UserHasAccess } from '@openmrs/esm-framework';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { usePaginatedBills } from '../billing.resource';
-import BillsTable from './bills-table.component';
+import React, { useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { renderWithSwr } from 'test-utils';
+import { readRows, startBillingServer } from '../../test-utils/billing-server';
+import { syntheticBills } from '../../test-utils/bills';
+import BillsTable, { firstFilter } from './bills-table.component';
 
-vi.mock('../billing.resource', () => ({
-  usePaginatedBills: vi.fn(() => ({
-    bills: mockBillsData,
-    isLoading: false,
-    isValidating: false,
-    error: null,
-    mutate: vi.fn(),
-  })),
-}));
+const [partly, unpaid] = syntheticBills;
 
-const mockBills = vi.mocked(usePaginatedBills);
+const List: React.FC = () => {
+  const [filter, setFilter] = useState(firstFilter);
+  return <BillsTable filter={filter} onFilterChange={setFilter} />;
+};
 
-const mockBillsData = [
-  {
-    uuid: '1',
-    id: 1,
-    patientName: 'John Doe',
-    identifier: '12345678',
-    visitType: 'Checkup',
-    patientUuid: 'uuid1',
-    dateCreated: '2024-01-01',
-    lineItems: [
-      {
-        uuid: 'line-item-1',
-        display: 'Service 1 Line Item',
-        voided: false,
-        voidReason: null,
-        item: 'Service 1',
-        billableService: 'Service 1',
-        quantity: 1,
-        price: 100,
-        priceName: 'Standard Price',
-        priceUuid: 'price-1',
-        lineItemOrder: 1,
-        resourceVersion: '1.0',
-        paymentStatus: 'PENDING',
-      },
-    ],
-    status: 'PENDING',
-    cashPointUuid: 'cash-point-1',
-    cashPointName: 'Main Cash Point',
-    cashPointLocation: 'Main Hospital',
-    cashier: { uuid: 'cashier-1', display: 'Jane Cashier', links: [] },
-    receiptNumber: 'RCP-001',
-    billingService: 'Service 1',
-    payments: [],
-    totalAmount: 100,
-    tenderedAmount: 0,
-  },
-  {
-    uuid: '2',
-    id: 2,
-    patientName: 'Mary Smith',
-    identifier: '98765432',
-    visitType: 'Wake up',
-    patientUuid: 'uuid2',
-    dateCreated: '2024-01-02',
-    lineItems: [
-      {
-        uuid: 'line-item-2',
-        display: 'Service 2 Line Item',
-        voided: false,
-        voidReason: null,
-        item: 'Service 2',
-        billableService: 'Service 2',
-        quantity: 1,
-        price: 200,
-        priceName: 'Standard Price',
-        priceUuid: 'price-1',
-        lineItemOrder: 1,
-        resourceVersion: '1.0',
-        paymentStatus: 'PENDING',
-      },
-    ],
-    status: 'PENDING',
-    cashPointUuid: 'cash-point-1',
-    cashPointName: 'Main Cash Point',
-    cashPointLocation: 'Main Hospital',
-    cashier: { uuid: 'cashier-1', display: 'Jane Cashier', links: [] },
-    receiptNumber: 'RCP-002',
-    billingService: 'Service 2',
-    payments: [],
-    totalAmount: 200,
-    tenderedAmount: 200,
-  },
-];
+const renderList = () =>
+  renderWithSwr(
+    <MemoryRouter>
+      <List />
+    </MemoryRouter>,
+  );
+
+const readNames = () => readRows().map(([name]) => name);
+const readBalances = () => readRows().map(([, balance]) => balance);
 
 describe('BillsTable', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  it('lists first what remains to be paid of every bill', async () => {
+    startBillingServer();
+    renderList();
 
-  beforeEach(() => {
-    mockBills.mockImplementation(() => ({
-      bills: mockBillsData,
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 10,
-      goTo: vi.fn(),
-    }));
-  });
-
-  test('renders data table with pending bills', () => {
-    render(<BillsTable />);
-
-    expect(screen.getByText(/bill date/i)).toBeInTheDocument();
-    expect(screen.getByText(/invoice number/i)).toBeInTheDocument();
-    expect(screen.getByText(/patient identifier/i)).toBeInTheDocument();
-    expect(screen.getByText(/John Doe/)).toBeInTheDocument();
-    expect(screen.getByText(/12345678/i)).toBeInTheDocument();
-  });
-
-  test('displays empty state when there are no bills with default filter', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: [],
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    // With default "Pending confirmation" filter, shows "No matching bills" not empty state
-    expect(screen.getByText(/no matching bills to display/i)).toBeInTheDocument();
-    expect(screen.getByText(/check the filters above/i)).toBeInTheDocument();
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
-  });
-
-  test('should show the loading spinner while retrieving data', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: undefined,
-      isLoading: true,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(screen.getByText(/filter by/i)).toBeInTheDocument();
-    expect(screen.getByText(/pending confirmation/i)).toBeInTheDocument();
-  });
-
-  test('should display an error state if there is a problem loading bill data', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: undefined,
-      isLoading: false,
-      isValidating: false,
-      error: new Error('Error in fetching data'),
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    expect(screen.getByText(/error state/i)).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByText(/filter by/i)).toBeInTheDocument();
-    expect(screen.getByText(/pending confirmation/i)).toBeInTheDocument();
-  });
-
-  test('should pass search term to backend API', async () => {
-    const user = userEvent.setup();
-    const mockGoTo = vi.fn();
-
-    mockBills.mockImplementation((_pageSize, _status, patientName) => ({
-      bills: patientName === 'John' ? [mockBillsData[0]] : mockBillsData,
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: patientName === 'John' ? 1 : 2,
-      goTo: mockGoTo,
-    }));
-
-    render(<BillsTable />);
-
-    const searchInput = screen.getByRole('searchbox');
-    expect(searchInput).toBeInTheDocument();
-
-    expect(screen.getByText('John Doe')).toBeInTheDocument();
-    expect(screen.getByText('Mary Smith')).toBeInTheDocument();
-
-    await user.type(searchInput, 'John');
-
-    await waitFor(() => {
-      expect(mockBills).toHaveBeenCalledWith(10, 'PENDING', 'John');
-    });
-
-    expect(mockGoTo).toHaveBeenCalledWith(1);
-  });
-
-  test('should render invoice number as a link to the invoice page', () => {
-    render(<BillsTable />);
-
-    const invoiceNumberLink = screen.getByRole('link', { name: 'RCP-001' });
-    expect(invoiceNumberLink).toBeInTheDocument();
-
-    expect(invoiceNumberLink).toHaveAttribute('href', '/openmrs/spa/home/billing/patient/uuid1/1');
-  });
-
-  test('should use spa base from global getOpenmrsSpaBase when building invoice links', () => {
-    vi.stubGlobal(
-      'getOpenmrsSpaBase',
-      vi.fn(() => '/openmrs/clinic/spa/'),
+    await waitFor(() =>
+      expect(readRows()).toEqual([
+        [
+          'Juan Noa45678901',
+          'PEN 8.00of PEN 18.00',
+          'Partly paid',
+          'Laboratory A',
+          expect.stringMatching(/^0003.*Night cash point$/),
+        ],
+        [
+          'Rosa Quispe - Huanca78901234',
+          'PEN 21.50',
+          'To be paid',
+          'Consultation, Paracetamol',
+          expect.stringMatching(/^0002.*Main cash point$/),
+        ],
+      ]),
     );
-
-    render(<BillsTable />);
-
-    const invoiceNumberLink = screen.getByRole('link', { name: 'RCP-001' });
-    expect(invoiceNumberLink).toHaveAttribute('href', '/openmrs/clinic/spa/home/billing/patient/uuid1/1');
+    expect(screen.getByRole('link', { name: 'Rosa Quispe - Huanca' })).toHaveAttribute('href', '/patient/rosa/unpaid');
   });
 
-  test('should fallback to default spa base when getOpenmrsSpaBase is unavailable', () => {
-    render(<BillsTable />);
-
-    const invoiceNumberLink = screen.getByRole('link', { name: 'RCP-001' });
-    expect(invoiceNumberLink).toHaveAttribute('href', '/openmrs/spa/home/billing/patient/uuid1/1');
-  });
-
-  test('should filter bills by payment status', async () => {
+  it('finds them by patient, by state and by cash point', async () => {
     const user = userEvent.setup();
+    startBillingServer();
+    renderList();
 
-    // First call: initial render with PENDING filter (default)
-    mockBills.mockImplementationOnce(() => ({
-      bills: mockBillsData.map((bill) => ({ ...bill, status: 'PENDING' })),
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 2,
-      goTo: vi.fn(),
-    }));
+    const search = await screen.findByRole('searchbox', { name: 'Search by name or identifier of the patient' });
+    await user.type(search, '4567');
+    await waitFor(() => expect(readNames()).toEqual(['Juan Noa45678901']));
+    await user.clear(search);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Paid');
+    await waitFor(() => expect(readBalances()).toEqual(['PEN 0.00of PEN 10.00']));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Any');
+    await waitFor(() => expect(readRows()).toHaveLength(3));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Cash point' }), 'Night cash point');
+    await waitFor(() => expect(readNames()).toEqual(['Juan Noa45678901']));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Paid');
+    expect(await screen.findByText('Nothing matches the search or the filters.')).toBeInTheDocument();
 
-    // Second call: after filter changes to PAID, return empty bills
-    mockBills.mockImplementationOnce(() => ({
-      bills: [],
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    const filterDropdown = screen.getByText('Pending confirmation');
-    await user.click(filterDropdown);
-
-    const paidBillsOption = screen.getAllByText('Paid bills')[0];
-    await user.click(paidBillsOption);
-
-    // With "Paid bills" filter active and no results, shows "No matching bills"
-    await waitFor(() => {
-      expect(screen.getByText(/no matching bills to display/i)).toBeInTheDocument();
-    });
-    expect(screen.getByText(/check the filters above/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(readBalances()).toEqual(['PEN 8.00of PEN 18.00', 'PEN 21.50']));
   });
 
-  test('should show loading state during background updates', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: mockBillsData,
-      isLoading: false,
-      isValidating: true,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    const loadingIndicator = screen.getByTitle('loading');
-    expect(loadingIndicator).toBeInTheDocument();
-  });
-
-  test('should show search box and empty state message when search returns no results', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: [],
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 1,
-      totalCount: 0,
-      goTo: vi.fn(),
-    }));
-
-    render(<BillsTable />);
-
-    // With active filters, shows search box even with no results
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    expect(screen.getByText(/no matching bills to display/i)).toBeInTheDocument();
-    expect(screen.getByText(/check the filters above/i)).toBeInTheDocument();
-    expect(screen.queryByText(/next page/i)).not.toBeInTheDocument();
-  });
-
-  test('should reset to page 1 when page size changes', async () => {
+  it('reaches the bills that do not fit in the first page', async () => {
     const user = userEvent.setup();
-    const mockGoTo = vi.fn();
-
-    mockBills.mockImplementation(() => ({
-      bills: mockBillsData,
-      isLoading: false,
-      isValidating: false,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 3,
-      totalCount: 100,
-      goTo: mockGoTo,
-    }));
-
-    render(<BillsTable />);
-
-    const pageSizeSelector = screen.getByRole('combobox', { name: /items per page/i });
-    expect(pageSizeSelector).toBeInTheDocument();
-
-    // Change the page size to 20
-    await user.selectOptions(pageSizeSelector, '20');
-
-    // Should call goTo(1) to reset to first page
-    await waitFor(() => {
-      expect(mockGoTo).toHaveBeenCalledWith(1);
+    startBillingServer({
+      bills: Array.from({ length: 12 }, (_, index) => ({
+        ...unpaid,
+        uuid: `bill-${index}`,
+        created: `2026-03-${String(index + 1).padStart(2, '0')}T15:05:00.000+0000`,
+        number: `N${index + 1}`,
+      })),
     });
+    renderList();
+
+    const readNumbers = () => readRows().map((cells) => cells[4].match(/^N\d+/)[0]);
+    await waitFor(() => expect(readNumbers()).toHaveLength(10));
+    expect(readNumbers()[0]).toMatch(/^N12/);
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await waitFor(() => expect(readRows()).toHaveLength(2));
   });
 
-  test('should keep data visible during subsequent loads', () => {
-    mockBills.mockImplementationOnce(() => ({
-      bills: mockBillsData,
-      isLoading: true,
-      isValidating: true,
-      error: null,
-      mutate: vi.fn(),
-      currentPage: 2,
-      totalCount: 50,
-      goTo: vi.fn(),
-    }));
+  it('starts a bill by looking for its patient', async () => {
+    const user = userEvent.setup();
+    startBillingServer();
+    renderList();
 
-    render(<BillsTable />);
+    await user.click(await screen.findByRole('button', { name: 'New bill' }));
+    const [workspace, { onPatientSelected, workspaceTitle }] = vi.mocked(launchWorkspace2).mock.lastCall as unknown as [
+      string,
+      {
+        onPatientSelected: (uuid: string, patient: null, launchChild: typeof launchWorkspace2) => void;
+        workspaceTitle: string;
+      },
+    ];
+    expect([workspace, workspaceTitle]).toEqual(['billing-patient-search-workspace', 'New bill']);
 
-    // Should show data (not skeleton) since bills exist
-    expect(screen.getByText('John Doe')).toBeInTheDocument();
-    expect(screen.getByText('Mary Smith')).toBeInTheDocument();
+    const launchChild = vi.fn();
+    onPatientSelected('juan', null, launchChild);
+    expect(launchChild).toHaveBeenCalledWith('billing-desk-form-workspace', { opensBill: true, patientUuid: 'juan' });
+  });
 
-    // Should show background loading indicator
-    expect(screen.getByTitle('loading')).toBeInTheDocument();
+  it('names a bill that was left without services', async () => {
+    startBillingServer({ bills: [{ ...unpaid, lines: [] }], cashPoints: [] });
+    renderList();
 
-    // Should NOT show skeleton
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(readRows()).toEqual([
+        [
+          'Rosa Quispe - Huanca78901234',
+          'PEN 0.00',
+          'Nothing to pay',
+          'Without services',
+          expect.stringMatching(/^0002/),
+        ],
+      ]),
+    );
+    expect(screen.queryByRole('combobox', { name: 'Cash point' })).not.toBeInTheDocument();
+  });
+
+  it('says that there is nothing to charge', async () => {
+    startBillingServer({ bills: [{ ...partly, status: 'PAID' }] });
+    renderList();
+
+    expect(await screen.findByText('There are no bills to be paid.')).toBeInTheDocument();
+  });
+
+  describe('for whoever only consults them', () => {
+    beforeEach(() => {
+      vi.mocked(UserHasAccess).mockImplementation(({ fallback }) => <>{fallback}</>);
+    });
+    afterEach(() => {
+      vi.mocked(UserHasAccess).mockImplementation(({ children }) => <>{children}</>);
+    });
+
+    it('does not offer to make one', async () => {
+      startBillingServer();
+      renderList();
+
+      expect(await screen.findByRole('link', { name: 'Juan Noa' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'New bill' })).not.toBeInTheDocument();
+    });
   });
 });

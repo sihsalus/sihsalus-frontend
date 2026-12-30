@@ -8,6 +8,24 @@ For more information, please refer to the [O3 Frontend Documentation](https://o3
 
 ![Laboratory dashboard](assets/screenshots/labs_general_dashboard.png)
 
+## Worklist dates and pending orders
+
+The dashboard opens with the orders of today: those requested today and those scheduled for today.
+Orders that were due during the previous 30 days and that nobody has completed, declined or marked
+as an exception are listed after them, with a "Since" tag, because a sample ordered in the evening is
+usually taken the next morning. The checkbox above the table leaves them out. Dates that ended before
+today are a query about the past and show exactly the chosen days.
+
+- A list is read completely, in pages of 500 orders. `webservices.rest.maxResultsAbsolute` must allow
+  that size (`sihsalus-content` sets 1000); with a lower value OpenMRS rejects the request and the
+  table shows its error state, never a partial list.
+- New, in-progress and pending-review lists refresh every minute without notifications. A screen left
+  open moves to the new day at midnight.
+- The tiles show a dash instead of a number while a count is unknown. A zero always means that the
+  server confirmed that there are no orders.
+- OpenMRS does not store when an order was completed, so the completed list and its report use the
+  date on which the test was requested.
+
 ## Adding results
 
 Lab technicians can enter test results by expanding an in-progress order and clicking "Add lab results". This opens a workspace where results can be recorded for each test.
@@ -34,14 +52,23 @@ result with matching patient, encounter, order and concept. Nested active panel
 members preserve their recorded values and comments; zero is a result. Missing
 results, read failures and inconsistent associations block the entire report.
 The preview has no write operations and does not print supplemental PDFs or an
-unselected patient's history. It does not assert clinical approval or provide a
-new institutional report template.
+unselected patient's history. It does not assert clinical approval.
+
+The sheet has the minimum data of a laboratory report in NTS 139-MINSA/2018
+(13.2): patient, age, sex, medical record number, service, results, date and
+time of issue, and the name, signature, seal and registration number of the
+professional. The date comes from the server, not from the computer that prints.
+The name and the registration number come from the provider profile of whoever
+prints; without a recorded number both are left to be filled in by hand. The bed
+is not printed because the order does not carry it. After saving a result, the
+confirmation offers to print it.
 
 Reads use OpenMRS REST `order`, `encounter` and `obs` resources. The `full`
 observation representation supplies nested members and, on Core 2.7+, the saved
 observation reference range. Only saved ranges are printed; a missing range is
-shown as a dash, never replaced by a current catalog range. Units are explicitly
-identified as coming from the test catalog. No content migration is required.
+shown as a dash, never replaced by a current catalog range. "High" and "Low"
+compare the value with that saved range. Units are explicitly identified as
+coming from the test catalog. No content migration is required.
 
 These verification reads request `cache: no-store`; the matching frontend
 worker requires a current server response. A downloaded offline snapshot cannot
@@ -76,7 +103,8 @@ The module supports the following configuration options:
 | ----------------------------------------- | --------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `laboratoryOrderTypeUuid`                 | `string`        | `52a447d3-a64a-11e3-9aeb-50e549534c5e`            | UUID for the laboratory order type                                                                                     |
 | `labTableColumns`                         | `Array<string>` | `['name', 'age', 'sex', 'totalOrders', 'action']` | Columns to display in the lab table. Allowed values: `name`, `age`, `dob`, `sex`, `totalOrders`, `action`, `patientId` |
-| `patientIdIdentifierTypeUuid`             | `UUID`          | `05a29f94-c0ed-11e2-94be-8c13b969e334`            | Identifier type UUID for the patient ID column. Only needed if `patientId` is included in `labTableColumns`            |
+| `patientIdIdentifierTypeUuid`             | `UUID`          | `05a29f94-c0ed-11e2-94be-8c13b969e334`            | Identifier type of the medical record number, for the printed report and the `patientId` column            |
+| `professionalRegistrationProviderAttributeTypeUuid` | `UUID` | `0da4d3db-4385-40de-a4b0-fd8d89c4ec10` | Provider attribute type with the registration number printed on the report |
 | `enableReviewingLabResultsBeforeApproval` | `boolean`       | `false`                                           | When enabled, lab results are submitted for review before being approved and finalized                                 |
 | `enableRealtimeLabResultNotifications`    | `boolean`       | `false`                                           | Refresh the dashboard for new laboratory orders and completed results after the compatible OMOD is validated           |
 

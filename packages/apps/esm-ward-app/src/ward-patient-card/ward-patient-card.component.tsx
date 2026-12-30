@@ -1,44 +1,31 @@
-import { getPatientName, launchWorkspace2 } from '@openmrs/esm-framework';
 import React, { type ReactNode } from 'react';
-import { type WardPatient } from '../types';
+import { openWardPatient } from '../hooks/useSharedPatient';
+import { type WardPatient, type WardPatientCardType } from '../types';
 import styles from './ward-patient-card.scss';
 
-interface Props {
-  children: ReactNode;
-  wardPatient: WardPatient;
+interface WardPatientCardProps {
+  children?: ReactNode;
+  /** Who the patient is. Their name opens their panel. */
+  Header: WardPatientCardType;
 
   /**
    * Related patients that are in the same bed as wardPatient. On transfer or bed swap
    * these related patients have the option to be transferred / swapped together
    */
   relatedTransferPatients?: WardPatient[];
+  wardPatient: WardPatient;
 }
 
-const WardPatientCard: React.FC<Props> = ({ children, wardPatient, relatedTransferPatients }) => {
-  const { patient } = wardPatient;
-
-  return (
-    <div className={styles.wardPatientCard}>
-      {children}
-      <button
-        type="button"
-        className={styles.wardPatientCardButton}
-        onClick={() => {
-          launchWorkspace2(
-            'ward-patient-workspace',
-            {},
-            {},
-            {
-              wardPatient,
-              relatedTransferPatients,
-            },
-          );
-        }}
-      >
-        {getPatientName(patient.person)}
-      </button>
-    </div>
-  );
-};
+const WardPatientCard: React.FC<WardPatientCardProps> = ({
+  children,
+  Header,
+  relatedTransferPatients,
+  wardPatient,
+}) => (
+  <div className={styles.wardPatientCard}>
+    <Header onOpen={() => void openWardPatient(wardPatient, relatedTransferPatients)} wardPatient={wardPatient} />
+    {children}
+  </div>
+);
 
 export default WardPatientCard;

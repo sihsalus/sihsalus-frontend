@@ -1,5 +1,6 @@
-import { openmrsFetch, userHasAccess } from '@openmrs/esm-framework';
-import { screen } from '@testing-library/react';
+import { openmrsFetch, restBaseUrl, showSnackbar, userHasAccess } from '@openmrs/esm-framework';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import {
   mockAllergyResult,
@@ -13,20 +14,70 @@ import AllergiesDetailedSummary from './allergies-detailed-summary.component';
 
 const mockOpenmrsFetch = openmrsFetch as Mock;
 const mockUserHasAccess = vi.mocked(userHasAccess);
-mockOpenmrsFetch.mockImplementation(vi.fn());
-mockUserHasAccess.mockReturnValue(true);
 void React;
 
 describe('AllergiesDetailedSummary', () => {
-  it('renders an empty state view if allergy data is unavailable', async () => {
-    mockOpenmrsFetch.mockReturnValueOnce({ data: { entry: [] } });
+  beforeEach(() => {
+    mockOpenmrsFetch.mockReset();
+    mockUserHasAccess.mockReturnValue(true);
+  });
+
+  it('asks about allergies while they are not assessed and records that none is known', async () => {
+    const user = userEvent.setup();
+    let status = 'unknown';
+    mockOpenmrsFetch.mockImplementation(async (_url: string, options?: { method?: string }) => {
+      if (options?.method === 'PUT') {
+        status = 'noneKnown';
+        return { status: 204, data: null };
+      }
+      return status === 'unknown' ? { status: 204, data: null } : { data: { results: [], totalCount: 0 } };
+    });
     renderWithSwr(React.createElement(AllergiesDetailedSummary, { patient: mockFhirPatient }));
     await waitForLoadingToFinish();
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /allergies/i })).toBeInTheDocument();
-    expect(screen.getByText(/There are no allergy intolerances to display for this patient/i)).toBeInTheDocument();
-    expect(screen.getByText(/Record allergy intolerances/i)).toBeInTheDocument();
+    expect(screen.getByText('Not assessed. Ask the patient')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Record allergy intolerances/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Confirm no known allergies' }));
+
+    expect(await screen.findByText('No known allergies')).toBeInTheDocument();
+    expect(mockOpenmrsFetch).toHaveBeenCalledWith(
+      `${restBaseUrl}/patient/${mockFhirPatient.id}/allergy`,
+      expect.objectContaining({ method: 'PUT', body: {} }),
+    );
+    expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'success' }));
+    expect(screen.queryByRole('button', { name: 'Confirm no known allergies' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Record allergy intolerances/i })).toBeInTheDocument();
+  });
+
+  it('keeps the allergies as not assessed when the answer is not saved', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockOpenmrsFetch.mockImplementation(async (_url: string, options?: { method?: string }) => {
+      if (options?.method === 'PUT') {
+        throw new Error('Synthetic failure');
+      }
+      return { status: 204, data: null };
+    });
+    renderWithSwr(React.createElement(AllergiesDetailedSummary, { patient: mockFhirPatient }));
+    await waitForLoadingToFinish();
+
+    await user.click(screen.getByRole('button', { name: 'Confirm no known allergies' }));
+
+    await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
+    expect(screen.getByText('Not assessed. Ask the patient')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm no known allergies' })).toBeEnabled();
+  });
+
+  it('does not offer to record anything without the privilege', async () => {
+    mockUserHasAccess.mockReturnValue(false);
+    mockOpenmrsFetch.mockResolvedValue({ status: 204, data: null });
+    renderWithSwr(React.createElement(AllergiesDetailedSummary, { patient: mockFhirPatient }));
+
+    expect(await screen.findByText('Not assessed. Ask the patient')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('renders an error state view if there was a problem fetching allergies data', async () => {

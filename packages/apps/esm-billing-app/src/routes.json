@@ -104,24 +104,9 @@
       "privileges": ["app:serviciosFacturables", "app:home.facturacion.editar"]
     },
     {
-      "name": "edit-bill-item-modal",
-      "component": "editBillLineItemModal",
-      "privileges": "app:hoja.clinica.facturacion.editar"
-    },
-    {
-      "name": "edit-bill-line-item-modal",
-      "component": "editBillLineItemModal",
-      "privileges": "app:hoja.clinica.facturacion.editar"
-    },
-    {
-      "name": "require-billing-modal",
-      "component": "requirePaymentModal",
-      "privileges": "app:hoja.clinica.facturacion.editar"
-    },
-    {
-      "name": "delete-line-item-confirmation-modal",
-      "component": "deleteLineItemConfirmationModal",
-      "privileges": "app:hoja.clinica.facturacion.editar"
+      "name": "bill-removal-modal",
+      "component": "removalModal",
+      "privileges": "app:home.facturacion.editar"
     }
   ],
   "workspaces2": [
@@ -130,6 +115,18 @@
       "component": "billingFormWorkspace",
       "window": "billing-form-window",
       "privileges": "app:hoja.clinica.facturacion.editar"
+    },
+    {
+      "name": "billing-desk-form-workspace",
+      "component": "billingFormWorkspace",
+      "window": "billing-desk-window",
+      "privileges": "app:home.facturacion.editar"
+    },
+    {
+      "name": "billing-patient-search-workspace",
+      "component": "@sihsalus/esm-patient-search-app#patientSearchWorkspace2",
+      "window": "billing-desk-window",
+      "privileges": "app:home.facturacion.editar"
     },
     {
       "name": "billable-service-form",
@@ -153,7 +150,11 @@
   "workspaceWindows2": [
     {
       "name": "billing-form-window",
-      "group": "billingFormWorkspaceGroup"
+      "group": "patient-chart"
+    },
+    {
+      "name": "billing-desk-window",
+      "group": "billing-desk-group"
     },
     {
       "name": "billable-services-window",
@@ -162,8 +163,8 @@
   ],
   "workspaceGroups2": [
     {
-      "name": "billingFormWorkspaceGroup",
-      "overlay": false
+      "name": "billing-desk-group",
+      "scopePattern": "^.*?/home/billing(?:/patient/[^/]+/([^/]+))?"
     },
     {
       "name": "billable-services-group"

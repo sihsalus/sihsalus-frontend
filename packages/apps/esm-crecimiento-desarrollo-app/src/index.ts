@@ -27,7 +27,6 @@ import NutritionFollowup from './well-child-care/components/child-nutrition/nutr
 // Child Nutrition Components
 import NutritionalAssessment from './well-child-care/components/child-nutrition/nutritional-assessment/nutritional-assessment.component';
 import CredControlsCheckout from './well-child-care/components/cred-controls-timeline/cred-checkups.component';
-import CredControlsTimeline from './well-child-care/components/cred-controls-timeline/cred-controls-timeline.component';
 import CredControlsMatrix from './well-child-care/components/cred-controls-timeline/cred-matrix.component';
 import CREDFormActionButton from './well-child-care/components/cred-form-action-button.component';
 import DevelopmentOverview from './well-child-care/components/development-overview/development-overview.component';
@@ -108,7 +107,6 @@ export const childNutrition = getSyncLifecycle(ChildNutrition, options);
 
 // CRED Controls
 export const credCheckouts = getSyncLifecycle(CredControlsCheckout, options);
-export const credControls = getSyncLifecycle(CredControlsTimeline, options);
 export const credControlsMatrix = getSyncLifecycle(CredControlsMatrix, options);
 
 // Neonatal Components

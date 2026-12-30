@@ -1,64 +1,53 @@
-import { IconButton } from '@carbon/react';
 import { Movement } from '@carbon/react/icons';
-import { CloseOutlineIcon, launchWorkspace2, useSession, userHasAccess } from '@openmrs/esm-framework';
-import React, { useMemo } from 'react';
+import { launchWorkspace2 } from '@openmrs/esm-framework';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { wardEditPrivilege } from '../../constant';
+import { asWritten } from '../../constant';
+import { getWardPatientGroupProps } from '../../hooks/useSharedPatient';
 import { type WardPatient } from '../../types';
 import styles from '../ward-patient-card.scss';
+import { CardItem } from './card-item.component';
 
-export interface WardPatientTransferProps {
-  wardPatient: WardPatient;
-}
-
-const WardPatientPendingTransfer: React.FC<WardPatientTransferProps> = ({ wardPatient }) => {
+/** Where a patient of the ward is waiting to go. */
+const WardPatientPendingTransfer: React.FC<{ wardPatient: WardPatient }> = ({ wardPatient }) => {
   const { t } = useTranslation();
-  const session = useSession();
-  const canEdit = userHasAccess(wardEditPrivilege, session?.user);
+  const { dispositionLocation, dispositionType } = wardPatient.inpatientRequest ?? {};
 
-  const { dispositionType, dispositionLocation } = wardPatient.inpatientRequest ?? {};
-  const message = useMemo(() => {
-    if (dispositionType === 'TRANSFER') {
-      if (dispositionLocation) {
-        return t('transferToDispositionLocation', 'Transfer to {{location}}', { location: dispositionLocation.name });
-      }
-      return t('pendingTransfer', 'Pending Transfer');
-    }
+  if (dispositionType !== 'TRANSFER' && dispositionType !== 'DISCHARGE') {
+    return null;
+  }
+
+  const getText = () => {
     if (dispositionType === 'DISCHARGE') {
-      return t('pendingDischarge', 'Pending Discharge');
+      return t('pendingDischarge', 'Pending discharge');
     }
-    return '';
-  }, [dispositionType, dispositionLocation, t]);
 
-  const launchCancelAdmissionForm = () => {
-    launchWorkspace2(
-      'ward-patient-cancel-admission-request-workspace',
-      {},
-      {},
-      {
-        wardPatient,
-      },
-    );
+    return dispositionLocation
+      ? t('transferToDispositionLocation', 'Pending transfer to {{location}}', {
+          location: dispositionLocation.display ?? dispositionLocation.name,
+          ...asWritten,
+        })
+      : t('pendingTransfer', 'Pending transfer');
   };
 
-  if (!(dispositionType === 'TRANSFER' || dispositionType === 'DISCHARGE')) return null;
-
   return (
-    <div className={styles.wardPatientCardDispositionTypeContainer}>
-      <Movement className={styles.movementIcon} size={24} />
-      {message}
-      {canEdit && (
-        <IconButton
-          label={t('cancel', 'Cancel')}
-          kind={'secondary'}
-          className={styles.cancelTransferRequestButton}
-          size={'sm'}
-          onClick={launchCancelAdmissionForm}
-        >
-          <CloseOutlineIcon />
-        </IconButton>
-      )}
-    </div>
+    <li className={styles.pendingItem}>
+      <CardItem
+        action={{
+          label: t('cancelRequest', 'Cancel request'),
+          onClick: () =>
+            void launchWorkspace2(
+              'ward-patient-cancel-admission-request-workspace',
+              {},
+              {},
+              getWardPatientGroupProps(wardPatient),
+            ),
+        }}
+        icon={Movement}
+      >
+        {getText()}
+      </CardItem>
+    </li>
   );
 };
 

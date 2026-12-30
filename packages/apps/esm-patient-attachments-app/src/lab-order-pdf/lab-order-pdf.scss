@@ -7,8 +7,7 @@
   padding-block-start: layout.$spacing-04;
 }
 
-.header,
-.previewHeader {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -29,21 +28,4 @@
   list-style: none;
   margin: layout.$spacing-03 0 0;
   padding: 0;
-}
-
-.preview {
-  margin-block-start: layout.$spacing-04;
-  border: 1px solid var(--cds-border-subtle);
-}
-
-.previewHeader {
-  @include type.type-style('label-01');
-  padding-inline-start: layout.$spacing-04;
-}
-
-.preview iframe {
-  display: block;
-  width: 100%;
-  min-height: 32rem;
-  border: 0;
 }

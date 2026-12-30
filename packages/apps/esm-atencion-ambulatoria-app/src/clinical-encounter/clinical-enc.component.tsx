@@ -62,7 +62,7 @@ const ClinicalEncounter: React.FC<ClinicalEncounterProps> = ({
       admittingDoctor: encounter.encounterProviders.length > 0 ? encounter.encounterProviders[0].provider.name : '',
       admissionWard: String(getObsFromEncounter(encounter, concepts.admissionWardUuid)),
       actions: (
-        <OverflowMenu aria-label={t('actions', 'Actions')} flipped={false}>
+        <OverflowMenu aria-label={t('actions', 'Actions')} iconDescription={t('actions', 'Actions')} flipped={false}>
           <OverflowMenuItem
             onClick={() => handleOpenOrEditClinicalEncounterForm(encounter.uuid)}
             itemText={t('edit', 'Edit')}

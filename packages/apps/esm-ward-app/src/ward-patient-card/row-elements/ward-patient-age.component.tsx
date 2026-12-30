@@ -6,7 +6,7 @@ export interface WardPatientAgeProps {
 }
 
 const WardPatientAge: React.FC<WardPatientAgeProps> = ({ patient }) => {
-  return patient.person?.birthdate ? <div>{age(patient.person.birthdate)}</div> : null;
+  return patient.person?.birthdate ? <span>{age(patient.person.birthdate)}</span> : null;
 };
 
 export default WardPatientAge;

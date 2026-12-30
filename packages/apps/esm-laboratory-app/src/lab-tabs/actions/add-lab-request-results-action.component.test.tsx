@@ -3,6 +3,7 @@ import {
   launchWorkspace2,
   type Order,
   type Patient,
+  showModal,
   useConfig,
   useSession,
   userHasAccess,
@@ -63,6 +64,19 @@ describe('AddLabRequestResultsAction', () => {
         encounterUuid: mockOrder.encounter.uuid,
         visitContext: mockOrder.encounter.visit,
       },
+    );
+  });
+
+  it('lets the laboratory print the result as soon as it is saved', async () => {
+    const user = userEvent.setup();
+    render(<AddLabRequestResultsAction order={mockOrder} />);
+    await user.click(screen.getByRole('button', { name: /Add lab results/i }));
+
+    (mockLaunchWorkspace2.mock.lastCall[1] as { printResults: () => void }).printResults();
+
+    expect(showModal).toHaveBeenCalledWith(
+      'print-lab-results-modal',
+      expect.objectContaining({ orders: [{ ...mockOrder, fulfillerStatus: 'COMPLETED' }] }),
     );
   });
 });

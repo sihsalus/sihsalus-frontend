@@ -1,5 +1,6 @@
-import { makeUrl, restBaseUrl, useOpenmrsFetchAll } from '@openmrs/esm-framework';
+import { restBaseUrl } from '@openmrs/esm-framework';
 import { type MotherAndChild } from '../types';
+import { useEmrapiList } from './useEmrapiList';
 
 export interface MothersAndChildrenSearchCriteria {
   mothers?: Array<string>;
@@ -10,37 +11,24 @@ export interface MothersAndChildrenSearchCriteria {
 }
 
 export function useMotherAndChildren(
-  criteria: MothersAndChildrenSearchCriteria,
+  {
+    children = [],
+    mothers = [],
+    requireChildBornDuringMothersActiveVisit = false,
+    requireChildHasActiveVisit = false,
+    requireMotherHasActiveVisit = false,
+  }: MothersAndChildrenSearchCriteria,
   fetch: boolean = true,
   rep: string = null,
 ) {
-  const url = makeUrlUrl(`${restBaseUrl}/emrapi/maternal/mothersAndChildren`);
-  const {
-    mothers,
-    children,
-    requireChildBornDuringMothersActiveVisit,
-    requireChildHasActiveVisit,
-    requireMotherHasActiveVisit,
-  } = criteria;
+  const params = new URLSearchParams([
+    ...mothers.map((uuid) => ['mother', uuid]),
+    ...children.map((uuid) => ['child', uuid]),
+    ['requireMotherHasActiveVisit', String(requireMotherHasActiveVisit)],
+    ['requireChildHasActiveVisit', String(requireChildHasActiveVisit)],
+    ['requireChildBornDuringMothersActiveVisit', String(requireChildBornDuringMothersActiveVisit)],
+    ...(rep ? [['v', rep]] : []),
+  ]);
 
-  for (const m of mothers ?? []) {
-    url.searchParams.append('mother', m);
-  }
-
-  for (const c of children ?? []) {
-    url.searchParams.append('child', c);
-  }
-
-  url.searchParams.append('requireMotherHasActiveVisit', requireMotherHasActiveVisit?.toString() ?? 'false');
-  url.searchParams.append('requireChildHasActiveVisit', requireChildHasActiveVisit?.toString() ?? 'false');
-  url.searchParams.append(
-    'requireChildBornDuringMothersActiveVisit',
-    requireChildBornDuringMothersActiveVisit?.toString() ?? 'false',
-  );
-  void (rep && url.searchParams.append('v', rep));
-  return useOpenmrsFetchAll<MotherAndChild>(fetch ? url : null);
-}
-
-function makeUrlUrl(path: string) {
-  return new URL(makeUrl(path), window.location.toString());
+  return useEmrapiList<MotherAndChild>(fetch ? `${restBaseUrl}/emrapi/maternal/mothersAndChildren?${params}` : null);
 }

@@ -39,6 +39,8 @@ import { useLabResultsFormSchema } from './useLabResultsFormSchema';
 export interface LabResultsFormWorkspaceProps {
   order: Order;
   invalidateLabOrders?: () => void;
+  /** Offered in the confirmation once the results are saved. */
+  printResults?: () => void;
 }
 
 type LegacyLabResultsFormProps = DefaultPatientWorkspaceProps & LabResultsFormWorkspaceProps;
@@ -58,6 +60,7 @@ const LabResultsForm: React.FC<LabResultsFormProps> = (props) => {
      * @see https://github.com/openmrs/openmrs-esm-laboratory-app/pull/117
      */
     invalidateLabOrders,
+    printResults,
   } = isWorkspace2 ? props.workspaceProps : props;
   const { t } = useTranslation();
   const abortController = useAbortController();
@@ -254,10 +257,13 @@ const LabResultsForm: React.FC<LabResultsFormProps> = (props) => {
       showSnackbar({
         title:
           kind === 'success'
-            ? t('saveLabResults', 'Save lab results')
+            ? t('saveLabResults', 'Lab results saved')
             : t('errorSavingLabResults', 'Error saving lab results'),
         kind: kind,
         subtitle: message,
+        ...(kind === 'success' && printResults
+          ? { actionButtonLabel: t('print', 'Print'), onActionButtonClick: printResults, timeoutInMs: 10_000 }
+          : {}),
       });
     };
 

@@ -10,10 +10,13 @@ import type {
   Visit,
   Workspace2DefinitionProps,
 } from '@openmrs/esm-framework';
+import type { PatientWorkspaceGroupProps } from '@openmrs/esm-patient-common-lib';
 import type React from 'react';
 import type { useWardPatientGrouping } from '../hooks/useWardPatientGrouping';
 
 interface WardPatientCardProps {
+  /** What the name of the patient does when it is pressed. Without it, the name is only text. */
+  onOpen?: () => void;
   wardPatient: WardPatient;
 }
 
@@ -62,17 +65,13 @@ export interface WardPatientWorkspaceProps {
   relatedTransferPatients?: WardPatient[];
 }
 
+/** What every panel about a patient of the ward receives, also those that belong to the patient's chart. */
+export type WardPatientGroupProps = WardPatientWorkspaceProps & PatientWorkspaceGroupProps;
+
 /**
  * props type of workspaces in the 'ward-patient` workspace group.
  */
-export type WardPatientWorkspaceDefinition = Workspace2DefinitionProps<
-  {},
-  {},
-  {
-    wardPatient: WardPatient;
-    relatedTransferPatients?: WardPatient[];
-  }
->;
+export type WardPatientWorkspaceDefinition = Workspace2DefinitionProps<{}, {}, WardPatientGroupProps>;
 
 // server-side types defined in openmrs-module-bedmanagement:
 
@@ -135,11 +134,6 @@ interface BedTagMap {
 
 export type BedStatus = 'AVAILABLE' | 'CLEANING' | 'ISOLATION' | 'MAINTENANCE' | 'OCCUPIED';
 
-// GET /rest/emrapi/inpatient/request
-export interface InpatientRequestFetchResponse {
-  results: InpatientRequest[];
-}
-
 export interface InpatientRequest {
   patient: Patient;
   dispositionType: DispositionType;
@@ -151,11 +145,6 @@ export interface InpatientRequest {
 }
 
 export type DispositionType = 'ADMIT' | 'TRANSFER' | 'DISCHARGE';
-
-// GET /rest/emrapi/inpatient/visits
-export interface InpatientAdmissionFetchResponse {
-  results: InpatientAdmission[];
-}
 
 export interface InpatientAdmission {
   patient: Patient;
@@ -235,14 +224,6 @@ export interface EncounterRole extends OpenmrsResourceStrict {
   retired?: boolean;
 }
 
-export interface WardMetrics {
-  patients: string;
-  freeBeds: string;
-  totalBeds: string;
-  femalesOfReproductiveAge?: string; // used in Maternal Ward View
-  newborns?: string; // used in Maternal Ward View
-}
-
 export enum WardMetricType {
   PATIENTS = 'patients',
   FREE_BEDS = 'freeBeds',
@@ -250,19 +231,6 @@ export enum WardMetricType {
   PENDING_OUT = 'pendingOut',
   FEMALES_OF_REPRODUCTIVE_AGE = 'femalesOfReproductiveAge',
   NEWBORNS = 'newborns',
-}
-
-export interface EncounterPayload {
-  uuid?: string;
-  encounterDatetime?: string;
-  encounterType: string;
-  patient: string;
-  location: string;
-  encounterProviders?: Array<{ encounterRole: string; provider: string }>;
-  obs: Array<ObsPayload>;
-  form?: string;
-  orders?: Array<Order>;
-  visit?: string;
 }
 
 export interface ObsPayload {
@@ -275,6 +243,8 @@ export type WardPatientGroupDetails = ReturnType<typeof useWardPatientGrouping>;
 export interface WardViewContext {
   wardPatientGroupDetails: WardPatientGroupDetails;
   WardPatientHeader: React.ComponentType<WardPatientCardProps>;
+  /** The cards of those who are expected in the ward. */
+  WardPendingPatients: React.ComponentType;
   [key: string]: unknown;
   [key: number]: unknown;
   [key: symbol]: unknown;

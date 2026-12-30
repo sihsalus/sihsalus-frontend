@@ -2,16 +2,14 @@ import { Purchase, Receipt, Store } from '@carbon/react/icons';
 import { defineConfigSchema, getAsyncLifecycle, getSyncLifecycle } from '@openmrs/esm-framework';
 import { createDashboardLink } from '@openmrs/esm-patient-common-lib';
 import BillHistory from './bill-history/bill-history.component';
-import EditBillLineItemModal from './bill-item-actions/edit-bill-item.modal';
 import { createBillableServicesLeftPanelLink } from './billable-services/billable-services-left-panel-link.component';
 import appMenu from './billable-services/billable-services-menu-item/item.component';
 import BillableServicesCardLink from './billable-services-admin-card-link.component';
 import { configSchema } from './config-schema';
 import { dashboardMeta } from './dashboard.meta';
-import VisitAttributeTags from './invoice/payments/visit-tags/visit-attribute.component';
 import { createLeftPanelLink } from './left-panel-link.component';
-import RequirePaymentModal from './modal/require-payment.modal';
 import RootComponent from './root.component';
+import VisitAttributeTags from './visit-tags/visit-attribute.component';
 
 const moduleName = '@sihsalus/esm-billing-app';
 
@@ -35,7 +33,7 @@ export function startupApp() {
   defineConfigSchema(moduleName, configSchema);
 }
 
-// t('billingHistory', 'Billing History')
+// t('billingHistory', 'Billing history')
 export const billingSummaryDashboardLink = getSyncLifecycle(
   createDashboardLink({ ...dashboardMeta, moduleName }),
   options,
@@ -52,10 +50,6 @@ export const billableServicesHome = getAsyncLifecycle(
 );
 
 export const billingPatientSummary = getSyncLifecycle(BillHistory, options);
-
-export const requirePaymentModal = getSyncLifecycle(RequirePaymentModal, options);
-
-export const editBillLineItemModal = getSyncLifecycle(EditBillLineItemModal, options);
 
 export const root = getSyncLifecycle(RootComponent, options);
 
@@ -95,10 +89,5 @@ export const cashPointsLeftPanelLink = getSyncLifecycle(
 // t('paymentMethods', 'Payment methods')
 export const paymentMethodsLeftPanelLink = getSyncLifecycle(
   createBillableServicesLeftPanelLink({ icon: Purchase, path: 'payment-modes-config', title: 'paymentMethods' }),
-  options,
-);
-
-export const deleteLineItemConfirmationModal = getAsyncLifecycle(
-  () => import('./modal/delete-line-item-confirmation.modal'),
   options,
 );

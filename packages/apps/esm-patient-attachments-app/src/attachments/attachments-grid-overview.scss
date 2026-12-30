@@ -1,30 +1,26 @@
-@use '@carbon/colors';
-@use '@carbon/layout';
-@use '@carbon/type';
+@use "@carbon/layout";
+@use "@carbon/styles/scss/theme";
+@use "@carbon/type";
 
-.attachmentThumbnailSkeleton {
-  width: 100%;
-}
-
-.galleryContainer {
+.gallery {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-gap: layout.$spacing-05;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: layout.$spacing-05;
   padding: layout.$spacing-05;
-}
 
-.galleryContainer img {
-  object-fit: cover;
-}
-
-.muted {
-  color: colors.$gray-70;
-  @include type.type-style('label-01');
-  margin: layout.$spacing-02;
+  > li {
+    min-inline-size: 0;
+  }
 }
 
 .title {
-  @include type.type-style('body-long-01');
-  color: colors.$gray-100;
-  margin: layout.$spacing-02;
+  @include type.type-style("body-compact-01");
+  margin-block-start: layout.$spacing-03;
+  overflow-wrap: break-word;
+  color: theme.$text-primary;
+}
+
+.date {
+  @include type.type-style("label-01");
+  color: theme.$text-secondary;
 }

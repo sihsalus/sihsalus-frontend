@@ -1,8 +1,9 @@
 import { type Location } from '@openmrs/esm-framework';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import useWardLocations from '../hooks/useWardLocations';
+import { getWardViewBasename } from '../ward-route';
 import WardLocationSelector from './ward-location-selector.component';
 
 vi.mock('../hooks/useWardLocations', () => ({ default: vi.fn() }));
@@ -62,6 +63,29 @@ describe('WardLocationSelector', () => {
 
     expect(screen.getByLabelText('Current route')).toHaveTextContent(/^\/ward-two$/);
     expect(screen.getByRole('combobox', { name: 'Ward location' })).toBeInTheDocument();
+  });
+
+  it('adds a ward to the history once, although the list tells the choice again before the ward opens', async () => {
+    const user = userEvent.setup();
+    const formerAddress = window.location.href;
+    window.history.replaceState(null, '', `${getWardViewBasename()}/ward-one`);
+    const pushState = vi.spyOn(window.history, 'pushState');
+    // The ward that is shown is still the first one: the second has not answered yet.
+    render(
+      <BrowserRouter basename={getWardViewBasename()}>
+        <WardLocationSelector selectedLocation={firstWard} />
+      </BrowserRouter>,
+    );
+
+    for (let choice = 0; choice < 2; choice += 1) {
+      await user.click(screen.getByRole('combobox', { name: 'Ward location' }));
+      await user.click(screen.getByRole('option', { name: 'Second ward' }));
+    }
+
+    expect(window.location.pathname).toBe(`${getWardViewBasename()}/ward-two`);
+    expect(pushState).toHaveBeenCalledTimes(1);
+    pushState.mockRestore();
+    window.history.replaceState(null, '', formerAddress);
   });
 
   it('selects the catalog item by UUID when the current location is a different object', () => {

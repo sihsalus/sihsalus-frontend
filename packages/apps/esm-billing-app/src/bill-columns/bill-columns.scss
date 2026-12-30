@@ -1,0 +1,11 @@
+@use '@carbon/type';
+
+.balance {
+  @include type.type-style('heading-compact-01');
+
+  font-variant-numeric: tabular-nums;
+}
+
+.oneLine {
+  white-space: nowrap;
+}

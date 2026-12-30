@@ -1,59 +1,39 @@
-import { Button } from '@carbon/react';
 import { CloseFilled, DocumentPdf, DocumentUnknown } from '@carbon/react/icons';
-import React, { useMemo } from 'react';
+import React from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './file-thumbnail.scss';
 
 interface FileThumbnailProps {
   src: string;
   title: string;
   bytesContentFamily: string;
-  removeFileCb: () => void;
+  /** Left out when the form is only being read. */
+  removeFileCb?: () => void;
 }
 
-type ThumbnailProps = Omit<FileThumbnailProps, 'bytesContentFamily' | 'removeFileCb'>;
-
-export function FileThumbnail({
-  bytesContentFamily,
-  removeFileCb,
-  ...thumbnailProps
-}: FileThumbnailProps): React.JSX.Element {
-  const Thumbnail = useMemo(() => {
-    switch (bytesContentFamily) {
-      case 'image':
-        return ImageThumbnail;
-      case 'pdf':
-        return PDFThumbnail;
-      default:
-        return OtherThumbnail;
-    }
-  }, [bytesContentFamily]);
+export function FileThumbnail({ bytesContentFamily, removeFileCb, src, title }: FileThumbnailProps): React.JSX.Element {
+  const { t } = useTranslation();
 
   return (
     <div className={styles.thumbnail}>
-      <Thumbnail {...thumbnailProps} />
-      <Button kind="ghost" className={styles.removeButton} onClick={removeFileCb}>
-        <CloseFilled size={16} className={styles.closeIcon} />
-      </Button>
-    </div>
-  );
-}
-
-function ImageThumbnail(props: ThumbnailProps): React.JSX.Element {
-  return <img className={styles.imageThumbnail} src={props.src} alt={props.title} />;
-}
-
-function PDFThumbnail(_props: ThumbnailProps): React.JSX.Element {
-  return (
-    <div className={styles.pdfThumbnail} role="button" tabIndex={0}>
-      <DocumentPdf size={24} />
-    </div>
-  );
-}
-
-function OtherThumbnail(_props: ThumbnailProps): React.JSX.Element {
-  return (
-    <div className={styles.pdfThumbnail} role="button" tabIndex={0}>
-      <DocumentUnknown size={24} />
+      {bytesContentFamily === 'image' ? (
+        <img className={styles.imageThumbnail} src={src} alt={title} />
+      ) : (
+        <div className={styles.document}>
+          {bytesContentFamily === 'pdf' ? <DocumentPdf size={24} /> : <DocumentUnknown size={24} />}
+          <span className={styles.name}>{title}</span>
+        </div>
+      )}
+      {removeFileCb ? (
+        <button
+          aria-label={t('removeFile', 'Remove file: {{name}}', { name: title })}
+          className={styles.removeButton}
+          onClick={removeFileCb}
+          type="button"
+        >
+          <CloseFilled size={20} />
+        </button>
+      ) : null}
     </div>
   );
 }

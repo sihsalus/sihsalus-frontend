@@ -50,7 +50,6 @@ interface ReferenceRangeItem {
 interface VitalsAndBiometricsInputProps {
   control: Control<VitalsBiometricsFormData>;
   fieldStyles?: React.CSSProperties;
-  fieldWidth?: string;
   fieldProperties: Array<{
     className?: string;
     id: fieldId;
@@ -80,7 +79,6 @@ const VitalsAndBiometricsInput: React.FC<VitalsAndBiometricsInputProps> = ({
   control,
   fieldProperties,
   fieldStyles,
-  fieldWidth,
   interpretation,
   isValueWithinReferenceRange = true,
   label,
@@ -201,7 +199,7 @@ const VitalsAndBiometricsInput: React.FC<VitalsAndBiometricsInputProps> = ({
 
   return (
     <>
-      <div className={containerClasses} style={{ width: fieldWidth }}>
+      <div className={containerClasses}>
         <section className={styles.labelContainer}>
           <span className={styles.label}>
             {label}

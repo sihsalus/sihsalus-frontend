@@ -56,12 +56,12 @@ const WardPatientObs: React.FC<WardPatientObsProps> = ({ id, configOverride, pat
 
     if (obsNodes?.length > 0) {
       return (
-        <div>
+        <span>
           <span className={styles.wardPatientObsLabel}>
             {labelToDisplay ? t('labelColon', '{{label}}:', { label: labelToDisplay }) : ''}
           </span>
-          <div className={styles.dotSeparatedChildren}>{obsNodes}</div>
-        </div>
+          <span className={styles.dotSeparatedChildren}>{obsNodes}</span>
+        </span>
       );
     } else {
       return null;

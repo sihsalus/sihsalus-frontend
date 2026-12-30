@@ -56,6 +56,9 @@ The `--help` flag can also be applied to any command below, resulting in detaile
 
 Starts the app shell configured for the SPA reference application. Includes a default import map working against a working snapshot on the CDN.
 
+Use `--host 127.0.0.1` or `--host ::1` to listen on a loopback interface.
+The default `localhost` setting listens on `0.0.0.0`.
+
 With `--open`, the CommonJS CLI loads the browser launcher's ESM default export
 only after the server is listening. A module-loading or browser-launch failure
 must leave the server running and show the existing safe warning. Headless
@@ -115,6 +118,10 @@ aliases, local `.tgz` files and HTTP(S) tarballs. Registry downloads must match
 the checksum in the published manifest. Supply an already built npm tarball
 for modules developed in a Git repository or local directory, including
 their entry, chunks and routes.
+
+The interactive survey skips modules by default. For each included module,
+press Enter to use the version listed by the npm registry or enter an exact
+semantic version. Use `--mode config` for scripted assembly.
 
 Example:
 

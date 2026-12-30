@@ -55,27 +55,21 @@
 }
 
 .wardView {
-  background-color: #e4e4e4;
-  display: flex;
+  background-color: $ui-01;
   flex: 1;
-  flex-direction: column;
-  padding: 0 layout.$spacing-05 layout.$spacing-05;
+  min-inline-size: 0;
+  padding: layout.$spacing-05;
 }
 
-.wardViewMain {
-  background-color: #e4e4e4;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+.cards {
   display: grid;
   gap: layout.$spacing-05;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
 
-  &.verticalTiling {
-    display: block;
-    column-width: 280px;
-    overflow-x: auto;
-
-    > div {
-      break-inside: avoid;
-      margin-bottom: 10px;
-    }
-  }
+.nobody {
+  @include type.type-style("body-01");
+  color: $text-02;
+  padding-block: layout.$spacing-07;
+  text-align: center;
 }

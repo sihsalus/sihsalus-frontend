@@ -74,6 +74,7 @@
   "previewActionUnavailable": "Esta acción o control personalizado no está disponible en la vista previa del esquema.",
   "previousValue": "Valor anterior:",
   "remove": "Eliminar",
+  "removeFile": "Quitar archivo: {{name}}",
   "required": "Requerido",
   "reuseValue": "Reutilizar valor",
   "save": "Guardar",

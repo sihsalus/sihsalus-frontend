@@ -1,16 +1,9 @@
 import { Button } from '@carbon/react';
-import {
-  closeWorkspaceGroup2,
-  useLayoutType,
-  userHasAccess,
-  useSession,
-  useWorkspace2Context,
-} from '@openmrs/esm-framework';
+import { isDesktop, useLayoutType, useWorkspace2Context } from '@openmrs/esm-framework';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { wardEditPrivilege } from '../../constant';
+import { useCanEditWards } from '../../hooks/useCanEditWards';
 import type { WardPatient } from '../../types';
-import AdmitPatientButton from '../admit-patient-button.component';
 import styles from './admission-request-card.scss';
 
 interface AdmissionRequestCardActionsProps {
@@ -23,42 +16,30 @@ const AdmissionRequestCardActions: React.FC<AdmissionRequestCardActionsProps> = 
   relatedTransferPatients,
 }) => {
   const { t } = useTranslation();
-  const session = useSession();
-  const responsiveSize = useLayoutType() === 'tablet' ? 'lg' : 'md';
-  const { closeWorkspace, launchChildWorkspace } = useWorkspace2Context();
-  const canEdit = userHasAccess(wardEditPrivilege, session?.user);
-
-  const launchPatientTransferForm = () => {
-    launchChildWorkspace('transfer-elsewhere-workspace', { wardPatient, relatedTransferPatients });
-  };
-
-  const launchCancelAdmissionForm = () => {
-    launchChildWorkspace('cancel-admission-request-workspace', { wardPatient, relatedTransferPatients });
-  };
-
-  const isTransfer = wardPatient.inpatientRequest.dispositionType === 'TRANSFER';
+  const canEdit = useCanEditWards();
+  const size = isDesktop(useLayoutType()) ? 'md' : 'lg';
+  const { launchChildWorkspace } = useWorkspace2Context();
 
   if (!canEdit) {
     return null;
   }
 
+  const open = (workspaceName: string) =>
+    void launchChildWorkspace(workspaceName, { relatedTransferPatients, wardPatient });
+
   return (
-    <div className={styles.admissionRequestActionBar}>
-      <Button kind="ghost" size={responsiveSize} onClick={launchPatientTransferForm}>
-        {isTransfer ? t('transferElsewhere', 'Transfer elsewhere') : t('admitElsewhere', 'Admit elsewhere')}
+    <div className={styles.actions}>
+      <Button kind="ghost" onClick={() => open('cancel-admission-request-workspace')} size={size}>
+        {t('cancelRequest', 'Cancel request')}
       </Button>
-      <Button kind="ghost" size={responsiveSize} onClick={launchCancelAdmissionForm}>
-        {t('cancel', 'Cancel')}
+      <Button kind="ghost" onClick={() => open('transfer-elsewhere-workspace')} size={size}>
+        {t('requestAnotherWard', 'Request another ward')}
       </Button>
-      <AdmitPatientButton
-        wardPatient={wardPatient}
-        relatedTransferPatients={relatedTransferPatients}
-        dispositionType={wardPatient.inpatientRequest.dispositionType}
-        onAdmitPatientSuccess={async () => {
-          await closeWorkspace({ discardUnsavedChanges: true });
-          closeWorkspaceGroup2();
-        }}
-      />
+      <Button onClick={() => open('admit-patient-form-workspace')} size={size}>
+        {wardPatient.inpatientRequest.dispositionType === 'TRANSFER'
+          ? t('receivePatient', 'Receive patient')
+          : t('admitPatient', 'Admit patient')}
+      </Button>
     </div>
   );
 };

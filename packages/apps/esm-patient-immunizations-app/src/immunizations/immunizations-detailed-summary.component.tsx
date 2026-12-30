@@ -39,10 +39,7 @@ import type { ImmunizationConfigObject } from '../config-schema';
 import { immunizationEditPrivilege, immunizationPrivilege } from '../constants';
 import { useImmunizations } from '../hooks/useImmunizations';
 import type { ImmunizationGrouped } from '../types';
-import {
-  scheduleEntriesToSequenceDefinitions,
-  useVaccinationSchedule,
-} from '../vaccine-scheduling-builder/vaccination-schedule.resource';
+import { useActiveCalendar } from '../vaccination-calendar/vaccination-calendar.resource';
 import SequenceTable from './components/immunizations-sequence-table.component';
 import ImmunizationEncounterRepairState from './immunization-encounter-repair-state.component';
 import styles from './immunizations-detailed-summary.scss';
@@ -65,11 +62,7 @@ const ImmunizationsDetailedSummary: React.FC<ImmunizationsDetailedSummaryProps> 
   const headerTitle = t('immunizations', 'Immunizations');
   const { currentVisit: visitContext } = useVisitOrOfflineVisit(patientUuid);
   const isTablet = useLayoutType() === 'tablet';
-  const { scheduleData } = useVaccinationSchedule();
-  const sequenceDefinitions = useMemo(() => {
-    const scheduleSequences = scheduleEntriesToSequenceDefinitions(scheduleData);
-    return scheduleSequences.length ? scheduleSequences : config.sequenceDefinitions;
-  }, [config.sequenceDefinitions, scheduleData]);
+  const { sequenceDefinitions } = useActiveCalendar(config);
 
   const {
     data: existingImmunizations,

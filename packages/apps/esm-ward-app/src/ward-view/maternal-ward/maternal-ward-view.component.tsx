@@ -1,4 +1,5 @@
 import { useDefineAppContext } from '@openmrs/esm-framework';
+import { useMemo } from 'react';
 import { useWardPatientGrouping } from '../../hooks/useWardPatientGrouping';
 import { type MaternalWardViewContext, WardMetricType, type WardViewContext } from '../../types';
 import WardMetrics from '../../ward-view-header/ward-metrics.component';
@@ -12,16 +13,21 @@ import { useMotherChildrenRelationshipsByPatient } from './maternal-ward-view.re
 
 const MaternalWardView = () => {
   const wardPatientGroupDetails = useWardPatientGrouping();
-  useDefineAppContext<WardViewContext>('ward-view-context', {
-    wardPatientGroupDetails,
-    WardPatientHeader: MaternalWardPatientCardHeader,
-  });
+  // A new value takes the shared one away for a moment from the panels that are reading it.
+  const wardViewContext = useMemo<WardViewContext>(
+    () => ({
+      wardPatientGroupDetails,
+      WardPatientHeader: MaternalWardPatientCardHeader,
+      WardPendingPatients: MaternalWardPendingPatients,
+    }),
+    [wardPatientGroupDetails],
+  );
+  useDefineAppContext<WardViewContext>('ward-view-context', wardViewContext);
   const { allWardPatientUuids, isLoading } = wardPatientGroupDetails;
 
   const motherChildRelationships = useMotherChildrenRelationshipsByPatient(Array.from(allWardPatientUuids), !isLoading);
-  useDefineAppContext<MaternalWardViewContext>('maternal-ward-view-context', {
-    motherChildRelationships,
-  });
+  const maternalWardViewContext = useMemo(() => ({ motherChildRelationships }), [motherChildRelationships]);
+  useDefineAppContext<MaternalWardViewContext>('maternal-ward-view-context', maternalWardViewContext);
 
   const wardBeds = <MaternalWardBeds {...motherChildRelationships} />;
   const wardMetrics = (
@@ -36,13 +42,11 @@ const MaternalWardView = () => {
       ]}
     />
   );
-  const wardUnassignedPatients = <MaternalWardUnassignedPatients />;
-  const wardPendingPatients = <MaternalWardPendingPatients />;
 
   return (
     <>
-      <WardViewHeader {...{ wardPendingPatients, wardMetrics }} />
-      <Ward {...{ wardBeds, wardUnassignedPatients }} />
+      <WardViewHeader wardMetrics={wardMetrics} />
+      <Ward wardBeds={wardBeds} wardUnassignedPatients={<MaternalWardUnassignedPatients />} />
     </>
   );
 };

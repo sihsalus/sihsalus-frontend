@@ -1,19 +1,29 @@
-@use "@carbon/layout";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
-.metricsContainer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: layout.$spacing-03 layout.$spacing-05;
-  min-width: 0;
-  max-width: 100%;
-  margin-left: auto;
+.metrics {
+  display: grid;
+  gap: layout.$spacing-03;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 
-@media (max-width: $breakpoint-tablet-max) {
-  .metricsContainer {
-    flex: 1 1 100%;
-    margin-left: 0;
+.metric {
+  background-color: $ui-02;
+  display: flex;
+  flex-direction: column;
+  gap: layout.$spacing-01;
+  padding: layout.$spacing-03 layout.$spacing-04;
+
+  > dt {
+    @include type.type-style('label-01');
+
+    color: $text-02;
+  }
+
+  > dd {
+    @include type.type-style('heading-03');
+
+    color: $ui-05;
   }
 }

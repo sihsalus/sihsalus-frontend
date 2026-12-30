@@ -1,6 +1,7 @@
 import { type FetchResponse, openmrsFetch, restBaseUrl, useConfig, useOpenmrsFetchAll } from '@openmrs/esm-framework';
 import { useState } from 'react';
 import useSWR from 'swr';
+import { post, remove } from '../billing-api';
 import { type BillingConfig } from '../config-schema';
 import { apiBasePath } from '../constants';
 import { type BillableService } from '../types';
@@ -32,7 +33,7 @@ const cashPointsUrl = `${apiBasePath}cashPoint?v=custom:(uuid,name,description,l
 const paymentMethodsUrl = `${apiBasePath}paymentMode?v=custom:(uuid,name,description)`;
 const placesUrl = `${restBaseUrl}/location?v=custom:(uuid,display)`;
 
-const sortByName = <Item>(items: Array<Item>, getName: (item: Item) => string) =>
+export const sortByName = <Item>(items: Array<Item>, getName: (item: Item) => string) =>
   [...items].sort((first, second) =>
     getName(first).localeCompare(getName(second), undefined, { numeric: true, sensitivity: 'base' }),
   );
@@ -80,9 +81,6 @@ export const countServicesWithMethod = (services: Array<BillableService>, method
   services.filter(({ servicePrices }) => servicePrices.some(({ paymentMode }) => paymentMode?.uuid === methodUuid))
     .length;
 
-const post = (path: string, body: Record<string, unknown>) =>
-  openmrsFetch(`${apiBasePath}${path}`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' });
-
 const getPath = (resource: string, uuid?: string) => (uuid ? `${resource}/${uuid}` : resource);
 
 interface ServiceChange {
@@ -106,9 +104,5 @@ export const saveCashPoint = (cashPoint: { description: string; location: string
 export const savePaymentMethod = (method: { description: string; name: string }, uuid?: string) =>
   post(getPath('paymentMode', uuid), method);
 
-/** The server keeps why a cash point was removed, and refuses to do it without a reason. */
-export const removeCashPoint = (uuid: string, reason: string) =>
-  openmrsFetch(`${apiBasePath}cashPoint/${uuid}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' });
-
-export const removePaymentMethod = (uuid: string) =>
-  openmrsFetch(`${apiBasePath}paymentMode/${uuid}`, { method: 'DELETE' });
+export const removeCashPoint = (uuid: string, reason: string) => remove(`cashPoint/${uuid}`, reason);
+export const removePaymentMethod = (uuid: string) => remove(`paymentMode/${uuid}`);

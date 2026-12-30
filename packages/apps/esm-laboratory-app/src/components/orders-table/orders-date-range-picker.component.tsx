@@ -1,16 +1,26 @@
-import { OpenmrsDateRangePicker, useAppContext } from '@openmrs/esm-framework';
-import dayjs from 'dayjs';
+import { OpenmrsDateRangePicker } from '@openmrs/esm-framework';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type DateFilterContext } from '../../types';
+import { useDateFilter } from '../../laboratory-date-filter';
 import styles from './orders-date-range-picker.scss';
+
+const firstDate = new Date(2000, 0, 1);
 
 export const OrdersDateRangePicker = () => {
   const { t } = useTranslation();
-  const currentDate = new Date();
+  const id = useId();
+  const { dateRange, setDateRange } = useDateFilter();
+  const [typedRange, setTypedRange] = useState<[Date | null, Date | null]>(dateRange);
 
-  const { dateRange, setDateRange } = useAppContext<DateFilterContext>('laboratory-date-filter') ?? {
-    dateRange: [dayjs().startOf('day').toDate(), new Date()],
-    setDateRange: () => {},
+  useEffect(() => setTypedRange(dateRange), [dateRange]);
+
+  const handleChange = (range: [Date | null, Date | null]) => {
+    const [start, end] = range;
+    setTypedRange(range);
+    // A date being typed can be empty or fall centuries back (year 2, 20, 202), and the list would read every order.
+    if (start && end && start >= firstDate && start <= end) {
+      setDateRange([start, end]);
+    }
   };
 
   return (
@@ -18,12 +28,13 @@ export const OrdersDateRangePicker = () => {
       <OpenmrsDateRangePicker
         data-testid="ordersDateRangePicker"
         endName="end"
-        id="ordersDateRangePicker"
-        labelText={t('dateRange', 'Date range')}
-        maxDate={currentDate}
-        onChange={(dates: [Date, Date]) => setDateRange(dates)}
+        id={id}
+        labelText={t('orderDateRange', 'Order date')}
+        maxDate={new Date()}
+        minDate={firstDate}
+        onChange={handleChange}
         startName="start"
-        value={dateRange}
+        value={typedRange}
       />
     </div>
   );

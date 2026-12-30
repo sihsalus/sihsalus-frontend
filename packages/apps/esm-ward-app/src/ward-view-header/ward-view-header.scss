@@ -1,27 +1,58 @@
-@use "@carbon/layout";
-@use "@openmrs/esm-styleguide/src/vars" as *;
+@use '@carbon/layout';
+@use '@carbon/type';
+@use '@openmrs/esm-styleguide/src/vars' as *;
 
 .wardViewHeader {
-  margin: layout.$spacing-05 0;
+  display: grid;
+  gap: layout.$spacing-05;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-end: layout.$spacing-05;
+}
+
+.title {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: layout.$spacing-05;
-  min-width: 0;
+  gap: layout.$spacing-03 layout.$spacing-05;
+  justify-content: space-between;
 
   > h2 {
-    flex: 1 1 20rem;
-    min-width: 0;
+    @include type.type-style('heading-03');
+
+    min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 }
 
-@media (max-width: $breakpoint-tablet-max) {
-  .wardViewHeader {
-    align-items: stretch;
+.failures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
 
-    > h2 {
-      flex-basis: 100%;
-    }
+  > :first-child {
+    justify-self: stretch;
+    max-inline-size: none;
+  }
+}
+
+.requests {
+  align-items: center;
+  background-color: $ui-02;
+  border-inline-start: 4px solid $color-blue-60-2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-03;
+  padding: layout.$spacing-03 layout.$spacing-04;
+
+  > svg {
+    fill: $color-blue-60-2;
+    flex-shrink: 0;
+  }
+
+  > p {
+    @include type.type-style('heading-compact-01');
+
+    color: $ui-05;
+    flex: 1 1 8rem;
   }
 }

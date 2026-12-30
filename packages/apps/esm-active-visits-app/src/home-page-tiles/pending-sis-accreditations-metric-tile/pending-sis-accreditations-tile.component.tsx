@@ -1,11 +1,10 @@
-import { ClickableTile } from '@carbon/react';
 import { useConfig } from '@openmrs/esm-framework';
+import { MetricTile } from '@openmrs/esm-patient-common-lib';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { type ActiveVisitsConfigSchema } from '../../config-schema';
 import { usePendingSisAccreditations } from '../../pending-sis-accreditations/pending-sis-accreditations.resource';
-import styles from '../homepage-tiles.scss';
 
 const PendingSisAccreditationsTile = () => {
   const { t } = useTranslation();
@@ -18,15 +17,11 @@ const PendingSisAccreditationsTile = () => {
   const spaBase = (globalThis.spaBase ?? globalThis.getOpenmrsSpaBase()).replace(/\/$/, '');
 
   return (
-    <ClickableTile className={styles.tileContainer} href={`${spaBase}/home/home#pending-sis-accreditations`}>
-      <header className={styles.tileHeader}>
-        {t('patientsPendingSisAccreditation', 'Pacientes pendientes de acreditación')}
-      </header>
-      <div className={styles.displayDetails}>
-        <div className={styles.countLabel}>{t('patients', 'Pacientes')}</div>
-        <div className={styles.displayData}>{isLoading || error ? '--' : pendingPatients}</div>
-      </div>
-    </ClickableTile>
+    <MetricTile
+      href={`${spaBase}/home/home#pending-sis-accreditations`}
+      label={t('patientsPendingSisAccreditation', 'Pacientes por acreditar')}
+      value={isLoading || error ? undefined : pendingPatients}
+    />
   );
 };
 

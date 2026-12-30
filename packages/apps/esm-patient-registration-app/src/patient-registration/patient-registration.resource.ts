@@ -58,8 +58,9 @@ function dataURItoFile(dataURI: string) {
     buffer[i] = byteString.charCodeAt(i);
   }
 
-  const blob = new Blob([buffer], { type: mimeString });
-  return new File([blob], 'patient-photo.png', { type: mimeString });
+  // The server compares the extension with the content, so they must match.
+  const extension = mimeString === 'image/jpeg' ? 'jpg' : 'png';
+  return new File([buffer], `patient-photo.${extension}`, { type: mimeString });
 }
 
 export function savePatient(patient: Patient | null, updatePatientUuid?: string, signal?: AbortSignal) {

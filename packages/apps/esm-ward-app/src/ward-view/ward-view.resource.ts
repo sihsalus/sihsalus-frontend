@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isFreeBed } from '../beds/bed-status';
 import {
-  type AdmissionRequestNoteElementConfig,
   type ColoredObsTagsElementConfig,
   type IdentifierElementConfig,
   type ObsElementConfig,
@@ -19,7 +18,8 @@ import type {
   BedLayout,
   InpatientAdmission,
   InpatientRequest,
-  WardMetrics,
+  WardMetricType,
+  WardPatient,
   WardPatientGroupDetails,
 } from '../types';
 import { filterFemale, filterNewborns, filterReproductiveAge } from '../utils';
@@ -48,37 +48,73 @@ export function filterBeds(admissionLocation: AdmissionLocationFetchResponse): B
   return bedLayouts;
 }
 
-export function getWardMetrics(wardPatientGroup: WardPatientGroupDetails): WardMetrics {
-  // pull all the patients out of the three constructs they are stored in: unadmitted but in a bed, admitted and in a bed, and admitted but not in a bed
-  const allPatients = [
-    ...(wardPatientGroup.wardUnadmittedPatientsWithBed?.values() ?? []),
-    ...[...(wardPatientGroup.wardAdmittedPatientsWithBed?.values() ?? [])].map((admission) => admission.patient),
-    ...(wardPatientGroup.wardUnassignedPatientsList?.map((admission) => admission.patient) ?? []),
-  ];
+/** Somebody admitted, with the bed that they have on the ward if there is one. */
+export const getAdmittedPatient = (inpatientAdmission: InpatientAdmission, bed: Bed | null = null): WardPatient => ({
+  bed,
+  inpatientAdmission,
+  inpatientRequest: inpatientAdmission.currentInpatientRequest ?? null,
+  patient: inpatientAdmission.patient,
+  visit: inpatientAdmission.visit,
+});
 
-  const patientCount = allPatients?.length ?? 0;
-  const newborns = filterNewborns(allPatients)?.length ?? 0;
-  const femalesOfReproductiveAge = filterReproductiveAge(filterFemale(allPatients))?.length ?? 0;
-  const totalBeds = wardPatientGroup.bedLayouts?.length ?? 0;
-  const freeBeds = wardPatientGroup.bedLayouts?.filter(isFreeBed).length ?? 0;
-  return {
-    patients: patientCount.toString(),
-    freeBeds: freeBeds.toString(),
-    totalBeds: totalBeds.toString(),
-    newborns: newborns.toString(), // used by maternal ward only
-    femalesOfReproductiveAge: femalesOfReproductiveAge.toString(), // used by maternal ward only
-  };
+/** Somebody expected on the ward, with the admission that they have on another one if there is one. */
+export const getRequestedPatient = (
+  inpatientRequest: InpatientRequest,
+  inpatientAdmission: InpatientAdmission | null = null,
+): WardPatient => ({
+  bed: null,
+  inpatientAdmission,
+  inpatientRequest,
+  patient: inpatientRequest.patient,
+  visit: inpatientRequest.visit,
+});
+
+export function getPatientsInBed(
+  bedLayout: BedLayout,
+  { inpatientAdmissionsByPatientUuid, wardAdmittedPatientsWithBed }: WardPatientGroupDetails,
+): Array<WardPatient> {
+  const bed = bedLayoutToBed(bedLayout);
+
+  return (bedLayout.patients ?? []).filter(Boolean).map((patient) => {
+    const admissionHere = wardAdmittedPatientsWithBed.get(patient.uuid);
+    if (admissionHere) {
+      return getAdmittedPatient(admissionHere, bed);
+    }
+
+    // They have a bed of the ward without being admitted to it: all that is known comes from the bed.
+    const admissionElsewhere = inpatientAdmissionsByPatientUuid.get(patient.uuid) ?? null;
+    return {
+      bed,
+      inpatientAdmission: admissionElsewhere,
+      inpatientRequest: null,
+      patient,
+      visit: admissionElsewhere?.visit,
+    };
+  });
 }
 
-export function getInpatientAdmissionsUuidMap(inpatientAdmissions: InpatientAdmission[]) {
-  const map = new Map<string, InpatientAdmission>();
-  for (const inpatientAdmission of inpatientAdmissions ?? []) {
-    // TODO: inpatientAdmission is undefined sometimes, why?
-    if (inpatientAdmission?.patient) {
-      map.set(inpatientAdmission.patient.uuid, inpatientAdmission);
-    }
-  }
-  return map;
+export function getWardMetrics({
+  bedLayouts,
+  wardAdmittedPatientsWithBed,
+  wardPatientPendingCount,
+  wardUnadmittedPatientsWithBed,
+  wardUnassignedPatientsList,
+}: WardPatientGroupDetails): Record<WardMetricType, number> {
+  // Those admitted who have a bed, those who do not have it yet, and those in a bed without being admitted
+  const patients = [
+    ...Array.from(wardAdmittedPatientsWithBed.values(), ({ patient }) => patient),
+    ...wardUnassignedPatientsList.map(({ patient }) => patient),
+    ...Array.from(wardUnadmittedPatientsWithBed.values()),
+  ];
+
+  return {
+    femalesOfReproductiveAge: filterReproductiveAge(filterFemale(patients)).length,
+    freeBeds: bedLayouts.filter(isFreeBed).length,
+    newborns: filterNewborns(patients).length,
+    patients: patients.length,
+    pendingOut: wardPatientPendingCount,
+    totalBeds: bedLayouts.length,
+  };
 }
 
 export function createAndGetWardPatientGrouping(
@@ -88,47 +124,38 @@ export function createAndGetWardPatientGrouping(
   inpatientAdmissionsAtOtherLocations: InpatientAdmission[],
   currentWardLocation: Location,
 ) {
-  const inpatientAdmissionsByPatientUuid = getInpatientAdmissionsUuidMap([
-    ...(inpatientAdmissionsAtCurrentLocation ?? []),
-    ...(inpatientAdmissionsAtOtherLocations ?? []),
-  ]);
+  const admissionsHere = inpatientAdmissionsAtCurrentLocation ?? [];
+  const inpatientAdmissionsByPatientUuid = new Map<string, InpatientAdmission>(
+    [...admissionsHere, ...(inpatientAdmissionsAtOtherLocations ?? [])].map((admission) => [
+      admission.patient.uuid,
+      admission,
+    ]),
+  );
 
   const wardAdmittedPatientsWithBed = new Map<string, InpatientAdmission>();
   const wardUnadmittedPatientsWithBed = new Map<string, Patient>();
   const bedLayouts = admissionLocation ? filterBeds(admissionLocation) : [];
   const allWardPatientUuids = new Set<string>();
-  let wardPatientPendingCount = 0;
-  bedLayouts?.forEach((bedLayout) => {
+  const wardPatientPendingCount = admissionsHere.filter(({ currentInpatientRequest }) =>
+    ['TRANSFER', 'DISCHARGE'].includes(currentInpatientRequest?.dispositionType),
+  ).length;
+  bedLayouts.forEach((bedLayout) => {
     const patients = bedLayout.patients ?? [];
     patients.filter(Boolean).forEach((patient) => {
       const admission = inpatientAdmissionsByPatientUuid.get(patient.uuid);
       allWardPatientUuids.add(patient.uuid);
-      if (admission?.currentInpatientLocation?.uuid === currentWardLocation?.uuid) {
+      if (admission && admission.currentInpatientLocation?.uuid === currentWardLocation?.uuid) {
         wardAdmittedPatientsWithBed.set(patient.uuid, admission);
-        //count the pending metric
-        const dispositionType = admission.currentInpatientRequest?.dispositionType;
-        if (dispositionType === 'TRANSFER' || dispositionType === 'DISCHARGE') wardPatientPendingCount++;
       } else {
         wardUnadmittedPatientsWithBed.set(patient.uuid, patient);
       }
     });
   });
 
-  const wardUnassignedPatientsList =
-    inpatientAdmissionsAtCurrentLocation?.filter((inpatientAdmission) => {
-      if (!inpatientAdmission?.patient) return false;
-      allWardPatientUuids.add(inpatientAdmission.patient.uuid);
-      return (
-        !wardAdmittedPatientsWithBed.has(inpatientAdmission.patient.uuid) &&
-        !wardUnadmittedPatientsWithBed.has(inpatientAdmission.patient.uuid)
-      );
-    }) ?? [];
+  const wardUnassignedPatientsList = admissionsHere.filter(({ patient }) => !allWardPatientUuids.has(patient.uuid));
 
-  for (const inpatientRequest of inpatientRequests ?? []) {
-    // TODO: inpatientRequest is undefined sometimes, why?
-    if (inpatientRequest?.patient) {
-      allWardPatientUuids.add(inpatientRequest.patient.uuid);
-    }
+  for (const { patient } of [...admissionsHere, ...(inpatientRequests ?? [])]) {
+    allWardPatientUuids.add(patient.uuid);
   }
 
   return {
@@ -142,21 +169,17 @@ export function createAndGetWardPatientGrouping(
   };
 }
 
-export function getWardMetricNameTranslation(name: string, t: TFunction) {
-  switch (name) {
-    case 'patients':
-      return t('patients', 'Patients');
-    case 'freeBeds':
-      return t('freeBeds', 'Free beds');
-    case 'totalBeds':
-      return t('totalBeds', 'Total beds');
-    case 'pendingOut':
-      return t('pendingOut', 'Pending out');
-    case 'femalesOfReproductiveAge':
-      return t('mothers', 'Mothers');
-    case 'newborns':
-      return t('infants', 'Infants');
-  }
+export function getWardMetricNameTranslation(name: WardMetricType, t: TFunction) {
+  const names: Record<WardMetricType, string> = {
+    femalesOfReproductiveAge: t('mothers', 'Mothers'),
+    freeBeds: t('freeBeds', 'Free beds'),
+    newborns: t('infants', 'Infants'),
+    patients: t('patients', 'Patients'),
+    pendingOut: t('pendingOut', 'Pending out'),
+    totalBeds: t('totalBeds', 'Total beds'),
+  };
+
+  return names[name];
 }
 
 export function useElementConfig(elementType: 'obs', id: string): ObsElementConfig;
@@ -164,7 +187,6 @@ export function useElementConfig(elementType: 'patientIdentifier', id: string): 
 export function useElementConfig(elementType: 'patientAddress', id: string): PatientAddressElementConfig;
 export function useElementConfig(elementType: 'coloredObsTags', id: string): ColoredObsTagsElementConfig;
 export function useElementConfig(elementType: 'pendingItems', id: string): PendingItemsElementConfig;
-export function useElementConfig(elementType: 'admissionRequestNote', id: string): AdmissionRequestNoteElementConfig;
 export function useElementConfig(elementType, id: string): object {
   const config = useConfig<WardConfigObject>();
   const { t } = useTranslation();

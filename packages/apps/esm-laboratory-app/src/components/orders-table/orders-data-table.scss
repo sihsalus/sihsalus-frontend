@@ -133,6 +133,17 @@
   }
 }
 
+.previousOrders {
+  flex: 0 1 auto;
+  margin: 0;
+}
+
+.totalOrders {
+  display: inline-flex;
+  align-items: center;
+  gap: layout.$spacing-03;
+}
+
 .menuitem {
   max-width: none;
 }

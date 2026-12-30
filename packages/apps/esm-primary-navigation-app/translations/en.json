@@ -12,6 +12,7 @@
   "logout": "Logout",
   "noPathInDashboardExtension": "Cannot render the dashboard extension without the property \"path\" being set in the configuration schema",
   "notifications": "Notifications",
+  "openMenu": "Open menu",
   "searchModule": "Buscar módulo...",
   "userMenu": "User menu",
   "userMenuFor": "My account: {{user}}",

@@ -1,15 +1,17 @@
-import { Button, InlineLoading, Tile } from '@carbon/react';
-import { ArrowRight } from '@carbon/react/icons';
 import { formatDate, userHasAccess, useSession } from '@openmrs/esm-framework';
-import { ErrorState, MotherChildRelationships } from '@openmrs/esm-patient-common-lib';
+import { MotherChildRelationships } from '@openmrs/esm-patient-common-lib';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { growthDevelopmentPrivilege, neonatalCarePrivilege } from '../constants';
-import useEncountersCRED from '../hooks/useEncountersCRED';
 import { groupCREDControlEncounters } from '../hooks/useCREDSchedule';
+import useEncountersCRED from '../hooks/useEncountersCRED';
+import { SummaryCard } from '../ui/summary-card.component';
+import AnemiaScreening from './components/anemia-screening/anemia-screening.component';
+import NutritionalAssessment from './components/child-nutrition/nutritional-assessment/nutritional-assessment.component';
+import CredCheckups from './components/cred-controls-timeline/cred-checkups.component';
+import DevelopmentOverview from './components/development-overview/development-overview.component';
 import styles from './integrated-cred-dashboard.scss';
-import { type IntegratedCredSectionId, integratedCredSections } from './integrated-cred-tabs';
 
 function RecentCREDRecords({ patientUuid }: { patientUuid: string }) {
   const { t } = useTranslation('@sihsalus/esm-cred-app');
@@ -22,47 +24,35 @@ function RecentCREDRecords({ patientUuid }: { patientUuid: string }) {
         .slice(0, 3),
     [encounters],
   );
-  const title = t('credRecentRecords', 'Atenciones CRED registradas');
-
-  if (isLoading) return <InlineLoading description={t('credLoadingRecords', 'Cargando atenciones registradas…')} />;
-  if (error) return <ErrorState error={error} headerTitle={title} />;
 
   return (
-    <Tile>
-      <h5>{title}</h5>
-      {recentRecords.length ? (
-        <ol className={styles.recordList}>
-          {recentRecords.map(({ uuid, encounterDatetime, controlNumber }) => (
-            <li className={styles.record} key={uuid}>
-              {formatDate(new Date(encounterDatetime ?? ''), { time: true })}
-              {!controlNumberError && controlNumber !== undefined && (
-                <>
-                  {' '}
-                  —{' '}
-                  {t('credRecordedControlNumber', 'Control {{number}}', {
-                    number: controlNumber,
-                  })}
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className={styles.description}>{t('credNoRecordedControls', 'No hay atenciones CRED registradas.')}</p>
-      )}
-    </Tile>
+    <SummaryCard
+      title={t('credRecentRecords', 'Últimas atenciones')}
+      isLoading={isLoading}
+      error={error}
+      rows={recentRecords.map(({ uuid, encounterDatetime, controlNumber }) => ({
+        id: uuid,
+        label: formatDate(new Date(encounterDatetime ?? ''), { time: true }),
+        value:
+          !controlNumberError && controlNumber !== undefined
+            ? t('credRecordedControlNumber', 'Control {{number}}', { number: controlNumber })
+            : t('credRecordWithoutNumber', 'Sin número de control'),
+      }))}
+      note={
+        recentRecords.length
+          ? undefined
+          : t('credNoRecordedControls', 'No hay atenciones de crecimiento y desarrollo registradas.')
+      }
+    />
   );
 }
 
 interface IntegratedCredSummaryProps {
   patientUuid: string;
-  sections: Array<(typeof integratedCredSections)[number]>;
-  onNavigate: (id: IntegratedCredSectionId) => void;
 }
 
-export default function IntegratedCredSummary({ patientUuid, sections, onNavigate }: IntegratedCredSummaryProps) {
-  const { t } = useTranslation('@sihsalus/esm-cred-app');
-
+/** What to do next and the latest results; every card is the same one shown in its own tab. */
+export default function IntegratedCredSummary({ patientUuid }: IntegratedCredSummaryProps) {
   const session = useSession();
   const canViewRelationships = Boolean(
     session?.authenticated &&
@@ -72,32 +62,20 @@ export default function IntegratedCredSummary({ patientUuid, sections, onNavigat
   );
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.cards}>
+      <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
+        <CredCheckups patientUuid={patientUuid} />
+        <RecentCREDRecords patientUuid={patientUuid} />
+        <NutritionalAssessment patientUuid={patientUuid} />
+        <AnemiaScreening patientUuid={patientUuid} />
+        <DevelopmentOverview patientUuid={patientUuid} />
+      </RequirePrivilege>
       <MotherChildRelationships
         patientUuid={patientUuid}
         patientRole="child"
         canView={canViewRelationships}
         translationNamespace="@sihsalus/esm-cred-app"
       />
-      <RequirePrivilege privilege={growthDevelopmentPrivilege} hideUnauthorized>
-        <RecentCREDRecords patientUuid={patientUuid} />
-      </RequirePrivilege>
-      <div className={styles.sectionCards}>
-        {sections.map(({ id, labelKey, descriptionKey, icon: Icon }) => (
-          <Tile className={styles.sectionCard} key={id}>
-            <div className={styles.sectionHeading}>
-              <Icon aria-hidden="true" />
-              <h5>{t(labelKey)}</h5>
-            </div>
-            <p className={styles.description}>{t(descriptionKey)}</p>
-            <Button kind="ghost" size="sm" renderIcon={ArrowRight} onClick={() => onNavigate(id)}>
-              {t('credOpenSection', 'Abrir {{section}}', {
-                section: t(labelKey),
-              })}
-            </Button>
-          </Tile>
-        ))}
-      </div>
     </div>
   );
 }

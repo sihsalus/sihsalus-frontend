@@ -1,7 +1,6 @@
 import { type Patient, PatientBannerPatientIdentifiers, type PatientIdentifier } from '@openmrs/esm-framework';
 import React from 'react';
 import { useElementConfig } from '../../ward-view/ward-view.resource';
-import styles from './ward-patient-identifier.scss';
 
 export interface WardPatientIdentifierProps {
   patient: Patient;
@@ -11,7 +10,7 @@ export interface WardPatientIdentifierProps {
 const WardPatientIdentifier: React.FC<WardPatientIdentifierProps> = ({ id, patient }) => {
   const config = useElementConfig('patientIdentifier', id);
 
-  const fhirIdentifiers: fhir.Identifier[] = patient.identifiers.map((identifier: PatientIdentifier) => ({
+  const fhirIdentifiers: fhir.Identifier[] = (patient.identifiers ?? []).map((identifier: PatientIdentifier) => ({
     value: identifier.identifier,
     type: {
       text: identifier.identifierType.name,
@@ -23,14 +22,14 @@ const WardPatientIdentifier: React.FC<WardPatientIdentifierProps> = ({ id, patie
     },
   }));
 
-  return (
-    <div className={styles.wardPatientIdentifierWrapper}>
+  return fhirIdentifiers.length ? (
+    <span>
       <PatientBannerPatientIdentifiers
         identifiers={fhirIdentifiers}
         showIdentifierLabel={config?.showIdentifierLabel}
       />
-    </div>
-  );
+    </span>
+  ) : null;
 };
 
 export default WardPatientIdentifier;

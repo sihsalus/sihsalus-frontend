@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   DataTable,
   DataTableSkeleton,
   Dropdown,
@@ -7,7 +8,6 @@ import {
   OverflowMenu,
   OverflowMenuItem,
   Search,
-  Tag,
   Table,
   TableBody,
   TableCell,
@@ -20,18 +20,10 @@ import {
   TableRow,
   TableToolbar,
   TableToolbarContent,
+  Tag,
   Tile,
 } from '@carbon/react';
 import { Download } from '@carbon/react/icons';
-import {
-  ErrorState,
-  fetchConfiguredLabsets,
-  fetchVisitInsurance,
-  getSisFinancingState,
-  type LabsetMember,
-  type LabsetResponse,
-  type SisFinancingState,
-} from '@openmrs/esm-patient-common-lib';
 import {
   age,
   ExtensionSlot,
@@ -46,12 +38,22 @@ import {
   userHasAccess,
   useSession,
 } from '@openmrs/esm-framework';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ErrorState,
+  fetchConfiguredLabsets,
+  fetchVisitInsurance,
+  getSisFinancingState,
+  type LabsetMember,
+  type LabsetResponse,
+  type SisFinancingState,
+} from '@openmrs/esm-patient-common-lib';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 import { type Config } from '../../config-schema';
-import { editLabResultsModalName, printLabResultsModalName, laboratoryEditPrivilege } from '../../constants';
+import { editLabResultsModalName, laboratoryEditPrivilege, printLabResultsModalName } from '../../constants';
 import { useLabOrders } from '../../laboratory.resource';
+import { useDateFilter } from '../../laboratory-date-filter';
 import { type FlattenedOrder, type FulfillerStatus, type Order } from '../../types';
 import { getFulfillerStatusDisplay } from '../../utils/order-display';
 import { extractPriorityFromInstructions } from '../../utils/priority-parser';
@@ -74,7 +76,7 @@ const labTableColumnSpec = {
   },
   dob: {
     // t('dateOfBirth', 'Date of Birth')
-    headerLabelKey: 'dob',
+    headerLabelKey: 'dateOfBirth',
     headerLabelDefault: 'Date of Birth',
     key: 'patientDob',
   },
@@ -207,6 +209,8 @@ interface PrioritizedOrderLike {
 
 const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
   const { t } = useTranslation();
+  // Every tab renders its own table, so fixed ids would tie the labels of one tab to the fields of another.
+  const id = useId();
   const [filter, setFilter] = useState<FulfillerStatus>(null);
   const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const [selectedLabsetUuid, setSelectedLabsetUuid] = useState<string | null>(null);
@@ -249,7 +253,8 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
     return options;
   }, [fetchedLabsets, t]);
 
-  const { labOrders, isError, isLoading } = useLabOrders({
+  const { includePrevious, setIncludePrevious } = useDateFilter();
+  const { labOrders, previousOrdersCount, isError, isLoading } = useLabOrders({
     status: props.useFilter ? filter : props.fulfillerStatus,
     newOrdersOnly: props.newOrdersOnly,
     excludeCanceled: props.excludeCanceledAndDiscontinuedOrders,
@@ -391,6 +396,10 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
             labOrdersForPatient.sort(sortOrders);
 
             const patient = labOrdersForPatient[0]?.patient;
+            const pendingSince = labOrdersForPatient
+              .map((order) => order.pendingSince)
+              .filter(Boolean)
+              .sort((a, b) => a.getTime() - b.getTime())[0];
             return {
               patientId: patient?.identifiers?.find(
                 (identifier) =>
@@ -415,6 +424,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
                 ),
               ],
               totalOrders: flattenedLabOrdersForPatient.length,
+              pendingSince,
               orders: flattenedLabOrdersForPatient,
               originalOrders: labOrdersForPatient,
             };
@@ -591,9 +601,19 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
         ...groupedOrder,
         id: groupedOrder.patientUuid,
         sisCoverage,
+        totalOrders: groupedOrder.pendingSince ? (
+          <span className={styles.totalOrders}>
+            {groupedOrder.totalOrders}
+            <Tag size="sm" type="warm-gray">
+              {t('pendingSince', 'Since {{date}}', { date: formatDate(groupedOrder.pendingSince, { year: false }) })}
+            </Tag>
+          </span>
+        ) : (
+          groupedOrder.totalOrders
+        ),
         action: groupedOrder.orders.some((o) => o.fulfillerStatus === 'COMPLETED') ? (
           <div className={styles.actionCell}>
-            <OverflowMenu aria-label="Actions" flipped iconDescription="Actions">
+            <OverflowMenu aria-label={t('actions', 'Actions')} flipped iconDescription={t('actions', 'Actions')}>
               <ExtensionSlot
                 className={styles.transitionOverflowMenuItemSlot}
                 name="transition-overflow-menu-item-slot"
@@ -628,15 +648,6 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
     visibleVisitCoverage,
   ]);
 
-  if (isLoading) {
-    return <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />;
-  }
-
-  // An empty table would read as "no pending orders".
-  if (isError && !labOrders?.length) {
-    return <ErrorState error={isError} headerTitle={t('orders', 'Orders')} />;
-  }
-
   return (
     <DataTable rows={tableRows} headers={columns} useZebraStyles>
       {({ getExpandHeaderProps, getHeaderProps, getRowProps, getTableProps, headers, rows }) => (
@@ -646,7 +657,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
               <Layer className={styles.filterGroup}>
                 {props.useFilter && (
                   <Dropdown
-                    id="orderStatusFilter"
+                    id={`${id}-status`}
                     initialSelectedItem={
                       filter ? orderStatuses.find((status) => status.value === filter) : orderStatuses[0]
                     }
@@ -659,7 +670,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
                   />
                 )}
                 <Dropdown
-                  id="orderPriorityFilter"
+                  id={`${id}-priority`}
                   initialSelectedItem={
                     priorityFilter ? priorityOptions.find((p) => p.value === priorityFilter) : priorityOptions[0]
                   }
@@ -671,7 +682,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
                   type="default"
                 />
                 <Dropdown
-                  id="orderLabsetFilter"
+                  id={`${id}-labset`}
                   initialSelectedItem={
                     selectedLabsetUuid ? labsetOptions.find((l) => l.value === selectedLabsetUuid) : labsetOptions[0]
                   }
@@ -683,7 +694,7 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
                   type="default"
                 />
                 <Dropdown
-                  id="orderInstructionsFilter"
+                  id={`${id}-instructions`}
                   initialSelectedItem={
                     instructionsFilter
                       ? instructionsFilterOptions.find((i) => i.value === instructionsFilter)
@@ -700,12 +711,23 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
               </Layer>
               <Layer className={styles.searchGroup}>
                 <Search
-                  id="laboratory-orders-search"
+                  id={`${id}-search`}
                   labelText={t('searchThisList', 'Search this list')}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchString(e.target.value)}
                   placeholder={t('searchThisList', 'Search this list')}
                   size="sm"
                 />
+                {previousOrdersCount > 0 ? (
+                  <Checkbox
+                    checked={includePrevious}
+                    className={styles.previousOrders}
+                    id={`${id}-previous`}
+                    labelText={t('includePreviousOrders', 'Include {{count}} pending from the previous 30 days', {
+                      count: previousOrdersCount,
+                    })}
+                    onChange={(_, { checked }) => setIncludePrevious(checked)}
+                  />
+                ) : null}
                 {props.showCompletedReportDownload ? (
                   <Button
                     disabled={searchResults.length === 0}
@@ -720,72 +742,82 @@ const OrdersDataTable: React.FC<OrdersDataTableProps> = (props) => {
               </Layer>
             </TableToolbarContent>
           </TableToolbar>
-          <Table className={styles.tableWrapper} {...getTableProps()}>
-            <TableHead>
-              <TableRow>
-                <TableExpandHeader enableToggle {...getExpandHeaderProps()} />
-                {headers.map((header) => {
-                  const { key, ...headerProps } = getHeaderProps({ header });
-                  return (
-                    <TableHeader key={key} {...headerProps}>
-                      {header.header}
-                    </TableHeader>
-                  );
-                })}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((row) => (
-                <React.Fragment key={row.id}>
-                  {(() => {
-                    const { key, ...rowProps } = getRowProps({ row });
-                    return (
-                      <TableExpandRow key={key} {...rowProps}>
-                        {row.cells.map((cell) => (
-                          <TableCell key={cell.id}>{cell.value?.content ?? cell.value}</TableCell>
-                        ))}
-                      </TableExpandRow>
-                    );
-                  })()}
-                  {row.isExpanded ? (
-                    <TableExpandedRow colSpan={headers.length + 2}>
-                      <ListOrderDetails
-                        groupedOrders={groupedOrdersByPatient.find((item) => item.patientUuid === row.id)}
-                      />
-                    </TableExpandedRow>
-                  ) : (
-                    <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
-                  )}
-                </React.Fragment>
-              ))}
-            </TableBody>
-          </Table>
-          {rows.length === 0 ? (
-            <div className={styles.tileContainer}>
-              <Tile className={styles.tile}>
-                <div className={styles.tileContent}>
-                  <p className={styles.content}>{t('noLabRequestsFound', 'No lab requests found')}</p>
-                  <p className={styles.emptyStateHelperText}>
-                    {t('checkFilters', 'Please check the filters above and try again')}
-                  </p>
+          {/* The filters stay in place: a date being typed changes the list at every step. */}
+          {isLoading ? (
+            <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />
+          ) : isError && !labOrders.length ? (
+            // An empty table would read as "no pending orders".
+            <ErrorState error={isError} headerTitle={t('orders', 'Orders')} />
+          ) : (
+            <>
+              <Table className={styles.tableWrapper} {...getTableProps()}>
+                <TableHead>
+                  <TableRow>
+                    <TableExpandHeader enableToggle {...getExpandHeaderProps()} />
+                    {headers.map((header) => {
+                      const { key, ...headerProps } = getHeaderProps({ header });
+                      return (
+                        <TableHeader key={key} {...headerProps}>
+                          {header.header}
+                        </TableHeader>
+                      );
+                    })}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {rows.map((row) => (
+                    <React.Fragment key={row.id}>
+                      {(() => {
+                        const { key, ...rowProps } = getRowProps({ row });
+                        return (
+                          <TableExpandRow key={key} {...rowProps}>
+                            {row.cells.map((cell) => (
+                              <TableCell key={cell.id}>{cell.value?.content ?? cell.value}</TableCell>
+                            ))}
+                          </TableExpandRow>
+                        );
+                      })()}
+                      {row.isExpanded ? (
+                        <TableExpandedRow colSpan={headers.length + 2}>
+                          <ListOrderDetails
+                            groupedOrders={groupedOrdersByPatient.find((item) => item.patientUuid === row.id)}
+                          />
+                        </TableExpandedRow>
+                      ) : (
+                        <TableExpandedRow className={styles.hiddenRow} colSpan={headers.length + 2} />
+                      )}
+                    </React.Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+              {rows.length === 0 ? (
+                <div className={styles.tileContainer}>
+                  <Tile className={styles.tile}>
+                    <div className={styles.tileContent}>
+                      <p className={styles.content}>{t('noLabRequestsFound', 'No lab requests found')}</p>
+                      <p className={styles.emptyStateHelperText}>
+                        {t('checkFilters', 'Please check the filters above and try again')}
+                      </p>
+                    </div>
+                  </Tile>
                 </div>
-              </Tile>
-            </div>
-          ) : null}
-          {rows.length > 0 && (
-            <TablePagination
-              forwardText={t('nextPage', 'Next page')}
-              backwardText={t('previousPage', 'Previous page')}
-              page={currentPage}
-              pageSize={currentPageSize}
-              pageSizes={pageSizes}
-              totalItems={searchResults?.length}
-              className={styles.pagination}
-              onChange={({ pageSize, page }) => {
-                if (pageSize !== currentPageSize) setPageSize(pageSize);
-                if (page !== currentPage) goTo(page);
-              }}
-            />
+              ) : null}
+              {rows.length > 0 && (
+                <TablePagination
+                  forwardText={t('nextPage', 'Next page')}
+                  backwardText={t('previousPage', 'Previous page')}
+                  page={currentPage}
+                  pageSize={currentPageSize}
+                  pageSizes={pageSizes}
+                  totalItems={searchResults?.length}
+                  className={styles.pagination}
+                  onChange={({ pageSize, page }) => {
+                    if (pageSize !== currentPageSize) setPageSize(pageSize);
+                    if (page !== currentPage) goTo(page);
+                  }}
+                />
+              )}
+            </>
           )}
         </TableContainer>
       )}

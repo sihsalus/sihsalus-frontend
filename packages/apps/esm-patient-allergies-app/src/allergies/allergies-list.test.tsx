@@ -17,21 +17,15 @@ describe('AllergyList', () => {
     expect(screen.queryByText(/allergies/i)).not.toBeInTheDocument();
   });
 
-  it('renders unknown when there are no allergies', async () => {
-    mockOpenmrsFetch.mockReturnValueOnce({
-      data: {
-        total: 0,
-        entry: [],
-      },
-    });
+  it.each([
+    { answer: 'nobody has asked about allergies', response: { status: 204, data: null }, text: /allergiesNotAssessed/ },
+    { answer: 'there are none known', response: { data: { results: [], totalCount: 0 } }, text: /noKnownAllergies/ },
+  ])('tells whoever prescribes that $answer', async ({ response, text }) => {
+    mockOpenmrsFetch.mockReturnValueOnce(response);
     renderWithSwr(React.createElement(AllergyList, { patientUuid: mockFhirPatient.id }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    });
-
-    expect(screen.getByText(/allergies/i)).toBeInTheDocument();
-    expect(screen.getByText(/unknown/i)).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('renders allergy tags with correct severity indicators when allergies are available', async () => {
@@ -135,6 +129,6 @@ describe('AllergyList', () => {
     renderWithSwr(React.createElement(AllergyList, { patientUuid: mockFhirPatient.id }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/allergiesNotLoaded/);
-    expect(screen.queryByText(/unknown/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/allergiesNotAssessed|noKnownAllergies/)).not.toBeInTheDocument();
   });
 });

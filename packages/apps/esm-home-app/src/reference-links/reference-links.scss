@@ -7,6 +7,14 @@
   max-width: 100%;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: layout.$spacing-01 layout.$spacing-04;
+  margin-block-end: layout.$spacing-03;
+}
+
 .heading {
   @include type.type-style("heading-compact-01");
   color: colors.$gray-70;
@@ -16,12 +24,12 @@
 .caption {
   @include type.type-style("label-01");
   color: colors.$gray-60;
-  margin: layout.$spacing-02 0 layout.$spacing-04;
+  margin: 0;
 }
 
 .linkList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.25rem), 1fr));
   gap: layout.$spacing-03;
   margin: 0;
   padding: 0;
@@ -34,12 +42,12 @@
 
 .link {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: layout.$spacing-03;
-  height: 100%;
+  align-items: center;
+  gap: layout.$spacing-04;
   box-sizing: border-box;
-  padding: layout.$spacing-04;
+  height: 100%;
+  min-block-size: 3rem;
+  padding: layout.$spacing-02 layout.$spacing-03;
   color: colors.$gray-100;
   text-decoration: none;
   background-color: colors.$white-0;
@@ -58,16 +66,23 @@
   }
 }
 
+.topicIcon {
+  display: flex;
+  flex: 0 0 auto;
+  color: var(--brand-01);
+}
+
 .linkText {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: layout.$spacing-01;
   min-width: 0;
 }
 
 .linkLabel {
   @include type.type-style("heading-compact-01");
   color: colors.$gray-100;
+  overflow-wrap: break-word;
 }
 
 .linkDescription {
@@ -75,12 +90,27 @@
   color: colors.$gray-60;
 }
 
-.linkIcon {
-  flex: 0 0 auto;
-  margin-top: layout.$spacing-01;
-  fill: colors.$gray-60;
+.launchIcon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  margin-inline-start: layout.$spacing-02;
+  vertical-align: -0.125rem;
+  fill: colors.$gray-50;
 }
 
-.link:hover .linkIcon {
+.link:hover .launchIcon {
   fill: var(--brand-01);
+}
+
+// Two short columns on a phone: the icon and the name are enough there, and the
+// caption already says that every link opens outside SIH Salus. Narrower screens
+// go back to one column, where the description fits again.
+@media (min-width: 22.0625rem) and (max-width: 35rem) {
+  .linkList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .linkDescription {
+    display: none;
+  }
 }

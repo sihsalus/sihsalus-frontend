@@ -1,5 +1,13 @@
 import { Button, Tile } from '@carbon/react';
-import { AddIcon, ChevronDownIcon, ChevronUpIcon, useConfig, useLayoutType, useSession } from '@openmrs/esm-framework';
+import {
+  AddIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  getCoreTranslation,
+  useConfig,
+  useLayoutType,
+  useSession,
+} from '@openmrs/esm-framework';
 import { type DrugOrderBasketItem, type PostDataPrepFunction, useOrderBasket } from '@openmrs/esm-patient-common-lib';
 import classNames from 'classnames';
 import { type ComponentProps, useCallback, useEffect, useMemo, useState } from 'react';
@@ -165,7 +173,7 @@ function DrugOrderBasketPanelExtension({
             renderIcon={(props: ComponentProps<typeof ChevronUpIcon>) =>
               isExpanded ? <ChevronUpIcon size={16} {...props} /> : <ChevronDownIcon size={16} {...props} />
             }
-            iconDescription="View"
+            iconDescription={getCoreTranslation(isExpanded ? 'showLess' : 'showMore')}
             disabled={orders.length === 0}
             onClick={() => setIsExpanded(!isExpanded)}
             size={responsiveSize}

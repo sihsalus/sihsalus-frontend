@@ -3,6 +3,7 @@ import { type Location } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import useWardLocations from '../hooks/useWardLocations';
+import { getWardLocationUuidFromPathname } from '../ward-route';
 
 export default function WardLocationSelector({ selectedLocation }: { selectedLocation?: Location }) {
   const { t } = useTranslation();
@@ -49,7 +50,9 @@ export default function WardLocationSelector({ selectedLocation }: { selectedLoc
       titleText={t('wardLocation', 'Ward location')}
       selectedItem={admissionLocations.find((location) => location.uuid === selectedLocation?.uuid) ?? null}
       onChange={({ selectedItem }) => {
-        if (selectedItem?.uuid) {
+        // The list may tell the same choice twice while the ward is still opening. The address is already the new one
+        // by then, and a ward that is there twice would make the back button do nothing.
+        if (selectedItem?.uuid && selectedItem.uuid !== getWardLocationUuidFromPathname(window.location.pathname)) {
           navigate(`/${encodeURIComponent(selectedItem.uuid)}`);
         }
       }}

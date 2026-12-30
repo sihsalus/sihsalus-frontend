@@ -3,6 +3,7 @@
 @use "@carbon/type";
 
 .container {
+  container-type: inline-size;
   margin: layout.$spacing-05;
 
   & section {
@@ -84,10 +85,17 @@
   flex-direction: column;
   justify-content: start;
   height: 100%;
+
+  > :global(.cds--inline-notification) {
+    flex-shrink: 0;
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
 }
 
 .workspaceDescription {
-  margin: layout.$spacing-05 layout.$spacing-05 0;
+  margin: layout.$spacing-05;
 }
 
 .buttonSet {
@@ -96,7 +104,8 @@
 }
 
 .button {
-  height: layout.$spacing-10;
+  min-height: layout.$spacing-10;
+  flex-shrink: 1;
   display: flex;
   align-content: flex-start;
   align-items: baseline;
@@ -134,26 +143,35 @@
   color: colors.$gray-70;
 }
 
-:global(.omrs-breakpoint-lt-desktop) {
-  .container {
-    & section {
-      display: flex;
-      gap: layout.$spacing-10;
+@container (min-width: 32rem) {
+  :global(.omrs-breakpoint-lt-desktop) .container > section {
+    display: flex;
+    gap: layout.$spacing-10;
 
-      .sectionTitle {
-        flex-basis: 30%;
-        min-width: 8rem;
-        text-align: left;
-      }
+    .sectionTitle {
+      flex-basis: 30%;
+      min-width: 8rem;
+      text-align: left;
+    }
 
-      .sectionField {
-        flex-basis: 70%;
-      }
+    .sectionField {
+      flex-basis: 70%;
     }
   }
+}
 
-  .form {
-    height: 100%;
+// On a phone there is no room for the names of the sections beside them.
+:global(.omrs-breakpoint-lt-tablet) .container section {
+  flex-direction: column;
+  gap: layout.$spacing-03;
+
+  .sectionTitle,
+  .sectionField {
+    flex-basis: auto;
+  }
+
+  .sectionTitle:empty {
+    display: none;
   }
 }
 
@@ -185,8 +203,17 @@
 .timePicker {
   align-items: stretch;
 
+  // The message below takes the whole row, but the hour and its AM or PM stay together.
+  :global(.cds--time-picker) {
+    align-self: flex-start;
+  }
+
   :global(.cds--form-requirement) {
     max-width: none;
+  }
+
+  :global(.cds--time-picker__select .cds--select-input) {
+    inline-size: 100%;
   }
 }
 

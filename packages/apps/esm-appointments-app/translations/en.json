@@ -304,6 +304,7 @@
   "retry": "Retry",
   "retryCheckout": "Retry",
   "retryPatientDocument": "Retry loading patient document",
+  "retryVisitCheck": "Retry visit check",
   "reviewPatientFinancing": "Review financing",
   "save": "Save",
   "saveAndClose": "Save and close",

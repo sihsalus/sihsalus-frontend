@@ -96,6 +96,19 @@ certifican el OMOD instalado ni la salida física de la impresora.
 - Borrar o completar parcialmente la fecha mantiene abierto el formulario y conserva el mes visible del calendario. La fecha debe ser válida antes de guardar.
 - La tabla muestra el documento civil como tipo + número (`DNI - …`, `CE - …`, `Pasaporte - …`). El número de HCE y los identificadores internos no se presentan como documentos civiles. La consulta complementaria del paciente distingue carga, ausencia y error; este último ofrece reintento sobre el mismo registro.
 
+## Verificación de consultas activas
+
+La tabla revisa todas las páginas de consultas activas, incluidas las que
+comenzaron en días anteriores. Si la edición de una cita de hoy requiere
+comprobar que el paciente carece de consulta activa, espera una lectura
+completa. Las citas futuras conservan su regla de edición.
+
+Cuando `checkInButton.showIfActiveVisit` está desactivado y la lectura falla,
+`Reintentar` repite solo la búsqueda de consultas. La llegada se
+registra por separado. Para una cita completada, `Regularizar cierre`
+requiere confirmar el vínculo con una consulta activa. Un error al actualizar
+la lista impide usar un vínculo guardado en caché para ofrecer esa acción.
+
 ## Fechas del calendario
 
 Una fecha civil sin hora (`YYYY-MM-DD`) se interpreta en la zona local del

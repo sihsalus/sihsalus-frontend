@@ -55,8 +55,8 @@ import {
 } from '../../helpers';
 import { createAppointmentsExportFileName, exportAppointmentsToSpreadsheet } from '../../helpers/excel';
 import { formatCivilDocumentIdentifier } from '../../helpers/patient-identifiers';
-import { useTodaysVisits } from '../../hooks/useTodaysVisits';
 import { useAppointmentPatientPrint } from '../../hooks/useAppointmentPatientPrint';
+import { useTodaysVisits } from '../../hooks/useTodaysVisits';
 import { type Appointment, AppointmentStatus } from '../../types';
 import AppointmentDetails from '../details/appointment-details.component';
 import { getPageSizes, sortAppointmentsByStartDateDescending, useAppointmentSearchResults } from '../utils';
@@ -137,7 +137,7 @@ const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
   // Batch status changes are only offered on the expected (Scheduled) tab; the batch modal itself
   // restricts the reachable target statuses via canTransition.
   const allowBatchStatusChange = canEdit && appointmentStatus === AppointmentStatus.SCHEDULED;
-  const { visits } = useTodaysVisits();
+  const { visits, isLoading: areVisitsLoading, error: visitsError } = useTodaysVisits();
   const layout = useLayoutType();
   const responsiveSize = isDesktop(layout) ? 'sm' : 'lg';
   const translatedTableHeading = t(tableHeading, tableHeading);
@@ -407,7 +407,8 @@ const AppointmentsTable: React.FC<AppointmentsTableProps> = ({
                     const canEditAppointment =
                       canEdit &&
                       isAppointmentEditable(matchingAppointment.status) &&
-                      (isFutureAppointment || (isTodayAppointment && !hasActiveVisitToday));
+                      (isFutureAppointment ||
+                        (isTodayAppointment && !areVisitsLoading && !visitsError && !hasActiveVisitToday));
                     const canCancelAppointment =
                       canEdit && canTransition(matchingAppointment.status, AppointmentStatus.CANCELLED);
                     // Missed is a terminal status, so only offer it once the appointment day is over:

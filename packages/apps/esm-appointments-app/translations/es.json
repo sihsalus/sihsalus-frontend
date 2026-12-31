@@ -306,6 +306,7 @@
   "retry": "Reintentar",
   "retryCheckout": "Reintentar",
   "retryPatientDocument": "Reintentar carga del documento del paciente",
+  "retryVisitCheck": "Reintentar verificación de la consulta",
   "reviewPatientFinancing": "Revisar financiamiento",
   "save": "Guardar",
   "saveAndClose": "Guardar y cerrar",

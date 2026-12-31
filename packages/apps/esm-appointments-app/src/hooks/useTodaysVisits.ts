@@ -1,4 +1,5 @@
-import { openmrsFetch, restBaseUrl } from '@openmrs/esm-framework';
+import { restBaseUrl } from '@openmrs/esm-framework';
+import { fetchAllRestResults } from '@openmrs/esm-patient-common-lib';
 import useSWR from 'swr';
 
 const activeVisitsCacheKey = 'sihsalus-active-visits-with-appointment-links';
@@ -19,38 +20,15 @@ interface ActiveAppointmentVisit {
   }>;
 }
 
-export async function getAllActiveVisits() {
-  const visits: Array<ActiveAppointmentVisit> = [];
-  const seenVisitUuids = new Set<string>();
-
-  for (let startIndex = 0; ; startIndex += activeVisitsPageSize) {
-    const searchParams = new URLSearchParams({
-      includeInactive: 'false',
-      includeParentLocations: 'true',
-      limit: String(activeVisitsPageSize),
-      startIndex: String(startIndex),
-      v: activeVisitRepresentation,
-    });
-    const response = await openmrsFetch<{ results?: Array<ActiveAppointmentVisit> }>(
-      `${restBaseUrl}/visit?${searchParams.toString()}`,
-    );
-    const page = response.data?.results ?? [];
-    let addedVisits = 0;
-
-    for (const visit of page) {
-      if (visit.uuid && !seenVisitUuids.has(visit.uuid)) {
-        seenVisitUuids.add(visit.uuid);
-        visits.push(visit);
-        addedVisits += 1;
-      }
-    }
-
-    if (page.length < activeVisitsPageSize || addedVisits === 0) {
-      break;
-    }
-  }
-
-  return visits;
+export function getAllActiveVisits() {
+  const searchParams = new URLSearchParams({
+    includeInactive: 'false',
+    includeParentLocations: 'true',
+    limit: String(activeVisitsPageSize),
+    startIndex: '0',
+    v: activeVisitRepresentation,
+  });
+  return fetchAllRestResults<ActiveAppointmentVisit>(`${restBaseUrl}/visit?${searchParams}`);
 }
 
 /**

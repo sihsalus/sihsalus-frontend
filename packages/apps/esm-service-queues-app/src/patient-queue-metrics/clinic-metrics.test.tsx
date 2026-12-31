@@ -12,7 +12,7 @@ import { mockLocations, mockMetrics, mockQueues, mockSession } from 'test-utils'
 import { type ConfigObject, configSchema } from '../config-schema';
 
 import ClinicMetrics from './clinic-metrics.component';
-import { useAverageWaitTime } from './clinic-metrics.resource';
+import { useActiveVisits, useAverageWaitTime } from './clinic-metrics.resource';
 
 const mockOpenmrsFetch = vi.mocked(openmrsFetch);
 const mockUseConfig = vi.mocked(useConfig<ConfigObject>);
@@ -33,9 +33,7 @@ vi.mock('../hooks/useQueues', async () => {
 
 vi.mock('./clinic-metrics.resource', async () => ({
   ...(await vi.importActual('./clinic-metrics.resource')),
-  useActiveVisits: vi.fn().mockReturnValue({
-    activeVisitsCount: mockMetrics.activeVisitsCount,
-  }),
+  useActiveVisits: vi.fn(),
   useAverageWaitTime: vi.fn().mockReturnValue({ waitTime: mockMetrics.waitTime }),
 }));
 
@@ -46,6 +44,12 @@ describe('Clinic metrics', () => {
     });
     mockUseLocations.mockReturnValue(mockLocations.data.results);
     mockUseSession.mockReturnValue(mockSession.data);
+    vi.mocked(useActiveVisits).mockReturnValue({
+      activeVisitsCount: mockMetrics.activeVisitsCount,
+      error: undefined,
+      isLoading: false,
+      isValidating: false,
+    });
   });
 
   it('renders a dashboard outlining metrics from the outpatient clinic', async () => {
@@ -68,6 +72,20 @@ describe('Clinic metrics', () => {
     expect(mockUseAverageWaitTime.mock.lastCall?.[1]).toBe(
       getDefaultsFromConfigSchema(configSchema).concepts.defaultStatusConceptUuid,
     );
+  });
+
+  it('hides the previous check-in count and offers a safe notice if refresh fails', () => {
+    vi.mocked(useActiveVisits).mockReturnValue({
+      activeVisitsCount: 123,
+      error: new Error('private server response'),
+      isLoading: false,
+      isValidating: false,
+    });
+    render(<ClinicMetrics />);
+    expect(screen.queryByText('123')).not.toBeInTheDocument();
+    expect(screen.getByText('--')).toBeInTheDocument();
+    expect(screen.getByText('Queue metrics could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText(/private server response/)).not.toBeInTheDocument();
   });
 
   it('rounds average minutes in the clinic dashboard', () => {

@@ -107,6 +107,17 @@ Excepción actual: la extensión `visit-form-queue-fields` declara únicamente p
 - Las acciones de cambiar estado/prioridad deben fallar de forma visible si no hay conceptos configurados.
 - Los nombres de menu deben usar lenguaje final para usuarios clinicos, no nombres internos del paquete.
 
+### Pacientes ingresados hoy
+
+El indicador cuenta una vez a cada paciente con una consulta activa iniciada
+hoy, según la fecha local, en la ubicación seleccionada o sus descendientes
+de consulta. Solo solicita los UUID de consulta y paciente y la fecha de
+inicio. Al cambiar de UPSS se consulta la nueva ubicación.
+
+Durante la carga inicial o si falla una página, el indicador muestra `--`.
+En caso de error se muestra también un aviso, incluso si queda una cifra
+anterior en la caché. Una lectura completa sin pacientes de hoy muestra `0`.
+
 ### Fecha de ingreso a la cola
 
 La tabla general y la vista visual permiten elegir un día, usar `Hoy` o limpiar

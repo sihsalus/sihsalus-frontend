@@ -21,6 +21,18 @@ Terminología de dominio: visita = consulta, encounter = atención, appointment 
 - APIs de visitas, encuentros y contexto del paciente.
 - Componentes compartidos de navegación, estado y UI.
 
+## Consultas por establecimiento
+
+La lista y el indicador de inicio comparten la lectura de la ubicación de
+sesión y sus ubicaciones de consulta activas. Se cuentan consultas distintas
+por UUID, incluidas las abiertas en días anteriores. Si una página de
+ubicaciones o consultas falla o se repite sin avanzar, el indicador queda
+sin cifra. El cero corresponde a una búsqueda completa sin consultas.
+
+Para comprobarlo, usar dos ubicaciones del mismo establecimiento, una ajena
+y una consulta repetida entre páginas. Verificar que la consulta de la
+última página aparezca una vez y que un fallo en esa página se informe.
+
 ## Acreditaciones SIS pendientes
 
 La acreditación verificada de una visita es un bundle indivisible: número de afiliación

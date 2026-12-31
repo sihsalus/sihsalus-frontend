@@ -5,6 +5,7 @@ import useSWR, { mutate as mutateSwr } from 'swr';
 
 import { ModuleFuaRestURL } from '../constant';
 import type { FuaDateFilterMode } from '../types';
+import { readFuaHtml } from '../utils/safe-fua-html';
 
 export interface FuaEstado {
   uuid: string;
@@ -245,15 +246,27 @@ export async function cancelFuaRequest(fuaId: number, comment: string, abortCont
  * Fetch all FUAs for a specific patient.
  * OMOD endpoint: GET /ws/module/fua/patient/{patientUuid}
  */
-export function useFuasByPatient(patientUuid: string | null | undefined) {
-  const url = patientUuid ? `${ModuleFuaRestURL}/patient/${patientUuid}` : null;
-  const { data, error, mutate, isLoading } = useSWR<{ data: Array<FuaRequest> }>(url, openmrsFetch);
+export function useFuasByPatient(patientUuid: string | null | undefined, basePath = ModuleFuaRestURL) {
+  const url = patientUuid ? `${basePath}/patient/${encodeURIComponent(patientUuid)}` : null;
+  const { data, error, mutate, isLoading } = useSWR<{ data: unknown }>(url, fetchFuaRequests);
   return {
     fuaOrders: getFuaRequestsList(data?.data) ?? [],
     isLoading,
     isError: error,
     mutate,
   };
+}
+
+/** Read an existing form through the OpenMRS session. Rendering does not change its status. */
+export async function fetchVisitFuaHtml(visitUuid: string, signal?: AbortSignal) {
+  const response = await openmrsFetch(`${ModuleFuaRestURL}/RenderFUA/${encodeURIComponent(visitUuid)}`, {
+    method: 'POST',
+    headers: { Accept: 'text/html' },
+    redirect: 'error',
+    rejectOnAuthFailure: true,
+    signal,
+  });
+  return readFuaHtml(response);
 }
 
 export default useFuaRequests;

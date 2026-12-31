@@ -124,6 +124,7 @@
   "noFuaForPatient": "No hay FUA registrados para este paciente",
   "noFuaRequestsFound": "No se encontraron solicitudes FUA",
   "noHistorialFound": "No hay registros de cambios de estado",
+  "noMatchingVisitFua": "No se pudo identificar el FUA de esta consulta.",
   "noStatus": "Sin estado",
   "noVisitsFound": "No se encontraron visitas",
   "openFuaManagement": "Abrir gestión FUA",

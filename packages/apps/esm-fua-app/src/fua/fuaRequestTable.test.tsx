@@ -77,6 +77,11 @@ beforeEach(() => {
         data: { patient: { identifiers: [] } },
       });
     }
+    if (url === '/ws/module/fua/RenderFUA/synthetic-visit') {
+      return Object.assign(new Response('<h1>FUA ficticio</h1>', { headers: { 'Content-Type': 'text/html' } }), {
+        data: null,
+      });
+    }
     if (url === '/ws/module/fua/generatePDF/synthetic-visit') {
       return Object.assign(
         new Response(pdfBody, {
@@ -100,6 +105,26 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('FUA request table', () => {
+  it('previews the visit in a separate window without marking it downloaded', async () => {
+    const replace = vi.fn();
+    const popup = {
+      document: { body: { textContent: '' } },
+      opener: window,
+      location: { replace },
+      addEventListener: vi.fn(),
+    };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    renderTable();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver FUA' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('blob:synthetic-fua'));
+    expect(openmrsFetch).toHaveBeenCalledWith(
+      '/ws/module/fua/RenderFUA/synthetic-visit',
+      expect.objectContaining({ method: 'POST', headers: { Accept: 'text/html' } }),
+    );
+    expect(popup.opener).toBeNull();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
   it('distinguishes an unavailable list from an empty list and recovers after retry', async () => {
     listRequests.mockRejectedValueOnce(new Error('synthetic unavailable'));
     renderTable();

@@ -98,6 +98,19 @@ const enforceStaticAllowlist = (fragment: DocumentFragment) => {
   });
 };
 
+/** The gateway root can return a successful plain service message instead of a form. */
+export async function readFuaHtml(response: Response) {
+  const mediaType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (!response.ok || response.redirected || mediaType !== 'text/html') {
+    throw new Error('Expected an HTML document from the FUA module');
+  }
+  const html = await response.text();
+  if (!html.trimStart().startsWith('<')) {
+    throw new Error('Missing FUA document');
+  }
+  return html;
+}
+
 /**
  * FUA renderers return a complete HTML document. Treat that document as
  * untrusted even when it comes from our backend: it contains clinical data and
@@ -108,20 +121,23 @@ export const prepareSafeFuaHtml = (html: string): string => {
   template.innerHTML = html;
   enforceStaticAllowlist(template.content);
   const sanitizedHtml = DOMPurify.sanitize(template.innerHTML, {
+    // Browsers otherwise move the leading page layout styles into a discarded document head.
+    FORCE_BODY: true,
     ALLOWED_ATTR: [...allowedAttributes, 'src'],
     ALLOWED_TAGS: [...allowedTags],
     ALLOWED_URI_REGEXP: /^data:image\//i,
   });
 
   return (
-    '<!doctype html>\n<html><head>' +
+    '<!doctype html>\n<html><head><meta charset="utf-8">' +
     `<meta http-equiv="Content-Security-Policy" content="${staticDocumentPolicy}">` +
     `</head><body>${sanitizedHtml}</body></html>`
   );
 };
 
 export const loadSafeFuaHtmlInWindow = (targetWindow: Window, html: string) => {
-  const url = URL.createObjectURL(new Blob([prepareSafeFuaHtml(html)], { type: 'text/html' }));
+  // The new tab decodes the Blob independently of the original HTTP response.
+  const url = URL.createObjectURL(new Blob([prepareSafeFuaHtml(html)], { type: 'text/html;charset=utf-8' }));
   targetWindow.opener = null;
   targetWindow.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
   targetWindow.location.replace(url);

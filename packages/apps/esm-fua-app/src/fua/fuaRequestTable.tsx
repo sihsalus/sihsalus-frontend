@@ -36,7 +36,12 @@ import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
 
 import { fuaStatusUpdatePrivileges, ModuleFuaRestURL } from '../constant';
-import useFuaRequests, { type FuaRequest, setFuaEstado, useFuaEstados } from '../hooks/useFuaRequests';
+import useFuaRequests, {
+  type FuaRequest,
+  fetchVisitFuaHtml,
+  setFuaEstado,
+  useFuaEstados,
+} from '../hooks/useFuaRequests';
 import type { VisitPatientInfo } from '../hooks/useVisit';
 import { exportFuasToExcel } from '../utils/fua-export';
 import { loadSafeFuaHtmlInWindow } from '../utils/safe-fua-html';
@@ -289,17 +294,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       fuaWindow.document.body.textContent = t('loadingFuaDocument', 'Cargando documento FUA...');
 
       try {
-        const response = await openmrsFetch(
-          `${ModuleFuaRestURL}/RenderFUA/${encodeURIComponent(fuaRequest.visitUuid)}`,
-          {
-            method: 'POST',
-            headers: {
-              Accept: 'text/html',
-            },
-          },
-        );
-
-        const html = await response.text();
+        const html = await fetchVisitFuaHtml(fuaRequest.visitUuid);
         loadSafeFuaHtmlInWindow(fuaWindow, html);
       } catch (error) {
         const errorMessage = getUserFacingErrorMessage(

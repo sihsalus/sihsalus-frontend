@@ -169,9 +169,9 @@ const ProceduresFormComponent: React.FC<ProceduresFormComponentProps> = ({
 
     const estimatedStartDate = getValues('estimatedStartDate');
     const hasDuration = typeof duration === 'number' && !Number.isNaN(duration);
-    // An edit that keeps an estimated date still sends the start the server derived; the server recalculates it.
-    const derivedStart = estimatedStartDate && procedure?.estimatedStartDate ? procedure.startDateTime : null;
-    const start = startDateTime ?? derivedStart;
+    // The server never stores an empty start: an edit with an estimated date sends the recorded one,
+    // and the server replaces it with the first day of the estimate.
+    const start = startDateTime ?? (estimatedStartDate ? procedure?.startDateTime : null);
 
     const payload = {
       procedureCoded: getValues('procedureCoded'),

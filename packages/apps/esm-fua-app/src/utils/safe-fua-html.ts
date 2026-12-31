@@ -129,14 +129,15 @@ export const prepareSafeFuaHtml = (html: string): string => {
   });
 
   return (
-    '<!doctype html>\n<html><head>' +
+    '<!doctype html>\n<html><head><meta charset="utf-8">' +
     `<meta http-equiv="Content-Security-Policy" content="${staticDocumentPolicy}">` +
     `</head><body>${sanitizedHtml}</body></html>`
   );
 };
 
 export const loadSafeFuaHtmlInWindow = (targetWindow: Window, html: string) => {
-  const url = URL.createObjectURL(new Blob([prepareSafeFuaHtml(html)], { type: 'text/html' }));
+  // The new tab decodes the Blob independently of the original HTTP response.
+  const url = URL.createObjectURL(new Blob([prepareSafeFuaHtml(html)], { type: 'text/html;charset=utf-8' }));
   targetWindow.opener = null;
   targetWindow.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
   targetWindow.location.replace(url);

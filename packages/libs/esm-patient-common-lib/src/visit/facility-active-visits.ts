@@ -39,7 +39,9 @@ async function getFacilityLocationUuids(facilityLocationUuid: string): Promise<A
     tag: 'Visit Location',
     v: locationRepresentation,
   });
-  const locations = await fetchAllRestResults<HierarchicalLocation>(`${restBaseUrl}/location?${searchParams}`);
+  const locations = await fetchAllRestResults<HierarchicalLocation>(`${restBaseUrl}/location?${searchParams}`, {
+    cache: 'no-store',
+  });
   const uuids = new Set([facilityLocationUuid]);
   for (const location of locations) {
     if (!location.retired && isLocationAtOrBelow(location, facilityLocationUuid)) {
@@ -59,7 +61,7 @@ function getActiveVisitsForLocation<T extends { uuid: string }>(locationUuid: st
   if (search.fromStartDate) {
     searchParams.set('fromStartDate', search.fromStartDate);
   }
-  return fetchAllRestResults<T>(`${restBaseUrl}/visit?${searchParams}`);
+  return fetchAllRestResults<T>(`${restBaseUrl}/visit?${searchParams}`, { cache: 'no-store' });
 }
 
 async function mapWithConcurrency<T, R>(

@@ -117,6 +117,8 @@ inicio. Al cambiar de UPSS se consulta la nueva ubicación.
 Durante la carga inicial o si falla una página, el indicador muestra `--`.
 En caso de error se muestra también un aviso, incluso si queda una cifra
 anterior en la caché. Una lectura completa sin pacientes de hoy muestra `0`.
+El indicador solicita cada página de ubicaciones y consultas con
+`cache: 'no-store'` para evitar mezclar descargas anteriores con datos actuales.
 
 ### Fecha de ingreso a la cola
 

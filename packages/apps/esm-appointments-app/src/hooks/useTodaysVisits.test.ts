@@ -20,6 +20,22 @@ describe('getAllActiveVisits', () => {
     expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
     expect(mockOpenmrsFetch.mock.calls[0][0]).toContain('startIndex=0');
     expect(mockOpenmrsFetch.mock.calls[1][0]).toContain('startIndex=100');
+    expect(mockOpenmrsFetch.mock.calls.map(([, options]) => options?.cache)).toEqual(['no-store', 'no-store']);
+  });
+
+  it('never substitutes a downloaded empty result when the second page is offline', async () => {
+    mockOpenmrsFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { results: [{ uuid: 'first' }], links: [{ rel: 'next', uri: '/visit?startIndex=100' }] },
+      } as unknown as FetchResponse)
+      .mockImplementationOnce(async (_, options) => {
+        if (options?.cache === 'no-store') throw new Error('Offline');
+        return { ok: true, data: { results: [] } } as unknown as FetchResponse;
+      });
+
+    await expect(getAllActiveVisits()).rejects.toThrow('Offline');
+    expect(mockOpenmrsFetch).toHaveBeenCalledTimes(2);
   });
 
   it('uses the next offset supplied by OpenMRS when some results are not visible', async () => {

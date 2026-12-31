@@ -27,11 +27,16 @@ Without an explicit offset, advance by the number of rows received when a
 link indicates more results or the requested page is full. Collect one row
 per UUID and reject the search on failed or malformed pages, invalid offsets
 or stalled pagination. Consumers must distinguish an error from an empty list.
+`fetchAllRestResultsWithHeaders` also returns the final page's headers so
+appointment checkout can keep using server time.
 
 `fetchFacilityActiveVisits` reads the selected location and its non-retired
 `Visit Location` descendants through the four parent levels requested. It
 queries up to four exact locations concurrently, deduplicates visits by UUID
-and returns only after every location succeeds.
+and returns only after every location succeeds. Active visit checks request
+`cache: 'no-store'` on every page, including the location search. This prevents
+the offline worker from supplying a previous download after a network failure.
+Order searches retain their existing cache behavior.
 
 ## Lists and forms of the administration pages
 

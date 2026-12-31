@@ -1,4 +1,11 @@
-import { openmrsFetch } from '@openmrs/esm-framework';
+import { type FetchConfig, openmrsFetch } from '@openmrs/esm-framework';
+
+type ReadOptions = Pick<FetchConfig, 'cache' | 'signal' | 'headers'>;
+
+interface RestPage<T> {
+  results: Array<T>;
+  links?: Array<{ rel: string; uri?: string }>;
+}
 
 /**
  * OpenMRS can omit records the reader may not see. Its next offset then differs
@@ -29,7 +36,16 @@ function nextOffset(uri: string | undefined, current: number, received: number, 
 }
 
 /** Read a UUID-based REST search from the first page, preserving the original query. */
-export async function fetchAllRestResults<T extends { uuid: string }>(url: string): Promise<Array<T>> {
+export async function fetchAllRestResults<T extends { uuid: string }>(
+  url: string,
+  options?: ReadOptions,
+): Promise<Array<T>> {
+  const { data } = await fetchAllRestResultsWithHeaders<T>(url, options);
+  return data.results;
+}
+
+/** Keep the last page's headers for consumers that rely on the server Date. */
+export async function fetchAllRestResultsWithHeaders<T extends { uuid: string }>(url: string, options?: ReadOptions) {
   const [path, query] = url.split('?', 2);
   const params = new URLSearchParams(query);
   const pageSize = params.has('limit') ? Number(params.get('limit')) : Number.POSITIVE_INFINITY;
@@ -46,10 +62,10 @@ export async function fetchAllRestResults<T extends { uuid: string }>(url: strin
   let pageUrl = url;
 
   for (;;) {
-    const response = await openmrsFetch<{
-      results: Array<T>;
-      links?: Array<{ rel: string; uri?: string }>;
-    }>(pageUrl);
+    // openmrsFetch adds request headers. Do not share a mutable options object across pages.
+    const response = options
+      ? await openmrsFetch<RestPage<T>>(pageUrl, { ...options, method: 'GET', headers: { ...options.headers } })
+      : await openmrsFetch<RestPage<T>>(pageUrl);
     if (!response.ok || !Array.isArray(response.data?.results)) {
       throw new Error('Could not load the complete result list');
     }
@@ -68,7 +84,7 @@ export async function fetchAllRestResults<T extends { uuid: string }>(url: strin
       throw new Error('REST pagination did not advance');
     }
     if (!next && page.length < pageSize) {
-      return [...results.values()];
+      return { data: { results: [...results.values()] }, headers: response.headers };
     }
     startIndex = nextOffset(next?.uri, startIndex, page.length, pageSize);
     if (params.has('startIndex')) {

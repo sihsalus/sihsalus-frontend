@@ -77,6 +77,9 @@ it('includes visits from later location and visit pages even when the server cap
 
   expect(visits.map((visit) => visit.uuid)).toEqual(['visit-1', 'visit-2', 'visit-3']);
   expect(mockOpenmrsFetch).toHaveBeenCalledTimes(5);
+  for (const [, options] of mockOpenmrsFetch.mock.calls) {
+    expect(options?.cache).toBe('no-store');
+  }
 });
 
 it('does not treat missing location results as an empty list of wards', async () => {

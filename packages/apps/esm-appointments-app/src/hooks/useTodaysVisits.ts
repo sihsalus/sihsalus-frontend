@@ -28,7 +28,7 @@ export function getAllActiveVisits() {
     startIndex: '0',
     v: activeVisitRepresentation,
   });
-  return fetchAllRestResults<ActiveAppointmentVisit>(`${restBaseUrl}/visit?${searchParams}`);
+  return fetchAllRestResults<ActiveAppointmentVisit>(`${restBaseUrl}/visit?${searchParams}`, { cache: 'no-store' });
 }
 
 /**

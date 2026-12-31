@@ -109,6 +109,11 @@ registra por separado. Para una cita completada, `Regularizar cierre`
 requiere confirmar el vínculo con una consulta activa. Un error al actualizar
 la lista impide usar un vínculo guardado en caché para ofrecer esa acción.
 
+La lista y las comprobaciones por paciente de llegada y cierre solicitan
+cada página con `cache: 'no-store'`. Así, al perder la conexión, una
+descarga anterior no confirma que falte una consulta o que haya terminado.
+El cierre conserva la cabecera `Date` del servidor de la última página.
+
 ## Fechas del calendario
 
 Una fecha civil sin hora (`YYYY-MM-DD`) se interpreta en la zona local del

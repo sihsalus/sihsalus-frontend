@@ -68,6 +68,9 @@ it('keeps the selected location and date on later pages, advancing by the actual
   expect(params.get('limit')).toBe('100');
   expect(params.get('fromStartDate')).toBe('2026-07-16');
   expect(params.get('includeInactive')).toBe('false');
+  for (const [, options] of mockOpenmrsFetch.mock.calls) {
+    expect(options?.cache).toBe('no-store');
+  }
 });
 
 it('rejects a stalled search instead of returning an incomplete visit count', async () => {

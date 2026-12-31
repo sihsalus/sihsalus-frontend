@@ -28,6 +28,8 @@ sesión y sus ubicaciones de consulta activas. Se cuentan consultas distintas
 por UUID, incluidas las abiertas en días anteriores. Si una página de
 ubicaciones o consultas falla o se repite sin avanzar, el indicador queda
 sin cifra. El cero corresponde a una búsqueda completa sin consultas.
+Cada página requiere conexión para impedir que el gestor de descargas
+sin conexión sustituya una respuesta fallida por una anterior.
 
 Para comprobarlo, usar dos ubicaciones del mismo establecimiento, una ajena
 y una consulta repetida entre páginas. Verificar que la consulta de la

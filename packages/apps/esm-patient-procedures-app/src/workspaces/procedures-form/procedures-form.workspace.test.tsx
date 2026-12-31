@@ -1087,6 +1087,21 @@ describe('estimated start date of an existing procedure', () => {
     expect(payload.estimatedStartDate).toBe('2023');
     expect(new Date(payload.startDateTime)).toEqual(new Date('2023-01-01T00:00:00.000Z'));
   });
+
+  it('never sends an empty start when an exact date becomes an estimate', async () => {
+    const user = userEvent.setup();
+    renderEditForm(mockExistingProcedure);
+
+    await user.click(screen.getByRole('tab', { name: /^no$/i }));
+    await user.click(screen.getByRole('combobox', { name: /year/i }));
+    await user.click(screen.getByRole('option', { name: '2022' }));
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    await waitFor(() => expect(mockUpdateProcedure).toHaveBeenCalledTimes(1));
+    const payload = mockUpdateProcedure.mock.calls[0][1];
+    expect(payload.estimatedStartDate).toBe('2022');
+    expect(new Date(payload.startDateTime)).toEqual(new Date('2026-04-27T10:00:00.000Z'));
+  });
 });
 
 describe('unsaved changes', () => {

@@ -16,8 +16,8 @@ import { type ConfigObject, configSchema } from '../../config-schema';
 import {
   appointmentsEditPrivileges,
   clinicalChartPrivilege,
-  patientIdentityPrintPrivilege,
   patientIdentityPrintModal,
+  patientIdentityPrintPrivilege,
 } from '../../constants';
 import { exportAppointmentsToSpreadsheet } from '../../helpers/excel';
 import { useTodaysVisits } from '../../hooks/useTodaysVisits';
@@ -427,6 +427,25 @@ describe('AppointmentsTable', () => {
     );
   });
 
+  it.each(['loading', 'error'])('does not assume no active visit when the lookup is %s', async (state) => {
+    const user = userEvent.setup();
+    mockUseTodaysVisits.mockReturnValue({
+      visits: [],
+      error: state === 'error' ? new Error('private server response') : null,
+      isLoading: state === 'loading',
+      mutateVisit: vi.fn(),
+    });
+    renderAppointmentsTable({
+      appointments: [
+        { ...mockAppointments[0], startDateTime: new Date().toISOString(), status: AppointmentStatus.SCHEDULED },
+      ],
+    });
+
+    await user.click(screen.getByRole('button', { name: /acciones para/i }));
+    expect(screen.queryByText(/edit appointment/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/private server response/i)).not.toBeInTheDocument();
+  });
+
   it('offers editing for an editable future appointment', () => {
     const editableAppointment = {
       ...mockAppointments[0],
@@ -440,11 +459,19 @@ describe('AppointmentsTable', () => {
     expect(screen.queryByRole('button', { name: /options/i })).not.toBeInTheDocument();
   });
 
-  it('marks the appointment being edited until its workspace closes', async () => {
+  it.each(['today', 'future'])('marks an editable appointment until its workspace closes (%s)', async (when) => {
     const user = userEvent.setup();
+    if (when === 'future') {
+      mockUseTodaysVisits.mockReturnValue({
+        visits: [],
+        error: new Error('Offline'),
+        isLoading: false,
+        mutateVisit: vi.fn(),
+      });
+    }
     const editableAppointment = {
       ...mockAppointments[0],
-      startDateTime: new Date(Date.now() + 86_400_000).toISOString(),
+      startDateTime: new Date(Date.now() + (when === 'future' ? 86_400_000 : 0)).toISOString(),
       status: AppointmentStatus.SCHEDULED,
     };
     mockLaunchWorkspace2.mockResolvedValue(true);

@@ -45,3 +45,14 @@ it('rejects the entire result when a later page fails', async () => {
 
   await expect(fetchAllOrders(url)).rejects.toThrow('Network error');
 });
+
+it('rejects a page with a next link and no rows', async () => {
+  mockOpenmrsFetch.mockResolvedValueOnce(response([], true));
+  await expect(fetchAllOrders(url)).rejects.toThrow('pagination did not advance');
+  expect(mockOpenmrsFetch).toHaveBeenCalledTimes(1);
+});
+
+it('rejects an unidentified row instead of collapsing it with another result', async () => {
+  mockOpenmrsFetch.mockResolvedValueOnce(response([{ uuid: ' ' }]));
+  await expect(fetchAllOrders(url)).rejects.toThrow('Missing UUID');
+});

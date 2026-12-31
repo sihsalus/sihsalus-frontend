@@ -93,7 +93,7 @@ const AppointmentsActions: React.FC<AppointmentsActionsProps> = ({ appointment, 
         return null;
 
       case isCompleted:
-        if (canCheckOut && hasLinkedActiveVisit) {
+        if (canCheckOut && canAssessAppointmentVisitLink && hasLinkedActiveVisit) {
           return (
             <Button onClick={handleCheckout} kind="tertiary" size="sm">
               {t('reconcileCheckout', 'Regularizar cierre')}
@@ -123,6 +123,15 @@ const AppointmentsActions: React.FC<AppointmentsActionsProps> = ({ appointment, 
               : t('finishCare', 'Finish care')}
           </Button>
         );
+
+      case isCheckInCandidate && !checkInButton.showIfActiveVisit && Boolean(visitsError): {
+        const retryLabel = t('retryVisitCheck', 'Retry visit check');
+        return (
+          <Button kind="ghost" size="sm" aria-label={retryLabel} title={retryLabel} onClick={() => void mutateVisit()}>
+            {t('retry', 'Retry')}
+          </Button>
+        );
+      }
 
       case isCheckInCandidate && (!hasActiveVisit || checkInButton.showIfActiveVisit):
         return <CheckInButton patientUuid={patientUuid} appointment={appointment} mutateVisits={mutateVisit} />;

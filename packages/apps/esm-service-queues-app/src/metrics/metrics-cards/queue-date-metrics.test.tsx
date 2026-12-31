@@ -5,14 +5,15 @@ import { useOperationalQueueEntries } from '../../hooks/useOperationalQueueEntri
 import useQueueServices from '../../hooks/useQueueService';
 import { getQueueEntryDateCriteria } from '../../store/queue-entry-date';
 import { useServiceQueuesStore } from '../../store/store';
-import { useAverageWaitTime } from '../metrics.resource';
+import { useActiveVisits, useAverageWaitTime } from '../metrics.resource';
 import AverageWaitTimeExtension from './average-wait-time.extension';
+import CheckedInPatientsExtension from './checked-in-patients.extension';
 import WaitingPatientsExtension from './waiting-patients.extension';
 
 vi.mock('../../hooks/useOperationalQueueEntries', () => ({ useOperationalQueueEntries: vi.fn() }));
 vi.mock('../../hooks/useQueueService', () => ({ default: vi.fn() }));
 vi.mock('../../store/store', () => ({ useServiceQueuesStore: vi.fn(), updateSelectedService: vi.fn() }));
-vi.mock('../metrics.resource', () => ({ useAverageWaitTime: vi.fn() }));
+vi.mock('../metrics.resource', () => ({ useActiveVisits: vi.fn(), useAverageWaitTime: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(useConfig).mockReturnValue(getDefaultsFromConfigSchema(configSchema));
@@ -95,4 +96,17 @@ it('rounds fractional average minutes in the all-queues card', () => {
   expect(screen.getByText('Average queue wait · all UPSS')).toBeInTheDocument();
   expect(screen.getByText('12.3')).toBeInTheDocument();
   expect(screen.queryByText('12.3456789')).not.toBeInTheDocument();
+});
+
+it.each([
+  { isLoading: true, error: undefined, count: 0, expected: '--' },
+  { isLoading: false, error: new Error('private server response'), count: 8, expected: '--' },
+  { isLoading: false, error: undefined, count: undefined, expected: '--' },
+  { isLoading: false, error: undefined, count: 0, expected: '0' },
+])('reports $expected for the check-in count $count', ({ isLoading, error, count, expected }) => {
+  vi.mocked(useActiveVisits).mockReturnValue({ activeVisitsCount: count, isLoading, error, isValidating: false });
+  render(<CheckedInPatientsExtension />);
+  expect(screen.getByText(expected)).toBeInTheDocument();
+  expect(screen.queryByText(/private server response/)).not.toBeInTheDocument();
+  if (error) expect(screen.getByText('Queue metrics could not be loaded')).toBeInTheDocument();
 });

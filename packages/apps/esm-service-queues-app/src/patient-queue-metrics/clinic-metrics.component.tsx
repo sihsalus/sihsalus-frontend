@@ -1,4 +1,4 @@
-import { Dropdown } from '@carbon/react';
+import { Dropdown, InlineNotification } from '@carbon/react';
 import { isDesktop, useConfig, useLayoutType } from '@openmrs/esm-framework';
 import { useTranslation } from 'react-i18next';
 
@@ -40,7 +40,7 @@ function ClinicMetrics() {
     isEnded: false,
   });
 
-  const { activeVisitsCount, isLoading: loading } = useActiveVisits(selectedQueueLocationUuid);
+  const { activeVisitsCount, isLoading: loading, error: visitsError } = useActiveVisits(selectedQueueLocationUuid);
   const { waitTime } = useAverageWaitTime(selectedServiceUuid, defaultStatusConceptUuid);
 
   const defaultServiceItem: Service = {
@@ -57,12 +57,19 @@ function ClinicMetrics() {
   return (
     <>
       <MetricsHeader />
+      {visitsError && (
+        <InlineNotification
+          kind="error"
+          hideCloseButton
+          title={t('queueMetricsUnavailable', 'Queue metrics could not be loaded')}
+        />
+      )}
       <div className={styles.cardContainer} data-testid="clinic-metrics">
         <MetricsCard
           headerLabel={t('checkedInPatients', 'Checked in patients')}
           label={t('patients', 'Patients')}
           service="scheduled"
-          value={loading ? '--' : activeVisitsCount}
+          value={loading || visitsError ? '--' : (activeVisitsCount ?? '--')}
         />
         <MetricsCard
           headerLabel=""

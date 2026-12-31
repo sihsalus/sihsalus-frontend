@@ -78,6 +78,19 @@ vi.mock('../../hooks/useTodaysVisits', async () => ({
   useTodaysVisits: vi.fn(),
 }));
 
+const activeVisit = (appointmentUuid = appointment.uuid) => ({
+  uuid: 'linked-active-visit-uuid',
+  patient: { uuid: appointment.patient.uuid },
+  startDatetime: new Date().toISOString(),
+  stopDatetime: null,
+  attributes: [
+    {
+      attributeType: { uuid: '193508ab-20c6-5291-9f23-0257335eaabd' },
+      value: appointmentUuid,
+    },
+  ],
+});
+
 describe('AppointmentActions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -108,6 +121,59 @@ describe('AppointmentActions', () => {
     render(<AppointmentActions {...defaultProps} />);
     expect(screen.getByText(/check in/i)).toBeInTheDocument();
   });
+
+  it('offers a safe retry if check-in requires ruling out an active visit and the lookup failed', async () => {
+    const user = userEvent.setup();
+    appointment.status = AppointmentStatus.SCHEDULED;
+    mockUseConfig.mockReturnValue({
+      ...getDefaultsFromConfigSchema(configSchema),
+      checkInButton: { enabled: true, showIfActiveVisit: false, customUrl: '' },
+    });
+    const mutateVisit = vi.fn();
+    mockUseTodaysVisits.mockReturnValue({
+      visits: [],
+      error: new Error('private server response'),
+      isLoading: false,
+      mutateVisit,
+    });
+
+    const { rerender } = render(<AppointmentActions {...defaultProps} checkInOnly />);
+    expect(screen.queryByText(/check in/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/private server response/i)).not.toBeInTheDocument();
+    const retry = screen.getByRole('button', { name: 'Retry visit check' });
+    expect(retry).toHaveTextContent('Retry');
+    expect(retry).toHaveAttribute('title', 'Retry visit check');
+    await user.click(retry);
+    expect(mutateVisit).toHaveBeenCalledTimes(1);
+    expect(mockShowModal).not.toHaveBeenCalled();
+    mockUseTodaysVisits.mockReturnValue({ visits: [], error: null, isLoading: false, mutateVisit });
+    rerender(<AppointmentActions {...defaultProps} checkInOnly />);
+    expect(screen.getByText(/check in/i)).toBeInTheDocument();
+  });
+
+  it.each([true, false])(
+    'respects check-in permissions on a failed lookup when showIfActiveVisit is %s',
+    (showIfActiveVisit) => {
+      appointment.status = AppointmentStatus.SCHEDULED;
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema(configSchema),
+        checkInButton: { enabled: true, showIfActiveVisit, customUrl: '' },
+      });
+      mockUseTodaysVisits.mockReturnValue({
+        visits: [activeVisit()],
+        error: new Error('Offline'),
+        isLoading: false,
+        mutateVisit: vi.fn(),
+      });
+      const { rerender } = render(<AppointmentActions {...defaultProps} />);
+      expect(
+        screen.getByRole('button', { name: showIfActiveVisit ? /check in/i : /retry visit check/i }),
+      ).toBeVisible();
+      mockUserHasAccess.mockReturnValue(false);
+      rerender(<AppointmentActions {...defaultProps} />);
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    },
+  );
 
   it('offers check-in with exactly the home base and edit privileges', () => {
     appointment.status = AppointmentStatus.SCHEDULED;
@@ -320,29 +386,15 @@ describe('AppointmentActions', () => {
       checkInButton: { enabled: true, showIfActiveVisit: false, customUrl: '' },
       checkOutButton: { enabled: true, customUrl: '' },
     });
-    mockUseTodaysVisits.mockReturnValue({
-      visits: [
-        {
-          patient: { uuid: appointment.patient.uuid },
-          startDatetime: new Date().toISOString(),
-          stopDatetime: null,
-          uuid: 'active-visit-uuid',
-          attributes: [
-            {
-              attributeType: { uuid: '193508ab-20c6-5291-9f23-0257335eaabd' },
-              value: appointment.uuid,
-            },
-          ],
-        },
-      ],
-      error: null,
-      isLoading: false,
-      mutateVisit: vi.fn(),
-    });
+    const loaded = { visits: [activeVisit()], error: null, isLoading: false, mutateVisit: vi.fn() };
+    mockUseTodaysVisits.mockReturnValue(loaded);
 
-    render(<AppointmentActions {...defaultProps} />);
-
+    const { rerender } = render(<AppointmentActions {...defaultProps} />);
     expect(screen.getByRole('button', { name: 'Regularizar cierre' })).toBeInTheDocument();
+
+    mockUseTodaysVisits.mockReturnValue({ ...loaded, error: new Error('Lost connection') });
+    rerender(<AppointmentActions {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: 'Regularizar cierre' })).not.toBeInTheDocument();
   });
 
   it('does not offer checkout reconciliation for an unrelated active visit', () => {
@@ -353,20 +405,7 @@ describe('AppointmentActions', () => {
       checkOutButton: { enabled: true, customUrl: '' },
     });
     mockUseTodaysVisits.mockReturnValue({
-      visits: [
-        {
-          patient: { uuid: appointment.patient.uuid },
-          startDatetime: new Date().toISOString(),
-          stopDatetime: null,
-          uuid: 'unrelated-active-visit-uuid',
-          attributes: [
-            {
-              attributeType: { uuid: '193508ab-20c6-5291-9f23-0257335eaabd' },
-              value: 'another-appointment-uuid',
-            },
-          ],
-        },
-      ],
+      visits: [activeVisit('another-appointment-uuid')],
       error: null,
       isLoading: false,
       mutateVisit: vi.fn(),
@@ -405,20 +444,7 @@ describe('AppointmentActions', () => {
     });
 
     mockUseTodaysVisits.mockReturnValue({
-      visits: [
-        {
-          patient: { uuid: appointment.patient.uuid },
-          startDatetime: new Date().toISOString(),
-          stopDatetime: null,
-          uuid: 'linked-active-visit-uuid',
-          attributes: [
-            {
-              attributeType: { uuid: '193508ab-20c6-5291-9f23-0257335eaabd' },
-              value: appointment.uuid,
-            },
-          ],
-        },
-      ],
+      visits: [activeVisit()],
       error: null,
       isLoading: false,
       mutateVisit: vi.fn(),
@@ -428,44 +454,31 @@ describe('AppointmentActions', () => {
     expect(screen.getByText(/finish care/i)).toBeInTheDocument();
   });
 
-  it.each([
-    'app:home.citas',
-    'app:home.citas.editar.finalizarAtencion',
-  ])('does not offer checkout without %s', (missingPrivilege) => {
-    appointment.status = AppointmentStatus.CHECKEDIN;
-    mockUserHasAccess.mockImplementation((requiredPrivileges) =>
-      Array.isArray(requiredPrivileges) ? !requiredPrivileges.includes(missingPrivilege) : true,
-    );
-    mockUseConfig.mockReturnValue({
-      ...getDefaultsFromConfigSchema(configSchema),
-      checkInButton: { enabled: true, showIfActiveVisit: false, customUrl: '' },
-      checkOutButton: { enabled: true, customUrl: '' },
-    });
-    mockUseTodaysVisits.mockReturnValue({
-      visits: [
-        {
-          patient: { uuid: appointment.patient.uuid },
-          startDatetime: new Date().toISOString(),
-          stopDatetime: null,
-          uuid: 'linked-active-visit-uuid',
-          attributes: [
-            {
-              attributeType: { uuid: '193508ab-20c6-5291-9f23-0257335eaabd' },
-              value: appointment.uuid,
-            },
-          ],
-        },
-      ],
-      error: null,
-      isLoading: false,
-      mutateVisit: vi.fn(),
-    });
+  it.each(['app:home.citas', 'app:home.citas.editar.finalizarAtencion'])(
+    'does not offer checkout without %s',
+    (missingPrivilege) => {
+      appointment.status = AppointmentStatus.CHECKEDIN;
+      mockUserHasAccess.mockImplementation((requiredPrivileges) =>
+        Array.isArray(requiredPrivileges) ? !requiredPrivileges.includes(missingPrivilege) : true,
+      );
+      mockUseConfig.mockReturnValue({
+        ...getDefaultsFromConfigSchema(configSchema),
+        checkInButton: { enabled: true, showIfActiveVisit: false, customUrl: '' },
+        checkOutButton: { enabled: true, customUrl: '' },
+      });
+      mockUseTodaysVisits.mockReturnValue({
+        visits: [activeVisit()],
+        error: null,
+        isLoading: false,
+        mutateVisit: vi.fn(),
+      });
 
-    render(<AppointmentActions {...defaultProps} />);
+      render(<AppointmentActions {...defaultProps} />);
 
-    expect(screen.queryByRole('button', { name: /finish care/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Regularizar cierre' })).not.toBeInTheDocument();
-  });
+      expect(screen.queryByRole('button', { name: /finish care/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Regularizar cierre' })).not.toBeInTheDocument();
+    },
+  );
 
   it('shows a verifying indicator instead of definitive actions while visits load', () => {
     appointment.status = AppointmentStatus.CHECKEDIN;
@@ -488,9 +501,7 @@ describe('AppointmentActions', () => {
     expect(screen.queryByRole('button', { name: /regularizar admisión/i })).not.toBeInTheDocument();
   });
 
-  it.each([
-    { case: 'active visits failed to load', error: new Error('visit lookup failed'), isLoading: false },
-  ])('does not report an orphan admission when $case', ({ error, isLoading }) => {
+  it('does not report an orphan admission when active visits fail to load', () => {
     appointment.status = AppointmentStatus.CHECKEDIN;
     mockUseConfig.mockReturnValue({
       ...getDefaultsFromConfigSchema(configSchema),
@@ -499,8 +510,8 @@ describe('AppointmentActions', () => {
     });
     mockUseTodaysVisits.mockReturnValue({
       visits: [],
-      error,
-      isLoading,
+      error: new Error('visit lookup failed'),
+      isLoading: false,
       mutateVisit: vi.fn(),
     });
 

@@ -15,7 +15,6 @@ vi.mock('@sihsalus/esm-rbac', () => ({
 vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
   openmrsFetch: vi.fn(),
-  getUserFacingErrorMessage: (_error: unknown, fallback: string) => fallback,
   useConfig: () => ({ fuaApiBasePath: '/ws/module/fua' }),
   Workspace2: ({ children }: { children: ReactNode }) => children,
 }));
@@ -189,7 +188,8 @@ it.each([
 
 it('keeps the standalone template viewer but never displays the generator status as a form', async () => {
   mount(<FuaViewerPage />);
-  expect(await screen.findByRole('button', { name: 'Abrir gestión FUA' })).toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Error al cargar el visor de FUA');
+  expect(screen.getByRole('button', { name: 'Abrir gestión FUA' })).toBeInTheDocument();
   expect(document.querySelector('iframe')).toBeNull();
   expect(openmrsFetch).not.toHaveBeenCalled();
 });

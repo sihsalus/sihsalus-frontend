@@ -1,5 +1,5 @@
 import { Button, InlineLoading } from '@carbon/react';
-import { getUserFacingErrorMessage, navigate, useConfig } from '@openmrs/esm-framework';
+import { navigate, useConfig } from '@openmrs/esm-framework';
 import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ const FuaViewerPageContent: React.FC = () => {
   const endpoint = resolveFuaGeneratorEndpoint(config.fuaGeneratorEndpoint);
   const [htmlContent, setHtmlContent] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -24,20 +24,14 @@ const FuaViewerPageContent: React.FC = () => {
     const fetchHtml = async () => {
       try {
         setIsLoading(true);
-        setError(null);
+        setFailed(false);
 
         const response = await fetch(endpoint, { signal: abortController.signal });
 
         const html = await readFuaHtml(response);
         if (!abortController.signal.aborted) setHtmlContent(html);
-      } catch (err) {
-        if (abortController.signal.aborted) return;
-        const errorMessage = getUserFacingErrorMessage(
-          err,
-          t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.'),
-          { logContext: 'Load FUA viewer content' },
-        );
-        setError(errorMessage);
+      } catch {
+        if (!abortController.signal.aborted) setFailed(true);
       } finally {
         if (!abortController.signal.aborted) {
           setIsLoading(false);
@@ -48,7 +42,7 @@ const FuaViewerPageContent: React.FC = () => {
     fetchHtml();
 
     return () => abortController.abort();
-  }, [endpoint, t]);
+  }, [endpoint]);
 
   if (isLoading) {
     return (
@@ -58,11 +52,10 @@ const FuaViewerPageContent: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (failed) {
     return (
       <div className={styles.errorContainer}>
-        <h3>{t('errorLoadingFuaViewer', 'Error loading FUA viewer')}</h3>
-        <p>{error}</p>
+        <h3 role="alert">{t('errorLoadingFuaViewer', 'Error al cargar el visor de FUA')}</h3>
         <Button kind="ghost" onClick={() => navigate({ to: globalThis.spaBase + '/fua-request' })}>
           {t('openFuaManagement', 'Abrir gestión FUA')}
         </Button>

@@ -24,7 +24,7 @@ function isWorkspace2Props(props: PatientFuasWorkspaceProps): props is Workspace
 const PatientFuasWorkspace: React.FC<PatientFuasWorkspaceProps> = (props) => {
   const { t } = useTranslation();
   const patientUuid = isWorkspace2Props(props)
-    ? (props.workspaceProps?.patientUuid ?? props.groupProps.patientUuid)
+    ? (props.groupProps?.patientUuid ?? props.workspaceProps?.patientUuid)
     : props.patientUuid;
 
   const content = (

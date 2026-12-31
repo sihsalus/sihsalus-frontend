@@ -14,6 +14,20 @@ describe('prepareSafeFuaHtml', () => {
     expect(result).toContain("default-src 'none'");
   });
 
+  it('keeps the leading print rules and section positions in complete FUA documents', () => {
+    const result = prepareSafeFuaHtml(
+      '<!doctype html><html><head><meta charset="utf-8"><title>FUA</title>' +
+        '<style>.fua-page {position:relative} .table-section {position:absolute}</style></head>' +
+        '<body><div class="fua-page"><style>#field {top:10mm}</style>' +
+        '<table id="field" class="table-section"><tr><td>FUA ficticio</td></tr></table></div></body></html>',
+    );
+    expect(result).toContain('.fua-page {position:relative}');
+    expect(result).toContain('.table-section {position:absolute}');
+    expect(result).toContain('#field {top:10mm}');
+    expect(result).toContain('class="table-section"');
+    expect(result).toContain("default-src 'none'");
+  });
+
   it('removes executable, interactive and remote content', () => {
     const result = prepareSafeFuaHtml(`
       <html>

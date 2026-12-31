@@ -267,7 +267,7 @@ describe('useFuasByPatient', () => {
 
     renderHook(() => useFuasByPatient('patient-uuid-123'));
 
-    expect(mockUseSWR).toHaveBeenCalledWith('/ws/module/fua/patient/patient-uuid-123', openmrsFetch);
+    expect(mockUseSWR).toHaveBeenCalledWith('/ws/module/fua/patient/patient-uuid-123', expect.any(Function));
   });
 
   it('passes null URL when patientUuid is null (skip fetch)', () => {
@@ -281,6 +281,6 @@ describe('useFuasByPatient', () => {
 
     renderHook(() => useFuasByPatient(null));
 
-    expect(mockUseSWR).toHaveBeenCalledWith(null, openmrsFetch);
+    expect(mockUseSWR).toHaveBeenCalledWith(null, expect.any(Function));
   });
 });

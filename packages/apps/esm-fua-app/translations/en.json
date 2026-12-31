@@ -121,6 +121,7 @@
   "noFuaForPatient": "No FUAs found for this patient",
   "noFuaRequestsFound": "No FUA requests found",
   "noHistorialFound": "No status change records found",
+  "noMatchingVisitFua": "The FUA for this visit could not be identified.",
   "noStatus": "No status",
   "noVisitsFound": "No visits found",
   "openFuaManagement": "Open FUA management",

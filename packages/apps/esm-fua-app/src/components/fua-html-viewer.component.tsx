@@ -1,11 +1,12 @@
-import { InlineLoading } from '@carbon/react';
-import { getUserFacingErrorMessage, showSnackbar, useConfig } from '@openmrs/esm-framework';
+import { Button, InlineLoading } from '@carbon/react';
+import { navigate, useConfig } from '@openmrs/esm-framework';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Config } from '../config-schema';
-import { ModuleFuaRestURL, resolveFuaGeneratorEndpoint } from '../constant';
-import { prepareSafeFuaHtml } from '../utils/safe-fua-html';
+import { resolveFuaGeneratorEndpoint } from '../constant';
+import { fetchVisitFuaHtml, useFuasByPatient } from '../hooks/useFuaRequests';
+import { prepareSafeFuaHtml, readFuaHtml } from '../utils/safe-fua-html';
 
 import styles from './fua-html-viewer.scss';
 
@@ -15,86 +16,117 @@ interface FuaHtmlViewerProps {
   endpoint?: string;
 }
 
+interface PatientFuaViewerProps {
+  patientUuid: string | undefined;
+  fuaId?: string;
+  visitUuid?: string;
+  basePath?: string;
+}
+
+function ViewerError({ message, retry }: { message: string; retry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.errorContainer}>
+      <p role="alert">{message}</p>
+      <Button kind="ghost" onClick={retry}>
+        {t('retry', 'Reintentar')}
+      </Button>
+      <Button kind="ghost" onClick={() => navigate({ to: globalThis.spaBase + '/fua-request' })}>
+        {t('openFuaManagement', 'Abrir gestión FUA')}
+      </Button>
+    </div>
+  );
+}
+
+export function PatientFuaViewer({ patientUuid, fuaId, visitUuid, basePath }: PatientFuaViewerProps) {
+  const { t } = useTranslation();
+  const { fuaOrders, isLoading, isError, mutate } = useFuasByPatient(patientUuid, basePath);
+  if (isLoading) {
+    return <InlineLoading description={t('loadingFuaDocument', 'Cargando documento FUA...')} />;
+  }
+
+  // The OMOD renders the most recently updated FUA by visit. Never substitute a different row.
+  const matches = fuaOrders.filter((row) => (fuaId != null ? row.uuid === fuaId : row.visitUuid === visitUuid));
+  const order = matches.length === 1 ? matches[0] : undefined;
+  const selected = order?.visitUuid;
+  if (
+    !patientUuid ||
+    isError ||
+    typeof order?.uuid !== 'string' ||
+    !order.uuid.trim() ||
+    typeof selected !== 'string' ||
+    !selected.trim() ||
+    (visitUuid != null && selected !== visitUuid) ||
+    fuaOrders.filter((row) => row.visitUuid === selected).length !== 1
+  ) {
+    return (
+      <ViewerError
+        message={
+          isError
+            ? t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.')
+            : t('noMatchingVisitFua', 'No se pudo identificar el FUA de esta consulta.')
+        }
+        retry={() => void mutate()}
+      />
+    );
+  }
+
+  return <FuaHtmlViewer key={JSON.stringify([patientUuid, selected, order.uuid])} visitUuid={selected} />;
+}
+
 const FuaHtmlViewer: React.FC<FuaHtmlViewerProps> = ({ fuaId, visitUuid, endpoint }) => {
   const config = useConfig<Config>();
   const { t } = useTranslation();
   const fuaEndpoint = endpoint || resolveFuaGeneratorEndpoint(config.fuaGeneratorEndpoint);
-  const [htmlContent, setHtmlContent] = useState<string>('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const source = JSON.stringify([fuaEndpoint, fuaId, visitUuid]);
+  const [result, setResult] = useState<{ source: string; html?: string }>();
+  const current = result?.source === source ? result : undefined;
+  const failed = current !== undefined && !current.html;
 
   useEffect(() => {
-    const abortController = new AbortController();
-
-    const fetchFuaHtml = async () => {
+    if (failed) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const load = async () => {
       try {
-        setIsLoading(true);
-        setError(null);
-
-        const url = visitUuid
-          ? `${ModuleFuaRestURL}/RenderFUA/${encodeURIComponent(visitUuid)}`
-          : fuaId
-            ? `${fuaEndpoint}?fuaId=${encodeURIComponent(fuaId)}`
-            : fuaEndpoint;
-
-        const response = await fetch(url, {
-          method: visitUuid ? 'POST' : 'GET',
-          signal: abortController.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(`${t('errorLoadingFua', 'Error loading FUA')}: ${response.status}`);
+        let content: string;
+        if (visitUuid) {
+          content = await fetchVisitFuaHtml(visitUuid, signal);
+        } else {
+          // A standalone template can use an endpoint, but it cannot resolve clinical identifiers.
+          if (fuaId) throw new Error('Patient context required');
+          const response = await fetch(fuaEndpoint, { signal });
+          content = await readFuaHtml(response);
         }
-
-        const html = await response.text();
-        setHtmlContent(html);
-      } catch (err) {
-        if (abortController.signal.aborted) return;
-        const errorMessage = getUserFacingErrorMessage(
-          err,
-          t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.'),
-          { logContext: 'Load FUA HTML document' },
-        );
-        setError(errorMessage);
-        showSnackbar({
-          title: t('error', 'Error'),
-          subtitle: errorMessage,
-          kind: 'error',
-        });
-      } finally {
-        if (!abortController.signal.aborted) {
-          setIsLoading(false);
-        }
+        if (!signal.aborted) setResult({ source, html: prepareSafeFuaHtml(content) });
+      } catch {
+        if (!signal.aborted) setResult({ source });
       }
     };
+    void load();
+    return () => controller.abort();
+  }, [fuaId, fuaEndpoint, visitUuid, source, failed]);
 
-    fetchFuaHtml();
-
-    return () => abortController.abort();
-  }, [fuaId, fuaEndpoint, t, visitUuid]);
-
-  if (isLoading) {
+  if (failed) {
+    return (
+      <ViewerError
+        message={t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.')}
+        retry={() => setResult(undefined)}
+      />
+    );
+  }
+  if (!current?.html) {
     return (
       <div className={styles.loadingContainer}>
-        <InlineLoading description={t('loadingFuaDocument', 'Loading FUA document...')} />
+        <InlineLoading description={t('loadingFuaDocument', 'Cargando documento FUA...')} />
       </div>
     );
   }
-
-  if (error) {
-    return (
-      <div className={styles.errorContainer}>
-        <p>{t('couldNotLoadFuaDocument', 'Could not load FUA document')}</p>
-        <p className={styles.errorMessage}>{error}</p>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.container}>
       <iframe
-        srcDoc={prepareSafeFuaHtml(htmlContent)}
-        title={t('fuaDocument', 'FUA Document')}
+        srcDoc={current.html}
+        title={t('fuaDocument', 'Documento FUA')}
         className={styles.iframe}
         sandbox=""
         referrerPolicy="no-referrer"

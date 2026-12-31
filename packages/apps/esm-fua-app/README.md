@@ -28,6 +28,22 @@ el cambio de estado cuando la sesión tiene los permisos de la aplicación
 `app:home.fua` y `app:home.fua.editar`, además de `Read Fua` y `Update Fua`
 del módulo FUA 1.0.99. El servidor valida cada operación.
 
+### Vista del FUA del paciente
+
+El visor busca la solicitud en la lista del paciente de la ficha abierta. Abre el
+documento con la sesión de OpenMRS y la consulta de esa solicitud. Si falta la
+consulta, hay dos solicitudes de la misma consulta o la selección corresponde
+a otro paciente, el visor indica que no puede identificar el FUA. Al cambiar de
+ficha se descarta la respuesta anterior.
+
+La vista conserva los estilos de página de ambas caras. Se mantiene la
+presentación estática sin scripts ni recursos externos. El acceso requiere
+`app:home.fua` en la aplicación y `Read Fua` en el módulo. La vista no cambia
+el estado de la solicitud. La descarga y la actualización de estado siguen
+siendo acciones independientes. La página independiente admite una plantilla
+HTML. Si el servicio solo indica que está funcionando, permite volver a la
+gestión de FUA.
+
 ### Integridad de la acreditación SIS
 
 Una acreditación se considera completa únicamente cuando la visita conserva el
@@ -98,7 +114,8 @@ Este microfrontend espera que el backend (OMOD FUA) exponga endpoints compatible
 
 - `GET /ws/module/fua/solicitudes` — listado/paginado y filtrado por estado/fechas.
 - `PUT /ws/module/fua/estado/update/{fuaId}` — actualización de estado.
-- `POST /ws/module/fua/visitInfo/{visitUuid}/generator/{format}` — render del HTML del FUA.
+- `GET /ws/module/fua/patient/{patientUuid}` — solicitudes del paciente, con sus identificadores de consulta.
+- `POST /ws/module/fua/RenderFUA/{visitUuid}` — vista HTML de una solicitud existente.
 - `GET /ws/module/fua/estado/list` — catálogo de estados disponibles.
 
 Consulta la documentación del OMOD para detalles de parámetros y autenticación.
@@ -113,7 +130,7 @@ Consulta la documentación del OMOD para detalles de parámetros y autenticació
 
 - Mantener validacion de version/estado del OMOD FUA antes de habilitar la app en el import map.
 - Seedear y probar privilegios de lectura/escritura FUA, empezando por `Read Fua Privilege`, contra usuarios reales de QLTY.
-- Probar generación/render de FUA con `POST /ws/module/fua/visitInfo/{visitUuid}/generator/{format}` usando una consulta real.
+- Probar en QLTY la vista desde la ficha y la bandeja con el perfil Digitadores FUA y una consulta ficticia. Verificar ambas caras y el cambio de paciente.
 - Definir comportamiento cuando el OMOD no esté disponible: ocultar link, mostrar error de integración o usar feature flag.
 
 ## Desarrollo local
@@ -133,6 +150,13 @@ Estructura relevante:
 - `src/` componentes, extensiones, rutas y workspaces.
 - `src/routes.json` define rutas y extensiones.
 - `src/config-schema.ts` define la configuración soportada.
+
+Para comprobar que el navegador conserva las reglas de impresión de la cabecera,
+ejecutar también la prueba del visor con jsdom desde la raíz del repositorio.
+
+```bash
+yarn workspace @sihsalus/esm-fua-app test src/utils/safe-fua-html.test.ts --environment jsdom
+```
 
 ## Compatibilidad
 

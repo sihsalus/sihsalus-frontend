@@ -7,7 +7,7 @@ import { RequirePrivilege } from '@sihsalus/esm-rbac';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import FuaHtmlViewer from '../components/fua-html-viewer.component';
+import { PatientFuaViewer } from '../components/fua-html-viewer.component';
 import { fuaReadPrivilege } from '../constant';
 
 interface LegacyFuaViewerWorkspaceProps extends DefaultPatientWorkspaceProps {
@@ -27,11 +27,12 @@ function isWorkspace2Props(props: FuaViewerWorkspaceProps): props is Workspace2F
 
 const FuaViewerWorkspace: React.FC<FuaViewerWorkspaceProps> = (props) => {
   const { t } = useTranslation();
+  const patientUuid = isWorkspace2Props(props) ? props.groupProps?.patientUuid : props.patientUuid;
   const fuaId = isWorkspace2Props(props) ? props.workspaceProps?.fuaId : props.fuaId;
   const visitUuid = isWorkspace2Props(props) ? props.workspaceProps?.visitUuid : props.visitUuid;
   const content = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <FuaHtmlViewer fuaId={fuaId} visitUuid={visitUuid} />
+      <PatientFuaViewer patientUuid={patientUuid} fuaId={fuaId} visitUuid={visitUuid} />
     </div>
   );
 

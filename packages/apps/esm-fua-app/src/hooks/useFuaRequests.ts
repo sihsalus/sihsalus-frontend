@@ -5,7 +5,7 @@ import useSWR, { mutate as mutateSwr } from 'swr';
 
 import { ModuleFuaRestURL } from '../constant';
 import type { FuaDateFilterMode } from '../types';
-import { findActiveEstado, normalizeEstadoName } from '../utils/fua-status';
+import { findActiveEstado, normalizeEstadoName, setiSentStatus } from '../utils/fua-status';
 import { readFuaHtml } from '../utils/safe-fua-html';
 
 export interface FuaEstado {
@@ -129,8 +129,8 @@ const STATUS_NOMBRE_MAP: Record<string, string> = {
   declined: 'Rechazado',
   PENDIENTE: 'Pendiente',
   pendiente: 'Pendiente',
-  ENVIADO: 'Enviado a SETI-SIS',
-  enviado: 'Enviado a SETI-SIS',
+  ENVIADO: setiSentStatus,
+  enviado: setiSentStatus,
 };
 
 function mapStatus(status: string): string {
@@ -146,10 +146,8 @@ export function revalidateFuaRequestCaches() {
 /**
  * Custom hook for retrieving FUA requests.
  *
- * - When `status` is provided: calls /solicitudes with server-side filtering
- *   (status, fechaInicio, fechaFin in yyyy-MM-dd format).
- * - When no `status`: calls /list to get all records (client-side filtering
- *   for newOrdersOnly).
+ * The dashboard already loads /list. Reuse that snapshot for sent records because
+ * /solicitudes returns only its first page by default. Other statuses stay server-filtered.
  */
 export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaRequestsDefaultParams) {
   const { status, newOrdersOnly, excludeCanceled } = { ...useFuaRequestsDefaultParams, ...params };
@@ -158,15 +156,16 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
     dateFilterMode: 'none',
   };
 
+  const sentOnly = status && mapStatus(status) === setiSentStatus;
   const url = useMemo(() => {
-    if (status) {
+    if (status && !sentOnly) {
       const queryParams: string[] = [`status=${encodeURIComponent(mapStatus(status))}`];
 
       return `${ModuleFuaRestURL}/solicitudes?${queryParams.join('&')}`;
     }
 
     return `${ModuleFuaRestURL}/list`;
-  }, [status]);
+  }, [sentOnly, status]);
 
   const { data, error, mutate, isLoading, isValidating } = useSWR<{ data: unknown }>(url, fetchFuaRequests);
 
@@ -177,6 +176,7 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
     const isNewOrder = order?.fuaEstado === null || order?.fuaEstado === undefined;
     const isCanceled = isInactiveFua(order);
     return (
+      (!sentOnly || normalizeEstadoName(order.fuaEstado?.nombre) === normalizeEstadoName(setiSentStatus)) &&
       (!newOrdersOnly || isNewOrder) &&
       (!excludeCanceled || !isCanceled) &&
       matchesDateFilter(order, dateRange, dateFilterMode)

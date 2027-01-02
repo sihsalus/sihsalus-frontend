@@ -46,7 +46,7 @@ import useFuaRequests, {
 import type { VisitPatientInfo } from '../hooks/useVisit';
 import { fuaConflictMessage, isFuaConflict } from '../utils/fua-conflict';
 import { exportFuasToExcel } from '../utils/fua-export';
-import { normalizeEstadoName } from '../utils/fua-status';
+import { findActiveEstado, normalizeEstadoName, setiSentStatus } from '../utils/fua-status';
 import { loadSafeFuaHtmlInWindow } from '../utils/safe-fua-html';
 
 import { FuaDateRangePicker } from './fua-date-range-picker.component';
@@ -236,7 +236,9 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     status: statusFilter !== 'all' ? statusFilter : null,
     excludeCanceled: true,
   });
-  const { estados } = useFuaEstados();
+  const { estados, isLoading: loadingStates, isError: statesError, mutate: refreshStates } = useFuaEstados();
+  const sentOnly = statusFilter === 'ENVIADO';
+  const sentUnavailable = sentOnly && (statesError || !findActiveEstado(estados, setiSentStatus));
 
   const [searchString, setSearchString] = useState('');
   const [selectedEstadoUuid, setSelectedEstadoUuid] = useState('all');
@@ -418,11 +420,11 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
 
   const handleRefresh = useCallback(async () => {
     try {
-      await mutate();
+      await Promise.all([mutate(), sentOnly && refreshStates()]);
     } catch {
       // SWR exposes revalidation failures through isError.
     }
-  }, [mutate]);
+  }, [mutate, refreshStates, sentOnly]);
 
   const headers = [
     { key: 'requestId', header: t('id', 'ID') },
@@ -449,7 +451,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     [results],
   );
 
-  if (isLoading && !hasLoadedRequests && !isError) {
+  if ((isLoading && !hasLoadedRequests && !isError) || (sentOnly && loadingStates && !fuaOrders.length)) {
     return <DataTableSkeleton role="progressbar" showHeader={false} showToolbar={false} />;
   }
 
@@ -610,10 +612,18 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
               <div className={styles.tileContainer}>
                 <Tile className={styles.tile}>
                   <div className={styles.tileContent}>
-                    <p className={styles.content}>{t('noFuaRequestsFound', 'No se encontraron solicitudes FUA')}</p>
-                    <p className={styles.emptyStateHelperText}>
-                      {t('checkFilters', 'Por favor revisa los filtros de arriba e intenta de nuevo')}
-                    </p>
+                    {sentUnavailable ? (
+                      <p className={styles.content} role="status">
+                        {t('sentStatusUnavailable', 'Estado de envío a SETI-SIS no disponible.')}
+                      </p>
+                    ) : (
+                      <>
+                        <p className={styles.content}>{t('noFuaRequestsFound', 'No se encontraron solicitudes FUA')}</p>
+                        <p className={styles.emptyStateHelperText}>
+                          {t('checkFilters', 'Por favor revisa los filtros de arriba e intenta de nuevo')}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </Tile>
               </div>

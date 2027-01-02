@@ -47,6 +47,14 @@ Si la confirmación falla, revise el estado antes de repetir. La emisión intern
 no acredita la recepción en SETI-SIS. Las acciones manuales consultan el
 catálogo de la instalación y no suponen identificadores numéricos fijos.
 
+### Enviados a SETI-SIS
+
+El indicador y la pestaña usan la misma lista que Solicitudes FUA para contar
+todas las filas activas con estado «Enviado a SETI-SIS». El catálogo debe
+identificar ese estado de forma inequívoca para mostrar una cifra. Si falta o
+no se puede verificar, el indicador muestra una raya. EMITIDO se mantiene
+separado. La consulta conserva el historial y no transmite documentos.
+
 ### Integridad de la acreditación SIS
 
 Una acreditación se considera completa únicamente cuando la visita conserva el

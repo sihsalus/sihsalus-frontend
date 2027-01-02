@@ -1,17 +1,21 @@
 import { useTranslation } from 'react-i18next';
 
 import FuaSummaryTile from '../components/summary-tiles/summary-tile.component';
-import { useFuaRequests } from '../hooks/useFuaRequests';
+import { useFuaEstados, useFuaRequests } from '../hooks/useFuaRequests';
+import { findActiveEstado, setiSentStatus } from '../utils/fua-status';
 
 const EnviadoFuaRequestsTile = () => {
   const { t } = useTranslation();
-  const { fuaOrders, isError, isLoading } = useFuaRequests({ status: 'ENVIADO' });
+  const { fuaOrders, isError, isLoading, hasLoadedRequests } = useFuaRequests({ status: 'ENVIADO' });
+  const catalogue = useFuaEstados();
+  const canCount =
+    hasLoadedRequests && !isError && !catalogue.isError && findActiveEstado(catalogue.estados, setiSentStatus);
 
   return (
     <FuaSummaryTile
       label={t('sentHeader', 'Enviados a SETI-SIS')}
-      isLoading={isLoading}
-      value={isError ? null : fuaOrders.length}
+      isLoading={isLoading || catalogue.isLoading}
+      value={canCount ? fuaOrders.length : null}
     />
   );
 };

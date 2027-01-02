@@ -26,20 +26,20 @@ For the `basic` authentication provider, the app treats the authenticated
 session property `user.userProperties.forcePassword` as OpenMRS does: the
 boolean `true` or the case-insensitive string `"true"` requires a password
 change. Before restoring a post-login route, and on every already-authenticated
-SPA route, a global guard first moves to the isolated
-`login/forced-password` route so clinical pages are unmounted, then performs a
-top-level, same-origin navigation to
-`<openmrsBase>/admin/users/changePassword.form`. OAuth2 does not use this Legacy
-flow because the coordinated backend disables its local filter. A custom
-provider remains fail-closed when the OpenMRS flag is present.
+SPA route, a global guard moves to the isolated `login/forced-password` route, so
+clinical pages are unmounted, and shows the same change-password form used
+elsewhere. It posts to `/ws/rest/v1/password`; the server then clears the flag and
+ends the session, and the guard opens a new one with the new password. OAuth2 does
+not use this flow. A custom provider remains fail-closed when the flag is present.
 
-The backend forced-password filter is authoritative. The frontend guard blocks
-interaction while redirecting and fails closed with a non-technical message if
-the browser is offline or navigation fails. The Legacy change and the normal
-change-password entry point are online-only; logout remains available from the
-blocking state. Rollout and rollback must keep this frontend coordinated with
-the backend filter; disabling only the backend does not disable this guard for
-a session whose `forcePassword` property is still true.
+This needs a backend that allows `/ws/rest/v1/password` while the change is pending
+and clears the flag there. With an older backend the form reports an error and the
+user stays blocked, so deploy the backend first.
+
+The backend filter is authoritative. The guard fails closed if the browser is
+offline or the isolated route cannot be reached; logout is always available.
+Disabling only the backend filter does not disable this guard for a session whose
+`forcePassword` property is still true.
 
 ## Password recovery from O3
 

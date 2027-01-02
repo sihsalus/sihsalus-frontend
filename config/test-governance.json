@@ -3,36 +3,6 @@
   "recordedOn": "2026-09-03",
   "exceptions": [
     {
-      "workspace": "@sihsalus/esm-system-admin-app",
-      "path": "packages/apps/esm-system-admin-app",
-      "owner": "sihsalus@pucp.edu.pe",
-      "risk": "high",
-      "priority": "P1",
-      "missing": ["test-files"],
-      "reason": "El panel administrativo no tiene regresiones para sus accesos, enlaces y comportamiento ante capacidades ausentes.",
-      "expiresOn": "2026-12-31"
-    },
-    {
-      "workspace": "@openmrs/esm-feature-flags",
-      "path": "packages/libs/esm-feature-flags",
-      "owner": "sihsalus@pucp.edu.pe",
-      "risk": "high",
-      "priority": "P1",
-      "missing": ["test-files"],
-      "reason": "La librería compartida de feature flags no tiene pruebas de registro, evaluación ni cambios de estado.",
-      "expiresOn": "2026-12-31"
-    },
-    {
-      "workspace": "@openmrs/esm-translations",
-      "path": "packages/libs/esm-translations",
-      "owner": "sihsalus@pucp.edu.pe",
-      "risk": "medium",
-      "priority": "P1",
-      "missing": ["test-files"],
-      "reason": "La librería compartida de traducciones no cubre carga de recursos ni resolución de idiomas y namespaces.",
-      "expiresOn": "2026-12-31"
-    },
-    {
       "workspace": "@openmrs/rspack-config",
       "path": "packages/tooling/rspack-config",
       "owner": "sihsalus@pucp.edu.pe",

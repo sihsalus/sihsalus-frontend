@@ -53,6 +53,11 @@ const BirthDataTable: React.FC<BirthDataProps> = ({ patientUuid, writePrivileges
       label: t('newbornDischargeDate', 'Fecha y hora de alta del recién nacido'),
       dataKey: neonatalConcepts.dischargeDateTimeUuid,
     },
+    {
+      id: 'neonatalScreeningResult',
+      label: t('neonatalScreeningResult', 'Resultado documentado del tamizaje neonatal'),
+      dataKey: neonatalConcepts.neonatalScreeningResultUuid,
+    },
     // Datos antropométricos al nacer
     {
       id: 'gestationalAge',

@@ -69,8 +69,14 @@ const NeonatalAttention: React.FC<ImmediateNewbornAttentionProps> = ({ patientUu
     },
     { id: 'cordClamping', label: t('cordClamping', 'Clampado'), dataKey: neonatalConcepts.cordClampingUuid },
     {
-      id: 'skinToSkinContact',
-      label: t('skinToSkinContact', 'Contacto Piel a Piel'),
+      id: 'skinToSkinDuration',
+      label: t('skinToSkinDuration', 'Duración observada del contacto piel a piel'),
+      dataKey: neonatalConcepts.skinToSkinDurationUuid,
+      unit: 'min',
+    },
+    {
+      id: 'skinToSkinHistoricalInterval',
+      label: t('skinToSkinHistoricalInterval', 'Intervalo histórico de contacto piel a piel'),
       dataKey: neonatalConcepts.skinToSkinContactUuid,
     },
     {

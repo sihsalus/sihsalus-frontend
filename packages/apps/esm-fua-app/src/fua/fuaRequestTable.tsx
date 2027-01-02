@@ -37,13 +37,16 @@ import useSWR from 'swr';
 
 import { fuaStatusUpdatePrivileges, ModuleFuaRestURL } from '../constant';
 import useFuaRequests, {
+  confirmFuaDownload,
   type FuaRequest,
   fetchVisitFuaHtml,
-  setFuaEstado,
+  selectFua,
   useFuaEstados,
 } from '../hooks/useFuaRequests';
 import type { VisitPatientInfo } from '../hooks/useVisit';
+import { fuaConflictMessage, isFuaConflict } from '../utils/fua-conflict';
 import { exportFuasToExcel } from '../utils/fua-export';
+import { normalizeEstadoName } from '../utils/fua-status';
 import { loadSafeFuaHtmlInWindow } from '../utils/safe-fua-html';
 
 import { FuaDateRangePicker } from './fua-date-range-picker.component';
@@ -85,10 +88,6 @@ const estadoClassName: Record<string, string> = {
 };
 
 const downloadedEstadoNames = new Set(['emitido', 'descargado']);
-
-function normalizeEstadoName(nombre: string | null | undefined) {
-  return nombre?.trim().toLowerCase() ?? '';
-}
 
 function isDownloadedEstado(nombre: string | null | undefined) {
   return downloadedEstadoNames.has(normalizeEstadoName(nombre));
@@ -238,7 +237,6 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
     excludeCanceled: true,
   });
   const { estados } = useFuaEstados();
-  const downloadedEstado = useMemo(() => estados.find((estado) => isDownloadedEstado(estado.nombre)), [estados]);
 
   const [searchString, setSearchString] = useState('');
   const [selectedEstadoUuid, setSelectedEstadoUuid] = useState('all');
@@ -294,13 +292,15 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       fuaWindow.document.body.textContent = t('loadingFuaDocument', 'Cargando documento FUA...');
 
       try {
-        const html = await fetchVisitFuaHtml(fuaRequest.visitUuid);
+        const html = await fetchVisitFuaHtml(fuaRequest);
         loadSafeFuaHtmlInWindow(fuaWindow, html);
       } catch (error) {
         const errorMessage = getUserFacingErrorMessage(
           error,
-          t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.'),
-          { logContext: `Load FUA request ${fuaRequest.uuid}` },
+          isFuaConflict(error)
+            ? fuaConflictMessage(t)
+            : t('errorLoadingFuaMessage', 'No se pudo cargar el FUA. Intente nuevamente.'),
+          { log: false },
         );
         fuaWindow.document.body.textContent = errorMessage;
         showSnackbar({
@@ -327,15 +327,23 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       setDownloadingVisitUuids((current) => new Set(current).add(fuaRequest.visitUuid));
 
       try {
-        const response = await openmrsFetch(
-          `${ModuleFuaRestURL}/generatePDF/${encodeURIComponent(fuaRequest.visitUuid)}`,
-          {
-            method: 'POST',
-            headers: {
-              Accept: 'application/pdf',
-            },
+        const selection = selectFua(fuaRequest);
+        const response = await openmrsFetch(`${ModuleFuaRestURL}/solicitudes/pdf`, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/pdf',
+            'Content-Type': 'application/json',
           },
-        );
+          body: selection,
+          rejectOnAuthFailure: true,
+          redirect: 'error',
+        });
+        if (
+          !response.ok ||
+          response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/pdf'
+        ) {
+          throw new Error('Invalid FUA response');
+        }
         const blob = await response.blob();
         if (!(await hasFuaPdfMarkers(blob))) {
           showSnackbar({
@@ -355,25 +363,17 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
         link.remove();
         URL.revokeObjectURL(url);
 
-        if (!canUpdateStatus) return;
-
-        if (!downloadedEstado) {
-          showSnackbar({
-            kind: 'error',
-            title: t('errorUpdatingFuaStatus', 'Error al actualizar estado FUA'),
-            subtitle: t('downloadedFuaStatusNotFound', 'No se encontro un estado FUA con nombre EMITIDO o DESCARGADO.'),
-          });
-          return;
-        }
+        if (!canUpdateStatus || normalizeEstadoName(fuaRequest.fuaEstado?.nombre) !== 'pendiente') return;
 
         try {
-          const abortController = new AbortController();
-          await setFuaEstado(fuaRequest.id, downloadedEstado.id, abortController);
+          await confirmFuaDownload(selection);
         } catch (error) {
           const errorMessage = getUserFacingErrorMessage(
             error,
-            t('errorUpdatingFuaStatusMessage', 'No se pudo actualizar el estado del FUA. Intente nuevamente.'),
-            { logContext: `Update downloaded FUA request status ${fuaRequest.uuid}` },
+            isFuaConflict(error)
+              ? t('fuaStatusChangedAfterDownload', 'Descarga iniciada. Revise el estado con Seguros.')
+              : t('errorUpdatingFuaStatusMessage', 'Descarga iniciada. Revise el estado antes de repetir.'),
+            { log: false },
           );
           showSnackbar({
             kind: 'error',
@@ -384,8 +384,10 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
       } catch (error) {
         const errorMessage = getUserFacingErrorMessage(
           error,
-          t('errorDownloadingFuaMessage', 'No se pudo descargar el FUA. Intente nuevamente.'),
-          { logContext: `Download FUA request ${fuaRequest.uuid}` },
+          isFuaConflict(error)
+            ? fuaConflictMessage(t)
+            : t('errorDownloadingFuaMessage', 'No se pudo descargar el FUA. Intente nuevamente.'),
+          { log: false },
         );
         showSnackbar({
           kind: 'error',
@@ -400,7 +402,7 @@ const FuaRequestTable: React.FC<FuaRequestTableProps> = ({ statusFilter = 'all' 
         });
       }
     },
-    [canUpdateStatus, downloadedEstado, t],
+    [canUpdateStatus, t],
   );
 
   const handleViewHistorial = useCallback((fuaRequest: FuaRequest) => {

@@ -32,6 +32,7 @@ import {
   sisAccreditationPendienteConceptUuid,
   sisAccreditationVigenteConceptUuid,
 } from '../constant';
+import useFuaRequests from '../hooks/useFuaRequests';
 import {
   FuaGenerationError,
   generateFuaFromVisit,
@@ -45,7 +46,7 @@ import {
   useVisits,
   type VisitSummary,
 } from '../hooks/useVisit';
-import useFuaRequests from '../hooks/useFuaRequests';
+import { fuaConflictMessage, isFuaConflict } from '../utils/fua-conflict';
 
 import styles from './fua-request-table.scss';
 
@@ -125,40 +126,36 @@ interface VisitRowInfo {
   hasGeneratedFua: boolean;
 }
 
-function getFuaGenerationErrorMessage(error: unknown, t: TFunction) {
-  if (!(error instanceof FuaGenerationError)) {
-    return t('errorGeneratingFua', 'Ocurrió un error al generar el FUA');
+function reportFuaGenerationError(error: unknown, t: TFunction) {
+  const title = t('errorGeneratingFua', 'Ocurrió un error al generar el FUA');
+  let fallback = title;
+  if (isFuaConflict(error)) {
+    fallback = fuaConflictMessage(t);
+  } else if (error instanceof FuaGenerationError) {
+    const { status } = error;
+    if (status === 401 || status === 403) {
+      fallback = t(
+        'fuaGenerationAuthorizationError',
+        'El servidor rechazó la generación del FUA. Consulte al administrador.',
+      );
+    } else if (status === 400 || status === 404 || status === 422) {
+      fallback = t(
+        'fuaGenerationDataError',
+        'No se pudo generar el FUA con la información actual de la consulta. Revise los datos e inténtelo nuevamente.',
+      );
+    } else if (status === null || status === 0) {
+      fallback = t(
+        'fuaGenerationNetworkError',
+        'No se pudo conectar con el servicio de generación FUA. Inténtelo nuevamente.',
+      );
+    } else if (status >= 500) {
+      fallback = t(
+        'fuaGenerationServerError',
+        'El servicio de generación FUA no está disponible temporalmente. Inténtelo nuevamente o contacte al administrador.',
+      );
+    }
   }
-
-  if (error.status === 401 || error.status === 403) {
-    return t(
-      'fuaGenerationAuthorizationError',
-      'El servidor rechazó la generación del FUA. Su sesión permanece activa; inténtelo nuevamente o contacte al administrador.',
-    );
-  }
-
-  if ([400, 404, 409, 422].includes(error.status ?? 0)) {
-    return t(
-      'fuaGenerationDataError',
-      'No se pudo generar el FUA con la información actual de la consulta. Revise los datos e inténtelo nuevamente.',
-    );
-  }
-
-  if (error.status === null || error.status === 0) {
-    return t(
-      'fuaGenerationNetworkError',
-      'No se pudo conectar con el servicio de generación FUA. Inténtelo nuevamente.',
-    );
-  }
-
-  if (error.status >= 500) {
-    return t(
-      'fuaGenerationServerError',
-      'El servicio de generación FUA no está disponible temporalmente. Inténtelo nuevamente o contacte al administrador.',
-    );
-  }
-
-  return t('errorGeneratingFua', 'Ocurrió un error al generar el FUA');
+  showSnackbar({ kind: 'error', title, subtitle: getUserFacingErrorMessage(error, fallback, { log: false }) });
 }
 
 const VisitTable: React.FC = () => {
@@ -255,10 +252,8 @@ const VisitTable: React.FC = () => {
 
     try {
       await refreshPromise;
-    } catch (error) {
-      // SWR exposes this failure through `isError`; keep the click handler from
-      // producing an unhandled rejection while the recoverable UI stays open.
-      console.error('[esm-fua-app] No se pudieron actualizar las visitas.', error);
+    } catch {
+      // SWR exposes this failure through isError. Avoid logging raw visit responses.
     } finally {
       if (visitsRefreshInFlight.current === refreshPromise) {
         visitsRefreshInFlight.current = null;
@@ -286,13 +281,7 @@ const VisitTable: React.FC = () => {
         });
         mutate();
       } catch (error) {
-        showSnackbar({
-          kind: 'error',
-          title: t('errorGeneratingFua', 'Ocurrió un error al generar el FUA'),
-          subtitle: getUserFacingErrorMessage(error, getFuaGenerationErrorMessage(error, t), {
-            logContext: `Generate FUA for visit ${visitUuid}`,
-          }),
-        });
+        reportFuaGenerationError(error, t);
       } finally {
         setGeneratingVisitUuid(null);
       }
@@ -326,7 +315,7 @@ const VisitTable: React.FC = () => {
       }
 
       const eligibleVisitUuids: Array<string> = [];
-      const excludedVisits: Array<{ visitUuid: string; accreditationStatus: string }> = [];
+      let excludedCount = 0;
 
       for (const visitUuid of selectedVisitUuids) {
         const info = infoByRowId.get(visitUuid);
@@ -334,25 +323,18 @@ const VisitTable: React.FC = () => {
         if (info?.isSis && info.accreditation.isVigente) {
           eligibleVisitUuids.push(visitUuid);
         } else {
-          excludedVisits.push({
-            visitUuid,
-            accreditationStatus: info?.accreditation.label ?? t('accreditationSinRegistrar', 'Sin registrar'),
-          });
+          excludedCount += 1;
         }
       }
 
-      if (excludedVisits.length > 0) {
-        console.warn('[esm-fua-app] Visitas excluidas de la generación masiva de FUA por acreditación SIS', {
-          excludedVisits,
-          timestamp: new Date().toISOString(),
-        });
+      if (excludedCount > 0) {
         showSnackbar({
           kind: 'warning',
           title: t('bulkVisitsExcludedTitle', 'Visitas excluidas del lote'),
           subtitle: t(
             'bulkVisitsExcludedSubtitle',
             'Se excluyeron {{count}} visitas sin acreditación SIS vigente. Genérelas individualmente si corresponde (contingencia FUA papel).',
-            { count: excludedVisits.length },
+            { count: excludedCount },
           ),
         });
       }
@@ -390,14 +372,7 @@ const VisitTable: React.FC = () => {
         setIsBulkSelectionMode(false);
         setDataTableKey((key) => key + 1);
       } catch (error) {
-        showSnackbar({
-          kind: 'error',
-          title: t('error', 'Error'),
-          // error-exposure-guard-ignore -- the fallback maps only controlled FUA status categories.
-          subtitle: getUserFacingErrorMessage(error, getFuaGenerationErrorMessage(error, t), {
-            logContext: 'Bulk FUA generation',
-          }),
-        });
+        reportFuaGenerationError(error, t);
       } finally {
         setIsBulkGenerating(false);
       }

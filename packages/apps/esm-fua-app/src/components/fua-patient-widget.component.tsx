@@ -7,7 +7,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fuaReadPrivilege } from '../constant';
-import { useFuasByPatient } from '../hooks/useFuaRequests';
+import { isInactiveFua, useFuasByPatient } from '../hooks/useFuaRequests';
 
 import styles from './fua-patient-widget.scss';
 
@@ -69,6 +69,7 @@ const FuaPatientWidgetContent: React.FC<FuaPatientWidgetProps> = ({ patientUuid,
                 renderIcon={View}
                 iconDescription={t('viewFua', 'Ver FUA')}
                 hasIconOnly
+                disabled={isInactiveFua(fua)}
                 onClick={() => launchPatientWorkspace('fua-viewer-workspace', { fuaId: fua.uuid })}
               />
             </div>

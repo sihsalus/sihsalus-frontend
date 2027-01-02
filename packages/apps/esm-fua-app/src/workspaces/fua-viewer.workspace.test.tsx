@@ -28,9 +28,10 @@ vi.mock('react-i18next', async () => {
   return { useTranslation: () => ({ t }) };
 });
 
-const first = { id: 1, uuid: 'fua-one', visitUuid: 'visit/one' };
-const second = { id: 2, uuid: 'fua-two', visitUuid: 'visit-two' };
-const renderPath = '/ws/module/fua/RenderFUA/';
+const pending = { version: 1, activo: true, fuaEstado: { id: 1, nombre: 'PENDIENTE' } };
+const first = { ...pending, fuaGeneratorUuid: 'document-one', id: 1, uuid: 'fua-one', visitUuid: 'visit/one' };
+const second = { ...pending, fuaGeneratorUuid: 'document-two', id: 2, uuid: 'fua-two', visitUuid: 'visit-two' };
+const renderPath = '/ws/module/fua/solicitudes/vista';
 const renderDocument = vi.fn<(path: string) => Promise<Response>>();
 const response = (html: string) => new Response(html, { headers: { 'Content-Type': 'text/html;charset=UTF-8' } });
 const selection = (patientUuid = 'patient-one') => ({
@@ -86,10 +87,18 @@ it('opens the selected chart row via OpenMRS without sending its identifier to t
   expect(iframe).toHaveAttribute('sandbox', '');
   expect(iframe).toHaveAttribute('referrerpolicy', 'no-referrer');
   expect(openmrsFetch).toHaveBeenCalledWith(
-    renderPath + 'visit%2Fone',
+    renderPath,
     expect.objectContaining({
       method: 'POST',
-      headers: { Accept: 'text/html' },
+      headers: { Accept: 'text/html', 'Content-Type': 'application/json' },
+      body: {
+        id: 1,
+        uuid: first.uuid,
+        visitUuid: first.visitUuid,
+        version: 1,
+        estadoId: 1,
+        fuaGeneratorUuid: 'document-one',
+      },
       rejectOnAuthFailure: true,
     }),
   );
@@ -99,7 +108,10 @@ it('opens the selected chart row via OpenMRS without sending its identifier to t
 it('uses the requested visit instead of a different current visit in the encounter workspace', async () => {
   mount(<FuaEncounterWorkspace {...selection()} workspaceProps={{ visitUuid: second.visitUuid }} />);
   expect((await screen.findByTitle('Documento FUA')).getAttribute('srcdoc')).toContain('FUA ficticio');
-  expect(renderDocument).toHaveBeenCalledWith(renderPath + second.visitUuid);
+  expect(openmrsFetch).toHaveBeenCalledWith(
+    renderPath,
+    expect.objectContaining({ body: expect.objectContaining({ uuid: second.uuid, visitUuid: second.visitUuid }) }),
+  );
   expect(window.fetch).not.toHaveBeenCalled();
 });
 
@@ -141,6 +153,29 @@ it.each([
   await screen.findByRole('alert');
   expect(renderDocument).not.toHaveBeenCalled();
   expect(window.fetch).not.toHaveBeenCalled();
+  expect(screen.queryByTitle('Documento FUA')).toBeNull();
+});
+
+it.each(['visit', 'request'])('directs a known duplicate to the insurance team when selected by %s', async (source) => {
+  rows = [first, { ...second, visitUuid: first.visitUuid }];
+  mount(viewer(source === 'visit' ? { visitUuid: first.visitUuid } : { fuaId: first.uuid }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hay varias solicitudes. Consulte a Seguros.');
+  expect(screen.queryByRole('button', { name: 'Abrir gestión FUA' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  expect(renderDocument).not.toHaveBeenCalled();
+});
+
+it('stops on a conflict discovered after fetching the patient list', async () => {
+  renderDocument.mockRejectedValueOnce({
+    response: new Response(null, { status: 409 }),
+    responseBody: 'private detail',
+  });
+  mount(viewer({ visitUuid: first.visitUuid }));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Actualice la lista. Si persiste, consulte a Seguros.');
+  expect(alert).not.toHaveTextContent('private detail');
+  expect(screen.queryByRole('button', { name: 'Abrir gestión FUA' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   expect(screen.queryByTitle('Documento FUA')).toBeNull();
 });
 
@@ -203,4 +238,23 @@ it('shows a standalone HTML template without sending any patient identifier', as
     expect.objectContaining({ signal: expect.anything() }),
   );
   expect(openmrsFetch).not.toHaveBeenCalled();
+});
+
+it('only opens the selected current row when another request is cancelled', async () => {
+  rows = [{ ...second, visitUuid: first.visitUuid, fuaEstado: { id: 6, nombre: 'CANCELADO' } }, first];
+  mount(viewer({ fuaId: first.uuid }));
+  await screen.findByTitle('Documento FUA');
+  expect(openmrsFetch).toHaveBeenCalledWith(
+    renderPath,
+    expect.objectContaining({ body: expect.objectContaining({ uuid: first.uuid }) }),
+  );
+  expect(renderDocument).toHaveBeenCalledTimes(1);
+});
+
+it.each(['cancelled', 'just a visit'])('never substitutes a different request for a %s selection', async (kind) => {
+  rows = [{ ...second, visitUuid: first.visitUuid, fuaEstado: { id: 6, nombre: 'Cancelado' } }, first];
+  mount(viewer(kind === 'cancelled' ? { fuaId: second.uuid } : { visitUuid: first.visitUuid }));
+  await screen.findByRole('alert');
+  expect(renderDocument).not.toHaveBeenCalled();
+  expect(window.fetch).not.toHaveBeenCalled();
 });

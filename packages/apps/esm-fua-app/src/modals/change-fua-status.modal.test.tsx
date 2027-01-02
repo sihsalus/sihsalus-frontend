@@ -3,12 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import type { Mock } from 'vitest';
-import { setFuaEstado } from '../hooks/useFuaRequests';
+import { setFuaEstado, useFuaEstados } from '../hooks/useFuaRequests';
 
-import ChangeFuaStatusModal, { FUA_ESTADOS } from './change-fua-status.modal';
+import ChangeFuaStatusModal from './change-fua-status.modal';
 
 vi.mock('../hooks/useFuaRequests', () => ({
   setFuaEstado: vi.fn(),
+  useFuaEstados: vi.fn(),
 }));
 vi.mock('@openmrs/esm-framework', async () => ({
   ...(await vi.importActual('@openmrs/esm-framework')),
@@ -48,22 +49,49 @@ const mockFuaCancelado = {
   fuaEstado: { uuid: 'e-6', id: 6, nombre: 'Cancelado' },
 };
 
-describe('FUA_ESTADOS', () => {
-  it('has all 6 states including CANCELADO', () => {
-    expect(FUA_ESTADOS.PENDIENTE.id).toBe(1);
-    expect(FUA_ESTADOS.EN_PROCESO.id).toBe(2);
-    expect(FUA_ESTADOS.COMPLETADO.id).toBe(3);
-    expect(FUA_ESTADOS.ENVIADO.id).toBe(4);
-    expect(FUA_ESTADOS.RECHAZADO.id).toBe(5);
-    expect(FUA_ESTADOS.CANCELADO.id).toBe(6);
+function mockCatalogue(names: string[]) {
+  vi.mocked(useFuaEstados).mockReturnValue({
+    estados: names.map((nombre, index) => ({ id: index + 1, nombre, uuid: 'e-' + (index + 1), activo: true })),
+    isError: null,
+    isLoading: false,
+    isValidating: false,
+    mutate: vi.fn(),
   });
-});
-
+}
 describe('ChangeFuaStatusModal — transitions', () => {
   const closeModal = vi.fn();
   const onStatusChanged = vi.fn();
 
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCatalogue(['Pendiente', 'En Proceso', 'Completado', 'Enviado a SETI-SIS', 'Rechazado', 'Cancelado']);
+  });
+
+  it('does not confuse the issued state with a rejection even when their IDs coincide', () => {
+    mockCatalogue(['PENDIENTE', 'VALIDACION', 'APROBADO', 'RECHAZADO', 'EMITIDO', 'CANCELADO', 'REEMBOLSADO']);
+    const issued = { ...mockFuaPendiente, fuaEstado: { uuid: 'e-5', id: 5, nombre: 'EMITIDO' } };
+    render(<ChangeFuaStatusModal closeModal={closeModal} fuaRequest={issued} />);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  });
+
+  it('only offers actions that match the installed labels and uses their actual IDs', async () => {
+    mockCatalogue(['PENDIENTE', 'VALIDACION', 'APROBADO', 'CANCELADO']);
+    render(<ChangeFuaStatusModal closeModal={closeModal} fuaRequest={mockFuaPendiente} />);
+    expect(screen.queryByRole('option', { name: 'En Proceso' })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '4' } });
+    fireEvent.click(screen.getByText('Guardar'));
+    await waitFor(() => expect(setFuaEstado).toHaveBeenCalledWith(1, 4, expect.any(AbortController)));
+  });
+
+  it('drops a selection after a catalogue change', () => {
+    const ui = () => <ChangeFuaStatusModal closeModal={closeModal} fuaRequest={mockFuaPendiente} />;
+    const { rerender } = render(ui());
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
+    mockCatalogue(['PENDIENTE', 'VALIDACION', 'CANCELADO']);
+    rerender(ui());
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  });
 
   it('shows EN_PROCESO and CANCELADO as options from PENDIENTE', () => {
     render(

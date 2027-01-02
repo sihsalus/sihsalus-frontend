@@ -13,11 +13,24 @@ const request: FuaRequest = {
   id: 42,
   uuid: 'synthetic-fua',
   visitUuid: 'synthetic-visit',
+  version: 2,
+  activo: true,
+  fuaGeneratorUuid: 'document-42',
+  fuaEstado: { id: 1, nombre: 'PENDIENTE', uuid: 'pending', activo: true },
   name: 'Synthetic request',
   numeroFua: 'TEST-42',
   payload: '{}',
   fechaCreacion: Date.UTC(2026, 0, 1),
   fechaActualizacion: Date.UTC(2026, 0, 1),
+};
+
+const selectedRequest = {
+  id: request.id,
+  uuid: request.uuid,
+  visitUuid: request.visitUuid,
+  version: 2,
+  estadoId: 1,
+  fuaGeneratorUuid: 'document-42',
 };
 
 const emptyMessage = 'No se encontraron solicitudes FUA';
@@ -69,7 +82,10 @@ beforeEach(() => {
     }
     if (url === '/ws/module/fua/estado/list/') {
       return Object.assign(new Response(), {
-        data: [{ id: 3, uuid: 'synthetic-state', nombre: 'Emitido' }],
+        data: [
+          { id: 3, uuid: 'approved', nombre: 'APROBADO' },
+          { id: 5, uuid: 'synthetic-state', nombre: 'EMITIDO', activo: true },
+        ],
       });
     }
     if (url.includes('/visit/synthetic-visit?')) {
@@ -77,12 +93,12 @@ beforeEach(() => {
         data: { patient: { identifiers: [] } },
       });
     }
-    if (url === '/ws/module/fua/RenderFUA/synthetic-visit') {
+    if (url === '/ws/module/fua/solicitudes/vista') {
       return Object.assign(new Response('<h1>FUA ficticio</h1>', { headers: { 'Content-Type': 'text/html' } }), {
         data: null,
       });
     }
-    if (url === '/ws/module/fua/generatePDF/synthetic-visit') {
+    if (url === '/ws/module/fua/solicitudes/pdf') {
       return Object.assign(
         new Response(pdfBody, {
           headers: { 'Content-Type': 'application/pdf' },
@@ -90,9 +106,9 @@ beforeEach(() => {
         { data: null },
       );
     }
-    if (url === '/ws/module/fua/estado/update/42') {
+    if (url === '/ws/module/fua/solicitudes/emitir') {
       await updateStatus();
-      return Object.assign(new Response(), { data: {} });
+      return Object.assign(new Response(null, { status: 204 }), { data: null });
     }
     throw new Error('Unexpected synthetic test request');
   });
@@ -118,10 +134,34 @@ describe('FUA request table', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ver FUA' }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('blob:synthetic-fua'));
     expect(openmrsFetch).toHaveBeenCalledWith(
-      '/ws/module/fua/RenderFUA/synthetic-visit',
-      expect.objectContaining({ method: 'POST', headers: { Accept: 'text/html' } }),
+      '/ws/module/fua/solicitudes/vista',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Accept: 'text/html', 'Content-Type': 'application/json' },
+        body: selectedRequest,
+      }),
     );
     expect(popup.opener).toBeNull();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it.each(['Ver FUA', 'Descargar FUA'])('reports a conflict on %s without issuing a document', async (name) => {
+    const popup = { document: { body: { textContent: '' } } };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    renderTable();
+    const button = await screen.findByRole('button', { name });
+    vi.mocked(openmrsFetch).mockRejectedValueOnce({
+      response: new Response(null, { status: 409 }),
+      responseBody: 'private detail',
+    });
+    fireEvent.click(button);
+    const message = 'Actualice la lista. Si persiste, consulte a Seguros.';
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error', subtitle: message })),
+    );
+    if (name === 'Ver FUA') expect(popup.document.body.textContent).toBe(message);
+    expect(button).toBeEnabled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
     expect(updateStatus).not.toHaveBeenCalled();
   });
 
@@ -306,14 +346,83 @@ describe('FUA request table', () => {
 
     await waitFor(() => expect(updateStatus).toHaveBeenCalledTimes(1));
     expect(openmrsFetch).toHaveBeenCalledWith(
-      '/ws/module/fua/estado/update/42',
+      '/ws/module/fua/solicitudes/emitir',
       expect.objectContaining({
         method: 'PUT',
-        body: { estadoId: 3 },
+        body: selectedRequest,
       }),
     );
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:synthetic-fua');
+  });
+
+  it.each(['VALIDACION', 'APROBADO', 'RECHAZADO', 'EMITIDO', 'REEMBOLSADO', 'Descargado'])(
+    'keeps the prior state on a %s download',
+    async (nombre) => {
+      listRequests.mockResolvedValue([{ ...request, fuaEstado: { id: 9, nombre, uuid: 'other' } }]);
+      await downloadFua();
+      await waitFor(() => expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Descargar FUA' })).toBeEnabled());
+      expect(updateStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['CANCELADO', ' Cancelado ', 'anulado'])('does not offer %s requests in the active inbox', async (nombre) => {
+    listRequests.mockResolvedValue([{ ...request, fuaEstado: { id: 6, nombre, uuid: 'cancelled' } }]);
+    renderTable();
+    await screen.findByText(emptyMessage);
+    expect(screen.queryByRole('button', { name: 'Descargar FUA' })).not.toBeInTheDocument();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it.each(['uuid', 'version', 'fuaGeneratorUuid', 'fuaEstado'])(
+    'fails closed without %s, including on older servers',
+    async (key) => {
+      listRequests.mockResolvedValue([{ ...request, [key]: undefined }]);
+      await downloadFua();
+      await waitFor(() => expect(showSnackbar).toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' })));
+      expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+      expect(openmrsFetch).not.toHaveBeenCalledWith(
+        expect.stringMatching(/solicitudes\/pdf|generatePDF/),
+        expect.anything(),
+      );
+      expect(updateStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it('sends the same selection and no clinical payload to the PDF and issuance routes', async () => {
+    await downloadFua();
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledTimes(1));
+    expect(openmrsFetch).toHaveBeenCalledWith(
+      '/ws/module/fua/solicitudes/pdf',
+      expect.objectContaining({
+        body: selectedRequest,
+        method: 'POST',
+        redirect: 'error',
+        rejectOnAuthFailure: true,
+      }),
+    );
+    expect(openmrsFetch).toHaveBeenCalledWith(
+      '/ws/module/fua/solicitudes/emitir',
+      expect.objectContaining({
+        body: selectedRequest,
+        method: 'PUT',
+        redirect: 'error',
+        rejectOnAuthFailure: true,
+      }),
+    );
+  });
+
+  it('asks for reconciliation after a concurrent change without downloading or confirming twice', async () => {
+    updateStatus.mockRejectedValue({ response: new Response(null, { status: 409 }) });
+    await downloadFua();
+    await waitFor(() =>
+      expect(showSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', subtitle: 'Descarga iniciada. Revise el estado con Seguros.' }),
+      ),
+    );
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+    expect(updateStatus).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failed status update without downloading the PDF again', async () => {

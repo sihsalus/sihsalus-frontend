@@ -55,7 +55,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests());
 
@@ -70,7 +70,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     renderHook(() => useFuaRequests({ status: 'IN_PROGRESS' }));
 
@@ -88,7 +88,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     renderHook(() => useFuaRequests({ status: 'COMPLETED' }));
 
@@ -103,7 +103,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     renderHook(() => useFuaRequests({ status: 'DECLINED' }));
 
@@ -118,7 +118,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests({ newOrdersOnly: true }));
 
@@ -139,7 +139,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests());
 
@@ -168,7 +168,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests());
 
@@ -183,7 +183,7 @@ describe('useFuaRequests', () => {
       isLoading: true,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests());
 
@@ -199,7 +199,7 @@ describe('useFuaRequests', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaRequests());
 
@@ -215,7 +215,7 @@ describe('useFuaEstados', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     const { result } = renderHook(() => useFuaEstados());
 
@@ -226,7 +226,7 @@ describe('useFuaEstados', () => {
 
 describe('setFuaEstado', () => {
   it('calls PUT /module/fua/estado/update/{fuaId} with estadoId', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce({ data: {} } as any);
+    mockOpenmrsFetch.mockResolvedValueOnce(Object.assign(new Response(), { data: {} }));
     const abortController = new AbortController();
 
     await setFuaEstado(42, 3, abortController);
@@ -239,8 +239,37 @@ describe('setFuaEstado', () => {
 });
 
 describe('cancelFuaRequest', () => {
-  it('calls PUT with estadoId=6 (CANCELADO) and comment', async () => {
-    mockOpenmrsFetch.mockResolvedValueOnce({ data: {} } as any);
+  it.each([
+    { data: [] },
+    { data: [{ id: 6, nombre: 'CANCELADO', activo: false }] },
+    {
+      data: [
+        { id: 6, nombre: 'Cancelado' },
+        { id: 8, nombre: 'CANCELADO' },
+      ],
+    },
+    {
+      data: [
+        { id: 6, nombre: 'Cancelado' },
+        { id: 6, nombre: 'Otro' },
+      ],
+    },
+  ])('refuses a missing, inactive or ambiguous cancellation state', async (response) => {
+    mockOpenmrsFetch.mockResolvedValueOnce(Object.assign(new Response(), response));
+    await expect(cancelFuaRequest(7, 'Duplicado', new AbortController())).rejects.toThrow();
+    expect(mockOpenmrsFetch).not.toHaveBeenCalledWith('/ws/module/fua/estado/update/7', expect.anything());
+  });
+
+  it('uses the active cancellation id from the catalogue and includes the comment', async () => {
+    mockOpenmrsFetch.mockResolvedValueOnce(
+      Object.assign(new Response(), {
+        data: [
+          { id: 6, nombre: 'VALIDACION' },
+          { id: 17, nombre: 'CANCELADO', activo: true },
+        ],
+      }),
+    );
+    mockOpenmrsFetch.mockResolvedValueOnce(Object.assign(new Response(), { data: {} }));
     const abortController = new AbortController();
 
     await cancelFuaRequest(7, 'Duplicado', abortController);
@@ -249,7 +278,7 @@ describe('cancelFuaRequest', () => {
       '/ws/module/fua/estado/update/7',
       expect.objectContaining({
         method: 'PUT',
-        body: { estadoId: 6, comentario: 'Duplicado' },
+        body: { estadoId: 17, comentario: 'Duplicado' },
       }),
     );
   });
@@ -263,7 +292,7 @@ describe('useFuasByPatient', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     renderHook(() => useFuasByPatient('patient-uuid-123'));
 
@@ -277,7 +306,7 @@ describe('useFuasByPatient', () => {
       isLoading: false,
       mutate: vi.fn(),
       isValidating: false,
-    } as any);
+    } as ReturnType<typeof useSWR>);
 
     renderHook(() => useFuasByPatient(null));
 

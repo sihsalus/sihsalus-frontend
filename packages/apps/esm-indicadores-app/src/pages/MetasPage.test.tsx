@@ -121,13 +121,28 @@ describe('MetasPage', () => {
     expect(mockUseMetaByIndicator).toHaveBeenCalledWith(null, null);
   });
 
-  it('renders the meta returned for the selected indicator and year', async () => {
-    const { container } = renderPage();
-    await selectIndicator(container);
+  it('defaults to the current year and renders the meta for a selected previous year', async () => {
+    mockUseMetaByIndicator.mockImplementation((id, year) => ({
+      data: id === 1 && year === sampleMeta.anio ? sampleMeta : null,
+      error: undefined,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }));
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    try {
+      const { container } = renderPage();
+      await selectIndicator(container);
+      expect(mockUseMetaByIndicator).toHaveBeenLastCalledWith(1, 2027);
+      expect(screen.queryByText('1500')).not.toBeInTheDocument();
 
-    expect(mockUseMetaByIndicator).toHaveBeenLastCalledWith(1, 2026);
-    expect(screen.getByText('1500')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+      fireEvent.change(screen.getByRole('spinbutton', { name: 'Año' }), { target: { value: '2026' } });
+      expect(mockUseMetaByIndicator).toHaveBeenLastCalledWith(1, 2026);
+      expect(screen.getByText('1500')).toBeInTheDocument();
+      expect(screen.getByText('2')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows an unconfigured state for a 404-normalized null result', async () => {

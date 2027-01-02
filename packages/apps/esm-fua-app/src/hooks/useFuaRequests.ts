@@ -5,18 +5,23 @@ import useSWR, { mutate as mutateSwr } from 'swr';
 
 import { ModuleFuaRestURL } from '../constant';
 import type { FuaDateFilterMode } from '../types';
+import { findActiveEstado, normalizeEstadoName } from '../utils/fua-status';
 import { readFuaHtml } from '../utils/safe-fua-html';
 
 export interface FuaEstado {
   uuid: string;
   id: number;
   nombre: string;
+  activo?: boolean;
 }
 
 export interface FuaRequest {
   uuid: string;
   id: number;
   visitUuid: string;
+  version?: number;
+  activo?: boolean;
+  fuaGeneratorUuid?: string;
   name: string;
   payload: string;
   fuaEstado?: FuaEstado | null;
@@ -170,7 +175,7 @@ export function useFuaRequests(params: Partial<UseFuaRequestsParams> = useFuaReq
   // newOrdersOnly: only FUAs without an assigned estado (just generated)
   const filteredOrders = (allOrders ?? []).filter((order) => {
     const isNewOrder = order?.fuaEstado === null || order?.fuaEstado === undefined;
-    const isCanceled = order?.fuaEstado?.nombre === 'Cancelado';
+    const isCanceled = isInactiveFua(order);
     return (
       (!newOrdersOnly || isNewOrder) &&
       (!excludeCanceled || !isCanceled) &&
@@ -222,20 +227,22 @@ export async function setFuaEstado(fuaId: number, estadoId: number, abortControl
   return response;
 }
 
-/**
- * Cancel a FUA.
- * Uses estadoId=6 (CANCELADO) which requires the OMOD to have that estado defined.
- * Falls back semantics: if the OMOD doesn't support id=6, the server will return an error.
- */
+/** Recheck the installed cancellation status before submitting a manual action. */
 export async function cancelFuaRequest(fuaId: number, comment: string, abortController: AbortController) {
-  const CANCELADO_ID = 6;
+  const catalogue = await openmrsFetch<unknown>(`${ModuleFuaRestURL}/estado/list/`, {
+    signal: abortController.signal,
+    redirect: 'error',
+    rejectOnAuthFailure: true,
+  });
+  const cancelled = findActiveEstado(normalizeFuaEstadosPayload(catalogue.data), 'Cancelado');
+  if (!cancelled) throw new Error('Missing unique cancellation state');
   const response = await openmrsFetch(`${ModuleFuaRestURL}/estado/update/${fuaId}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
     },
     signal: abortController.signal,
-    body: { estadoId: CANCELADO_ID, comentario: comment },
+    body: { estadoId: cancelled.id, comentario: comment },
   });
 
   await revalidateFuaRequestCaches();
@@ -257,11 +264,45 @@ export function useFuasByPatient(patientUuid: string | null | undefined, basePat
   };
 }
 
-/** Read an existing form through the OpenMRS session. Rendering does not change its status. */
-export async function fetchVisitFuaHtml(visitUuid: string, signal?: AbortSignal) {
-  const response = await openmrsFetch(`${ModuleFuaRestURL}/RenderFUA/${encodeURIComponent(visitUuid)}`, {
+export function isInactiveFua(row: FuaRequest) {
+  const state = row.fuaEstado;
+  const name = normalizeEstadoName(state?.nombre);
+  return row.activo === false || state?.activo === false || name === 'cancelado' || name === 'anulado';
+}
+
+// Only send the persisted identifiers and revision. The server independently validates the entire visit.
+export function selectFua(row: FuaRequest) {
+  const { id, uuid, visitUuid, version, fuaGeneratorUuid, fuaEstado } = row;
+  const estadoId = fuaEstado?.id;
+  if (
+    isInactiveFua(row) ||
+    ![id, version, estadoId].every((value) => Number.isSafeInteger(value) && Number(value) > 0) ||
+    ![uuid, visitUuid, fuaGeneratorUuid].every((value) => typeof value === 'string' && value.trim())
+  ) {
+    throw Object.assign(new Error('Invalid FUA selection'), { status: 409 });
+  }
+  return { id, uuid, visitUuid, version, estadoId, fuaGeneratorUuid };
+}
+
+/** Confirm the same row after initiating the validated download. The module resolves the target status. */
+export async function confirmFuaDownload(selection: ReturnType<typeof selectFua>) {
+  const response = await openmrsFetch(`${ModuleFuaRestURL}/solicitudes/emitir`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: selection,
+    redirect: 'error',
+    rejectOnAuthFailure: true,
+  });
+  if (response.status !== 204) throw new Error('Unexpected FUA update response');
+  await revalidateFuaRequestCaches();
+}
+
+/** A dedicated route prevents older modules from silently ignoring the selection. */
+export async function fetchVisitFuaHtml(request: FuaRequest, signal?: AbortSignal) {
+  const response = await openmrsFetch(`${ModuleFuaRestURL}/solicitudes/vista`, {
     method: 'POST',
-    headers: { Accept: 'text/html' },
+    headers: { Accept: 'text/html', 'Content-Type': 'application/json' },
+    body: selectFua(request),
     redirect: 'error',
     rejectOnAuthFailure: true,
     signal,

@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 
 import { type Config, configSchema } from '../config-schema';
 import { sisAccreditationNoVigenteConceptUuid, sisAccreditationVigenteConceptUuid } from '../constant';
+import useFuaRequests from '../hooks/useFuaRequests';
 import {
   FuaGenerationError,
   generateFuaFromVisit,
@@ -18,7 +19,6 @@ import {
   useVisits,
   type VisitSummary,
 } from '../hooks/useVisit';
-import useFuaRequests from '../hooks/useFuaRequests';
 
 import VisitTable from './visitTable';
 
@@ -169,6 +169,18 @@ describe('VisitTable FUA generation', () => {
     mockGenerateFuasFromVisits.mockResolvedValue({ successful: 0, failed: 0 });
   });
 
+  it('directs a generation conflict to the insurance team without showing the response', async () => {
+    mockGenerateFuaFromVisit.mockRejectedValueOnce(new FuaGenerationError(409, { error: 'private detail' }));
+    render(<VisitTable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Generar FUA' }));
+    await waitFor(() =>
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'error', subtitle: 'Actualice la lista. Si persiste, consulte a Seguros.' }),
+      ),
+    );
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
   it('keeps the user on the table and restores the button after a 401 generation failure', async () => {
     let rejectGeneration: (error: FuaGenerationError) => void;
     mockGenerateFuaFromVisit.mockReturnValueOnce(
@@ -192,8 +204,7 @@ describe('VisitTable FUA generation', () => {
     expect(mockShowSnackbar).toHaveBeenCalledWith({
       kind: 'error',
       title: 'Ocurrió un error al generar el FUA',
-      subtitle:
-        'El servidor rechazó la generación del FUA. Su sesión permanece activa; inténtelo nuevamente o contacte al administrador.',
+      subtitle: 'El servidor rechazó la generación del FUA. Consulte al administrador.',
     });
     expect(mockMutate).not.toHaveBeenCalled();
   });

@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 
 import type { Config } from '../config-schema';
 import { resolveFuaGeneratorEndpoint } from '../constant';
-import { fetchVisitFuaHtml, useFuasByPatient } from '../hooks/useFuaRequests';
+import { type FuaRequest, fetchVisitFuaHtml, isInactiveFua, useFuasByPatient } from '../hooks/useFuaRequests';
+import { fuaConflictMessage, isFuaConflict } from '../utils/fua-conflict';
 import { prepareSafeFuaHtml, readFuaHtml } from '../utils/safe-fua-html';
 
 import styles from './fua-html-viewer.scss';
 
 interface FuaHtmlViewerProps {
+  request?: FuaRequest;
   fuaId?: string;
   visitUuid?: string;
   endpoint?: string;
@@ -23,17 +25,21 @@ interface PatientFuaViewerProps {
   basePath?: string;
 }
 
-function ViewerError({ message, retry }: { message: string; retry: () => void }) {
+function ViewerError({ message, retry }: { message: string; retry?: () => void }) {
   const { t } = useTranslation();
   return (
     <div className={styles.errorContainer}>
       <p role="alert">{message}</p>
-      <Button kind="ghost" onClick={retry}>
-        {t('retry', 'Reintentar')}
-      </Button>
-      <Button kind="ghost" onClick={() => navigate({ to: globalThis.spaBase + '/fua-request' })}>
-        {t('openFuaManagement', 'Abrir gestión FUA')}
-      </Button>
+      {retry && (
+        <>
+          <Button kind="ghost" onClick={retry}>
+            {t('retry', 'Reintentar')}
+          </Button>
+          <Button kind="ghost" onClick={() => navigate({ to: globalThis.spaBase + '/fua-request' })}>
+            {t('openFuaManagement', 'Abrir gestión FUA')}
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -45,10 +51,18 @@ export function PatientFuaViewer({ patientUuid, fuaId, visitUuid, basePath }: Pa
     return <InlineLoading description={t('loadingFuaDocument', 'Cargando documento FUA...')} />;
   }
 
-  // The OMOD renders the most recently updated FUA by visit. Never substitute a different row.
   const matches = fuaOrders.filter((row) => (fuaId != null ? row.uuid === fuaId : row.visitUuid === visitUuid));
   const order = matches.length === 1 ? matches[0] : undefined;
   const selected = order?.visitUuid;
+  const targetVisit = selected ?? visitUuid;
+  // A visit-only entry point cannot select between two different rows, even if one is hidden.
+  const current = fuaOrders.filter((row) => row.visitUuid === targetVisit && !isInactiveFua(row));
+  if (patientUuid && !isError && targetVisit && (current.length > 1 || (fuaId == null && matches.length > 1))) {
+    return <ViewerError message={t('multipleFuaRequests', 'Hay varias solicitudes. Consulte a Seguros.')} />;
+  }
+  if (!isError && order && isInactiveFua(order)) {
+    return <ViewerError message={fuaConflictMessage(t)} />;
+  }
   if (
     !patientUuid ||
     isError ||
@@ -56,8 +70,7 @@ export function PatientFuaViewer({ patientUuid, fuaId, visitUuid, basePath }: Pa
     !order.uuid.trim() ||
     typeof selected !== 'string' ||
     !selected.trim() ||
-    (visitUuid != null && selected !== visitUuid) ||
-    fuaOrders.filter((row) => row.visitUuid === selected).length !== 1
+    (visitUuid != null && selected !== visitUuid)
   ) {
     return (
       <ViewerError
@@ -71,15 +84,27 @@ export function PatientFuaViewer({ patientUuid, fuaId, visitUuid, basePath }: Pa
     );
   }
 
-  return <FuaHtmlViewer key={JSON.stringify([patientUuid, selected, order.uuid])} visitUuid={selected} />;
+  return (
+    <FuaHtmlViewer
+      key={JSON.stringify([patientUuid, selected, order.uuid, order.version, order.fuaGeneratorUuid])}
+      request={order}
+    />
+  );
 }
 
-const FuaHtmlViewer: React.FC<FuaHtmlViewerProps> = ({ fuaId, visitUuid, endpoint }) => {
+const FuaHtmlViewer: React.FC<FuaHtmlViewerProps> = ({ request, fuaId, visitUuid, endpoint }) => {
   const config = useConfig<Config>();
   const { t } = useTranslation();
   const fuaEndpoint = endpoint || resolveFuaGeneratorEndpoint(config.fuaGeneratorEndpoint);
-  const source = JSON.stringify([fuaEndpoint, fuaId, visitUuid]);
-  const [result, setResult] = useState<{ source: string; html?: string }>();
+  const source = JSON.stringify([
+    fuaEndpoint,
+    fuaId,
+    visitUuid,
+    request?.uuid,
+    request?.version,
+    request?.fuaGeneratorUuid,
+  ]);
+  const [result, setResult] = useState<{ source: string; html?: string; conflict?: boolean }>();
   const current = result?.source === source ? result : undefined;
   const failed = current !== undefined && !current.html;
 
@@ -90,23 +115,24 @@ const FuaHtmlViewer: React.FC<FuaHtmlViewerProps> = ({ fuaId, visitUuid, endpoin
     const load = async () => {
       try {
         let content: string;
-        if (visitUuid) {
-          content = await fetchVisitFuaHtml(visitUuid, signal);
+        if (request) {
+          content = await fetchVisitFuaHtml(request, signal);
         } else {
           // A standalone template can use an endpoint, but it cannot resolve clinical identifiers.
-          if (fuaId) throw new Error('Patient context required');
+          if (fuaId || visitUuid) throw new Error('Patient context required');
           const response = await fetch(fuaEndpoint, { signal });
           content = await readFuaHtml(response);
         }
         if (!signal.aborted) setResult({ source, html: prepareSafeFuaHtml(content) });
-      } catch {
-        if (!signal.aborted) setResult({ source });
+      } catch (error) {
+        if (!signal.aborted) setResult({ source, conflict: isFuaConflict(error) });
       }
     };
     void load();
     return () => controller.abort();
-  }, [fuaId, fuaEndpoint, visitUuid, source, failed]);
+  }, [request, fuaId, fuaEndpoint, visitUuid, source, failed]);
 
+  if (current?.conflict) return <ViewerError message={fuaConflictMessage(t)} />;
   if (failed) {
     return (
       <ViewerError

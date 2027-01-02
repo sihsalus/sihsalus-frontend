@@ -23,26 +23,29 @@ iniciar la descarga y solicitar el cambio de estado. Detecta respuestas vacías,
 HTML y cortes sin marcador final. No comprueba el contenido de cada página ni
 si el navegador terminó de guardar el archivo.
 
-El PDF generado se puede descargar con acceso de lectura. La tabla solo solicita
-el cambio de estado cuando la sesión tiene los permisos de la aplicación
-`app:home.fua` y `app:home.fua.editar`, además de `Read Fua` y `Update Fua`
-del módulo FUA 1.0.99. El servidor valida cada operación.
+### Selección y descarga
 
-### Vista del FUA del paciente
+Desde la ficha o la bandeja se solicita el documento de la fila elegida.
+La ficha comprueba que pertenezca al paciente actual y descarta la respuesta
+anterior al cambiar de paciente. El servidor revisa la consulta completa,
+incluidas las filas ocultas por filtros, antes y después de pedir el documento.
+Solo abre la selección vigente y única. Puede coexistir una solicitud cancelada
+con un documento diferente. Una entrada por consulta sin selección explícita
+no resuelve varias filas.
 
-El visor busca la solicitud en la lista del paciente de la ficha abierta. Abre el
-documento con la sesión de OpenMRS y la consulta de esa solicitud. Si falta la
-consulta, hay dos solicitudes de la misma consulta o la selección corresponde
-a otro paciente, el visor indica que no puede identificar el FUA. Al cambiar de
-ficha se descarta la respuesta anterior.
+Si cambian la versión, el estado o el documento, falta una solicitud vigente o
+hay más de una, actualice la lista. Si el conflicto continúa, consulte a
+Seguros. El visor mantiene las dos caras y los estilos de la plantilla sin
+ejecutar scripts ni cargar recursos externos. La vista requiere `app:home.fua`
+y `Read Fua`. Abrir la vista conserva el estado.
 
-La vista conserva los estilos de página de ambas caras. Se mantiene la
-presentación estática sin scripts ni recursos externos. El acceso requiere
-`app:home.fua` en la aplicación y `Read Fua` en el módulo. La vista no cambia
-el estado de la solicitud. La descarga y la actualización de estado siguen
-siendo acciones independientes. La página independiente admite una plantilla
-HTML. Si el servicio solo indica que está funcionando, permite volver a la
-gestión de FUA.
+Al iniciar la descarga validada de un FUA `PENDIENTE`, la bandeja solicita
+la emisión si la sesión también tiene `app:home.fua.editar` y `Update Fua`.
+El módulo confirma la misma selección y resuelve un único estado activo
+`EMITIDO` o `DESCARGADO` por nombre. Las reimpresiones conservan el estado.
+Si la confirmación falla, revise el estado antes de repetir. La emisión interna
+no acredita la recepción en SETI-SIS. Las acciones manuales consultan el
+catálogo de la instalación y no suponen identificadores numéricos fijos.
 
 ### Integridad de la acreditación SIS
 
@@ -110,28 +113,26 @@ Campos soportados:
 
 ## Requisitos de Backend
 
-Este microfrontend espera que el backend (OMOD FUA) exponga endpoints compatibles, por ejemplo:
+El visor requiere el módulo FUA 1.1.2 con las siguientes rutas de OpenMRS.
 
-- `GET /ws/module/fua/solicitudes` — listado/paginado y filtrado por estado/fechas.
-- `PUT /ws/module/fua/estado/update/{fuaId}` — actualización de estado.
-- `GET /ws/module/fua/patient/{patientUuid}` — solicitudes del paciente, con sus identificadores de consulta.
-- `POST /ws/module/fua/RenderFUA/{visitUuid}` — vista HTML de una solicitud existente.
-- `GET /ws/module/fua/estado/list` — catálogo de estados disponibles.
+- `GET /ws/module/fua/list` y `GET /ws/module/fua/solicitudes` para la bandeja.
+- `GET /ws/module/fua/patient/{patientUuid}` para la ficha.
+- `GET /ws/module/fua/estado/list/` para el catálogo de estados.
+- `POST /ws/module/fua/solicitudes/vista` y `POST /ws/module/fua/solicitudes/pdf` para el documento.
+- `PUT /ws/module/fua/solicitudes/emitir` para confirmar la descarga de una solicitud pendiente.
+- `PUT /ws/module/fua/estado/update/{fuaId}` para las otras acciones manuales.
 
-Consulta la documentación del OMOD para detalles de parámetros y autenticación.
+Las rutas de vista, PDF y emisión reciben los mismos datos de la fila en JSON
+(`id`, `uuid`, `visitUuid`, `version`, `estadoId` y `fuaGeneratorUuid`).
+HTTP 409 indica que no se pudo confirmar la selección o el estado. Se evita
+el reintento automático con rutas que solo conocen la consulta.
 
-## Estado QLTY 2026-07-04
-
-- QLTY tiene el OMOD FUA instalado y levantado como `fua` `1.0.80`.
-- `GET /ws/module/fua/estado/list` y `GET /ws/module/fua/solicitudes` respondieron una excepcion de privilegios: `Read Fua Privilege` es requerido para lectura.
-- La presencia del OMOD no alcanza para considerar listo el flujo FUA; falta seed/alineamiento de privilegios backend y guards frontend por rol.
-
-## TODO backend/integración
-
-- Mantener validacion de version/estado del OMOD FUA antes de habilitar la app en el import map.
-- Seedear y probar privilegios de lectura/escritura FUA, empezando por `Read Fua Privilege`, contra usuarios reales de QLTY.
-- Probar en QLTY la vista desde la ficha y la bandeja con el perfil Digitadores FUA y una consulta ficticia. Verificar ambas caras y el cambio de paciente.
-- Definir comportamiento cuando el OMOD no esté disponible: ocultar link, mostrar error de integración o usar feature flag.
+Coordine la actualización con emisión en pausa. Instale primero el módulo,
+después el visor. Antes de reabrir, compruebe con Digitadores FUA y datos
+ficticios la ficha, la bandeja, el cambio de paciente, las dos caras del PDF,
+la emisión y la reimpresión. Si falla, mantenga la pausa y recupere el par
+anterior empezando por el visor. Con el módulo 1.1.1 no se puede confirmar
+la fila seleccionada en consultas que tienen historial.
 
 ## Desarrollo local
 

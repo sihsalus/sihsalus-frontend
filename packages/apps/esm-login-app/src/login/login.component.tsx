@@ -23,8 +23,8 @@ import { buildSpaNavigationTarget, hardNavigate, isSafePostLoginTarget } from '.
 
 import {
   getPasswordRecoveryCapability,
-  requestPasswordRecovery,
   RECOVERY_IDENTIFIER_MAX_LENGTH,
+  requestPasswordRecovery,
 } from '../password-recovery/password-recovery.resource';
 
 import { LanguageSwitcher } from './language-switcher.component';
@@ -173,7 +173,7 @@ const Login: React.FC = () => {
       authenticatedNavigationStartedRef.current = true;
       if (requiresForcedPasswordChange(authenticatedSession, loginProvider.type)) {
         // The co-mounted global guard moves to an isolated login route and
-        // verifies the Legacy destination before leaving the SPA.
+        // asks for the new password there.
         return;
       }
 

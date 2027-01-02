@@ -20,7 +20,7 @@
   "forcedPasswordChangeOffline": "Connect to change your password",
   "forcedPasswordChangeOfflineDetail": "The required password change needs a network connection. You cannot use SIHSALUS until it is complete.",
   "forcedPasswordChangeRequired": "You must change your password",
-  "forcedPasswordChangeRequiredDetail": "OpenMRS will open the secure password change screen before you can continue.",
+  "forcedPasswordChangeRequiredDetail": "Enter the password you were given and choose a new one to continue.",
   "forcedPasswordChangeUnavailable": "Password change could not be opened",
   "forcedPasswordChangeUnavailableDetail": "Try again after checking the connection, or ask an administrator for help.",
   "forgotPassword": "Forgot your password?",

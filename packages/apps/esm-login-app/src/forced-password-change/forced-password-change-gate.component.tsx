@@ -1,17 +1,24 @@
 import { Button, InlineLoading, InlineNotification, Tile } from '@carbon/react';
-import { navigate, useConfig, useConnectivity, useSession } from '@openmrs/esm-framework';
+import {
+  clearCurrentUser,
+  navigate,
+  refetchCurrentUser,
+  type Session,
+  useConfig,
+  useConnectivity,
+  useSession,
+} from '@openmrs/esm-framework';
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ChangePasswordForm from '../change-password/change-password-form.component';
 import { type ConfigSchema } from '../config-schema';
 
 import {
-  checkForcedPasswordChangePage,
   getForcedPasswordSafeSpaUrl,
   isForcedPasswordLogoutSpaRoute,
   isForcedPasswordSafeSpaRoute,
   requiresForcedPasswordChange,
-  startForcedPasswordChangeNavigation,
 } from './forced-password-change';
 import styles from './forced-password-change-gate.module.scss';
 
@@ -20,7 +27,6 @@ const ForcedPasswordChangeGate: React.FC = () => {
   const session = useSession();
   const isOnline = useConnectivity();
   const { t } = useTranslation();
-  const activeNavigationAbortRef = useRef<AbortController | null>(null);
   const gateRef = useRef<HTMLElement>(null);
   const logoutInProgressRef = useRef(false);
   const routeTransitionTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
@@ -28,14 +34,6 @@ const ForcedPasswordChangeGate: React.FC = () => {
   const [safeRouteReady, setSafeRouteReady] = useState(isForcedPasswordSafeSpaRoute);
   const changeRequired = requiresForcedPasswordChange(session, provider.type);
   const providerCannotChangeLocalPassword = provider.type === 'custom';
-  const navigationAllowedRef = useRef(false);
-  navigationAllowedRef.current = changeRequired && !providerCannotChangeLocalPassword && safeRouteReady && isOnline;
-
-  const cancelActiveNavigation = useCallback(() => {
-    navigationAllowedRef.current = false;
-    activeNavigationAbortRef.current?.abort();
-    activeNavigationAbortRef.current = null;
-  }, []);
 
   const clearRouteTransitionTimer = useCallback(() => {
     if (routeTransitionTimerRef.current !== null) {
@@ -57,7 +55,6 @@ const ForcedPasswordChangeGate: React.FC = () => {
 
   const moveToSafeRoute = useCallback(() => {
     logoutInProgressRef.current = false;
-    cancelActiveNavigation();
     setSafeRouteReady(false);
     setNavigationFailed(false);
     waitForSafeRoute();
@@ -67,36 +64,36 @@ const ForcedPasswordChangeGate: React.FC = () => {
       clearRouteTransitionTimer();
       setNavigationFailed(true);
     }
-  }, [cancelActiveNavigation, clearRouteTransitionTimer, waitForSafeRoute]);
+  }, [clearRouteTransitionTimer, waitForSafeRoute]);
 
-  const attemptPasswordChangeNavigation = useCallback(async (cancellationSignal: AbortSignal) => {
-    setNavigationFailed(false);
-    try {
-      await startForcedPasswordChangeNavigation(
-        undefined,
-        (target) => checkForcedPasswordChangePage(target, cancellationSignal),
-        () => navigationAllowedRef.current && !cancellationSignal.aborted && isForcedPasswordSafeSpaRoute(),
-      );
-    } catch {
-      if (!cancellationSignal.aborted) {
-        // The backend remains authoritative and denies clinical requests. Keep
-        // a safe, non-technical blocking state when Legacy is unavailable.
-        setNavigationFailed(true);
+  const handlePasswordChanged = useCallback(
+    async (newPassword: string) => {
+      // The server ends the session that was opened with the temporary password.
+      const username = session.user?.username || session.user?.systemId;
+      let renewedSession: Session;
+      try {
+        renewedSession = (await refetchCurrentUser(username, newPassword)).session;
+      } catch {
+        // The password did change: the login page is the way forward.
+        clearCurrentUser();
+        return;
       }
-    }
-  }, []);
+      if (requiresForcedPasswordChange(renewedSession, provider.type)) {
+        throw new Error('The password change is still pending');
+      }
+    },
+    [provider.type, session.user?.systemId, session.user?.username],
+  );
 
   useLayoutEffect(() => {
     if (!changeRequired) {
       return;
     }
 
-    navigationAllowedRef.current = !providerCannotChangeLocalPassword && safeRouteReady && isOnline;
     gateRef.current?.focus();
 
     const handleRoutingComplete = () => {
       if (isForcedPasswordLogoutSpaRoute(globalThis.location.pathname)) {
-        cancelActiveNavigation();
         setSafeRouteReady(false);
         clearRouteTransitionTimer();
         return;
@@ -130,7 +127,6 @@ const ForcedPasswordChangeGate: React.FC = () => {
       const targetPath = targetUrl?.pathname ?? '';
       if (isSameOrigin && isForcedPasswordLogoutSpaRoute(targetPath)) {
         logoutInProgressRef.current = true;
-        cancelActiveNavigation();
         setSafeRouteReady(false);
         waitForSafeRoute();
         return;
@@ -138,7 +134,6 @@ const ForcedPasswordChangeGate: React.FC = () => {
 
       if (!isSameOrigin || !isForcedPasswordSafeSpaRoute(targetPath)) {
         logoutInProgressRef.current = false;
-        cancelActiveNavigation();
         setSafeRouteReady(false);
         setNavigationFailed(false);
         waitForSafeRoute();
@@ -169,18 +164,8 @@ const ForcedPasswordChangeGate: React.FC = () => {
     return () => {
       window.removeEventListener('single-spa:before-routing-event', preventUnsafeRouting);
       window.removeEventListener('single-spa:routing-event', handleRoutingComplete);
-      cancelActiveNavigation();
     };
-  }, [
-    cancelActiveNavigation,
-    changeRequired,
-    clearRouteTransitionTimer,
-    isOnline,
-    moveToSafeRoute,
-    providerCannotChangeLocalPassword,
-    safeRouteReady,
-    waitForSafeRoute,
-  ]);
+  }, [changeRequired, clearRouteTransitionTimer, moveToSafeRoute, safeRouteReady, waitForSafeRoute]);
 
   useLayoutEffect(() => {
     if (changeRequired || !isForcedPasswordSafeSpaRoute()) {
@@ -195,30 +180,7 @@ const ForcedPasswordChangeGate: React.FC = () => {
     navigate({ to: target });
   }, [changeRequired, links?.loginSuccess, session.authenticated, session.sessionLocation]);
 
-  useLayoutEffect(() => {
-    if (!changeRequired || providerCannotChangeLocalPassword || !safeRouteReady || !isOnline) {
-      return;
-    }
-
-    const abortController = new AbortController();
-    activeNavigationAbortRef.current = abortController;
-    void attemptPasswordChangeNavigation(abortController.signal);
-
-    return () => {
-      abortController.abort();
-      if (activeNavigationAbortRef.current === abortController) {
-        activeNavigationAbortRef.current = null;
-      }
-    };
-  }, [attemptPasswordChangeNavigation, changeRequired, isOnline, providerCannotChangeLocalPassword, safeRouteReady]);
-
-  useLayoutEffect(
-    () => () => {
-      cancelActiveNavigation();
-      clearRouteTransitionTimer();
-    },
-    [cancelActiveNavigation, clearRouteTransitionTimer],
-  );
+  useLayoutEffect(() => clearRouteTransitionTimer, [clearRouteTransitionTimer]);
 
   if (!changeRequired) {
     return null;
@@ -234,10 +196,7 @@ const ForcedPasswordChangeGate: React.FC = () => {
         'This account is marked for a local password change, but the configured login provider cannot complete it. Log out and ask an administrator for help.',
       )
     : isOnline
-      ? t(
-          'forcedPasswordChangeRequiredDetail',
-          'OpenMRS will open the secure password change screen before you can continue.',
-        )
+      ? t('forcedPasswordChangeRequiredDetail', 'Enter the password you were given and choose a new one to continue.')
       : t(
           'forcedPasswordChangeOfflineDetail',
           'The required password change needs a network connection. You cannot use SIHSALUS until it is complete.',
@@ -280,43 +239,28 @@ const ForcedPasswordChangeGate: React.FC = () => {
                   }
                 />
                 {!providerCannotChangeLocalPassword && isOnline && (
-                  <Button
-                    className={styles.retryButton}
-                    onClick={() => {
-                      if (safeRouteReady) {
-                        const abortController = new AbortController();
-                        cancelActiveNavigation();
-                        activeNavigationAbortRef.current = abortController;
-                        navigationAllowedRef.current =
-                          changeRequired && !providerCannotChangeLocalPassword && safeRouteReady && isOnline;
-                        void attemptPasswordChangeNavigation(abortController.signal);
-                      } else {
-                        moveToSafeRoute();
-                      }
-                    }}
-                  >
+                  <Button className={styles.retryButton} onClick={moveToSafeRoute}>
                     {t('retryPasswordChange', 'Try again')}
                   </Button>
                 )}
               </>
             )}
-            <Button
-              className={styles.logoutButton}
-              kind={navigationFailed ? 'tertiary' : 'secondary'}
-              onClick={() => {
-                cancelActiveNavigation();
-                navigate({ to: `${globalThis.getOpenmrsSpaBase()}logout` });
-              }}
-            >
-              {t('logout', 'Logout')}
-            </Button>
           </>
+        ) : safeRouteReady ? (
+          <ChangePasswordForm onChanged={handlePasswordChanged} />
         ) : (
           <InlineLoading
             className={styles.loading}
             description={t('openingPasswordChange', 'Opening password change') + '...'}
           />
         )}
+        <Button
+          className={styles.logoutButton}
+          kind="tertiary"
+          onClick={() => navigate({ to: `${globalThis.getOpenmrsSpaBase()}logout` })}
+        >
+          {t('logout', 'Logout')}
+        </Button>
       </Tile>
     </main>
   );

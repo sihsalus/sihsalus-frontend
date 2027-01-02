@@ -23,7 +23,19 @@ beforeEach(() => {
   } as ReturnType<typeof useFuaEstados>);
 });
 
+it('shows an unavailable message instead of suggesting filters if the sent status is missing', async () => {
+  render(<FuaTabs />);
+  await userEvent.click(screen.getByRole('tab', { name: 'Envio FUAs' }));
+  const panel = screen.getByRole('tabpanel');
+  expect(panel).toHaveTextContent('Estado de envío a SETI-SIS no disponible.');
+  expect(panel).not.toHaveTextContent('No se encontraron solicitudes FUA');
+  expect(panel).not.toHaveTextContent('revisa los filtros');
+});
+
 it('lists what was sent to SETI-SIS in its own tab', async () => {
+  vi.mocked(useFuaEstados).mockReturnValue({
+    estados: [{ uuid: 'sent', id: 8, nombre: 'Enviado a SETI-SIS' }],
+  } as ReturnType<typeof useFuaEstados>);
   render(<FuaTabs />);
   const requested = vi.mocked(useFuaRequests).mock.calls.map(([params]) => params?.status);
   expect([...new Set(requested)]).toEqual([null, 'ENVIADO']);

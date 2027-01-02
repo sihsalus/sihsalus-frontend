@@ -39,7 +39,7 @@ const updateStatus = vi.fn<() => Promise<void>>();
 const pdfWithSignature = '%PDF-1.4\n% synthetic document\n%%EOF';
 let pdfBody: BodyInit;
 
-function renderTable(cachedPayload?: unknown) {
+function renderTable(cachedPayload?: unknown, statusFilter = 'all') {
   const cache = new Map();
   if (cachedPayload !== undefined) {
     cache.set('/ws/module/fua/list', { data: { data: cachedPayload } });
@@ -52,7 +52,7 @@ function renderTable(cachedPayload?: unknown) {
         revalidateOnFocus: false,
       }}
     >
-      <FuaRequestTable />
+      <FuaRequestTable statusFilter={statusFilter} />
     </SWRConfig>,
   );
 }
@@ -121,6 +121,32 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('FUA request table', () => {
+  it('rechecks the SETI-SIS catalogue on refresh and never counts an issued FUA as sent', async () => {
+    const fetch = vi.mocked(openmrsFetch).getMockImplementation();
+    if (!fetch) throw new Error('Missing mock for FUA endpoints');
+    const sent = { id: 20, uuid: 'sent', nombre: 'Enviado a SETI-SIS', activo: true };
+    const issued = { ...request, fuaEstado: { id: 5, uuid: 'issued', nombre: 'EMITIDO', activo: true } };
+    let configured = false;
+    listRequests.mockResolvedValue([issued]);
+    vi.mocked(openmrsFetch).mockImplementation(async (url, ...args) => {
+      if (configured && url === '/ws/module/fua/estado/list/') {
+        return Object.assign(new Response(), { data: [sent] });
+      }
+      return fetch(url, ...args);
+    });
+
+    renderTable(undefined, 'ENVIADO');
+    const unavailable = 'Estado de envío a SETI-SIS no disponible.';
+    expect(await screen.findByText(unavailable)).toBeInTheDocument();
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    configured = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+    expect(screen.queryByText(unavailable)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar FUA' })).not.toBeInTheDocument();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
   it('previews the visit in a separate window without marking it downloaded', async () => {
     const replace = vi.fn();
     const popup = {

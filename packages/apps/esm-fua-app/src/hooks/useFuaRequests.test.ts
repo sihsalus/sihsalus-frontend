@@ -63,6 +63,32 @@ describe('useFuaRequests', () => {
     expect(result.current.fuaOrders).toHaveLength(2);
   });
 
+  it('counts all sent requests, including those beyond the first server page, without counting issued records', () => {
+    const sent = Array.from({ length: 13 }, (_, i) => ({
+      ...mockFuaOrders[0],
+      id: 50 + i,
+      fuaEstado: { id: 20, uuid: 'sent', nombre: ' ENVIADO A SETI-SIS ' },
+    }));
+    mockUseSWR.mockReturnValue({
+      data: {
+        data: [
+          ...sent,
+          ...mockFuaOrders,
+          { ...sent[0], id: 90, activo: false },
+          { ...sent[0], id: 91, fuaEstado: { id: 5, uuid: 'issued', nombre: 'EMITIDO' } },
+        ],
+      },
+      error: null,
+      isLoading: false,
+      mutate: vi.fn(),
+      isValidating: false,
+    } as ReturnType<typeof useSWR>);
+
+    const { result } = renderHook(() => useFuaRequests({ status: 'ENVIADO' }));
+    expect(mockUseSWR).toHaveBeenCalledWith('/ws/module/fua/list', expect.any(Function));
+    expect(result.current.fuaOrders).toEqual(sent);
+  });
+
   it('builds /solicitudes URL with status', () => {
     mockUseSWR.mockReturnValue({
       data: { data: mockFuaOrders },

@@ -1,5 +1,7 @@
 import type { FuaEstado } from '../hooks/useFuaRequests';
 
+export const setiSentStatus = 'Enviado a SETI-SIS';
+
 export function normalizeEstadoName(name: string | null | undefined) {
   return typeof name === 'string' ? name.trim().toLowerCase() : '';
 }
@@ -24,7 +26,7 @@ const manualTransitions = new Map<string, string[]>([
   ['', ['Pendiente', 'En Proceso']],
   ['pendiente', ['En Proceso', 'Cancelado']],
   ['en proceso', ['Completado', 'Cancelado']],
-  ['completado', ['Enviado a SETI-SIS', 'Cancelado']],
+  ['completado', [setiSentStatus, 'Cancelado']],
   ['enviado a seti-sis', ['Rechazado']],
   ['rechazado', ['Pendiente']],
 ]);

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 
 import type { MockedFunction } from 'vitest';
 import useFuaFormats from '../hooks/useFuaFormats';
-import { useFuaRequests } from '../hooks/useFuaRequests';
+import { useFuaEstados, useFuaRequests } from '../hooks/useFuaRequests';
 import { useVisits } from '../hooks/useVisit';
 
 import AllFuaRequestsTile from './all-fua-requests-tile.component';
@@ -109,6 +109,51 @@ describe('CompletedFuaRequestsTile', () => {
 });
 
 describe('EnviadoFuaRequestsTile', () => {
+  const sent = { uuid: 'sent', id: 20, nombre: 'ENVIADO A SETI-SIS', activo: true };
+
+  const catalogue = {
+    estados: [sent],
+    isLoading: false,
+    isError: undefined,
+    isValidating: false,
+    mutate: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.mocked(useFuaEstados).mockReturnValue(catalogue);
+    mockUseFuaRequests.mockReturnValue({
+      fuaOrders: [],
+      hasLoadedRequests: true,
+      isLoading: false,
+      isError: undefined,
+      mutate: vi.fn(),
+      isValidating: false,
+    });
+  });
+
+  it.each([
+    { reason: 'only issued', states: [{ ...sent, id: 5, nombre: 'EMITIDO' }] },
+    { reason: 'inactive', states: [{ ...sent, activo: false }] },
+    { reason: 'ambiguous', states: [sent, { ...sent, id: 21, uuid: 'another' }] },
+    { reason: 'empty', states: [] },
+  ])('does not imply zero submissions when the status is $reason', ({ states }) => {
+    vi.mocked(useFuaEstados).mockReturnValue({ ...catalogue, estados: states });
+    render(<EnviadoFuaRequestsTile />);
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('does not present a stale count if the status catalogue fails to refresh', () => {
+    vi.mocked(useFuaEstados).mockReturnValue({ ...catalogue, isError: new Error('503') });
+    render(<EnviadoFuaRequestsTile />);
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('keeps a real zero if the status is configured and the list is empty', () => {
+    render(<EnviadoFuaRequestsTile />);
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
   it('renders enviado count', () => {
     mockUseFuaRequests.mockReturnValue({
       fuaOrders: makeMockOrders(5),

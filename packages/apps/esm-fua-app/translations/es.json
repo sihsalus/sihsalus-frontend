@@ -154,6 +154,7 @@
   "selectStatus": "Debe seleccionar un estado",
   "sentFuas": "FUAs enviados",
   "sentHeader": "Enviados a SETI-SIS",
+  "sentStatusUnavailable": "Estado de envío a SETI-SIS no disponible.",
   "serverNotResponding": "El servidor no está respondiendo",
   "setiSisObservation": "Observación SETI-SIS",
   "solutions": "Soluciones",
